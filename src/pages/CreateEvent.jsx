@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../lib/AuthContext'
-import { TORONTO_VENUES } from '../data/mockData'
+import { useVenueIndex } from '../lib/venues'
 import { createMasterEvent, getUserVenues, searchArtists, inviteArtistToEvent } from '../lib/events'
 import { useNavigate } from 'react-router-dom'
 
@@ -13,6 +13,13 @@ export default function CreateEventPage() {
   const [step, setStep] = useState(1) // 1=event details, 2=invite bands, 3=done
   const [venues, setVenues] = useState([])
   const [venueSearch, setVenueSearch] = useState('')
+  const { venues: knownVenues } = useVenueIndex()
+  const venueQuery = venueSearch.trim().toLowerCase()
+  const venueMatches = venueQuery
+    ? knownVenues
+        .filter(v => v.name.toLowerCase().includes(venueQuery))
+        .sort((a, b) => Number(!a.name.toLowerCase().startsWith(venueQuery)) - Number(!b.name.toLowerCase().startsWith(venueQuery)) || a.name.localeCompare(b.name))
+    : []
   const [showVenueSuggestions, setShowVenueSuggestions] = useState(false)
   const [form, setForm] = useState({
     event_name: '',
@@ -134,8 +141,7 @@ export default function CreateEventPage() {
                 />
                 {showVenueSuggestions && venueSearch.length > 0 && (
                   <div style={{ position:'absolute', top:'100%', left:0, right:0, background:'rgba(10,10,30,0.98)', border:'1px solid rgba(34,211,238,0.3)', borderRadius:'0.875rem', zIndex:100, maxHeight:200, overflowY:'auto', marginTop:4, boxShadow:'0 8px 24px rgba(0,0,0,0.5)' }}>
-                    {TORONTO_VENUES
-                      .filter(v => v.name.toLowerCase().includes(venueSearch.toLowerCase()))
+                    {venueMatches
                       .slice(0,6)
                       .map(v => (
                         <button key={v.id} onMouseDown={() => {
@@ -148,7 +154,7 @@ export default function CreateEventPage() {
                         </button>
                       ))
                     }
-                    {TORONTO_VENUES.filter(v => v.name.toLowerCase().includes(venueSearch.toLowerCase())).length === 0 && (
+                    {venueMatches.length === 0 && (
                       <div style={{ padding:'12px 14px', color:'rgba(255,255,255,0.4)', fontSize:'13px' }}>
                         No venues found — we'll add it manually
                       </div>

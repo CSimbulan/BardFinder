@@ -1,5 +1,5 @@
 # Continuous integration: GitHub runs this check on every pull request and every push to main.
-# It installs the exact dependencies from package-lock.json and builds the app, so a PR that
+# It installs the exact dependencies from package-lock.json, runs the unit tests and builds the app, so a PR that
 # breaks the install or the build shows a red cross before it's merged.
 # Nothing here uses secrets or talks to Firebase: the build only bundles the code.
 name: CI
@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    name: Test and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,4 +32,5 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build

@@ -1,18 +1,21 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { TORONTO_VENUES, TORONTO_EVENTS, GENRES } from '../data/mockData'
+import { TORONTO_EVENTS, GENRES } from '../data/mockData'
+import { useVenueLookup } from '../lib/venues'
 import { format, parseISO } from 'date-fns'
 
 export default function SearchPage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all') // all, venues, events, artists
+  const [venueLimit, setVenueLimit] = useState(20)
+  const { venues, venueMap } = useVenueLookup()
 
   const q = query.toLowerCase().trim()
 
-  const matchedVenues = TORONTO_VENUES.filter(v =>
+  const matchedVenues = venues.filter(v =>
     v.name.toLowerCase().includes(q) ||
-    v.address.toLowerCase().includes(q) ||
-    v.venue_type.includes(q)
+    (v.address || '').toLowerCase().includes(q) ||
+    (v.venue_type || '').replace('_', ' ').includes(q)
   )
 
   const matchedEvents = TORONTO_EVENTS.filter(e =>
@@ -39,7 +42,7 @@ export default function SearchPage() {
         <input
           autoFocus
           value={query}
-          onChange={e => setQuery(e.target.value)}
+          onChange={e => { setQuery(e.target.value); setVenueLimit(20) }}
           placeholder="Search artists, venues, genres..."
           style={{
             width: '100%', padding: '13px 14px 13px 42px',
@@ -99,21 +102,26 @@ export default function SearchPage() {
           {(filter === 'all' || filter === 'venues') && matchedVenues.length > 0 && (
             <div style={{ marginBottom: 20 }}>
               <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', marginBottom: 10 }}>VENUES ({matchedVenues.length})</p>
-              {matchedVenues.map(v => (
+              {matchedVenues.slice(0, venueLimit).map(v => (
                 <Link key={v.id} to={`/venue/${v.id}`} style={{ textDecoration: 'none' }}>
                   <div style={{ background: 'rgba(10,10,30,0.85)', border: '1px solid rgba(34,211,238,0.15)', borderRadius: '1rem', padding: '12px 14px', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(135deg,#8b5cf6,#ec4899)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', flexShrink: 0 }}>
-                      {{'bar':'🍺','club':'🌃','concert_hall':'🏛️','restaurant':'🍽️','outdoor_space':'🌳','cafe':'☕','theater':'🎭'}[v.venue_type] || '🎵'}
+                      {{'bar':'🍺','pub':'🍻','club':'🌃','music_venue':'🎸','concert_hall':'🏛️','restaurant':'🍽️','outdoor_space':'🌳','cafe':'☕','theater':'🎭'}[v.venue_type] || '🎵'}
                     </div>
                     <div style={{ flex: 1 }}>
                       <p style={{ color: 'white', fontWeight: 700, margin: '0 0 2px', fontSize: '14px' }}>{v.name}</p>
-                      <p style={{ color: 'rgba(255,255,255,0.4)', margin: 0, fontSize: '12px', textTransform: 'capitalize' }}>{v.venue_type.replace('_',' ')} · {v.address}</p>
+                      <p style={{ color: 'rgba(255,255,255,0.4)', margin: 0, fontSize: '12px', textTransform: 'capitalize' }}>{(v.venue_type || 'venue').replace('_',' ')}{v.address ? ` · ${v.address}` : ''}</p>
                     </div>
                     {v.is_supporter && <span style={{ fontSize: '14px' }}>⭐</span>}
                     <span style={{ color: '#22d3ee', fontSize: '14px' }}>→</span>
                   </div>
                 </Link>
               ))}
+              {matchedVenues.length > venueLimit && (
+                <button onClick={() => setVenueLimit(n => n + 20)} style={{ width: '100%', padding: '10px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '0.75rem', color: '#22d3ee', fontWeight: 700, fontSize: '12px', cursor: 'pointer' }}>
+                  Show more ({matchedVenues.length - venueLimit} left)
+                </button>
+              )}
             </div>
           )}
 
@@ -142,7 +150,7 @@ export default function SearchPage() {
             <div style={{ marginBottom: 20 }}>
               <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', marginBottom: 10 }}>EVENTS ({matchedEvents.length})</p>
               {matchedEvents.map(e => {
-                const venue = TORONTO_VENUES.find(v => v.id === e.venue_id)
+                const venue = venueMap[e.venue_id]
                 const today = new Date().toISOString().split('T')[0]
                 const isToday = e.date === today
                 return (

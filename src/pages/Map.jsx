@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
-import { format } from 'date-fns'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { MarkerClusterGroup } from 'leaflet.markercluster'
 import { useAuth } from '../lib/AuthContext'
-import { TORONTO_VENUES, TORONTO_EVENTS } from '../data/mockData'
+import { TORONTO_EVENTS } from '../data/mockData'
+import { useVenueLookup, useVenue, useOpenStatus, venuePoints } from '../lib/venues'
 import { db } from '../lib/firebase'
 import { collection, query, where, onSnapshot } from 'firebase/firestore'
 import UserAvatarMarker from '../components/map/UserAvatarMarker'
@@ -17,13 +18,17 @@ import L from 'leaflet'
 // ── Venue type icons ─────────────────────────────────────
 const VENUE_ICONS = {
   bar:           { dance: '🍺', pin: '🎵' },
+  pub:           { dance: '🍻', pin: '🎵' },
   club:          { dance: '🌃', pin: '🎵' },
+  music_venue:   { dance: '🎸', pin: '🎵' },
   concert_hall:  { dance: '🏛️', pin: '🎵' },
   restaurant:    { dance: '🍽️', pin: '🎵' },
   outdoor_space: { dance: '🌳', pin: '🎵' },
   cafe:          { dance: '☕', pin: '🎵' },
   theater:       { dance: '🎭', pin: '🎵' },
+  other:         { dance: '🎶', pin: '🎵' },
 }
+
 
 // ── Map controls ─────────────────────────────────────────
 function RotationHandler({ setBearing }) {
@@ -73,184 +78,134 @@ function OverviewControl({ onOverview }) {
   return null
 }
 
-// ── Clustering layer ──────────────────────────────────────
-function ClusterLayer({ venues, events, onVenueSelect, zoom }) {
-  const map = useMap()
-  const markersRef = useRef(null)
-  const today = new Date().toISOString().split('T')[0]
+// ── Venue markers + clustering ────────────────────────────
+// Animations shared by every marker (kept out of each marker's HTML so 700+ pins stay light).
+const MARKER_CSS = `
+  @keyframes venue-dance { 0%{transform:translateY(0) rotate(-8deg) scale(1);} 100%{transform:translateY(-6px) rotate(8deg) scale(1.1);} }
+  @keyframes marker-bounce { 0%{transform:rotate(-45deg) translateY(0);} 100%{transform:rotate(-45deg) translateY(-4px);} }
+  @keyframes note-fly1 { 0%{transform:translateY(0);opacity:0.9;} 100%{transform:translateY(-20px);opacity:0;} }
+  @keyframes note-fly2 { 0%{transform:translateY(0);opacity:0.9;} 100%{transform:translateY(-24px);opacity:0;} }
+  @keyframes cluster-pulse {
+    0%,100% { box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 0 4px rgba(251,191,36,0.3); }
+    50% { box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 0 8px rgba(251,191,36,0.15); }
+  }
+`
 
-  useEffect(() => {
-    // Remove old cluster group
-    if (markersRef.current) {
-      map.removeLayer(markersRef.current)
-    }
-
-    // Create cluster group manually using divIcon circles
-    const group = L.layerGroup()
-
-    venues.forEach(venue => {
-      const venueEvents = events.filter(e => e.venue_id === venue.id)
-      const todayEvents = venueEvents.filter(e => e.date === today)
-      const hasEvents = todayEvents.length > 0
-      const icons = VENUE_ICONS[venue.venue_type] || { dance: '🏠', pin: '🎵' }
-
-      const icon = L.divIcon({
-        html: `
-          <div style="
-            position: relative;
-            width: 52px;
-            height: 60px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            cursor: pointer;
-          ">
-            ${hasEvents ? `
-              <div style="
-                font-size: 1.6rem;
-                animation: venue-dance 0.5s ease-in-out infinite alternate;
-                filter: drop-shadow(0 0 8px rgba(251,191,36,0.9));
-                position: relative; z-index: 2;
-              ">${icons.dance}</div>
-              <div style="position:absolute;top:-6px;left:2px;font-size:0.6rem;animation:note-fly1 1s ease-in-out infinite;opacity:0.9;">🎵</div>
-              <div style="position:absolute;top:-8px;right:2px;font-size:0.55rem;animation:note-fly2 1.2s ease-in-out infinite 0.3s;opacity:0.9;">🎶</div>
-            ` : `
-              <div style="font-size:1.4rem;opacity:0.7;">${icons.dance}</div>
-            `}
-            <div style="
-              width: 40px; height: 40px;
-              background: ${hasEvents ? 'linear-gradient(135deg,#f59e0b,#ef4444)' : 'linear-gradient(135deg,#8b5cf6,#ec4899)'};
-              border-radius: 50% 50% 50% 0;
-              transform: rotate(-45deg);
-              border: 3px solid white;
-              box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-              display: flex; align-items: center; justify-content: center;
-              ${hasEvents ? 'animation: marker-bounce 0.5s ease-in-out infinite alternate;' : ''}
-            ">
-              <span style="transform:rotate(45deg);font-size:1.1rem;">🎵</span>
-            </div>
-            <div style="width:28px;height:5px;background:rgba(0,0,0,0.15);border-radius:50%;margin-top:2px;"></div>
-          </div>
-          <style>
-            @keyframes venue-dance { 0%{transform:translateY(0) rotate(-8deg) scale(1);} 100%{transform:translateY(-6px) rotate(8deg) scale(1.1);} }
-            @keyframes marker-bounce { 0%{transform:rotate(-45deg) translateY(0);} 100%{transform:rotate(-45deg) translateY(-4px);} }
-            @keyframes note-fly1 { 0%{transform:translateY(0);opacity:0.9;} 100%{transform:translateY(-20px);opacity:0;} }
-            @keyframes note-fly2 { 0%{transform:translateY(0);opacity:0.9;} 100%{transform:translateY(-24px);opacity:0;} }
-          </style>
-        `,
-        className: '',
-        iconSize: [52, 60],
-        iconAnchor: [26, 60],
-      })
-
-      const marker = L.marker([venue.latitude, venue.longitude], { icon })
-      marker.on('click', () => onVenueSelect(venue))
-      group.addLayer(marker)
-    })
-
-    // Simple clustering — group nearby markers when zoomed out
-    if (zoom < 13) {
-      map.removeLayer(group)
-      const clusters = []
-      const used = new Set()
-
-      venues.forEach((venue, i) => {
-        if (used.has(i)) return
-        const nearby = [venue]
-        used.add(i)
-
-        venues.forEach((other, j) => {
-          if (used.has(j)) return
-          const dist = Math.sqrt(
-            Math.pow(venue.latitude - other.latitude, 2) +
-            Math.pow(venue.longitude - other.longitude, 2)
-          )
-          if (dist < 0.015) { // cluster radius
-            nearby.push(other)
-            used.add(j)
-          }
-        })
-
-        clusters.push({
-          lat: nearby.reduce((s, v) => s + v.latitude, 0) / nearby.length,
-          lng: nearby.reduce((s, v) => s + v.longitude, 0) / nearby.length,
-          count: nearby.length,
-          venues: nearby,
-        })
-      })
-
-      const clusterGroup = L.layerGroup()
-      clusters.forEach(cluster => {
-        const hasAnyEvents = cluster.venues.some(v =>
-          events.some(e => e.venue_id === v.id && e.date === today)
-        )
-
-        const clusterIcon = L.divIcon({
-          html: `
-            <div style="
-              width: 54px; height: 54px;
-              background: ${hasAnyEvents ? 'linear-gradient(135deg,#f59e0b,#ef4444)' : 'linear-gradient(135deg,#8b5cf6,#6d28d9)'};
-              border-radius: 50%;
-              border: 3px solid white;
-              box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 0 4px ${hasAnyEvents ? 'rgba(251,191,36,0.3)' : 'rgba(139,92,246,0.3)'};
-              display: flex; align-items: center; justify-content: center;
-              flex-direction: column;
-              cursor: pointer;
-              ${hasAnyEvents ? 'animation: cluster-pulse 1.5s ease-in-out infinite;' : ''}
-            ">
-              <span style="font-size:1.1rem;font-weight:900;color:white;line-height:1;">${cluster.count}</span>
-              <span style="font-size:0.5rem;color:rgba(255,255,255,0.8);font-weight:700;letter-spacing:0.05em;">VENUES</span>
-            </div>
-            <style>
-              @keyframes cluster-pulse {
-                0%,100% { box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 0 4px rgba(251,191,36,0.3); }
-                50% { box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 0 8px rgba(251,191,36,0.15); }
-              }
-            </style>
-          `,
-          className: '',
-          iconSize: [54, 54],
-          iconAnchor: [27, 27],
-        })
-
-        const m = L.marker([cluster.lat, cluster.lng], { icon: clusterIcon })
-        m.on('click', () => {
-          map.setView([cluster.lat, cluster.lng], zoom + 3, { animate: true })
-        })
-        clusterGroup.addLayer(m)
-      })
-
-      clusterGroup.addTo(map)
-      markersRef.current = clusterGroup
-    } else {
-      group.addTo(map)
-      markersRef.current = group
-    }
-
-    return () => {
-      if (markersRef.current) map.removeLayer(markersRef.current)
-    }
-  }, [map, venues, events, zoom])
-
-  return null
+function venueIcon(venue, hasEvents) {
+  const icons = VENUE_ICONS[venue.venue_type] || { dance: '🏠', pin: '🎵' }
+  return L.divIcon({
+    html: `
+      <div style="position:relative;width:52px;height:60px;display:flex;flex-direction:column;align-items:center;cursor:pointer;">
+        ${hasEvents ? `
+          <div style="font-size:1.6rem;animation:venue-dance 0.5s ease-in-out infinite alternate;filter:drop-shadow(0 0 8px rgba(251,191,36,0.9));position:relative;z-index:2;">${icons.dance}</div>
+          <div style="position:absolute;top:-6px;left:2px;font-size:0.6rem;animation:note-fly1 1s ease-in-out infinite;opacity:0.9;">🎵</div>
+          <div style="position:absolute;top:-8px;right:2px;font-size:0.55rem;animation:note-fly2 1.2s ease-in-out infinite 0.3s;opacity:0.9;">🎶</div>
+        ` : `
+          <div style="font-size:1.4rem;opacity:0.7;">${icons.dance}</div>
+        `}
+        <div style="width:40px;height:40px;background:${hasEvents ? 'linear-gradient(135deg,#f59e0b,#ef4444)' : 'linear-gradient(135deg,#8b5cf6,#ec4899)'};border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;${hasEvents ? 'animation:marker-bounce 0.5s ease-in-out infinite alternate;' : ''}">
+          <span style="transform:rotate(45deg);font-size:1.1rem;">🎵</span>
+        </div>
+        <div style="width:28px;height:5px;background:rgba(0,0,0,0.15);border-radius:50%;margin-top:2px;"></div>
+      </div>
+    `,
+    className: '',
+    iconSize: [52, 60],
+    iconAnchor: [26, 60],
+  })
 }
 
-function ZoomWatcher({ onZoom }) {
-  const map = useMapEvents({
-    zoomend: () => onZoom(map.getZoom()),
+function clusterIcon(cluster) {
+  const hasAnyEvents = cluster.getAllChildMarkers().some(m => m.options.hasEvents)
+  return L.divIcon({
+    html: `
+      <div style="width:54px;height:54px;background:${hasAnyEvents ? 'linear-gradient(135deg,#f59e0b,#ef4444)' : 'linear-gradient(135deg,#8b5cf6,#6d28d9)'};border-radius:50%;border:3px solid white;box-shadow:0 4px 16px rgba(0,0,0,0.4), 0 0 0 4px ${hasAnyEvents ? 'rgba(251,191,36,0.3)' : 'rgba(139,92,246,0.3)'};display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;${hasAnyEvents ? 'animation:cluster-pulse 1.5s ease-in-out infinite;' : ''}">
+        <span style="font-size:1.1rem;font-weight:900;color:white;line-height:1;">${cluster.getChildCount()}</span>
+        <span style="font-size:0.5rem;color:rgba(255,255,255,0.8);font-weight:700;letter-spacing:0.05em;">VENUES</span>
+      </div>
+    `,
+    className: '',
+    iconSize: [54, 54],
+    iconAnchor: [27, 27],
   })
-  return null
+}
+
+function ClusterLayer({ venues, events, onVenueSelect }) {
+  const map = useMap()
+  const groupRef = useRef(null)
+  const onSelectRef = useRef(onVenueSelect)
+  onSelectRef.current = onVenueSelect
+
+  // One cluster group for the life of the map; nearby pins merge into a count bubble until zoom 16.
+  useEffect(() => {
+    const group = new MarkerClusterGroup({
+      iconCreateFunction: clusterIcon,
+      showCoverageOnHover: false,
+      maxClusterRadius: 50,
+      disableClusteringAtZoom: 16,
+      chunkedLoading: true,
+    })
+    map.addLayer(group)
+    groupRef.current = group
+    return () => {
+      map.removeLayer(group)
+      groupRef.current = null
+    }
+  }, [map])
+
+  useEffect(() => {
+    const group = groupRef.current
+    if (!group) return
+    const today = new Date().toISOString().split('T')[0]
+    const liveToday = new Set(events.filter(e => e.date === today).map(e => e.venue_id))
+    const markers = venues.map(venue => {
+      const hasEvents = liveToday.has(venue.id)
+      const marker = L.marker([venue.latitude, venue.longitude], { icon: venueIcon(venue, hasEvents), hasEvents, title: venue.name })
+      marker.on('click', () => onSelectRef.current(venue))
+      return marker
+    })
+    group.clearLayers()
+    group.addLayers(markers)
+  }, [venues, events])
+
+  return <style>{MARKER_CSS}</style>
 }
 
 // ── Bottom Sheet ──────────────────────────────────────────
-function BottomSheet({ venue, events, onClose, onCheckIn }) {
+// "Open now · closes 2 AM" line, plus the week's hours when the sheet is expanded.
+function VenueHours({ venue, expanded }) {
+  const status = useOpenStatus(venue)
+  const hasHours = !!(venue.hours_override || venue.opening_hours)
+  if (!hasHours || !status) {
+    return <p style={{ color:'rgba(255,255,255,0.3)', fontSize:'11px', margin:'2px 0 0' }}>🕐 {hasHours ? 'Checking hours…' : 'Hours not listed'}</p>
+  }
+  const color = status.unknown ? '#fbbf24' : status.isOpen ? '#86efac' : '#fca5a5'
+  return (
+    <div style={{ marginTop:2 }}>
+      <p style={{ color, fontSize:'12px', fontWeight:700, margin:0 }}>🕐 {status.label}</p>
+      {expanded && (
+        <div style={{ marginTop:6, display:'grid', gridTemplateColumns:'auto 1fr', columnGap:12, rowGap:2 }}>
+          {status.weekly.map(d => (
+            <React.Fragment key={d.day}>
+              <span style={{ color: d.isToday ? 'white' : 'rgba(255,255,255,0.4)', fontSize:'11px', fontWeight: d.isToday ? 800 : 600 }}>{d.day}</span>
+              <span style={{ color: d.isToday ? 'white' : 'rgba(255,255,255,0.4)', fontSize:'11px', fontWeight: d.isToday ? 800 : 400 }}>{d.text}</span>
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BottomSheet({ venue: summary, events, onClose, onCheckIn }) {
   const navigate = useNavigate()
+  // The map only has a summary of each venue; load the full details (address, phone, offers…).
+  const { venue: details } = useVenue(summary.id)
+  const venue = { ...summary, ...(details || {}) }
   const today = new Date().toISOString().split('T')[0]
   const venueEvents = events.filter(e => e.venue_id === venue.id)
   const todayEvents = venueEvents.filter(e => e.date === today)
   const upcomingEvents = venueEvents.filter(e => e.date >= today)
-  const VENUE_ICONS = { bar:'🍺', club:'🌃', concert_hall:'🏛️', restaurant:'🍽️', outdoor_space:'🌳', cafe:'☕', theater:'🎭' }
-  const PTS = { bar:10, outdoor_space:10, cafe:10, restaurant:10, club:25, theater:25, concert_hall:50 }
 
   // Drag state — three snaps: collapsed (42vh), default (55vh), expanded (88vh)
   const SNAPS = [42, 55, 88]
@@ -370,7 +325,7 @@ function BottomSheet({ venue, events, onClose, onCheckIn }) {
             <div style={{ flex:1 }}>
               <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:6 }}>
                 <div style={{ width:48, height:48, borderRadius:'14px', background:'linear-gradient(135deg,rgba(34,211,238,0.15),rgba(59,130,246,0.15))', border:'1px solid rgba(34,211,238,0.2)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1.6rem', flexShrink:0 }}>
-                  {VENUE_ICONS[venue.venue_type] || '🎵'}
+                  {VENUE_ICONS[venue.venue_type]?.dance || '🎵'}
                 </div>
                 <div>
                   <h2 style={{ fontFamily:'Poppins,sans-serif', fontWeight:900, color:'white', fontSize:'1.3rem', margin:'0 0 4px', lineHeight:1.1 }}>{venue.name}</h2>
@@ -379,8 +334,9 @@ function BottomSheet({ venue, events, onClose, onCheckIn }) {
                   </span>
                 </div>
               </div>
-              <p style={{ color:'rgba(255,255,255,0.4)', fontSize:'12px', margin:'0 0 2px' }}>📍 {venue.address}</p>
-              {venue.phone && <p style={{ color:'rgba(255,255,255,0.3)', fontSize:'11px', margin:0 }}>📞 {venue.phone}</p>}
+              {venue.address && <p style={{ color:'rgba(255,255,255,0.4)', fontSize:'12px', margin:'0 0 2px' }}>📍 {venue.address}</p>}
+              {venue.phone && <p style={{ color:'rgba(255,255,255,0.3)', fontSize:'11px', margin:0 }}>📞 <a href={`tel:${venue.phone}`} style={{ color:'inherit' }}>{venue.phone}</a></p>}
+              <VenueHours venue={venue} expanded={expanded} />
             </div>
             <button onClick={onClose} style={{ background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:'50%', width:34, height:34, color:'rgba(255,255,255,0.5)', cursor:'pointer', fontSize:'1rem', flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center' }}>✕</button>
           </div>
@@ -388,7 +344,7 @@ function BottomSheet({ venue, events, onClose, onCheckIn }) {
           {/* Action buttons — always visible */}
           <div style={{ display:'flex', gap:10, marginBottom:14 }}>
             <button onClick={onCheckIn} style={{ flex:1, padding:'13px 10px', background:'linear-gradient(135deg,#a855f7,#ec4899)', border:'none', borderRadius:'1rem', color:'white', fontWeight:800, fontSize:'13px', cursor:'pointer', boxShadow:'0 4px 20px rgba(168,85,247,0.4)', display:'flex', alignItems:'center', justifyContent:'center', gap:6, fontFamily:'Poppins,sans-serif' }}>
-              📷 Check In · +{PTS[venue.venue_type]||10} pts
+              📷 Check In · +{venuePoints(venue)} pts
             </button>
             <button onClick={() => navigate(`/venue/${venue.id}`)} style={{ flex:1, padding:'13px 10px', background:'linear-gradient(135deg,#22d3ee,#3b82f6)', border:'none', borderRadius:'1rem', color:'white', fontWeight:800, fontSize:'13px', cursor:'pointer', boxShadow:'0 4px 20px rgba(34,211,238,0.3)', fontFamily:'Poppins,sans-serif' }}>
               🎵 View Venue
@@ -512,7 +468,7 @@ function BottomSheet({ venue, events, onClose, onCheckIn }) {
           {expanded && (
             <div style={{ marginTop:16, padding:'12px 14px', background:'rgba(34,211,238,0.06)', border:'1px solid rgba(34,211,238,0.12)', borderRadius:'0.75rem' }}>
               <p style={{ color:'rgba(255,255,255,0.35)', fontSize:'10px', fontWeight:700, letterSpacing:'0.12em', margin:'0 0 6px' }}>CHECK-IN POINTS</p>
-              <p style={{ color:'#22d3ee', fontWeight:800, fontSize:'1.2rem', margin:0, fontFamily:'Poppins,sans-serif' }}>+{PTS[venue.venue_type]||10} pts</p>
+              <p style={{ color:'#22d3ee', fontWeight:800, fontSize:'1.2rem', margin:0, fontFamily:'Poppins,sans-serif' }}>+{venuePoints(venue)} pts</p>
               <p style={{ color:'rgba(255,255,255,0.3)', fontSize:'11px', margin:'2px 0 0' }}>Scan the QR code at this venue to earn</p>
             </div>
           )}
@@ -549,6 +505,8 @@ const FAB = ({ onClick, children, color, glow, size = 48, style = {} }) => (
 export default function MapPage() {
   const { profile, updateProfile, user } = useAuth()
   const [userLocation, setUserLocation] = useState([43.6532, -79.3832])
+  // False until the device gives a real position (the default above is City Hall).
+  const [hasGpsFix, setHasGpsFix] = useState(false)
   const [bearing, setBearing] = useState(0)
   const [showQR, setShowQR] = useState(false)
   const [checkInReward, setCheckInReward] = useState(null)
@@ -560,13 +518,13 @@ export default function MapPage() {
   const [showEvents, setShowEvents] = useState(false)
   const [isOverview, setIsOverview] = useState(false)
   const [selectedVenue, setSelectedVenue] = useState(null)
-  const [zoom, setZoom] = useState(15)
+  const { venues: allVenues, venueMap } = useVenueLookup()
   const resetRef = useRef(null)
   const overviewRef = useRef(null)
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
-      p => setUserLocation([p.coords.latitude, p.coords.longitude]),
+      p => { setUserLocation([p.coords.latitude, p.coords.longitude]); setHasGpsFix(true) },
       () => {}
     )
   }, [])
@@ -592,11 +550,13 @@ export default function MapPage() {
 
   const today = new Date().toISOString().split('T')[0]
   const todayEvents = TORONTO_EVENTS.filter(e => e.date === today)
-  const venueMap = Object.fromEntries(TORONTO_VENUES.map(v => [v.id, v]))
 
-  const filteredVenues = selectedGenres.length === 0
-    ? TORONTO_VENUES
-    : TORONTO_VENUES.filter(v => todayEvents.some(e => e.venue_id === v.id && selectedGenres.includes(e.genre)))
+  const genreKey = selectedGenres.join(',')
+  const filteredVenues = useMemo(() => (
+    selectedGenres.length === 0
+      ? allVenues
+      : allVenues.filter(v => todayEvents.some(e => e.venue_id === v.id && selectedGenres.includes(e.genre)))
+  ), [allVenues, genreKey, today])
 
   const allGenres = [...new Set(TORONTO_EVENTS.map(e => e.genre))]
 
@@ -614,9 +574,9 @@ export default function MapPage() {
     setShowQR(false)
     const match = data.match(/bardfinder:venue:(\w+)/) || data.match(/gigfinder:venue:(\w+)/)
     if (!match) return
-    const venue = TORONTO_VENUES.find(v => v.id === match[1])
+    const venue = venueMap[match[1]]
     if (!venue) return
-    const pts = venue.qr_points || 25
+    const pts = venuePoints(venue)
     const prevPoints = profile?.points || 0
     const prevEvents = profile?.total_events_attended || 0
     if (user) await updateProfile({
@@ -630,7 +590,7 @@ export default function MapPage() {
   return (
     <div style={{ position: 'relative', height: '100vh', overflow: 'hidden', background: '#0a0a1e' }}>
       {showQR && <QRScanner onScan={handleQRScan} onClose={() => setShowQR(false)} />}
-      <GPSCheckIn userLocation={userLocation} />
+      <GPSCheckIn userLocation={hasGpsFix ? userLocation : null} />
       {showBuskerPost && <BuskerPost userLocation={userLocation} onClose={() => setShowBuskerPost(false)} onPosted={() => setShowBuskerPost(false)} />}
       {checkInReward && (
         <CheckInReward
@@ -654,19 +614,17 @@ export default function MapPage() {
 
       {/* Full screen map */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-        <MapContainer center={userLocation} zoom={zoom} style={{ height: '100%', width: '100%' }} zoomControl={false} attributionControl={false}>
+        <MapContainer center={userLocation} zoom={15} style={{ height: '100%', width: '100%' }} zoomControl={false} attributionControl={false}>
           <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png" />
           <RotationHandler setBearing={setBearing} />
           <ResetControl userLocation={userLocation} onReset={resetRef} setBearing={setBearing} />
           <OverviewControl onOverview={overviewRef} />
-          <ZoomWatcher onZoom={setZoom} />
           <UserAvatarMarker position={userLocation} profile={profile} />
           {buskers.map(b => <BuskerMarker key={b.id} busker={b} />)}
           <ClusterLayer
             venues={filteredVenues}
             events={TORONTO_EVENTS}
             onVenueSelect={handleVenueSelect}
-            zoom={zoom}
           />
         </MapContainer>
       </div>
@@ -700,6 +658,12 @@ export default function MapPage() {
       {/* Toronto badge */}
       <div style={{ position:'absolute', top:16, left:'50%', transform:'translateX(-50%)', background:'rgba(10,10,30,0.8)', backdropFilter:'blur(8px)', color:'rgba(255,255,255,0.6)', borderRadius:999, padding:'4px 14px', fontSize:'10px', fontWeight:700, border:'1px solid rgba(255,255,255,0.1)', zIndex:20, whiteSpace:'nowrap', letterSpacing:'0.1em' }}>
         📍 TORONTO · MORE CITIES SOON
+      </div>
+
+      {/* Map data credits (required by the OpenStreetMap licence and Stadia Maps) */}
+      <div style={{ position:'absolute', top:130, right:12, zIndex:20, textAlign:'right', fontSize:'9px', lineHeight:1.4, color:'rgba(255,255,255,0.4)', textShadow:'0 1px 2px rgba(0,0,0,0.8)' }}>
+        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ color:'inherit' }}>OpenStreetMap</a><br />
+        © <a href="https://stadiamaps.com/" target="_blank" rel="noreferrer" style={{ color:'inherit' }}>Stadia Maps</a>
       </div>
 
       {/* Top right FABs */}

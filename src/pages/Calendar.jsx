@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import { Link } from 'react-router-dom'
-import { TORONTO_EVENTS, TORONTO_VENUES } from '../data/mockData'
+import { TORONTO_EVENTS } from '../data/mockData'
+import { useVenueLookup } from '../lib/venues'
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, parseISO, addMonths, subMonths } from 'date-fns'
 
-const venueMap = Object.fromEntries(TORONTO_VENUES.map(v => [v.id, v]))
-
 export default function CalendarPage() {
+  const { venueMap } = useVenueLookup()
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [selectedDay, setSelectedDay] = useState(new Date())
 

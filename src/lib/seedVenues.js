@@ -1,6 +1,6 @@
-// Run this ONCE to seed your Firebase Firestore with all 33 Toronto venues
-// Go to http://localhost:5173/admin then click "Seed Venues to Firebase"
-// After seeding, the app reads from Firestore instead of mockData
+// Resets the 33 hand-picked Toronto venues (v1…v33) in Firestore to the values in mockData.
+// Normally not needed: `npm run sync:venues` (scripts/sync-venues.mjs) creates them if missing and
+// fills in the rest of Toronto from OpenStreetMap. Used by the "Seed" tab on /admin.
 
 import { db } from './firebase'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'

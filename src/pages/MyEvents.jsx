@@ -2,16 +2,16 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { useRSVP } from '../lib/rsvp'
-import { TORONTO_EVENTS, TORONTO_VENUES } from '../data/mockData'
+import { TORONTO_EVENTS } from '../data/mockData'
+import { useVenueLookup } from '../lib/venues'
 import { db } from '../lib/firebase'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { format } from 'date-fns'
 import QRScanner from '../components/map/QRScanner'
 import { EventCardSkeleton } from '../components/Skeleton'
 
-const venueMap = Object.fromEntries(TORONTO_VENUES.map(v => [v.id, v]))
-
 export default function MyEventsPage() {
+  const { venueMap } = useVenueLookup()
   const { user, profile, updateProfile } = useAuth()
   const { rsvps, toggleRSVP } = useRSVP()
   const [tab, setTab] = useState('going')

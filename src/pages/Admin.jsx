@@ -304,7 +304,7 @@ export default function AdminPage() {
               <div style={cardStyle}>
                 <h3 style={{ color: 'white', fontFamily: 'Poppins,sans-serif', fontWeight: 800, marginBottom: 8, fontSize: '1rem' }}>🌱 Seed Toronto Venues to Firebase</h3>
                 <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px', marginBottom: 16, lineHeight: 1.6 }}>
-                  This will push all 33 verified Toronto venues from your mockData into Firebase Firestore. Run this once before launch so the app reads from the real database instead of hardcoded data.
+                  Venues now come from OpenStreetMap: run `npm run sync:venues` (or the weekly "Sync venues" GitHub Action), which also creates these 33 hand-picked venues if they're missing. Only use this button to reset the 33 hand-picked venues to the values in mockData.
                 </p>
                 {seedDone ? (
                   <div style={{ background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', borderRadius: '0.75rem', padding: '10px 14px', color: '#86efac', fontWeight: 700, fontSize: '13px', marginBottom: 12 }}>
@@ -327,7 +327,7 @@ export default function AdminPage() {
 
               <div style={{ ...cardStyle, background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)' }}>
                 <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', margin: 0, lineHeight: 1.6 }}>
-                  ⚠️ <strong style={{ color: 'rgba(255,255,255,0.7)' }}>Before seeding:</strong> Make sure your Firebase Firestore rules allow writes. After seeding, update your Map.jsx and Discover.jsx to read from Firestore instead of mockData.
+                  ⚠️ <strong style={{ color: 'rgba(255,255,255,0.7)' }}>Before seeding:</strong> This replaces the 33 hand-picked venue documents completely, including details added by the OpenStreetMap sync, until the next sync runs. Make sure your Firestore rules allow writes.
                 </p>
               </div>
             </div>

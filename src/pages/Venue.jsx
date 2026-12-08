@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
-import { TORONTO_VENUES, TORONTO_EVENTS } from '../data/mockData'
+import { TORONTO_EVENTS } from '../data/mockData'
+import { useVenue, useVenueIndex, useOpenStatus, venueHours, venuePoints } from '../lib/venues'
 import { format, isToday, parseISO } from 'date-fns'
 import PageHeader from '../components/PageHeader'
 import CheckInReward from '../components/CheckInReward'
 import HostingRequest from '../components/HostingRequest'
 import { getVenueHostingRequestCount } from '../lib/venueRequests'
 
-const VENUE_ICONS = { bar:'🍺', club:'🌃', concert_hall:'🏛️', restaurant:'🍽️', outdoor_space:'🌳', cafe:'☕', theater:'🎭' }
+const VENUE_ICONS = { bar:'🍺', pub:'🍻', club:'🌃', music_venue:'🎸', concert_hall:'🏛️', restaurant:'🍽️', outdoor_space:'🌳', cafe:'☕', theater:'🎭', other:'🎶' }
 const GENRE_COLORS = { rock:'#ef4444', pop:'#ec4899', jazz:'#f59e0b', blues:'#3b82f6', electronic:'#a855f7', hip_hop:'#f97316', folk:'#84cc16', indie:'#22d3ee', punk:'#ec4899', metal:'#6b7280', default:'#22d3ee' }
 
 // Community tips — in a real app these come from Firestore
@@ -28,6 +29,45 @@ function StatPill({ icon, label, value, color = '#22d3ee' }) {
   )
 }
 
+// Opening hours, website and Instagram for the venue.
+function HoursCard({ venue }) {
+  const status = useOpenStatus(venue)
+  const hasHours = !!venueHours(venue)
+  const color = !status ? 'rgba(255,255,255,0.4)' : status.unknown ? '#fbbf24' : status.isOpen ? '#86efac' : '#fca5a5'
+  const instagramUrl = venue.instagram ? `https://www.instagram.com/${venue.instagram.replace(/^@/, '')}/` : null
+  return (
+    <div style={{ background:'rgba(10,10,30,0.9)', border:'1px solid rgba(255,255,255,0.07)', borderRadius:'1.25rem', padding:'1.25rem', marginBottom:14 }}>
+      <p style={{ color:'rgba(255,255,255,0.35)', fontSize:'10px', fontWeight:700, letterSpacing:'0.15em', margin:'0 0 10px' }}>HOURS</p>
+      {!hasHours && <p style={{ color:'rgba(255,255,255,0.4)', fontSize:'13px', margin:0 }}>Hours not listed yet.</p>}
+      {hasHours && !status && <p style={{ color:'rgba(255,255,255,0.4)', fontSize:'13px', margin:0 }}>Checking hours</p>}
+      {status && (
+        <>
+          <p style={{ color, fontWeight:800, fontSize:'14px', margin:'0 0 10px', fontFamily:'Poppins,sans-serif' }}>{status.label}</p>
+          <div style={{ display:'grid', gridTemplateColumns:'auto 1fr', columnGap:16, rowGap:4 }}>
+            {status.weekly.map(d => (
+              <React.Fragment key={d.day}>
+                <span style={{ color: d.isToday ? 'white' : 'rgba(255,255,255,0.45)', fontSize:'12px', fontWeight: d.isToday ? 800 : 600 }}>{d.day}</span>
+                <span style={{ color: d.isToday ? 'white' : 'rgba(255,255,255,0.45)', fontSize:'12px', fontWeight: d.isToday ? 800 : 400 }}>{d.text}</span>
+              </React.Fragment>
+            ))}
+          </div>
+        </>
+      )}
+      {(venue.website || instagramUrl) && (
+        <div style={{ display:'flex', gap:8, marginTop:12 }}>
+          {venue.website && <a href={venue.website} target="_blank" rel="noreferrer" style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'9px', background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:'0.75rem', color:'rgba(255,255,255,0.6)', fontWeight:700, fontSize:'12px', textDecoration:'none' }}>🌐 Website</a>}
+          {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer" style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'9px', background:'rgba(225,48,108,0.1)', border:'1px solid rgba(225,48,108,0.25)', borderRadius:'0.75rem', color:'#e1306c', fontWeight:700, fontSize:'12px', textDecoration:'none' }}>📸 Instagram</a>}
+        </div>
+      )}
+      {venue.source === 'osm' && (
+        <p style={{ color:'rgba(255,255,255,0.25)', fontSize:'10px', margin:'10px 0 0' }}>
+          Venue details © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" style={{ color:'inherit' }}>OpenStreetMap</a> contributors
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default function VenuePage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -38,7 +78,8 @@ export default function VenuePage() {
   const [newTip, setNewTip] = useState('')
   const [tips, setTips] = useState([])
 
-  const venue   = TORONTO_VENUES.find(v => v.id === id)
+  const { venue, loading } = useVenue(id)
+  const { venues: allVenues } = useVenueIndex()
   const today   = new Date().toISOString().split('T')[0]
   const allEvents    = TORONTO_EVENTS.filter(e => e.venue_id === id)
   const todayEvents  = allEvents.filter(e => e.date === today)
@@ -46,7 +87,7 @@ export default function VenuePage() {
     .sort((a,b) => new Date(a.date) - new Date(b.date))
 
   // Nearby venues (same area, also have shows tonight)
-  const nearbyWithShows = TORONTO_VENUES
+  const nearbyWithShows = allVenues
     .filter(v => v.id !== id && TORONTO_EVENTS.some(e => e.venue_id === v.id && e.date === today))
     .slice(0, 4)
 
@@ -64,7 +105,7 @@ getVenueHostingRequestCount(id).then(setRequestCount).catch(()=>{})
 
   const handleCheckIn = async () => {
     if (!user) return
-    const pts = venue?.qr_points || 25
+    const pts = venuePoints(venue)
     const prevPoints = profile?.points || 0
     const prevEvents = profile?.total_events_attended || 0
     const venueHistory = { ...(profile?.venue_history || {}), [id]: visitCount + 1 }
@@ -80,14 +121,15 @@ getVenueHostingRequestCount(id).then(setRequestCount).catch(()=>{})
   }
 
   const openMaps = () => {
-    const query = encodeURIComponent(`${venue?.name} ${venue?.address}`)
+    const where = venue?.address || `${venue?.latitude},${venue?.longitude}`
+    const query = encodeURIComponent(`${venue?.name} ${where}`)
     window.open(`https://maps.google.com/?q=${query}`, '_blank')
   }
 
   if (!venue) return (
     <div style={{ padding:'2rem', textAlign:'center' }}>
       <PageHeader title="Venue" />
-      <p style={{ color:'rgba(255,255,255,0.4)', marginTop:'4rem' }}>Venue not found.</p>
+      <p style={{ color:'rgba(255,255,255,0.4)', marginTop:'4rem' }}>{loading ? 'Loading venue' : 'Venue not found.'}</p>
     </div>
   )
 
@@ -126,7 +168,7 @@ getVenueHostingRequestCount(id).then(setRequestCount).catch(()=>{})
             <span style={{ fontSize:'2rem' }}>{VENUE_ICONS[venue.venue_type] || '🎵'}</span>
             <div>
               <h1 style={{ fontFamily:'Poppins,sans-serif', fontWeight:900, color:'white', fontSize:'1.5rem', margin:0, lineHeight:1.1 }}>{venue.name}</h1>
-              <p style={{ color:'rgba(255,255,255,0.45)', fontSize:'12px', margin:0 }}>📍 {venue.address}</p>
+              {venue.address && <p style={{ color:'rgba(255,255,255,0.45)', fontSize:'12px', margin:0 }}>📍 {venue.address}</p>}
             </div>
           </div>
           <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
@@ -138,6 +180,9 @@ getVenueHostingRequestCount(id).then(setRequestCount).catch(()=>{})
       </div>
 
       <div style={{ padding:'1rem' }}>
+
+        {/* ── HOURS ── */}
+        <HoursCard venue={venue} />
 
         {/* ── TONIGHT ── */}
         {todayEvents.length > 0 && (
@@ -195,7 +240,7 @@ getVenueHostingRequestCount(id).then(setRequestCount).catch(()=>{})
               onClick={handleCheckIn}
               style={{ width:'100%', padding:'14px', background:'linear-gradient(135deg,#a855f7,#ec4899)', border:'none', borderRadius:'1rem', color:'white', fontWeight:800, fontSize:'14px', cursor:'pointer', fontFamily:'Poppins,sans-serif', boxShadow:'0 8px 24px rgba(168,85,247,0.4)', display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}
             >
-              📷 I'm Here — Check In · +{venue.qr_points || 25} pts
+              📷 I'm Here — Check In · +{venuePoints(venue)} pts
             </button>
           </div>
         )}

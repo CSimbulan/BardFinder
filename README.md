@@ -74,19 +74,48 @@ src/
 │       └── QRScanner.jsx
 ├── lib/
 │   ├── firebase.js      ← ⚠️ Add your config here
+│   ├── venues.js        ← Venue data from Firestore (map + venue page)
+│   ├── openingHours.js  ← "Open now · closes 2 AM" from OSM hours
 │   └── AuthContext.jsx  ← Auth + profile state
 └── data/
-    └── mockData.js      ← Toronto venues + events
+    └── mockData.js      ← Hand-picked venues + sample events
+scripts/
+└── sync-venues.mjs      ← OpenStreetMap → Firestore venue sync
 ```
 
 ---
 
-## Adding Real Venue Data
+## Venue Data
 
-Edit `src/data/mockData.js` to add/edit Toronto venues and events. Each venue needs:
-- `latitude` and `longitude` (get from Google Maps)
-- `venue_type`: `bar | club | concert_hall | restaurant | outdoor_space | cafe | theater`
-- `qr_points`: how many points scanning earns (10/25/50)
+The map's venues come from **OpenStreetMap** (© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)),
+saved to Firestore by `scripts/sync-venues.mjs`:
+
+- **Which places:** bars, pubs, nightclubs, music venues, beer gardens, concert halls and theatres
+  (except comedy clubs and cinemas) in the City of Toronto, plus anything tagged `live_music=yes`.
+- **`venues/{id}`:** one document per venue: name, location, address, type, phone, website, Instagram and
+  `opening_hours` (OpenStreetMap's format, e.g. `Mo-Sa 16:00-02:00`). The 33 hand-picked venues in
+  `src/data/mockData.js` keep their ids (`v1`…`v33`), so QR codes and events still work.
+  The sync only ever writes OpenStreetMap fields: `qr_points`, `is_supporter`, `special_offers`,
+  `owner_uid`, `hours_override`, `hidden` and `google_place_id` are the app's own and are never touched.
+  Venues that disappear from OpenStreetMap get `active: false` instead of being deleted.
+- **`venue_index/toronto`:** a compact list of every venue, so the map loads them all in one read.
+- Until the first sync has run, the app falls back to the hardcoded list in `mockData.js`.
+- Missing or wrong details? Fix them on [openstreetmap.org](https://www.openstreetmap.org) and they arrive
+  with the next sync.
+
+Run the sync:
+
+```bash
+npm run sync:venues:dry    # fetch and report only; writes nothing
+npm run sync:venues:local  # write to the local emulator (start `npm run dev:local` first)
+npm run sync:venues        # write to the real project (needs GOOGLE_APPLICATION_CREDENTIALS)
+```
+
+**Weekly refresh:** `.github/workflows/sync-venues.yml` runs the sync every Monday (and from
+**Actions → Sync venues → Run workflow**). It needs a repository secret named `FIREBASE_SERVICE_ACCOUNT`
+holding a service-account key: Firebase console → ⚙️ Project settings → **Service accounts** →
+**Generate new private key**, then GitHub → **Settings → Secrets and variables → Actions → New repository
+secret**, paste the whole file's contents, save, and delete the downloaded file. Never commit the key.
 
 ---
 

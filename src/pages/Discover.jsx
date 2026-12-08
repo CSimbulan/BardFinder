@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { TORONTO_EVENTS, TORONTO_VENUES, GENRES } from '../data/mockData'
+import { TORONTO_EVENTS, GENRES } from '../data/mockData'
+import { useVenueLookup } from '../lib/venues'
 import { useAuth } from '../lib/AuthContext'
 import { useRSVP } from '../lib/rsvp'
 import { format } from 'date-fns'
 import { EventCardSkeleton } from '../components/Skeleton'
 import Tutorial from '../components/Tutorial'
 
-const venueMap = Object.fromEntries(TORONTO_VENUES.map(v => [v.id, v]))
 const today = new Date().toISOString().split('T')[0]
 const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
 
@@ -21,6 +21,7 @@ const GENRE_COLORS = {
 
 export default function DiscoverPage() {
   const { profile } = useAuth()
+  const { venueMap } = useVenueLookup()
   const { isGoing, toggleRSVP } = useRSVP()
   const [query, setQuery] = useState('')
   const [activeGenre, setActiveGenre] = useState(null)
@@ -246,6 +247,7 @@ function Section({ title, count, children, onSeeAll }) {
 }
 
 function EventCard({ event: e, isGoing, toggleRSVP, featured, highlight }) {
+  const { venueMap } = useVenueLookup()
   const venue = venueMap[e.venue_id]
   const isToday = e.date === today
   const going = isGoing(e.id)

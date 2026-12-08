@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { TORONTO_VENUES } from '../data/mockData'
+import { useVenueIndex, nearestVenue } from '../lib/venues'
 import { useAuth } from '../lib/AuthContext'
 import { db } from '../lib/firebase'
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
@@ -8,27 +8,14 @@ const GENRES = ['jazz','blues','folk','rock','pop','indie','classical','hip_hop'
 
 const VENUE_EXCLUSION_RADIUS_M = 20 // metres — tight enough to mean "inside"
 
-function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371000
-  const dLat = (lat2-lat1)*Math.PI/180
-  const dLon = (lon2-lon1)*Math.PI/180
-  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2
-  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))
-}
-
 function isInsideVenue(location, venues) {
   if (!location) return null
-  const [lat, lng] = location
-  for (const v of venues) {
-    if (!v.lat || !v.lng) continue
-    const dist = getDistance(lat, lng, v.lat, v.lng)
-    if (dist < VENUE_EXCLUSION_RADIUS_M) return v
-  }
-  return null
+  return nearestVenue(venues, location, VENUE_EXCLUSION_RADIUS_M)
 }
 
 export default function BuskerPost({ userLocation, onClose, onPosted }) {
   const { user, profile } = useAuth()
+  const { venues } = useVenueIndex()
   const [step, setStep] = useState(0) // 0=type, 1=details, 2=posted
   const [type, setType] = useState('performing') // performing | spotted
   const [form, setForm] = useState({
@@ -43,7 +30,7 @@ export default function BuskerPost({ userLocation, onClose, onPosted }) {
   const handlePost = async () => {
     if (!userLocation) return
     // Block busker post if inside a registered venue (20m radius)
-    const insideVenue = isInsideVenue(userLocation, TORONTO_VENUES)
+    const insideVenue = isInsideVenue(userLocation, venues)
     if (insideVenue && type === 'performing') {
       alert('You\'re inside ' + insideVenue.name + '! Check in as a venue attendee instead.')
       return

@@ -1,21 +1,14 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
-import { TORONTO_VENUES } from '../data/mockData'
+import { useVenueIndex, nearestVenue } from '../lib/venues'
 import CheckInReward from './CheckInReward'
 import { soundCheckIn } from '../lib/sounds'
 
 const GEOFENCE_RADIUS_M = 100 // metres
 
-function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371000
-  const dLat = (lat2-lat1) * Math.PI/180
-  const dLon = (lon2-lon1) * Math.PI/180
-  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))
-}
-
 export default function GPSCheckIn({ userLocation }) {
   const { profile, updateProfile, user } = useAuth()
+  const { venues } = useVenueIndex()
   const [nearbyVenue, setNearbyVenue] = useState(null)
   const [dismissed, setDismissed] = useState([])
   const [checkInReward, setCheckInReward] = useState(null)
@@ -23,30 +16,15 @@ export default function GPSCheckIn({ userLocation }) {
 
   useEffect(() => {
     if (!userLocation) return
-    const [lat, lng] = userLocation
 
-    // Find closest venue within radius
-    let closest = null
-    let closestDist = Infinity
-
-    for (const venue of TORONTO_VENUES) {
-      if (!venue.lat || !venue.lng) continue
-      if (dismissed.includes(venue.id)) continue
-
-      // Check if already checked in today
-      const todayKey = new Date().toDateString()
-      const lastCheckin = profile?.checkin_history?.[venue.id]
-      if (lastCheckin === todayKey) continue
-
-      const dist = getDistance(lat, lng, venue.lat, venue.lng)
-      if (dist < GEOFENCE_RADIUS_M && dist < closestDist) {
-        closest = venue
-        closestDist = dist
-      }
-    }
+    // Closest venue within the geofence that wasn't dismissed or already checked in today
+    const todayKey = new Date().toDateString()
+    const closest = nearestVenue(venues, userLocation, GEOFENCE_RADIUS_M, (venue) =>
+      dismissed.includes(venue.id) || profile?.checkin_history?.[venue.id] === todayKey
+    )
 
     setNearbyVenue(closest)
-  }, [userLocation, profile?.checkin_history])
+  }, [userLocation, venues, dismissed, profile?.checkin_history])
 
   const handleCheckIn = async () => {
     if (!nearbyVenue || !user || checking) return

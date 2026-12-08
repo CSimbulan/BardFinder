@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import { getVenueClaim, getVenueHostingRequests, getVenueHostingRequestCount, approveHostingRequest, declineHostingRequest, postOpenSlot, getVenueOpenSlots } from '../lib/venueRequests'
-import { TORONTO_VENUES } from '../data/mockData'
+import { useVenue } from '../lib/venues'
 import PageHeader from '../components/PageHeader'
 
 const GENRE_COLORS = { rock:'#ef4444', pop:'#ec4899', jazz:'#f59e0b', blues:'#3b82f6', electronic:'#a855f7', hip_hop:'#f97316', folk:'#84cc16', indie:'#22d3ee', default:'#22d3ee' }
@@ -22,7 +22,7 @@ export default function VenueDashboard() {
   const [showNewSlot, setShowNewSlot] = useState(false)
   const [newSlot, setNewSlot] = useState({ title:'', date:'', genres:[], pay:'', description:'' })
 
-  const venue = TORONTO_VENUES.find(v => v.id === id)
+  const { venue } = useVenue(id)
 
   const showToast = (msg, type='success') => { setToast({msg,type}); setTimeout(()=>setToast(null),3000) }
 

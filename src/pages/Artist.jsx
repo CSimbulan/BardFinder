@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import PageHeader from '../components/PageHeader'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { TORONTO_EVENTS, TORONTO_VENUES } from '../data/mockData'
+import { TORONTO_EVENTS } from '../data/mockData'
+import { useVenueLookup } from '../lib/venues'
 import { db } from '../lib/firebase'
 import { doc, getDoc } from 'firebase/firestore'
 import { format } from 'date-fns'
@@ -41,7 +42,7 @@ export default function ArtistPage() {
   const today = new Date().toISOString().split('T')[0]
   const upcoming = artistEvents.filter(e => e.date >= today).sort((a, b) => new Date(a.date) - new Date(b.date))
   const past = artistEvents.filter(e => e.date < today)
-  const venueMap = Object.fromEntries(TORONTO_VENUES.map(v => [v.id, v]))
+  const { venueMap } = useVenueLookup()
 
   // Try to load artist profile from Firebase
   useEffect(() => {

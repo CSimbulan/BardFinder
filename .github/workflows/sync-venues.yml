@@ -1,0 +1,50 @@
+# Weekly venue refresh: fetches Toronto venues that are likely to have live music from
+# OpenStreetMap and saves them to Firestore (venues/{id} + venue_index/toronto).
+# Runs every Monday, and from the "Run workflow" button under the Actions tab.
+#
+# Needs one repository secret, FIREBASE_SERVICE_ACCOUNT: the full contents of a Firebase
+# service-account key file (Firebase console > Project settings > Service accounts >
+# Generate new private key). See "Venue data" in README.md.
+name: Sync venues
+
+on:
+  schedule:
+    - cron: '0 9 * * 1' # Mondays 09:00 UTC (4-5 AM Toronto time)
+  workflow_dispatch:
+
+# Never run two syncs at once.
+concurrency:
+  group: sync-venues
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync venues from OpenStreetMap
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Write the service-account key to a temporary file
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is not set. See 'Venue data' in README.md."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
+      - name: Sync venues
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
+        run: npm run sync:venues
+      - name: Delete the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-key.json"

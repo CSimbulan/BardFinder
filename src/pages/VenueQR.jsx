@@ -1,15 +1,15 @@
 import React from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { TORONTO_VENUES } from '../data/mockData'
+import { useVenue, venuePoints } from '../lib/venues'
 
 export default function VenueQRPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const venue = TORONTO_VENUES.find(v => v.id === id)
+  const { venue, loading } = useVenue(id)
 
   if (!venue) return (
     <div style={{ padding: '2rem', textAlign: 'center', color: 'white' }}>
-      <p>Venue not found.</p>
+      <p>{loading ? 'Loading venue' : 'Venue not found.'}</p>
       <button onClick={() => navigate(-1)} style={{ color: '#22d3ee', background: 'none', border: 'none', cursor: 'pointer' }}>← Back</button>
     </div>
   )
@@ -17,7 +17,7 @@ export default function VenueQRPage() {
   const qrValue = `gigfinder:venue:${venue.id}`
   const qrUrl = `https://chart.googleapis.com/chart?chs=280x280&cht=qr&chl=${encodeURIComponent(qrValue)}&choe=UTF-8`
 
-  const VENUE_ICONS = { bar:'🍺', club:'🌃', concert_hall:'🏛️', restaurant:'🍽️', outdoor_space:'🌳', cafe:'☕', theater:'🎭' }
+  const VENUE_ICONS = { bar:'🍺', pub:'🍻', club:'🌃', music_venue:'🎸', concert_hall:'🏛️', restaurant:'🍽️', outdoor_space:'🌳', cafe:'☕', theater:'🎭', other:'🎶' }
 
   return (
     <div style={{ padding: '1rem 1rem 6rem', maxWidth: 500, margin: '0 auto' }}>
@@ -32,13 +32,13 @@ export default function VenueQRPage() {
       <div style={{ background: 'white', borderRadius: '1.5rem', padding: '2rem', textAlign: 'center', marginBottom: 20, boxShadow: '0 8px 40px rgba(0,0,0,0.4)' }}>
         <div style={{ fontSize: '2rem', marginBottom: 8 }}>{VENUE_ICONS[venue.venue_type] || '🎵'}</div>
         <h2 style={{ fontFamily: 'Poppins,sans-serif', fontWeight: 900, color: '#0f172a', fontSize: '1.4rem', margin: '0 0 4px' }}>{venue.name}</h2>
-        <p style={{ color: '#64748b', fontSize: '13px', margin: '0 0 20px' }}>{venue.address}</p>
+        <p style={{ color: '#64748b', fontSize: '13px', margin: '0 0 20px' }}>{venue.address || ' '}</p>
 
         <img src={qrUrl} width={240} height={240} alt="Venue QR Code" style={{ display: 'block', margin: '0 auto 20px', borderRadius: 12 }} />
 
         <div style={{ background: '#f8fafc', borderRadius: '0.75rem', padding: '12px', marginBottom: 16 }}>
           <p style={{ color: '#0f172a', fontWeight: 800, fontSize: '1rem', margin: '0 0 4px', fontFamily: 'Poppins,sans-serif' }}>Scan to Check In</p>
-          <p style={{ color: '#64748b', fontSize: '12px', margin: 0 }}>Earn <strong style={{ color: '#f59e0b' }}>+{venue.qr_points} points</strong> on GigFinder</p>
+          <p style={{ color: '#64748b', fontSize: '12px', margin: 0 }}>Earn <strong style={{ color: '#f59e0b' }}>+{venuePoints(venue)} points</strong> on GigFinder</p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
