@@ -11,6 +11,9 @@ dev-dist/
 .env.*
 !.env.example
 
+# Local session notes
+context/
+
 # Logs
 *.log
 npm-debug.log*
