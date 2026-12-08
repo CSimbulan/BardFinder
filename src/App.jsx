@@ -34,7 +34,7 @@ import VenueDashboard from './pages/VenueDashboard'
 import CharacterCreationPage from './pages/CharacterCreation'
 
 function AppRoutes() {
-  const { user, loading } = useAuth()
+  const { user, profile, loading } = useAuth()
 
   if (loading) {
     return (
@@ -60,6 +60,15 @@ function AppRoutes() {
           <Route path="/guidelines"          element={<CommunityGuidelinesPage />} />
           <Route path="/404" element={<NotFound />} />
           <Route path="*" element={<OnboardingPage />} />
+        </>
+      ) : profile && !profile.character_created ? (
+        // New users must create their bard before using the app
+        <>
+          <Route path="/character"           element={<CharacterCreationPage />} />
+          <Route path="/terms"               element={<TermsOfServicePage />} />
+          <Route path="/privacy"             element={<PrivacyPolicyPage />} />
+          <Route path="/guidelines"          element={<CommunityGuidelinesPage />} />
+          <Route path="*"                    element={<Navigate to="/character" replace />} />
         </>
       ) : (
         <>
