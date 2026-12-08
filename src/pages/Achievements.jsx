@@ -1,0 +1,186 @@
+import React from 'react'
+import PageHeader from '../components/PageHeader'
+import { useAuth } from '../lib/AuthContext'
+
+// SVG trophy badges — each one hand-crafted
+function TrophyBadge({ type, unlocked, color, size = 64 }) {
+  const s = size
+  const glow = unlocked ? color : 'transparent'
+
+  const badges = {
+    first_show: ( // Music note
+      <svg width={s} height={s} viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id={`g-${type}`} cx="50%" cy="30%">
+            <stop offset="0%" stopColor={color} stopOpacity="0.9"/>
+            <stop offset="100%" stopColor={color} stopOpacity="0.4"/>
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : 'rgba(255,255,255,0.05)'} />
+        <circle cx="32" cy="32" r="30" fill="none" stroke={unlocked ? color : 'rgba(255,255,255,0.1)'} strokeWidth="2"/>
+        {unlocked && <circle cx="32" cy="32" r="30" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="1"/>}
+        {/* Music note */}
+        <rect x="30" y="16" width="3" height="22" rx="1.5" fill="white" opacity={unlocked?1:0.3}/>
+        <rect x="30" y="16" width="12" height="3" rx="1.5" fill="white" opacity={unlocked?1:0.3}/>
+        <ellipse cx="28" cy="37" rx="6" ry="4" fill="white" opacity={unlocked?1:0.3}/>
+        <rect x="39" y="21" width="3" height="3" rx="1.5" fill="white" opacity={unlocked?1:0.3}/>
+        <ellipse cx="41" cy="40" rx="5" ry="3.5" fill="white" opacity={unlocked?1:0.3}/>
+      </svg>
+    ),
+    encore: ( // Flame
+      <svg width={s} height={s} viewBox="0 0 64 64">
+        <defs><radialGradient id={`g-${type}`} cx="50%" cy="30%"><stop offset="0%" stopColor={color} stopOpacity="0.9"/><stop offset="100%" stopColor={color} stopOpacity="0.4"/></radialGradient></defs>
+        <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : 'rgba(255,255,255,0.05)'} />
+        <circle cx="32" cy="32" r="30" fill="none" stroke={unlocked ? color : 'rgba(255,255,255,0.1)'} strokeWidth="2"/>
+        <path d="M32 14 C32 14 24 22 24 30 C24 38 28 42 32 44 C36 42 40 38 40 30 C40 22 32 14 32 14Z" fill="white" opacity={unlocked?0.9:0.2}/>
+        <path d="M32 26 C32 26 28 30 28 34 C28 38 30 40 32 42 C34 40 36 38 36 34 C36 30 32 26 32 26Z" fill={unlocked?color:'rgba(255,255,255,0.1)'} opacity={unlocked?0.8:0.3}/>
+      </svg>
+    ),
+    headliner: ( // Mic
+      <svg width={s} height={s} viewBox="0 0 64 64">
+        <defs><radialGradient id={`g-${type}`} cx="50%" cy="30%"><stop offset="0%" stopColor={color} stopOpacity="0.9"/><stop offset="100%" stopColor={color} stopOpacity="0.4"/></radialGradient></defs>
+        <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : 'rgba(255,255,255,0.05)'} />
+        <circle cx="32" cy="32" r="30" fill="none" stroke={unlocked ? color : 'rgba(255,255,255,0.1)'} strokeWidth="2"/>
+        <rect x="27" y="14" width="10" height="18" rx="5" fill="white" opacity={unlocked?0.9:0.2}/>
+        <path d="M22 28 C22 34 26 38 32 38 C38 38 42 34 42 28" stroke="white" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={unlocked?0.9:0.2}/>
+        <rect x="30" y="38" width="4" height="8" rx="2" fill="white" opacity={unlocked?0.9:0.2}/>
+        <rect x="24" y="46" width="16" height="3" rx="1.5" fill="white" opacity={unlocked?0.9:0.2}/>
+      </svg>
+    ),
+    superfan: ( // Star
+      <svg width={s} height={s} viewBox="0 0 64 64">
+        <defs><radialGradient id={`g-${type}`} cx="50%" cy="30%"><stop offset="0%" stopColor={color} stopOpacity="0.9"/><stop offset="100%" stopColor={color} stopOpacity="0.4"/></radialGradient></defs>
+        <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : 'rgba(255,255,255,0.05)'} />
+        <circle cx="32" cy="32" r="30" fill="none" stroke={unlocked ? color : 'rgba(255,255,255,0.1)'} strokeWidth="2"/>
+        <polygon points="32,14 36,26 49,26 39,34 43,47 32,39 21,47 25,34 15,26 28,26" fill="white" opacity={unlocked?0.9:0.2}/>
+      </svg>
+    ),
+    local_legend: ( // Trophy cup
+      <svg width={s} height={s} viewBox="0 0 64 64">
+        <defs><radialGradient id={`g-${type}`} cx="50%" cy="30%"><stop offset="0%" stopColor={color} stopOpacity="0.9"/><stop offset="100%" stopColor={color} stopOpacity="0.4"/></radialGradient></defs>
+        <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : 'rgba(255,255,255,0.05)'} />
+        <circle cx="32" cy="32" r="30" fill="none" stroke={unlocked ? color : 'rgba(255,255,255,0.1)'} strokeWidth="2"/>
+        <path d="M22 14 L22 34 C22 40 27 44 32 44 C37 44 42 40 42 34 L42 14 Z" fill="white" opacity={unlocked?0.9:0.2}/>
+        <path d="M22 18 C18 18 16 22 16 26 C16 30 18 34 22 34" stroke="white" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={unlocked?0.7:0.15}/>
+        <path d="M42 18 C46 18 48 22 48 26 C48 30 46 34 42 34" stroke="white" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity={unlocked?0.7:0.15}/>
+        <rect x="29" y="44" width="6" height="6" rx="1" fill="white" opacity={unlocked?0.9:0.2}/>
+        <rect x="22" y="50" width="20" height="3" rx="1.5" fill="white" opacity={unlocked?0.9:0.2}/>
+      </svg>
+    ),
+    music_maven: ( // Crown
+      <svg width={s} height={s} viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id={`g-${type}`} cx="50%" cy="30%"><stop offset="0%" stopColor={color} stopOpacity="0.9"/><stop offset="100%" stopColor={color} stopOpacity="0.4"/></radialGradient>
+          {unlocked && <filter id="crown-glow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>}
+        </defs>
+        <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : 'rgba(255,255,255,0.05)'} />
+        <circle cx="32" cy="32" r="30" fill="none" stroke={unlocked ? color : 'rgba(255,255,255,0.1)'} strokeWidth="2"/>
+        {unlocked && <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="1"/>}
+        <path d="M14 40 L20 22 L32 34 L44 22 L50 40 Z" fill="white" opacity={unlocked?0.9:0.2} filter={unlocked?"url(#crown-glow)":undefined}/>
+        <circle cx="20" cy="22" r="3" fill="white" opacity={unlocked?1:0.2}/>
+        <circle cx="32" cy="34" r="3" fill="white" opacity={unlocked?1:0.2}/>
+        <circle cx="44" cy="22" r="3" fill="white" opacity={unlocked?1:0.2}/>
+        <rect x="14" y="40" width="36" height="5" rx="2" fill="white" opacity={unlocked?0.9:0.2}/>
+      </svg>
+    ),
+  }
+
+  return badges[type] || badges.first_show
+}
+
+const ALL = [
+  { type:'first_show',   title:'First Gig',     desc:'Attend your first show',  req:1,  color:'#22d3ee' },
+  { type:'encore',       title:'Encore!',        desc:'Attend 3 shows',          req:3,  color:'#f59e0b' },
+  { type:'headliner',    title:'Headliner',      desc:'Attend 5 shows',          req:5,  color:'#a855f7' },
+  { type:'superfan',     title:'Superfan',       desc:'Attend 10 shows',         req:10, color:'#fbbf24' },
+  { type:'local_legend', title:'Local Legend',   desc:'Attend 25 shows',         req:25, color:'#ec4899' },
+  { type:'music_maven',  title:'Music Maven',    desc:'Attend 50 shows',         req:50, color:'#22c55e' },
+]
+
+export default function AchievementsPage() {
+  const { profile } = useAuth()
+  const attended = profile?.total_events_attended || 0
+  const earned = ALL.filter(a => attended >= a.req)
+
+  return (
+    <div className="page-enter" style={{ padding:'1rem 1rem 6rem', maxWidth:700, margin:'0 auto' }}>
+      <PageHeader title='🏆 Trophy Room' />
+
+      {/* Header */}
+      <div style={{ textAlign:'center', marginBottom:32 }}>
+        {/* Trophy SVG illustration */}
+        <div style={{ marginBottom:16, display:'flex', justifyContent:'center' }}>
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <defs>
+              <radialGradient id="trophy-grad" cx="50%" cy="30%">
+                <stop offset="0%" stopColor="#fbbf24"/>
+                <stop offset="100%" stopColor="#f59e0b"/>
+              </radialGradient>
+            </defs>
+            <circle cx="40" cy="40" r="38" fill="rgba(251,191,36,0.1)" stroke="rgba(251,191,36,0.3)" strokeWidth="2"/>
+            <path d="M24 18 L24 46 C24 54 31 58 40 58 C49 58 56 54 56 46 L56 18 Z" fill="url(#trophy-grad)"/>
+            <path d="M24 24 C18 24 14 29 14 35 C14 41 18 46 24 46" stroke="#fbbf24" strokeWidth="3" fill="none" strokeLinecap="round"/>
+            <path d="M56 24 C62 24 66 29 66 35 C66 41 62 46 56 46" stroke="#fbbf24" strokeWidth="3" fill="none" strokeLinecap="round"/>
+            <rect x="36" y="58" width="8" height="9" rx="2" fill="#fbbf24"/>
+            <rect x="26" y="67" width="28" height="5" rx="2.5" fill="#fbbf24"/>
+            {/* Star on cup */}
+            <polygon points="40,26 42,33 49,33 44,37 46,44 40,40 34,44 36,37 31,33 38,33" fill="rgba(255,255,255,0.6)"/>
+          </svg>
+        </div>
+        <h1 style={{ fontFamily:'Poppins,sans-serif', fontWeight:900, color:'white', fontSize:'2rem', margin:'0 0 4px' }}>Trophy Room</h1>
+        <p style={{ color:'rgba(255,255,255,0.4)', fontSize:'13px', margin:'0 0 16px' }}>{earned.length} of {ALL.length} unlocked</p>
+        <div style={{ maxWidth:280, margin:'0 auto' }}>
+          <div className="xp-bar">
+            <div className="xp-bar-fill" style={{ width:`${(earned.length/ALL.length)*100}%` }} />
+          </div>
+        </div>
+      </div>
+
+      {/* Grid */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))', gap:16 }}>
+        {ALL.map(a => {
+          const unlocked = attended >= a.req
+          const progress = Math.min(attended / a.req, 1)
+          return (
+            <div key={a.type} style={{
+              background: unlocked
+                ? `linear-gradient(145deg, ${a.color}18 0%, rgba(10,10,30,0.95) 100%)`
+                : 'rgba(10,10,30,0.7)',
+              border:`1px solid ${unlocked ? `${a.color}50` : 'rgba(255,255,255,0.06)'}`,
+              borderRadius:'1.5rem', padding:'1.5rem 1rem',
+              textAlign:'center',
+              boxShadow: unlocked ? `0 8px 32px ${a.color}20, inset 0 1px 0 rgba(255,255,255,0.05)` : 'none',
+              transition:'all 0.3s',
+              position:'relative', overflow:'hidden',
+            }}>
+              {/* Glow behind badge when unlocked */}
+              {unlocked && (
+                <div style={{ position:'absolute', top:10, left:'50%', transform:'translateX(-50%)', width:60, height:60, borderRadius:'50%', background:a.color, filter:'blur(20px)', opacity:0.25, pointerEvents:'none' }} />
+              )}
+
+              <div style={{ position:'relative', marginBottom:12 }}>
+                <TrophyBadge type={a.type} unlocked={unlocked} color={a.color} size={72} />
+              </div>
+
+              <h3 style={{ fontFamily:'Poppins,sans-serif', fontWeight:800, color: unlocked ? 'white' : 'rgba(255,255,255,0.3)', margin:'0 0 4px', fontSize:'0.95rem' }}>{a.title}</h3>
+              <p style={{ fontSize:'11px', color:'rgba(255,255,255,0.3)', margin:'0 0 12px', lineHeight:1.4 }}>{a.desc}</p>
+
+              {!unlocked ? (
+                <div>
+                  <div className="xp-bar" style={{ marginBottom:6 }}>
+                    <div className="xp-bar-fill" style={{ width:`${progress*100}%`, background:`linear-gradient(90deg,${a.color},${a.color}88)` }} />
+                  </div>
+                  <p style={{ fontSize:'10px', color:'rgba(255,255,255,0.25)', margin:0 }}>{attended} / {a.req} shows</p>
+                </div>
+              ) : (
+                <span style={{ background:`${a.color}20`, border:`1px solid ${a.color}50`, borderRadius:999, padding:'4px 12px', fontSize:'11px', fontWeight:700, color:a.color }}>
+                  ✓ Unlocked
+                </span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

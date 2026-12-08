@@ -1,0 +1,110 @@
+import React from 'react'
+import PageHeader from '../components/PageHeader'
+
+const LAST_UPDATED = 'January 1, 2025'
+
+const Section = ({ title, children }) => (
+  <div style={{ marginBottom:28 }}>
+    <h2 style={{ fontFamily:'Poppins,sans-serif', fontWeight:800, color:'white', fontSize:'1rem', margin:'0 0 10px', borderLeft:'3px solid #a855f7', paddingLeft:12 }}>{title}</h2>
+    <div style={{ color:'rgba(255,255,255,0.6)', fontSize:'13px', lineHeight:1.8 }}>{children}</div>
+  </div>
+)
+
+const P = ({ children }) => <p style={{ margin:'0 0 10px' }}>{children}</p>
+const Li = ({ children }) => <li style={{ marginBottom:6 }}>{children}</li>
+
+export default function PrivacyPolicyPage() {
+  return (
+    <div className="page-enter" style={{ paddingBottom:'6rem', maxWidth:700, margin:'0 auto' }}>
+      <PageHeader title="Privacy Policy" />
+
+      <div style={{ padding:'1.5rem 1rem' }}>
+        <div style={{ background:'rgba(168,85,247,0.06)', border:'1px solid rgba(168,85,247,0.2)', borderRadius:'1.25rem', padding:'16px', marginBottom:24 }}>
+          <p style={{ color:'#d8b4fe', fontWeight:700, fontSize:'13px', margin:'0 0 4px' }}>BardFinder by MenguPixel</p>
+          <p style={{ color:'rgba(255,255,255,0.4)', fontSize:'12px', margin:0 }}>Last updated: {LAST_UPDATED} · Compliant with PIPEDA (Canada's federal privacy law)</p>
+        </div>
+
+        <Section title="1. Who We Are">
+          <P>BardFinder is operated by MenguPixel, a sole proprietorship based in Toronto, Ontario, Canada. We are committed to protecting your privacy and handling your personal information responsibly under Canada's Personal Information Protection and Electronic Documents Act (PIPEDA).</P>
+        </Section>
+
+        <Section title="2. Information We Collect">
+          <P><strong style={{color:'white'}}>Information you provide:</strong></P>
+          <ul style={{ paddingLeft:20 }}>
+            <Li>Display name (chosen by you — not your real name)</Li>
+            <Li>Google account email address (used for login only)</Li>
+            <Li>Character customization preferences</Li>
+            <Li>Music genre preferences</Li>
+            <Li>Venue and event submissions</Li>
+            <Li>Community tips and content you post</Li>
+          </ul>
+          <P><strong style={{color:'white'}}>Information collected automatically:</strong></P>
+          <ul style={{ paddingLeft:20 }}>
+            <Li>Location data (only when you use the map or check in — not tracked in background)</Li>
+            <Li>Check-in history (which venues you visited and when)</Li>
+            <Li>App usage data (which features you use)</Li>
+            <Li>Device type and operating system</Li>
+          </ul>
+        </Section>
+
+        <Section title="3. How We Use Your Information">
+          <P>We use your information to:</P>
+          <ul style={{ paddingLeft:20 }}>
+            <Li>Provide and improve the BardFinder service</Li>
+            <Li>Show your character and check-in history</Li>
+            <Li>Display your activity to friends you've connected with</Li>
+            <Li>Send notifications you've opted into</Li>
+            <Li>Provide venue owners with anonymized check-in analytics</Li>
+            <Li>Prevent fraud and abuse on the platform</Li>
+          </ul>
+          <P>We do not sell your personal information to third parties. Ever.</P>
+        </Section>
+
+        <Section title="4. What We Never Share">
+          <P>Your Google account email is never displayed to other users, venue owners, or any third party. Other BardFinder users only ever see your chosen display name.</P>
+          <P>Your precise location is never stored or shared. We only record which venue you checked into, not your GPS coordinates.</P>
+          <P>We never sell, rent, or trade your personal information to advertisers or data brokers.</P>
+        </Section>
+
+        <Section title="5. Venue Analytics">
+          <P>Venue owners who subscribe to BardFinder's Venue Pro tier receive anonymized analytics about check-ins at their venue. This includes aggregate data such as total check-ins, peak times, and general neighbourhood data. Individual user identities are never revealed to venue owners.</P>
+        </Section>
+
+        <Section title="6. Location Data">
+          <P>BardFinder only accesses your location when you actively use the map or check in at a venue. We do not track your location in the background.</P>
+          <P>You can revoke location permissions at any time through your device settings. Some features (map, GPS check-in) will not work without location access.</P>
+        </Section>
+
+        <Section title="7. Data Storage">
+          <P>Your data is stored securely using Google Firebase, which stores data in secure data centres. Firebase complies with major international privacy standards including GDPR and SOC 2.</P>
+          <P>We retain your data for as long as your account is active. If you delete your account, your personal data is deleted within 30 days.</P>
+        </Section>
+
+        <Section title="8. Your Rights Under PIPEDA">
+          <P>As a Canadian user you have the right to:</P>
+          <ul style={{ paddingLeft:20 }}>
+            <Li>Access the personal information we hold about you</Li>
+            <Li>Request correction of inaccurate information</Li>
+            <Li>Request deletion of your account and associated data</Li>
+            <Li>Withdraw consent for data collection (by deleting your account)</Li>
+            <Li>File a complaint with the Office of the Privacy Commissioner of Canada</Li>
+          </ul>
+          <P>To exercise any of these rights contact us at hello@bardfinder.ca.</P>
+        </Section>
+
+        <Section title="9. Children's Privacy">
+          <P>BardFinder is not intended for users under 13 years of age. We do not knowingly collect personal information from children under 13. If we become aware that a child under 13 has provided us with personal information we will delete it immediately.</P>
+        </Section>
+
+        <Section title="10. Changes to This Policy">
+          <P>We may update this Privacy Policy from time to time. We will notify you of significant changes through the App. Continued use of BardFinder after changes constitutes acceptance of the updated policy.</P>
+        </Section>
+
+        <Section title="11. Contact Us">
+          <P>Privacy questions or requests:</P>
+          <P><strong style={{color:'white'}}>MenguPixel — Privacy</strong><br/>Toronto, Ontario, Canada<br/>hello@bardfinder.ca</P>
+        </Section>
+      </div>
+    </div>
+  )
+}
