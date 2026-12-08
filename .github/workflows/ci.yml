@@ -1,0 +1,35 @@
+# Continuous integration: GitHub runs this check on every pull request and every push to main.
+# It installs the exact dependencies from package-lock.json and builds the app, so a PR that
+# breaks the install or the build shows a red cross before it's merged.
+# Nothing here uses secrets or talks to Firebase: the build only bundles the code.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Adds a "Run workflow" button under the Actions tab.
+  workflow_dispatch:
+
+# A newer push to the same branch or PR cancels the run still going for the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only access to the repository is all this job needs.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
