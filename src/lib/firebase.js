@@ -10,11 +10,16 @@
 // ─────────────────────────────────────────────────────────────
 
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth'
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 
-const firebaseConfig = {
+// `npm run dev:local` runs Vite in "emulator" mode: the app talks to the local
+// in-memory Auth + Firestore emulators instead of the real project. Data is
+// wiped every time the emulators stop.
+export const USE_EMULATORS = import.meta.env.MODE === 'emulator'
+
+const realConfig = {
   apiKey: "AIzaSyAOPKWy8ZC8EygdMjNDn-iUbo13deilp7s",
   authDomain: "gig-finder-a0678.firebaseapp.com",
   projectId: "gig-finder-a0678",
@@ -24,9 +29,25 @@ const firebaseConfig = {
   measurementId: "G-7WSDQKTWZ0"
 }
 
-const app = initializeApp(firebaseConfig)
+// "demo-" project IDs are offline-only, so emulator mode can never reach real data.
+const emulatorConfig = {
+  apiKey: 'demo-key',
+  authDomain: 'demo-bardfinder.firebaseapp.com',
+  projectId: 'demo-bardfinder',
+  storageBucket: 'demo-bardfinder.appspot.com',
+  appId: 'demo-app',
+}
+
+const app = initializeApp(USE_EMULATORS ? emulatorConfig : realConfig)
 
 export const auth = getAuth(app)
 export const db = getFirestore(app)
+
+if (USE_EMULATORS) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8085)
+  console.info('[BardFinder] Using local Firebase emulators (in-memory data)')
+}
+
 export const storage = getStorage(app)
 export const googleProvider = new GoogleAuthProvider()
