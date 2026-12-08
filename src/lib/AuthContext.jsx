@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { auth, googleProvider, db } from './firebase'
-import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth'
+import { auth, googleProvider, db, USE_EMULATORS } from './firebase'
+import { signInWithPopup, signInWithCredential, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 
 const AuthContext = createContext(null)
@@ -50,7 +50,22 @@ export function AuthProvider({ children }) {
     }
   }
 
-  const loginWithGoogle = () => signInWithPopup(auth, googleProvider)
+  // Emulator mode: every click signs in a brand-new fake Google user, with no
+  // pop-up. The Auth emulator accepts an unsigned JSON "ID token".
+  const loginAsFakeGoogleUser = () => {
+    const n = Math.floor(1000 + Math.random() * 9000)
+    const token = JSON.stringify({
+      sub: `test-${Date.now()}-${n}`,
+      email: `tester${n}@example.com`,
+      email_verified: true,
+      name: `Test Bard ${n}`,
+    })
+    return signInWithCredential(auth, GoogleAuthProvider.credential(token))
+  }
+
+  const loginWithGoogle = () => USE_EMULATORS
+    ? loginAsFakeGoogleUser()
+    : signInWithPopup(auth, googleProvider)
 
   const logout = () => signOut(auth)
 

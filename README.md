@@ -38,6 +38,16 @@ npm run dev
 
 Open [http://localhost:5173](http://localhost:5173)
 
+### Test locally with a throwaway database
+
+```bash
+npm run dev:local
+```
+
+Runs the app against the Firebase **emulators** (fake Auth + in-memory Firestore) instead of the real project. Every click on "Continue with Google" signs in a brand-new fake user, and all data is wiped when you stop it. Browse/edit the fake data at [http://localhost:4000](http://localhost:4000).
+
+Requires **Java 21+** on your PATH (e.g. `winget install EclipseAdoptium.Temurin.21.JDK`).
+
 ---
 
 ## Project Structure
