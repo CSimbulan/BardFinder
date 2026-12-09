@@ -15,10 +15,10 @@ export async function countHit(
   const now = new Date();
   const expiresAt = new Date(now.getTime() + windowMs);
   // The table name can't be a bind parameter; it's one of two fixed names, never user input.
-  const keyColumn = table === "RateLimit" ? "key" : "email";
+  // Both tables key their rows by a "key" column.
   const rows = await db().$queryRawUnsafe<{ count: number }[]>(
-    `INSERT INTO "${table}" ("${keyColumn}", "count", "expiresAt") VALUES ($1, 1, $2)
-     ON CONFLICT ("${keyColumn}") DO UPDATE SET
+    `INSERT INTO "${table}" ("key", "count", "expiresAt") VALUES ($1, 1, $2)
+     ON CONFLICT ("key") DO UPDATE SET
        "count" = CASE WHEN "${table}"."expiresAt" <= $3 THEN 1 ELSE "${table}"."count" + 1 END,
        "expiresAt" = CASE WHEN "${table}"."expiresAt" <= $3 THEN $2 ELSE "${table}"."expiresAt" END
      RETURNING "count"`,

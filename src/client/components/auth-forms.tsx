@@ -54,12 +54,14 @@ export function SignInForm({ next }: { next: string | null }) {
       <Messages state={state} />
       {next && <input type="hidden" name="next" value={next} />}
       <Field
-        label="Email"
-        name="email"
-        type="email"
-        autoComplete="email"
+        label="Email or Username"
+        name="login"
+        type="text"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
         required
-        defaultValue={state?.values?.email}
+        defaultValue={state?.values?.login}
       />
       <Field
         label="Password"
@@ -86,6 +88,19 @@ export function SignUpForm() {
         required
         defaultValue={state?.values?.email}
         helper="Never shown to other players."
+      />
+      <Field
+        label="Username"
+        name="username"
+        type="text"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        required
+        minLength={3}
+        maxLength={20}
+        defaultValue={state?.values?.username}
+        helper="3–20 letters, numbers or _. For signing in; other players see your player name instead."
       />
       <Field
         label="Password"

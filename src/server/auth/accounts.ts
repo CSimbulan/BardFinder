@@ -25,6 +25,16 @@ export const emailSchema = z
   .max(254)
   .transform((e) => e.toLowerCase());
 
+/** Sign-in usernames: 3-20 letters, digits or _ (a database CHECK says the same). */
+const USERNAME_RULES = "Usernames are 3–20 letters, numbers or underscores";
+export const usernameSchema = z
+  .string({ error: USERNAME_RULES })
+  .trim()
+  .regex(/^[A-Za-z0-9_]{3,20}$/, USERNAME_RULES);
+
+/** The lower-cased form that keeps usernames unique ignoring case ("Chris" and "chris"). */
+const usernameKey = (username: string) => username.toLowerCase();
+
 /** Stored in place of a hash for dev-login users: no password matches it. */
 const NO_PASSWORD = "none";
 
@@ -134,25 +144,41 @@ async function emailLink(
 
 export type SignUpResult = { userId: string; email: EmailOutcome };
 
+/** Throws the message to show if an account already uses this email or username. */
+async function assertAvailable(email: string, key: string) {
+  const taken = await db().user.findMany({
+    where: { OR: [{ email }, { usernameKey: key }] },
+    select: { email: true },
+  });
+  if (taken.some((user) => user.email === email)) {
+    throw new AccountError("An account already uses this email. Sign in instead.");
+  }
+  if (taken.length > 0) throw new AccountError("That username is taken. Try another.");
+}
+
 /** Create an unconfirmed account with its player profile, and email the confirmation link. */
 export async function signUp(
-  input: { email: unknown; password: unknown },
+  input: { email: unknown; username: unknown; password: unknown },
   baseUrl: string,
 ): Promise<SignUpResult> {
   const email = parse(emailSchema, input.email);
+  const username = parse(usernameSchema, input.username);
   const password = parse(passwordSchema, input.password);
+  const key = usernameKey(username);
+  await assertAvailable(email, key);
   const passwordHash = await hashPassword(password);
   let user: User;
   try {
     user = await db().$transaction(async (tx) => {
-      const created = await tx.user.create({ data: { email, passwordHash } });
+      const created = await tx.user.create({
+        data: { email, username, usernameKey: key, passwordHash },
+      });
       await createProfile(tx, created.id);
       return created;
     });
   } catch (err) {
-    if (isUniqueViolation(err)) {
-      throw new AccountError("An account already uses this email. Sign in instead.");
-    }
+    // Taken by another sign-up since the check: say which.
+    if (isUniqueViolation(err)) await assertAvailable(email, key);
     throw err;
   }
   return { userId: user.id, email: await emailLink(user, "VERIFY_EMAIL", baseUrl) };
@@ -214,7 +240,7 @@ export async function resetPassword(token: string, password: unknown): Promise<s
     },
   });
   // A reset is the way out of too many wrong passwords (TooManySignInAttempts says so).
-  await db().signInFailure.deleteMany({ where: { email: user.email } });
+  await db().signInFailure.deleteMany({ where: { key: failureKey(user) } });
   return user.email;
 }
 
@@ -234,48 +260,69 @@ export async function changePassword(userId: string, current: unknown, next: unk
 
 // ---- Signing in ----
 
-/** Wrong passwords allowed for one email in a window, before sign-in pauses until it ends. */
+/** Wrong passwords allowed for one account in a window, before sign-in pauses until it ends. */
 export const SIGN_IN_LIMIT = { failures: 10, windowMs: 15 * 60 * 1000 };
 
-/** Too many wrong passwords for this email lately: no password is checked until the window ends. */
+/** Too many wrong passwords lately: no password is checked until the window ends. */
 export class TooManySignInAttempts extends AccountError {
   constructor() {
     super(
-      "Too many wrong passwords for this email. Wait 15 minutes and try again, or reset your password.",
+      "Too many wrong passwords for this account. Wait 15 minutes and try again, or reset your password.",
     );
   }
 }
 
-// A real hash to compare against when no account matches, so a wrong email takes as long as a
-// wrong password.
+/** Where an account's wrong passwords are counted, whether its email or username was typed. */
+const failureKey = (user: Pick<User, "id">) => `user:${user.id}`;
+
+/**
+ * What someone typed to sign in: an email if it has an @, otherwise a username. Null if it can't
+ * be either.
+ */
+function parseLogin(value: unknown): { email: string } | { usernameKey: string } | null {
+  if (typeof value !== "string") return null;
+  const login = value.trim();
+  if (login.includes("@")) {
+    const email = emailSchema.safeParse(login);
+    return email.success ? { email: email.data } : null;
+  }
+  const username = usernameSchema.safeParse(login);
+  return username.success ? { usernameKey: usernameKey(username.data) } : null;
+}
+
+// A real hash to compare against when no account matches, so a wrong email or username takes as
+// long as a wrong password.
 let dummyHash: Promise<string> | null = null;
 
 /**
- * The user whose email and password these are, or null. After SIGN_IN_LIMIT wrong passwords for
- * an email (counted whether or not it has an account, so this doesn't reveal which do), throws
- * TooManySignInAttempts until the window ends, so passwords can't be guessed at speed. A right
- * password clears the count.
+ * The user whose email or username (`login`) and password these are, or null. After
+ * SIGN_IN_LIMIT wrong passwords for an account (whichever of the two was typed; also counted for
+ * logins with no account, so this doesn't reveal which exist), throws TooManySignInAttempts
+ * until the window ends, so passwords can't be guessed at speed. A right password clears the
+ * count.
  */
-export async function checkPassword(email: unknown, password: unknown): Promise<User | null> {
-  const parsedEmail = emailSchema.safeParse(email);
-  if (!parsedEmail.success || typeof password !== "string" || password.length > 128) return null;
-  const address = parsedEmail.data;
+export async function checkPassword(login: unknown, password: unknown): Promise<User | null> {
+  const where = parseLogin(login);
+  if (!where || typeof password !== "string" || password.length > 128) return null;
+  const user = await db().user.findUnique({ where });
+  const key = user
+    ? failureKey(user)
+    : `login:${"email" in where ? where.email : where.usernameKey}`;
   const failures = await db().signInFailure.findFirst({
-    where: { email: address, expiresAt: { gt: new Date() } },
+    where: { key, expiresAt: { gt: new Date() } },
   });
   if (failures && failures.count >= SIGN_IN_LIMIT.failures) throw new TooManySignInAttempts();
 
-  const user = await db().user.findUnique({ where: { email: address } });
   const ok = user
     ? await verifyPassword(password, user.passwordHash)
     : // No account: take as long as a real check anyway.
       (await verifyPassword(password, await (dummyHash ??= hashPassword("not a real password"))),
       false);
   if (ok) {
-    await db().signInFailure.deleteMany({ where: { email: address } });
+    await db().signInFailure.deleteMany({ where: { key } });
     return user;
   }
-  await countHit("SignInFailure", address, SIGN_IN_LIMIT.windowMs);
+  await countHit("SignInFailure", key, SIGN_IN_LIMIT.windowMs);
   return null;
 }
 
@@ -306,8 +353,15 @@ export async function recordSignIn(
   if (existing) return stateOf(existing);
   try {
     const user = await db().$transaction(async (tx) => {
+      const username = await freeDevUsername(tx, address);
       const created = await tx.user.create({
-        data: { email: address, passwordHash: NO_PASSWORD, emailVerifiedAt: new Date() },
+        data: {
+          email: address,
+          username,
+          usernameKey: usernameKey(username),
+          passwordHash: NO_PASSWORD,
+          emailVerifiedAt: new Date(),
+        },
       });
       await createProfile(tx, created.id);
       return created;
@@ -318,6 +372,24 @@ export async function recordSignIn(
     if (!isUniqueViolation(err)) throw err;
     return stateOf(await db().user.findUniqueOrThrow({ where: { email: address } }));
   }
+}
+
+/** A free username for a dev sign-in account, made from the first part of its email. */
+async function freeDevUsername(tx: Tx, email: string): Promise<string> {
+  const base = email
+    .split("@")[0]!
+    .replace(/[^A-Za-z0-9_]/g, "_")
+    .slice(0, 15)
+    .padEnd(3, "_");
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const username = attempt === 0 ? base : `${base}_${randomInt(1000, 10000)}`;
+    const taken = await tx.user.findUnique({
+      where: { usernameKey: usernameKey(username) },
+      select: { id: true },
+    });
+    if (!taken) return username;
+  }
+  throw new Error("Couldn't find a free username");
 }
 
 /** The session state now, or null if the user is gone. */

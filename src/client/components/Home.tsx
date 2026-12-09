@@ -58,6 +58,7 @@ export function Home({
 }) {
   const { data, loading, error } = useQuery(ME_QUERY);
   const profile = data?.me?.profile;
+  const username = data?.me?.username;
 
   return (
     <div
@@ -90,9 +91,11 @@ export function Home({
                 color: "white",
               }}
             >
-              {profile ? `Hey, ${profile.username}` : "BardFinder"}
+              {profile ? `Hey, ${profile.playerName}` : "BardFinder"}
             </h1>
-            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: 0 }}>{email}</p>
+            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: 0 }}>
+              {username ? `${username} · ${email}` : email}
+            </p>
           </div>
         </div>
 

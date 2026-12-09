@@ -60,9 +60,12 @@ const field = (formData: FormData, name: string) => {
 
 const EMAIL_FAILED = "We couldn't send the email just now. Try again in a few minutes.";
 
-/** Sign in with email and password; on success this redirects (signIn throws the redirect). */
-async function passwordSignIn(email: string, password: string, redirectTo = "/") {
-  await signIn("password", { email, password, redirectTo });
+/**
+ * Sign in with an email or username (`login`) and password; on success this redirects (signIn
+ * throws the redirect).
+ */
+async function passwordSignIn(login: string, password: string, redirectTo = "/") {
+  await signIn("password", { login, password, redirectTo });
 }
 
 /** The form's non-password text fields, to refill it after an error. */
@@ -78,19 +81,19 @@ function failure(err: unknown, values?: Record<string, string>): FormState {
   if (err instanceof AuthError && (err as { code?: string }).code === TOO_MANY_ATTEMPTS) {
     return { error: new TooManySignInAttempts().message, values };
   }
-  if (err instanceof AuthError) return { error: "Wrong email or password.", values };
+  if (err instanceof AuthError) return { error: "Wrong email, username or password.", values };
   throw err;
 }
 
 export async function signInWithPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
     await passwordSignIn(
-      field(formData, "email"),
+      field(formData, "login"),
       field(formData, "password"),
       safeReturnPath(field(formData, "next")) ?? "/",
     );
   } catch (err) {
-    return failure(err, kept(formData, ["email"]));
+    return failure(err, kept(formData, ["login"]));
   }
   return null;
 }
@@ -98,13 +101,12 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = field(formData, "email");
   const password = field(formData, "password");
-  if (await overFormLimit("signUp")) {
-    return { error: TOO_MANY_FROM_NETWORK, values: kept(formData, ["email"]) };
-  }
+  const typed = kept(formData, ["email", "username"]);
+  if (await overFormLimit("signUp")) return { error: TOO_MANY_FROM_NETWORK, values: typed };
   try {
-    await signUp({ email, password }, await baseUrl());
+    await signUp({ email, username: field(formData, "username"), password }, await baseUrl());
   } catch (err) {
-    return failure(err, kept(formData, ["email"]));
+    return failure(err, typed);
   }
   // Signed in straight away; a banner asks them to confirm their email.
   try {

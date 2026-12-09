@@ -7,9 +7,10 @@ export const ME_QUERY = graphql(`
     me {
       id
       email
+      username
       emailVerified
       profile {
-        username
+        playerName
         friendCode
         level
         points

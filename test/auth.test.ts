@@ -24,7 +24,7 @@ import { withTestDatabase } from "./helpers/db";
 withTestDatabase();
 
 const BASE = "http://localhost:3000";
-const SIGN_UP = { email: "Ann@Example.com", password: "correct horse" };
+const SIGN_UP = { email: "Ann@Example.com", username: "Ann_Rocks", password: "correct horse" };
 
 const userByEmail = (email: string) => db().user.findUniqueOrThrow({ where: { email } });
 
@@ -47,8 +47,9 @@ describe("signing up with email and password", () => {
     const user = await userByEmail("ann@example.com");
     expect(user.emailVerifiedAt).toBeNull();
     expect(user.role).toBe("USER");
+    expect(user).toMatchObject({ username: "Ann_Rocks", usernameKey: "ann_rocks" });
     const profile = await db().profile.findUniqueOrThrow({ where: { userId: user.id } });
-    expect(profile).toMatchObject({ username: "Music Explorer", points: 0, coins: 0, level: 1 });
+    expect(profile).toMatchObject({ playerName: "Music Explorer", points: 0, coins: 0, level: 1 });
     expect(profile.friendCode).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
     expect(outbox).toHaveLength(1);
     expect(outbox[0]!.to).toBe("ann@example.com");
@@ -72,6 +73,40 @@ describe("signing up with email and password", () => {
     await expect(signUp(SIGN_UP, BASE)).rejects.toThrow("already uses this email");
     expect(await db().user.count()).toBe(1);
     expect(await db().profile.count()).toBe(1);
+  });
+
+  it("needs a username of 3-20 letters, numbers or underscores", async () => {
+    for (const username of ["ab", "a".repeat(21), "dj maple", "dj-maple", "dj.maple", "", 42]) {
+      await expect(signUp({ ...SIGN_UP, username }, BASE)).rejects.toThrow(
+        "Usernames are 3–20 letters, numbers or underscores",
+      );
+    }
+    await signUp({ ...SIGN_UP, username: "  dj_Maple_22 " }, BASE);
+    expect((await userByEmail("ann@example.com")).username).toBe("dj_Maple_22");
+  });
+
+  it("refuses a username that's taken, whatever its case", async () => {
+    await signUp(SIGN_UP, BASE);
+    const bob = { email: "bob@example.com", password: "correct horse" };
+    await expect(signUp({ ...bob, username: "ANN_ROCKS" }, BASE)).rejects.toThrow(
+      "That username is taken",
+    );
+    // The email is the one to fix first when both are taken.
+    await expect(signUp({ ...SIGN_UP, username: "ann_rocks" }, BASE)).rejects.toThrow(
+      "already uses this email",
+    );
+    await signUp({ ...bob, username: "Bob_Plays" }, BASE);
+    expect(await db().user.count()).toBe(2);
+  });
+
+  it("keeps the username apart from the player name, which needn't be unique", async () => {
+    await signUp(SIGN_UP, BASE);
+    await signUp(
+      { email: "bob@example.com", username: "Bob_Plays", password: "x".repeat(8) },
+      BASE,
+    );
+    const names = await db().profile.findMany({ select: { playerName: true } });
+    expect(names).toEqual([{ playerName: "Music Explorer" }, { playerName: "Music Explorer" }]);
   });
 
   it("limits resends to one a minute", async () => {
@@ -127,6 +162,18 @@ describe("signing in with a password", () => {
     expect(await checkPassword("bob@example.com", "correct horse")).toBeNull();
   });
 
+  it("accepts the username instead of the email, in any case", async () => {
+    await signUp(SIGN_UP, BASE);
+    for (const login of ["Ann_Rocks", "ann_rocks", "ANN_ROCKS", " ann_rocks "]) {
+      expect((await checkPassword(login, "correct horse"))?.email).toBe("ann@example.com");
+    }
+    expect(await checkPassword("ann_rocks", "wrong horse")).toBeNull();
+    expect(await checkPassword("bob_plays", "correct horse")).toBeNull();
+    // Neither a valid email nor a valid username.
+    expect(await checkPassword("ann rocks", "correct horse")).toBeNull();
+    expect(await checkPassword(undefined, "correct horse")).toBeNull();
+  });
+
   it("isn't possible for a dev-login account, which has no password", async () => {
     await recordSignIn("dev@example.com", "dev");
     expect(await checkPassword("dev@example.com", "none")).toBeNull();
@@ -147,28 +194,40 @@ describe("signing in with a password", () => {
     expect(await checkPassword("bob@example.com", "anything")).toBeNull();
   });
 
-  it("counts emails with no account the same way", async () => {
-    await guessWrong("nobody@example.com", SIGN_IN_LIMIT.failures);
-    await expect(checkPassword("nobody@example.com", "x")).rejects.toBeInstanceOf(
-      TooManySignInAttempts,
-    );
+  it("counts the email and the username against one limit", async () => {
+    await signUp(SIGN_UP, BASE);
+    await guessWrong("ann@example.com", SIGN_IN_LIMIT.failures / 2);
+    await guessWrong("Ann_Rocks", SIGN_IN_LIMIT.failures / 2);
+    for (const login of ["ann@example.com", "ann_rocks"]) {
+      await expect(checkPassword(login, "correct horse")).rejects.toBeInstanceOf(
+        TooManySignInAttempts,
+      );
+    }
+  });
+
+  it("counts emails and usernames with no account the same way", async () => {
+    for (const login of ["nobody@example.com", "nobody_here"]) {
+      await guessWrong(login, SIGN_IN_LIMIT.failures);
+      await expect(checkPassword(login, "x")).rejects.toBeInstanceOf(TooManySignInAttempts);
+    }
   });
 
   it("counts wrong passwords made at the same moment", async () => {
+    const { userId } = await signUp(SIGN_UP, BASE);
     await Promise.all(
       Array.from({ length: SIGN_IN_LIMIT.failures }, (_, i) =>
-        checkPassword("ann@example.com", `guess ${i}`),
+        checkPassword(i % 2 ? "ann@example.com" : "ann_rocks", `guess ${i}`),
       ),
     );
-    const row = await db().signInFailure.findUniqueOrThrow({ where: { email: "ann@example.com" } });
+    const row = await db().signInFailure.findUniqueOrThrow({ where: { key: `user:${userId}` } });
     expect(row.count).toBe(SIGN_IN_LIMIT.failures);
   });
 
   it("starts over when the window ends, and after a right password", async () => {
-    await signUp(SIGN_UP, BASE);
+    const { userId } = await signUp(SIGN_UP, BASE);
     await guessWrong("ann@example.com", SIGN_IN_LIMIT.failures);
     await db().signInFailure.update({
-      where: { email: "ann@example.com" },
+      where: { key: `user:${userId}` },
       data: { expiresAt: new Date(Date.now() - 1000) },
     });
     await guessWrong("ann@example.com", SIGN_IN_LIMIT.failures - 1);
@@ -254,6 +313,19 @@ describe("dev sign-in", () => {
     expect(await db().profile.count()).toBe(1);
   });
 
+  it("gives each account a free username made from its email", async () => {
+    await recordSignIn("dev@example.com", "dev");
+    await recordSignIn("dev@other.test", "dev");
+    await recordSignIn("a@example.com", "dev");
+    await recordSignIn("first.last+tag@example.com", "dev");
+    const names = (await db().user.findMany({ orderBy: { createdAt: "asc" } })).map(
+      (u) => u.username,
+    );
+    expect(names[0]).toBe("dev");
+    expect(names[1]).toMatch(/^dev_[0-9]{4}$/);
+    expect(names.slice(2)).toEqual(["a__", "first_last_tag"]);
+  });
+
   it("is refused in production", async () => {
     const env = process.env as Record<string, string | undefined>;
     const before = env.NODE_ENV;
@@ -280,7 +352,7 @@ describe("the me query", () => {
   async function me(userId: string | null) {
     const result = (await graphql({
       schema,
-      source: `{ me { id email emailVerified isAdmin profile { username friendCode points coins level characterCreated } } }`,
+      source: `{ me { id email username emailVerified isAdmin profile { playerName friendCode points coins level characterCreated } } }`,
       contextValue: createContext(userId),
     })) as ExecutionResult<{ me: Record<string, unknown> | null }>;
     if (result.errors?.length) throw result.errors[0];
@@ -293,18 +365,21 @@ describe("the me query", () => {
     expect(await me(userId)).toMatchObject({
       id: userId,
       email: "ann@example.com",
+      username: "Ann_Rocks",
       emailVerified: false,
       isAdmin: false,
-      profile: { username: "Music Explorer", points: 0, coins: 0, level: 1 },
+      profile: { playerName: "Music Explorer", points: 0, coins: 0, level: 1 },
     });
   });
 
-  it("can't reach another user's email: profiles have no email field", async () => {
+  it("can't reach another user's email or username: profiles have neither", async () => {
     const result = await graphql({
       schema,
       source: `{ __type(name: "Profile") { fields { name } } }`,
     });
     const fields = (result.data as { __type: { fields: { name: string }[] } }).__type.fields;
-    expect(fields.map((f) => f.name)).not.toContain("email");
+    const names = fields.map((f) => f.name.toLowerCase());
+    expect(names).toContain("playername");
+    expect(names.filter((n) => n.includes("email") || n.includes("username"))).toEqual([]);
   });
 });

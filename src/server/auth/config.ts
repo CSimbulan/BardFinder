@@ -39,12 +39,12 @@ class TooManyAttempts extends CredentialsSignin {
 const providers: Provider[] = [
   Credentials({
     id: "password",
-    name: "Email and password",
-    credentials: { email: { type: "email" }, password: { type: "password" } },
+    name: "Email or username, and password",
+    credentials: { login: { type: "text" }, password: { type: "password" } },
     async authorize(credentials) {
       let user;
       try {
-        user = await checkPassword(credentials?.email, credentials?.password);
+        user = await checkPassword(credentials?.login, credentials?.password);
       } catch (err) {
         if (err instanceof TooManySignInAttempts) throw new TooManyAttempts();
         throw err;

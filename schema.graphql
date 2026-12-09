@@ -8,6 +8,9 @@ type Me {
   id: ID!
   isAdmin: Boolean!
   profile: Profile
+
+  """Their sign-in name. Only they see it (players see Profile.playerName)."""
+  username: String!
 }
 
 """A player's public profile."""
@@ -18,8 +21,10 @@ type Profile {
   """Short code friends use to find each other."""
   friendCode: String!
   level: Int!
+
+  """The name other players see. Doesn't have to be unique."""
+  playerName: String!
   points: Int!
-  username: String!
 }
 
 type Query {

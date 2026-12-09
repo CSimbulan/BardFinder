@@ -25,7 +25,9 @@ export function buildSchema() {
   builder.prismaObject("Profile", {
     description: "A player's public profile.",
     fields: (t) => ({
-      username: t.exposeString("username"),
+      playerName: t.exposeString("playerName", {
+        description: "The name other players see. Doesn't have to be unique.",
+      }),
       friendCode: t.exposeString("friendCode", {
         description: "Short code friends use to find each other.",
       }),
@@ -43,6 +45,9 @@ export function buildSchema() {
     fields: (t) => ({
       id: t.exposeID("id"),
       email: t.exposeString("email"),
+      username: t.exposeString("username", {
+        description: "Their sign-in name. Only they see it (players see Profile.playerName).",
+      }),
       emailVerified: t.boolean({ resolve: (user) => user.emailVerifiedAt !== null }),
       isAdmin: t.boolean({ resolve: (user) => user.role === "ADMIN" }),
       profile: t.relation("profile", { nullable: true }),

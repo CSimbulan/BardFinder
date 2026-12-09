@@ -29,6 +29,11 @@ model User {
   id              String    @id @default(cuid())
   /// Lower-cased. Never shown to other users.
   email           String    @unique
+  /// Their sign-in name, as typed: 3-20 letters, digits or _. Never shown to other users (players
+  /// see Profile.playerName). Unique ignoring case, through usernameKey.
+  username        String
+  /// username lower-cased, for sign-in lookups. A CHECK constraint keeps it in step.
+  usernameKey     String    @unique
   /// Set once they open the confirmation link.
   emailVerifiedAt DateTime?
   /// "scrypt$N$r$p$salt$key" (see src/server/auth/passwords.ts).
@@ -67,9 +72,11 @@ model EmailToken {
   @@unique([userId, kind])
 }
 
-/// Wrong passwords per email in the current window (see SIGN_IN_LIMIT).
+/// Wrong passwords per account in the current window (see SIGN_IN_LIMIT).
 model SignInFailure {
-  email     String   @id
+  /// "user:<id>" for an account, so typing its email or its username counts against one limit;
+  /// "login:<what was typed>" when no account matches.
+  key       String   @id
   count     Int
   expiresAt DateTime
 }
@@ -87,7 +94,8 @@ model RateLimit {
 model Profile {
   userId           String    @id
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username         String    @default("Music Explorer")
+  /// Shown to other players. Doesn't have to be unique, and isn't the sign-in username.
+  playerName       String    @default("Music Explorer")
   /// Random and unique; friends find each other by it.
   friendCode       String    @unique
   characterCreated Boolean   @default(false)
