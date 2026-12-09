@@ -1,0 +1,9 @@
+.next
+node_modules
+src/gql
+src/generated
+schema.graphql
+playwright-report
+test-results
+legacy
+prisma/migrations

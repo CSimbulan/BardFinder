@@ -9,7 +9,7 @@ name: Sync venues
 
 on:
   schedule:
-    - cron: '0 9 * * 1' # Mondays 09:00 UTC (4-5 AM Toronto time)
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC (4-5 AM Toronto time)
   workflow_dispatch:
 
 # Never run two syncs at once.

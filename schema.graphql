@@ -1,0 +1,28 @@
+"""A moment in time, as an ISO 8601 string in UTC."""
+scalar DateTime
+
+"""The signed-in user."""
+type Me {
+  email: String!
+  emailVerified: Boolean!
+  id: ID!
+  isAdmin: Boolean!
+  profile: Profile
+}
+
+"""A player's public profile."""
+type Profile {
+  characterCreated: Boolean!
+  coins: Int!
+
+  """Short code friends use to find each other."""
+  friendCode: String!
+  level: Int!
+  points: Int!
+  username: String!
+}
+
+type Query {
+  """The signed-in user, or null when signed out."""
+  me: Me
+}

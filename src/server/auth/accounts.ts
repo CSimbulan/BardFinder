@@ -1,0 +1,330 @@
+import { randomInt } from "node:crypto";
+import { z } from "zod";
+import { Prisma, type EmailTokenKind, type User } from "../../generated/prisma/client";
+import { db, type Tx } from "../db/client";
+import { passwordEmailMessage, sendEmail, verifyEmailMessage } from "../email";
+import { countHit } from "../rate-limit";
+import { hashPassword, hashToken, newToken, passwordSchema, verifyPassword } from "./passwords";
+
+// Email-and-password accounts: sign-up, confirming the email, resetting and changing passwords,
+// and what a session needs to know at each sign-in. Framework-free (no next/* or Auth.js), so
+// tests call these directly. Ported from Maple Flow, without its Google/GitHub sign-in.
+
+/** A problem to show the person (wrong password, email taken...). */
+export class AccountError extends Error {}
+
+const LIFETIME: Record<EmailTokenKind, number> = {
+  VERIFY_EMAIL: 24 * 60 * 60 * 1000,
+  RESET_PASSWORD: 60 * 60 * 1000,
+};
+/** At most one email of each kind per user per minute. */
+const RESEND_AFTER_MS = 60 * 1000;
+
+export const emailSchema = z
+  .email("Enter a valid email address")
+  .max(254)
+  .transform((e) => e.toLowerCase());
+
+/** Stored in place of a hash for dev-login users: no password matches it. */
+const NO_PASSWORD = "none";
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new AccountError(result.error.issues[0]?.message ?? "Invalid input");
+  return result.data;
+}
+
+const isUniqueViolation = (err: unknown) =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+
+// ---- Friend codes ----
+
+/** Letters and digits that can't be mistaken for each other (no 0/O, 1/I/L). */
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+export function newFriendCode(): string {
+  return Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+}
+
+/** Create the player profile for a new user, retrying on the rare friend-code clash. */
+async function createProfile(tx: Tx, userId: string) {
+  for (let attempt = 0; ; attempt++) {
+    const friendCode = newFriendCode();
+    const taken = await tx.profile.findUnique({ where: { friendCode }, select: { userId: true } });
+    if (!taken) {
+      await tx.profile.create({ data: { userId, friendCode } });
+      return;
+    }
+    if (attempt > 10) throw new Error("Couldn't find a free friend code");
+  }
+}
+
+// ---- Emailed links ----
+
+/**
+ * A fresh link token of `kind` for the user, replacing any earlier one. Null if one was issued
+ * less than a minute ago (so the link can't be used to flood an inbox).
+ */
+async function issueToken(userId: string, kind: EmailTokenKind): Promise<string | null> {
+  const recent = await db().emailToken.findFirst({
+    where: { userId, kind, createdAt: { gt: new Date(Date.now() - RESEND_AFTER_MS) } },
+    select: { id: true },
+  });
+  if (recent) return null;
+  const { token, tokenHash } = newToken();
+  const expiresAt = new Date(Date.now() + LIFETIME[kind]);
+  await db().emailToken.upsert({
+    where: { userId_kind: { userId, kind } },
+    create: { userId, kind, tokenHash, expiresAt },
+    update: { tokenHash, expiresAt, createdAt: new Date() },
+  });
+  return token;
+}
+
+/** The live token's user, consuming the token. Null if it's unknown or expired. */
+async function consumeToken(token: string, kind: EmailTokenKind): Promise<string | null> {
+  let row;
+  try {
+    // One statement, so two clicks on the same link can't both use it.
+    row = await db().emailToken.delete({
+      where: { tokenHash: hashToken(token), kind },
+      select: { userId: true, expiresAt: true },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") return null;
+    throw err;
+  }
+  if (row.expiresAt.getTime() < Date.now()) return null;
+  return row.userId;
+}
+
+const link = (baseUrl: string, path: string, token: string) =>
+  `${baseUrl.replace(/\/$/, "")}${path}?token=${encodeURIComponent(token)}`;
+
+/** How an attempt to email a link went. */
+export type EmailOutcome = "sent" | "throttled" | "failed";
+
+/**
+ * Email a fresh link of `kind`. A failed send (the email service is down or refuses) is logged
+ * and reported, never thrown, so it can't break sign-up; its token is dropped so the person can
+ * try again straight away.
+ */
+async function emailLink(
+  user: Pick<User, "id" | "email">,
+  kind: EmailTokenKind,
+  baseUrl: string,
+): Promise<EmailOutcome> {
+  const token = await issueToken(user.id, kind);
+  if (!token) return "throttled";
+  const message =
+    kind === "VERIFY_EMAIL"
+      ? verifyEmailMessage(user.email, link(baseUrl, "/verify-email", token))
+      : passwordEmailMessage(user.email, link(baseUrl, "/reset-password", token));
+  try {
+    await sendEmail(message);
+    return "sent";
+  } catch (err) {
+    console.error(`[email] Couldn't send the ${kind} email:`, err);
+    await db().emailToken.deleteMany({ where: { userId: user.id, kind } });
+    return "failed";
+  }
+}
+
+// ---- Sign-up and confirmation ----
+
+export type SignUpResult = { userId: string; email: EmailOutcome };
+
+/** Create an unconfirmed account with its player profile, and email the confirmation link. */
+export async function signUp(
+  input: { email: unknown; password: unknown },
+  baseUrl: string,
+): Promise<SignUpResult> {
+  const email = parse(emailSchema, input.email);
+  const password = parse(passwordSchema, input.password);
+  const passwordHash = await hashPassword(password);
+  let user: User;
+  try {
+    user = await db().$transaction(async (tx) => {
+      const created = await tx.user.create({ data: { email, passwordHash } });
+      await createProfile(tx, created.id);
+      return created;
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      throw new AccountError("An account already uses this email. Sign in instead.");
+    }
+    throw err;
+  }
+  return { userId: user.id, email: await emailLink(user, "VERIFY_EMAIL", baseUrl) };
+}
+
+/** Email the confirmation link again (at most once a minute). Null if there's nothing to confirm. */
+export async function resendVerification(
+  userId: string,
+  baseUrl: string,
+): Promise<EmailOutcome | null> {
+  const user = await db().user.findUnique({ where: { id: userId } });
+  if (!user || user.emailVerifiedAt) return null;
+  return emailLink(user, "VERIFY_EMAIL", baseUrl);
+}
+
+/** Confirm the email the link was sent to. The user's id, or null for a bad or expired link. */
+export async function verifyEmail(token: string): Promise<string | null> {
+  const userId = await consumeToken(token, "VERIFY_EMAIL");
+  if (!userId) return null;
+  await db().user.updateMany({
+    where: { id: userId, emailVerifiedAt: null },
+    data: { emailVerifiedAt: new Date() },
+  });
+  return userId;
+}
+
+// ---- Passwords ----
+
+/**
+ * Email a reset link if an account uses `email`. Says nothing either way, so the form can't be
+ * used to find out who has an account.
+ */
+export async function requestPasswordEmail(email: unknown, baseUrl: string): Promise<void> {
+  const parsed = emailSchema.safeParse(email);
+  if (!parsed.success) throw new AccountError("Enter a valid email address");
+  const user = await db().user.findUnique({ where: { email: parsed.data } });
+  // A failed send is logged but not reported: the answer must not depend on whether the account
+  // exists.
+  if (user) await emailLink(user, "RESET_PASSWORD", baseUrl);
+}
+
+/**
+ * Set the password from an emailed link. The link proves the email, so it's confirmed too, and
+ * every existing session is signed out. Returns the email to sign in with, or null for a bad or
+ * expired link.
+ */
+export async function resetPassword(token: string, password: unknown): Promise<string | null> {
+  const next = parse(passwordSchema, password);
+  const userId = await consumeToken(token, "RESET_PASSWORD");
+  if (!userId) return null;
+  const current = await db().user.findUnique({ where: { id: userId } });
+  if (!current) return null;
+  const user = await db().user.update({
+    where: { id: userId },
+    data: {
+      passwordHash: await hashPassword(next),
+      sessionVersion: { increment: 1 },
+      emailVerifiedAt: current.emailVerifiedAt ?? new Date(),
+    },
+  });
+  // A reset is the way out of too many wrong passwords (TooManySignInAttempts says so).
+  await db().signInFailure.deleteMany({ where: { email: user.email } });
+  return user.email;
+}
+
+/** Change the password from Settings. Signs out the person's other sessions. */
+export async function changePassword(userId: string, current: unknown, next: unknown) {
+  const password = parse(passwordSchema, next);
+  const user = await db().user.findUnique({ where: { id: userId } });
+  if (!user) throw new AccountError("Account not found");
+  if (typeof current !== "string" || !(await verifyPassword(current, user.passwordHash))) {
+    throw new AccountError("Your current password is wrong");
+  }
+  await db().user.update({
+    where: { id: userId },
+    data: { passwordHash: await hashPassword(password), sessionVersion: { increment: 1 } },
+  });
+}
+
+// ---- Signing in ----
+
+/** Wrong passwords allowed for one email in a window, before sign-in pauses until it ends. */
+export const SIGN_IN_LIMIT = { failures: 10, windowMs: 15 * 60 * 1000 };
+
+/** Too many wrong passwords for this email lately: no password is checked until the window ends. */
+export class TooManySignInAttempts extends AccountError {
+  constructor() {
+    super(
+      "Too many wrong passwords for this email. Wait 15 minutes and try again, or reset your password.",
+    );
+  }
+}
+
+// A real hash to compare against when no account matches, so a wrong email takes as long as a
+// wrong password.
+let dummyHash: Promise<string> | null = null;
+
+/**
+ * The user whose email and password these are, or null. After SIGN_IN_LIMIT wrong passwords for
+ * an email (counted whether or not it has an account, so this doesn't reveal which do), throws
+ * TooManySignInAttempts until the window ends, so passwords can't be guessed at speed. A right
+ * password clears the count.
+ */
+export async function checkPassword(email: unknown, password: unknown): Promise<User | null> {
+  const parsedEmail = emailSchema.safeParse(email);
+  if (!parsedEmail.success || typeof password !== "string" || password.length > 128) return null;
+  const address = parsedEmail.data;
+  const failures = await db().signInFailure.findFirst({
+    where: { email: address, expiresAt: { gt: new Date() } },
+  });
+  if (failures && failures.count >= SIGN_IN_LIMIT.failures) throw new TooManySignInAttempts();
+
+  const user = await db().user.findUnique({ where: { email: address } });
+  const ok = user
+    ? await verifyPassword(password, user.passwordHash)
+    : // No account: take as long as a real check anyway.
+      (await verifyPassword(password, await (dummyHash ??= hashPassword("not a real password"))),
+      false);
+  if (ok) {
+    await db().signInFailure.deleteMany({ where: { email: address } });
+    return user;
+  }
+  await countHit("SignInFailure", address, SIGN_IN_LIMIT.windowMs);
+  return null;
+}
+
+/** What a session token carries about the user, to notice sign-outs and confirmations. */
+export type SessionState = { uid: string; sv: number; verified: boolean };
+
+const stateOf = (user: Pick<User, "id" | "sessionVersion" | "emailVerifiedAt">): SessionState => ({
+  uid: user.id,
+  sv: user.sessionVersion,
+  verified: user.emailVerifiedAt !== null,
+});
+
+/**
+ * The session state for a password sign-in, or for the development-only email sign-in, which
+ * creates a confirmed account (with no usable password) the first time an email is used.
+ */
+export async function recordSignIn(
+  email: string,
+  method: "password" | "dev",
+): Promise<SessionState> {
+  const address = email.toLowerCase();
+  if (method === "password") {
+    const user = await db().user.findUniqueOrThrow({ where: { email: address } });
+    return stateOf(user);
+  }
+  if (process.env.NODE_ENV === "production") throw new Error("Dev sign-in is off in production");
+  const existing = await db().user.findUnique({ where: { email: address } });
+  if (existing) return stateOf(existing);
+  try {
+    const user = await db().$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: { email: address, passwordHash: NO_PASSWORD, emailVerifiedAt: new Date() },
+      });
+      await createProfile(tx, created.id);
+      return created;
+    });
+    return stateOf(user);
+  } catch (err) {
+    // Created by a sign-in a moment ago.
+    if (!isUniqueViolation(err)) throw err;
+    return stateOf(await db().user.findUniqueOrThrow({ where: { email: address } }));
+  }
+}
+
+/** The session state now, or null if the user is gone. */
+export async function currentSessionState(userId: string): Promise<SessionState | null> {
+  const user = await db().user.findUnique({
+    where: { id: userId },
+    select: { id: true, sessionVersion: true, emailVerifiedAt: true },
+  });
+  return user ? stateOf(user) : null;
+}

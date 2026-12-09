@@ -1,0 +1,302 @@
+// BardFinder's database (PostgreSQL). The server owns every write: the browser only calls the
+// GraphQL API, so points, coins, items and check-ins can't be set from the client.
+// After editing: `npm run db:migrate -- --name what-changed` (against the local database).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+generator pothos {
+  provider     = "prisma-pothos-types"
+  clientOutput = "./prisma"
+  output       = "../src/generated/pothos-prisma-types.ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Accounts
+
+enum Role {
+  USER
+  ADMIN
+}
+
+/// A person who signs in with their email and password.
+model User {
+  id              String    @id @default(cuid())
+  /// Lower-cased. Never shown to other users.
+  email           String    @unique
+  /// Set once they open the confirmation link.
+  emailVerifiedAt DateTime?
+  /// "scrypt$N$r$p$salt$key" (see src/server/auth/passwords.ts).
+  passwordHash    String
+  role            Role      @default(USER)
+  /// Bumped to sign out every session (password change or reset).
+  sessionVersion  Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  profile      Profile?
+  tokens       EmailToken[]
+  checkIns     CheckIn[]
+  pointEntries PointEntry[]
+  quests       QuestCompletion[]
+  ownedItems   OwnedItem[]
+  rsvps        Rsvp[]
+  events       Event[]           @relation("EventCreator")
+  ownedVenues  Venue[]           @relation("VenueOwner")
+}
+
+enum EmailTokenKind {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// An emailed link. Only the SHA-256 of the token is stored; one live link per user and kind.
+model EmailToken {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      EmailTokenKind
+  tokenHash String         @unique
+  expiresAt DateTime
+  createdAt DateTime       @default(now())
+
+  @@unique([userId, kind])
+}
+
+/// Wrong passwords per email in the current window (see SIGN_IN_LIMIT).
+model SignInFailure {
+  email     String   @id
+  count     Int
+  expiresAt DateTime
+}
+
+/// Fixed-window rate limits that hold across server instances.
+model RateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+}
+
+// ---------------------------------------------------------------- Player
+
+/// The player's public face: what other people may see. No email here.
+model Profile {
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username         String    @default("Music Explorer")
+  /// Random and unique; friends find each other by it.
+  friendCode       String    @unique
+  characterCreated Boolean   @default(false)
+  /// { skin, hair, hairColor, outfit, vibe }
+  character        Json?
+  /// slot → itemId, only items they own.
+  equipped         Json      @default("{}")
+  favoriteGenres   String[]  @default([])
+  /// When their favourite genres last grew (for the "add a genre" quest).
+  genresGrewAt     DateTime?
+  /// { notifications, location, friends_visible }
+  settings         Json      @default("{}")
+  /// Balances; CHECK constraints keep them at 0 or more. Changed only with a PointEntry.
+  points           Int       @default(0)
+  coins            Int       @default(0)
+  /// floor(check-ins / 5) + 1, stored so a level-up (worth a coin) can be noticed.
+  level            Int       @default(1)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model OwnedItem {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// An id from src/lib/store-catalog.ts.
+  itemId     String
+  acquiredAt DateTime @default(now())
+
+  @@id([userId, itemId])
+}
+
+enum CheckInMethod {
+  QR
+  GPS
+}
+
+model CheckIn {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venueId   String
+  venue     Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  method    CheckInMethod
+  /// The Toronto calendar date of the check-in.
+  day       DateTime      @db.Date
+  points    Int
+  /// No coordinates: the distance is checked at check-in and never stored (privacy policy).
+  createdAt DateTime      @default(now())
+
+  /// Once per venue per day, whatever the code does.
+  @@unique([userId, venueId, day])
+  @@index([userId, day])
+}
+
+enum Currency {
+  POINTS
+  COINS
+}
+
+enum PointReason {
+  CHECKIN
+  QUEST
+  PURCHASE
+  LEVEL_UP
+  ADMIN
+}
+
+/// Every change to a balance, so totals can be audited.
+model PointEntry {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  currency  Currency
+  reason    PointReason
+  /// The check-in, quest completion or item this was for.
+  refId     String?
+  createdAt DateTime    @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model QuestCompletion {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// An id from src/lib/quests.ts.
+  questId   String
+  /// The Toronto calendar date it was completed for.
+  day       DateTime @db.Date
+  points    Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, questId, day])
+}
+
+// ---------------------------------------------------------------- Places and events
+
+enum VenueSource {
+  SEED
+  OSM
+  TICKETMASTER
+  USER
+}
+
+/// A place that hosts live music. Ids: v1…v33 (hand-picked), osm-<type>-<id>, tm-<id>.
+model Venue {
+  /// Fields the sync jobs keep up to date.
+  id           String      @id
+  name         String
+  latitude     Float
+  longitude    Float
+  address      String?
+  /// bar, pub, club, music_venue, concert_hall, theater, restaurant, cafe, outdoor_space, other
+  venueType    String
+  osmAmenity   String?
+  liveMusic    Boolean?
+  /// Raw OSM opening_hours, e.g. "Mo-Sa 16:00-02:00".
+  openingHours String?
+  phone        String?
+  website      String?
+  instagram    String?
+  osmType      String?
+  osmId        BigInt?
+  source       VenueSource
+  lastSyncedAt DateTime?
+  missingSince DateTime?
+
+  /// Fields the app owns: the sync jobs never write these.
+  active        Boolean  @default(true)
+  hidden        Boolean  @default(false)
+  approved      Boolean  @default(true)
+  hoursOverride String?
+  qrPoints      Int?
+  isSupporter   Boolean  @default(false)
+  specialOffers String[] @default([])
+  ownerId       String?
+  owner         User?    @relation("VenueOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  googlePlaceId String?
+  /// Secret part of the venue's check-in QR code, so codes can't be made up from an id.
+  qrToken       String   @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)"))
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events   Event[]
+  checkIns CheckIn[]
+
+  @@unique([osmType, osmId])
+  @@index([active, hidden])
+}
+
+enum EventSource {
+  USER
+  TICKETMASTER
+  /// Made-up demo events for local development and tests (scripts/dev-local.mts). Never in production.
+  SAMPLE
+}
+
+enum EventStatus {
+  ACTIVE
+  CANCELLED
+  HIDDEN
+}
+
+model Event {
+  id            String      @id @default(cuid())
+  source        EventSource
+  /// The source's own id (Ticketmaster's), null for user events.
+  externalId    String?
+  title         String
+  artistName    String
+  description   String?
+  venueId       String
+  venue         Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  startsAt      DateTime
+  doorsAt       DateTime?
+  endsAt        DateTime?
+  genres        String[]    @default([])
+  priceMinCents Int?
+  priceMaxCents Int?
+  ticketUrl     String?
+  imageUrl      String?
+  isFeatured    Boolean     @default(false)
+  /// The artist's links: { spotify, instagram, website, bandcamp, soundcloud }.
+  links         Json        @default("{}")
+  createdById   String?
+  createdBy     User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  status        EventStatus @default(ACTIVE)
+  /// For imported events: the last sync that still listed it.
+  lastSeenAt    DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  rsvps Rsvp[]
+
+  @@unique([source, externalId])
+  @@index([startsAt])
+  @@index([venueId, startsAt])
+  @@index([artistName])
+}
+
+model Rsvp {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, eventId])
+  @@index([eventId])
+}

@@ -1,0 +1,451 @@
+/* BardFinder's global styles, carried over unchanged from the old app's src/index.css (the
+   Tailwind 3 directives became Tailwind 4's import; an invalid "colorScheme" declaration that
+   browsers ignored was dropped). Pages also keep their inline styles. */
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Poppins", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
+
+/* Tailwind 3's base styles where Tailwind 4 changed them (from Tailwind's upgrade guide), so the
+   old app's look carries over exactly. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #e5e7eb;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", sans-serif;
+    background: #0a0a1e;
+    color: white;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+@layer components {
+  /* ── Page transitions ── */
+  .page-enter {
+    animation: page-fade-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes page-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ── Skeleton shimmer ── */
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 25%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.04) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s infinite;
+    border-radius: 0.5rem;
+  }
+  @keyframes skeleton-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+
+  /* ── Dark glass card ── */
+  .game-card {
+    background: rgba(10, 10, 30, 0.85);
+    border: 1px solid rgba(34, 211, 238, 0.2);
+    border-radius: 1.25rem;
+    box-shadow:
+      0 4px 24px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    position: relative;
+    overflow: hidden;
+    color: white;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .game-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #22d3ee, #3b82f6, #8b5cf6, #ec4899);
+    background-size: 300% 100%;
+    animation: card-line 4s ease infinite;
+  }
+  @keyframes card-line {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  /* ── Glow card variant ── */
+  .glow-card {
+    background: rgba(10, 10, 30, 0.9);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    border-radius: 1.5rem;
+    box-shadow:
+      0 0 0 1px rgba(34, 211, 238, 0.1),
+      0 8px 32px rgba(0, 0, 0, 0.5),
+      0 0 60px rgba(34, 211, 238, 0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.875rem;
+    padding: 0.75rem 1.5rem;
+    min-height: 48px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    letter-spacing: 0.04em;
+    font-family: "Poppins", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    background: linear-gradient(135deg, #22d3ee, #3b82f6);
+    color: white;
+    box-shadow:
+      0 4px 16px rgba(34, 211, 238, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .btn:active {
+    transform: scale(0.95);
+  }
+  .btn:hover {
+    filter: brightness(1.1);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-gold {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    box-shadow:
+      0 4px 16px rgba(251, 191, 36, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .btn-purple {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    box-shadow:
+      0 4px 16px rgba(168, 85, 247, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+  }
+  .btn-sm {
+    font-size: 0.75rem;
+    padding: 0.4rem 1rem;
+    min-height: 36px;
+  }
+
+  /* ── Pill badge ── */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .pill-cyan {
+    background: rgba(34, 211, 238, 0.15);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    color: #22d3ee;
+  }
+  .pill-gold {
+    background: rgba(251, 191, 36, 0.15);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    color: #fbbf24;
+  }
+  .pill-green {
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    color: #86efac;
+  }
+  .pill-red {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+  }
+
+  /* ── Section header ── */
+  .section-title {
+    font-family: "Poppins", sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+
+  /* ── Input ── */
+  .dark-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.875rem;
+    color: white;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+    box-sizing: border-box;
+  }
+  .dark-input:focus {
+    border-color: rgba(34, 211, 238, 0.5);
+  }
+  .dark-input::placeholder {
+    color: rgba(255, 255, 255, 0.25);
+  }
+
+  /* ── Scrollbar ── */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* ── Map ── */
+  .leaflet-container {
+    background: #0f172a !important;
+  }
+  .leaflet-control-zoom {
+    display: none;
+  }
+  .leaflet-attribution-flag {
+    display: none !important;
+  }
+  .leaflet-pane,
+  .leaflet-tile,
+  .leaflet-marker-pane,
+  .leaflet-shadow-pane,
+  .leaflet-overlay-pane,
+  .leaflet-popup-pane,
+  .leaflet-map-pane {
+    z-index: 1 !important;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-weight: 700;
+    font-size: 13px;
+    white-space: nowrap;
+    font-family: "Poppins", sans-serif;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+
+  /* ── Neon glow pulse ── */
+  .neon-pulse {
+    animation: neon-glow 2s ease-in-out infinite;
+  }
+  @keyframes neon-glow {
+    0%,
+    100% {
+      box-shadow:
+        0 0 8px rgba(34, 211, 238, 0.4),
+        0 0 24px rgba(34, 211, 238, 0.2);
+    }
+    50% {
+      box-shadow:
+        0 0 16px rgba(34, 211, 238, 0.8),
+        0 0 48px rgba(34, 211, 238, 0.3);
+    }
+  }
+
+  /* ── Progress bar ── */
+  .xp-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .xp-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #3b82f6);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.5);
+  }
+
+  /* ── Character avatar frame ── */
+  .avatar-frame {
+    border-radius: 1.25rem;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border: 2px solid rgba(34, 211, 238, 0.4);
+    box-shadow:
+      0 0 0 4px rgba(34, 211, 238, 0.08),
+      0 0 40px rgba(34, 211, 238, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Color swatch ── */
+  .color-swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .color-swatch:hover {
+    transform: scale(1.15);
+    border-color: white;
+  }
+  .color-swatch.active {
+    transform: scale(1.2);
+    border: 3px solid white;
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.6);
+  }
+
+  /* ── Floating music note ── */
+  @keyframes float-note {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+      opacity: 0.12;
+    }
+    50% {
+      transform: translateY(-24px) rotate(12deg);
+      opacity: 0.18;
+    }
+  }
+  .float-note {
+    animation: float-note var(--dur, 3s) ease-in-out infinite;
+  }
+
+  /* ── Pull to refresh indicator ── */
+  .ptr-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 12px;
+    font-weight: 700;
+    gap: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Store item card ── */
+  .store-item {
+    background: rgba(10, 10, 30, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.25rem;
+    padding: 1rem;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .store-item:hover {
+    border-color: rgba(34, 211, 238, 0.3);
+    transform: translateY(-2px);
+  }
+  .store-item.equipped {
+    border-color: #22d3ee;
+    box-shadow: 0 0 16px rgba(34, 211, 238, 0.2);
+  }
+
+  /* ── Friend card online dot ── */
+  .online-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid #0a0a1e;
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+    animation: online-pulse 2s ease-in-out infinite;
+  }
+  @keyframes online-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 4px rgba(34, 197, 94, 0.4);
+    }
+    50% {
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+    }
+  }
+}

@@ -3,6 +3,7 @@
 A Pokémon GO-style gamified music discovery app for Toronto.
 
 ## Features
+
 - 🗺️ Rotatable live map of Toronto music venues
 - 🎤 QR code check-ins at venues to earn points
 - 👕 Pixel art avatar with customizable gear
@@ -15,6 +16,7 @@ A Pokémon GO-style gamified music discovery app for Toronto.
 ## Quick Start
 
 ### 1. Install dependencies
+
 ```bash
 npm install
 ```
@@ -28,10 +30,12 @@ npm install
 5. Open `src/lib/firebase.js` and paste your config values
 
 **Enable services:**
+
 - **Authentication** → Sign-in method → Enable **Google**
 - **Firestore Database** → Create database → Start in **test mode**
 
 ### 3. Run the app
+
 ```bash
 npm run dev
 ```
@@ -122,6 +126,7 @@ secret**, paste the whole file's contents, save, and delete the downloaded file.
 ## QR Code Check-ins
 
 Each venue QR code should encode the string:
+
 ```
 musicmap:venue:VENUE_ID
 ```
@@ -135,6 +140,7 @@ Generate QR codes at [https://qr.io](https://qr.io) — print and place at venue
 ## Deploying
 
 ### Firebase Hosting (free)
+
 ```bash
 npm run build
 npm install -g firebase-tools
@@ -144,6 +150,7 @@ firebase deploy
 ```
 
 ### Or Vercel (even easier)
+
 ```bash
 npm install -g vercel
 vercel
