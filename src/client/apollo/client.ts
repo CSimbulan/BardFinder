@@ -2,7 +2,14 @@ import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from "@apollo/clien
 import { Observable } from "rxjs";
 
 function makeCache() {
-  return new InMemoryCache();
+  return new InMemoryCache({
+    typePolicies: {
+      // Objects without ids inside a Profile: a new copy replaces the old one whole (every query
+      // asks for all their fields).
+      Character: { merge: true },
+      Equipped: { merge: true },
+    },
+  });
 }
 
 let browserClient: { userId: string; client: ApolloClient } | undefined;

@@ -6,6 +6,7 @@ import {
   AccountError,
   TooManySignInAttempts,
   changePassword,
+  deleteAccount,
   requestPasswordEmail,
   resendVerification,
   resetPassword,
@@ -198,10 +199,26 @@ export async function changePasswordAction(
     return failure(err);
   }
   try {
-    await passwordSignIn(session.user.email, next, "/profile?saved=password");
+    await passwordSignIn(session.user.email, next, "/settings?saved=password");
   } catch (err) {
     return failure(err);
   }
+  return null;
+}
+
+/** Delete the account (after checking the password), then sign out to the start screen. */
+export async function deleteAccountAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Sign in first." };
+  try {
+    await deleteAccount(session.user.id, field(formData, "password"));
+  } catch (err) {
+    return failure(err);
+  }
+  await signOut({ redirectTo: "/?deleted=1" });
   return null;
 }
 

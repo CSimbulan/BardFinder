@@ -258,6 +258,30 @@ export async function changePassword(userId: string, current: unknown, next: unk
   });
 }
 
+/**
+ * Delete the account and everything that belongs to it (profile, items, points, check-ins,
+ * RSVPs: the database cascades). Needs their password. Events they created stay, without their
+ * name. Accounts made by the development-only sign-in have no password, so outside production
+ * they're deleted without one.
+ */
+export async function deleteAccount(userId: string, password: unknown) {
+  const user = await db().user.findUnique({ where: { id: userId } });
+  if (!user) throw new AccountError("Account not found");
+  const devAccount = user.passwordHash === NO_PASSWORD && process.env.NODE_ENV !== "production";
+  if (
+    !devAccount &&
+    (typeof password !== "string" ||
+      password.length > 128 ||
+      !(await verifyPassword(password, user.passwordHash)))
+  ) {
+    throw new AccountError("That password is wrong");
+  }
+  await db().$transaction([
+    db().signInFailure.deleteMany({ where: { key: failureKey(user) } }),
+    db().user.delete({ where: { id: userId } }),
+  ]);
+}
+
 // ---- Signing in ----
 
 /** Wrong passwords allowed for one account in a window, before sign-in pauses until it ends. */

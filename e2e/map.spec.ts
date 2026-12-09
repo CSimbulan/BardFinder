@@ -1,18 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { devSignIn } from "./helpers";
 
 // The map, venue pages and the admin QR page on dev:local, which loads the hand-picked venues
 // plus the saved copy of OpenStreetMap's (prisma/seed/osm-venues-toronto.json).
 
 // The Horseshoe Tavern (v1), where the tests pretend to be standing.
 const HORSESHOE = { latitude: 43.6490702, longitude: -79.3958951 };
-
-async function devSignIn(page: Page, { admin = false } = {}) {
-  await page.goto("/signin");
-  await page.getByLabel("Dev Email").fill(`e2e-map-${Date.now()}@example.test`);
-  if (admin) await page.getByLabel("Sign in as an admin").check();
-  await page.getByRole("button", { name: "Sign In (Dev)" }).click();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
-}
 
 test.describe("with the location at the Horseshoe", () => {
   test.use({ geolocation: HORSESHOE, permissions: ["geolocation"] });
@@ -77,7 +70,10 @@ test("tabs that aren't rebuilt yet say so, and lead back to the map", async ({ p
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
 
   await nav.getByRole("button", { name: "More" }).click();
-  await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /Store/ }).click();
+  await page
+    .getByRole("dialog", { name: "More" })
+    .getByRole("link", { name: /Friends/ })
+    .click();
   await expect(page.getByRole("heading", { name: "Coming Back Soon" })).toBeVisible();
 
   await page.goto("/not-a-page");

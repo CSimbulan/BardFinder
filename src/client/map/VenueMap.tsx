@@ -1,13 +1,15 @@
 "use client";
 
-// The Leaflet map: tiles, venue pins in clusters, and the you-are-here dot. Leaflet reads `window`
+// The Leaflet map: tiles, venue pins in clusters, and the player's character walking where they
+// are (a dot until the character loads). Leaflet reads `window`
 // when it loads, so MapScreen loads this file in the browser only (next/dynamic, ssr: false).
 import "leaflet/dist/leaflet.css";
 import "./venue-map.css";
 import L from "leaflet";
 import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { playerColor, walkSprite, type AvatarGear, type AvatarLook } from "@/client/avatar/draw";
 import { venueIcon, type MapVenue } from "@/lib/venues";
 
 export type LatLng = [number, number];
@@ -25,11 +27,16 @@ const OVERVIEW_CENTER: LatLng = [43.665, -79.39];
 /** Pins and clusters move only from this zoom in (see venue-map.css). */
 const ANIMATE_FROM_ZOOM = 14;
 
+/** The player as the map draws them. */
+export type MapPlayer = { look: AvatarLook; gear: AvatarGear; name: string };
+
 type Props = {
   venues: MapVenue[];
   /** Venues with a show today: their pins dance. */
   liveVenueIds: Set<string>;
   userLocation: LatLng | null;
+  /** Drawn at their location; null shows a plain dot. */
+  player: MapPlayer | null;
   onSelect: (venue: MapVenue) => void;
   onBearing: (degrees: number) => void;
   controlsRef: RefObject<MapControls | null>;
@@ -39,6 +46,7 @@ export default function VenueMap({
   venues,
   liveVenueIds,
   userLocation,
+  player,
   onSelect,
   onBearing,
   controlsRef,
@@ -55,9 +63,7 @@ export default function VenueMap({
       <RotationHandler onBearing={onBearing} />
       <Controls controlsRef={controlsRef} userLocation={userLocation} onBearing={onBearing} />
       <AnimationGate />
-      {userLocation && (
-        <Marker position={userLocation} icon={YOU_ARE_HERE} interactive={false} keyboard={false} />
-      )}
+      {userLocation && <PlayerMarker position={userLocation} player={player} />}
       <ClusterLayer venues={venues} liveVenueIds={liveVenueIds} onSelect={onSelect} />
     </MapContainer>
   );
@@ -69,6 +75,44 @@ const YOU_ARE_HERE = L.divIcon({
   iconSize: [18, 18],
   iconAnchor: [9, 9],
 });
+
+/**
+ * The player's character walking on the spot where they are, with a pulsing ring and their name,
+ * as in the old app. The four walk frames are drawn once into a sprite that CSS steps through
+ * (the old marker redrew and re-encoded the canvas six times a second).
+ */
+function PlayerMarker({ position, player }: { position: LatLng; player: MapPlayer | null }) {
+  const key = player ? JSON.stringify(player) : "";
+  const icon = useMemo(() => {
+    if (!key) return YOU_ARE_HERE;
+    const { look, gear, name } = JSON.parse(key) as MapPlayer;
+    const el = document.createElement("div");
+    el.className = "bf-avatar";
+    el.style.setProperty("--bf-avatar-color", playerColor(look, gear));
+
+    const ring = document.createElement("div");
+    ring.className = "bf-avatar__ring";
+    const sprite = document.createElement("div");
+    sprite.className = "bf-avatar__sprite";
+    sprite.style.backgroundImage = `url("${walkSprite(look, gear)}")`;
+    const tag = document.createElement("div");
+    tag.className = "bf-avatar__name";
+    tag.textContent = Array.from(name).slice(0, 10).join("");
+    el.append(ring, sprite, tag);
+
+    return L.divIcon({ html: el, className: "", iconSize: [52, 86], iconAnchor: [26, 86] });
+  }, [key]);
+
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      interactive={false}
+      keyboard={false}
+      zIndexOffset={1000}
+    />
+  );
+}
 
 function paneOf(map: L.Map) {
   return map.getContainer().querySelector<HTMLElement>(".leaflet-map-pane");

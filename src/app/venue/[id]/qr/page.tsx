@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import { VenueQrCard } from "@/client/components/VenueQrCard";
 import { checkInCode } from "@/lib/check-in-code";
 import { venuePoints } from "@/lib/venues";
-import { requireUser } from "@/server/auth/session";
+import { requirePlayer } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { VISIBLE_VENUE } from "@/server/venues/queries";
 import { AppFrame } from "../../../app-frame";
@@ -15,7 +15,7 @@ import { AppFrame } from "../../../app-frame";
  */
 export default async function VenueQrPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireUser(`/venue/${id}/qr`);
+  const user = await requirePlayer(`/venue/${id}/qr`);
   if (!user.isAdmin) notFound();
   const venue = await db().venue.findFirst({
     where: { id, ...VISIBLE_VENUE },

@@ -4,7 +4,8 @@
  *   (set by VenueMap when zoomed in, removed while dragging or zooming).
  * - Animations change only transform and opacity, which the browser can move without redrawing;
  *   the old ones animated glows (drop-shadow, box-shadow), which Firefox without a graphics card
- *   redraws every frame.
+ *   redraws every frame. The one exception, the player's walking character, steps its small
+ *   sprite six times a second.
  * - Nothing moves when the device asks for reduced motion.
  */
 
@@ -120,7 +121,74 @@
   letter-spacing: 0.05em;
 }
 
-/* You-are-here dot (the walking avatar returns with the character in the next milestone). */
+/* The player's character where they are (see PlayerMarker), as in the old app. It walks and its
+   ring pulses only while the pins may move. */
+.bf-avatar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 52px;
+}
+.bf-avatar__ring {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  border-radius: 50%;
+  border: 2px solid var(--bf-avatar-color);
+  opacity: 0;
+  pointer-events: none;
+}
+.bf-avatar__sprite {
+  width: 48px;
+  height: 72px;
+  background-size: 192px 72px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+}
+.bf-avatar__name {
+  background: rgba(8, 8, 28, 0.9);
+  border: 1px solid var(--bf-avatar-color);
+  color: white;
+  font-size: 8px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-top: 2px;
+  white-space: nowrap;
+  font-family: Poppins, sans-serif;
+  max-width: 70px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bf-animate .bf-avatar__sprite {
+  animation: bf-walk 0.667s steps(4) infinite;
+}
+.bf-animate .bf-avatar__ring {
+  animation: bf-avatar-pulse 2s ease-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes bf-walk {
+  to {
+    background-position-x: -192px;
+  }
+}
+@keyframes bf-avatar-pulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* You-are-here dot, until the character has loaded. */
 .bf-you {
   width: 18px;
   height: 18px;
@@ -203,7 +271,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bf-animate .bf-pin *,
-  .bf-animate .bf-cluster::after {
+  .bf-animate .bf-cluster::after,
+  .bf-animate .bf-avatar * {
     animation: none !important;
   }
 }

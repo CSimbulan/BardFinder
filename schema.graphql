@@ -1,5 +1,41 @@
+"""How a player's character looks."""
+type Character {
+  """short, long, curly, mohawk, bun or bald."""
+  hair: String!
+  hairColor: String!
+
+  """Outfit colour (#rrggbb)."""
+  outfit: String!
+
+  """Skin tone, as a colour (#rrggbb)."""
+  skin: String!
+
+  """A vibe from the list (rock, jazz...), or the player's own genre."""
+  vibe: String!
+}
+
+"""
+A character's look: each colour and style must be one the character screen offers.
+"""
+input CharacterInput {
+  hair: String!
+  hairColor: String!
+  outfit: String!
+  skin: String!
+  vibe: String!
+}
+
 """A moment in time, as an ISO 8601 string in UTC."""
 scalar DateTime
+
+"""The store items a player is wearing: an item id per slot, or null."""
+type Equipped {
+  accessory: String
+  hat: String
+  pants: String
+  shirt: String
+  shoes: String
+}
 
 """A show at a venue."""
 type Event {
@@ -11,25 +47,73 @@ type Event {
   venueId: ID!
 }
 
+enum ItemSlot {
+  ACCESSORY
+  HAT
+  PANTS
+  SHIRT
+  SHOES
+}
+
 """The signed-in user."""
 type Me {
   email: String!
   emailVerified: Boolean!
   id: ID!
   isAdmin: Boolean!
+
+  """Ids of the store items they own."""
+  ownedItemIds: [String!]!
   profile: Profile
 
   """Their sign-in name. Only they see it (players see Profile.playerName)."""
   username: String!
 }
 
+"""Every change goes through one of these."""
+type Mutation {
+  """
+  Buy a store item (or claim a free one) and put it on. Fails without enough points or coins, or if it's already theirs.
+  """
+  buyItem(itemId: ID!): Me!
+
+  """
+  Name the player and make their character, once: every new account does this before using the app.
+  """
+  createCharacter(character: CharacterInput!, playerName: String!): Profile!
+
+  """Put on an item they own (replacing whatever was in its slot)."""
+  equipItem(itemId: ID!): Profile!
+
+  """Take off whatever is in a slot."""
+  unequipItem(slot: ItemSlot!): Profile!
+
+  """Change the character's look."""
+  updateCharacter(character: CharacterInput!): Profile!
+
+  """Change the player name and/or favourite genres (whichever is given)."""
+  updateProfile(favoriteGenres: [String!], playerName: String): Profile!
+}
+
 """A player's public profile."""
 type Profile {
+  """Null until they've made their character."""
+  character: Character
   characterCreated: Boolean!
+
+  """
+  Check-ins so far ("shows attended"): levels and trophies come from this.
+  """
+  checkInCount: Int!
   coins: Int!
+  equipped: Equipped!
+  favoriteGenres: [String!]!
 
   """Short code friends use to find each other."""
   friendCode: String!
+
+  """The player's id."""
+  id: ID!
   level: Int!
 
   """The name other players see. Doesn't have to be unique."""

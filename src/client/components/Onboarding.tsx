@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CityIllustration, LogoMark, OnboardingBackdrop, Wordmark } from "./brand-art";
-import { primaryButtonStyle, secondaryButtonStyle } from "./auth-ui";
+import { Notice, primaryButtonStyle, secondaryButtonStyle } from "./auth-ui";
 
 // The signed-out landing screen, carried over from the old app's Onboarding page. The only
 // change: "Continue with Google" became BardFinder's own Create Account and Sign In.
@@ -31,7 +31,8 @@ const FEATURES = [
   },
 ];
 
-export function Onboarding() {
+/** `accountDeleted`: just deleted their account in Settings, so say it's done. */
+export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolean }) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -67,6 +68,12 @@ export function Onboarding() {
           <LogoMark size={64} />
           <Wordmark />
         </div>
+
+        {accountDeleted && (
+          <div style={{ marginBottom: 16 }}>
+            <Notice tone="success">Your account and everything in it were deleted.</Notice>
+          </div>
+        )}
 
         {/* City illustration */}
         <div

@@ -3,11 +3,12 @@
 import { useQuery } from "@apollo/client/react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { gearFor } from "@/client/avatar/draw";
 import { EVENTS_TODAY_QUERY, ME_QUERY } from "@/client/operations";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
-import type { LatLng, MapControls } from "./VenueMap";
+import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
 
 // The map page, carried over from the old app's Map.jsx. Check-in, the busker button, the genre
 // filter and "Live Now" come back in later milestones. Panels over the map are solid instead of
@@ -84,6 +85,13 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     [todayData],
   );
   const onBearing = useCallback((degrees: number) => setBearing(degrees), []);
+  const player = useMemo<MapPlayer | null>(
+    () =>
+      profile?.character
+        ? { look: profile.character, gear: gearFor(profile.equipped), name: profile.playerName }
+        : null,
+    [profile],
+  );
 
   const toggleOverview = () => {
     const next = !isOverview;
@@ -107,6 +115,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             venues={venues}
             liveVenueIds={liveVenueIds}
             userLocation={userLocation}
+            player={player}
             onSelect={setSelected}
             onBearing={onBearing}
             controlsRef={controls}

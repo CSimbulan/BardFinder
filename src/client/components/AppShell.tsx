@@ -495,59 +495,8 @@ function RightDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
           </Link>
         </div>
 
-        {/* Support the team */}
-        <div style={{ padding: "0 12px 12px" }}>
-          <div
-            style={{
-              background: "linear-gradient(135deg,rgba(34,211,238,0.1),rgba(168,85,247,0.1))",
-              border: "1px solid rgba(34,211,238,0.2)",
-              borderRadius: "1.25rem",
-              padding: "14px",
-              textAlign: "center",
-            }}
-          >
-            <p
-              style={{
-                fontFamily: "Poppins,sans-serif",
-                fontWeight: 800,
-                color: "white",
-                fontSize: "14px",
-                margin: "0 0 4px",
-              }}
-            >
-              ❤️ Support BardFinder
-            </p>
-            <p
-              style={{
-                color: "rgba(255,255,255,0.4)",
-                fontSize: "12px",
-                margin: "0 0 12px",
-                lineHeight: 1.5,
-              }}
-            >
-              Help us keep the map free for everyone in Toronto&apos;s music scene
-            </p>
-            <Link
-              href="/profile"
-              onClick={onClose}
-              style={{
-                display: "block",
-                width: "100%",
-                padding: "11px",
-                background: "linear-gradient(135deg,#22d3ee,#a855f7)",
-                borderRadius: 999,
-                color: "white",
-                fontWeight: 800,
-                fontSize: "13px",
-                fontFamily: "Poppins,sans-serif",
-                textDecoration: "none",
-                boxSizing: "border-box",
-              }}
-            >
-              💜 Support the Team
-            </Link>
-          </div>
-        </div>
+        {/* The old "Support BardFinder" card linked to the paid supporter card on the profile; both
+            come back when paying works. */}
 
         {/* Bottom links */}
         <div

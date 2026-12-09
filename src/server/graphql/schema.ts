@@ -3,6 +3,7 @@ import { venuePoints } from "../../lib/venues";
 import { db } from "../db/client";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { createBuilder } from "./builder";
+import { addPlayerSchema } from "./player";
 
 /**
  * The whole API. Reads go through Prisma (relations batched by the Pothos Prisma plugin); every
@@ -132,6 +133,9 @@ export function buildSchema() {
       }),
     }),
   });
+
+  builder.mutationType({ description: "Every change goes through one of these." });
+  addPlayerSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

@@ -298,10 +298,13 @@
     padding: 10px 22px;
     font-weight: 700;
     font-size: 13px;
-    white-space: nowrap;
     font-family: "Poppins", sans-serif;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    /* One line as before, but long messages wrap rather than run off a phone screen. */
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    text-align: center;
   }
   @keyframes toast-in {
     from {
@@ -312,6 +315,57 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+  }
+
+  /* ── Dialogs (the native <dialog>, in the app's dark glass) ── */
+  .bf-dialog {
+    /* Centred, as browsers draw dialogs (Tailwind's reset sets every margin to 0). */
+    margin: auto;
+    width: min(420px, calc(100vw - 2rem));
+    padding: 1.5rem;
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 1.25rem;
+    color: white;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  }
+  .bf-dialog::backdrop {
+    background: rgba(2, 6, 23, 0.75);
+  }
+
+  /* Dialog buttons: save solid blue, cancel blue outlined, destructive red. */
+  .bf-button {
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 14px;
+    font-family: "Poppins", sans-serif;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: background 0.15s;
+  }
+  .bf-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .bf-button-primary {
+    background: #2563eb;
+    color: white;
+  }
+  .bf-button-outlined {
+    background: transparent;
+    border-color: #3b82f6;
+    color: #93c5fd;
+  }
+  .bf-button-outlined:hover {
+    background: rgba(59, 130, 246, 0.12);
+  }
+  .bf-button-danger {
+    background: #dc2626;
+    color: white;
+  }
+  .bf-button-danger:hover:not(:disabled) {
+    background: #b91c1c;
   }
 
   /* ── Neon glow pulse ── */
