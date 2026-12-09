@@ -1,0 +1,344 @@
+"use client";
+
+import { useQuery } from "@apollo/client/react";
+import Link from "next/link";
+import { useOpenStatus } from "@/client/hooks/use-open-status";
+import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
+import { typeLabel, venueIcon } from "@/lib/venues";
+import { PageHeader } from "./PageHeader";
+
+// A venue's page, carried over from the old app's Venue.jsx: hours, links and directions. The
+// show lists come back in the events milestone, Check In and your visit history in the points
+// milestone. The old "who's going" count and community tips were placeholders and are gone until
+// they can be real.
+
+type VenueDetails = {
+  hours: string | null;
+  website: string | null;
+  instagram: string | null;
+  fromOpenStreetMap: boolean;
+};
+
+/** Opening hours, website and Instagram. */
+function HoursCard({ venue }: { venue: VenueDetails }) {
+  const status = useOpenStatus(venue.hours);
+  const color = !status
+    ? "rgba(255,255,255,0.4)"
+    : status.unknown
+      ? "#fbbf24"
+      : status.isOpen
+        ? "#86efac"
+        : "#fca5a5";
+  const instagramUrl = venue.instagram
+    ? `https://www.instagram.com/${venue.instagram.replace(/^@/, "")}/`
+    : null;
+  return (
+    <div
+      style={{
+        background: "rgba(10,10,30,0.9)",
+        border: "1px solid rgba(255,255,255,0.07)",
+        borderRadius: "1.25rem",
+        padding: "1.25rem",
+        marginBottom: 14,
+      }}
+    >
+      <h2
+        style={{
+          color: "rgba(255,255,255,0.35)",
+          fontSize: "10px",
+          fontWeight: 700,
+          letterSpacing: "0.15em",
+          margin: "0 0 10px",
+        }}
+      >
+        HOURS
+      </h2>
+      {!venue.hours && (
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px", margin: 0 }}>
+          Hours not listed yet.
+        </p>
+      )}
+      {venue.hours && !status && (
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px", margin: 0 }}>
+          Checking hours
+        </p>
+      )}
+      {status && (
+        <>
+          <p
+            style={{
+              color,
+              fontWeight: 800,
+              fontSize: "14px",
+              margin: "0 0 10px",
+              fontFamily: "Poppins,sans-serif",
+            }}
+          >
+            {status.label}
+          </p>
+          <div
+            style={{ display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 16, rowGap: 4 }}
+          >
+            {status.weekly.map((d) => (
+              <div key={d.day} style={{ display: "contents" }}>
+                <span
+                  style={{
+                    color: d.isToday ? "white" : "rgba(255,255,255,0.45)",
+                    fontSize: "12px",
+                    fontWeight: d.isToday ? 800 : 600,
+                  }}
+                >
+                  {d.day}
+                </span>
+                <span
+                  style={{
+                    color: d.isToday ? "white" : "rgba(255,255,255,0.45)",
+                    fontSize: "12px",
+                    fontWeight: d.isToday ? 800 : 400,
+                  }}
+                >
+                  {d.text}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {(venue.website || instagramUrl) && (
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          {venue.website && (
+            <a
+              href={venue.website}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                padding: "9px",
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "0.75rem",
+                color: "rgba(255,255,255,0.6)",
+                fontWeight: 700,
+                fontSize: "12px",
+                textDecoration: "none",
+              }}
+            >
+              🌐 Website
+            </a>
+          )}
+          {instagramUrl && (
+            <a
+              href={instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                padding: "9px",
+                background: "rgba(225,48,108,0.1)",
+                border: "1px solid rgba(225,48,108,0.25)",
+                borderRadius: "0.75rem",
+                color: "#e1306c",
+                fontWeight: 700,
+                fontSize: "12px",
+                textDecoration: "none",
+              }}
+            >
+              📸 Instagram
+            </a>
+          )}
+        </div>
+      )}
+      {venue.fromOpenStreetMap && (
+        <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "10px", margin: "10px 0 0" }}>
+          Venue details ©{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            style={{ color: "inherit" }}
+          >
+            OpenStreetMap
+          </a>{" "}
+          contributors
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function VenueScreen({ id }: { id: string }) {
+  const { data, loading } = useQuery(VENUE_QUERY, { variables: { id } });
+  const { data: todayData } = useQuery(EVENTS_TODAY_QUERY);
+  const { data: meData } = useQuery(ME_QUERY);
+  const venue = data?.venue;
+
+  if (!venue) {
+    return (
+      <div style={{ padding: "0 0 2rem", textAlign: "center" }}>
+        <PageHeader title="Venue" />
+        <p style={{ color: "rgba(255,255,255,0.4)", marginTop: "4rem" }}>
+          {loading ? "Loading venue" : "Venue not found."}
+        </p>
+      </div>
+    );
+  }
+
+  const liveTonight = (todayData?.eventsToday ?? []).some((e) => e.venueId === venue.id);
+  const directions = `https://maps.google.com/?q=${encodeURIComponent(
+    `${venue.name} ${venue.address || `${venue.latitude},${venue.longitude}`}`,
+  )}`;
+
+  return (
+    <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 700, margin: "0 auto" }}>
+      <PageHeader title={venue.name} subtitle={typeLabel(venue.venueType)} />
+
+      {/* Hero banner */}
+      <div
+        style={{
+          position: "relative",
+          height: 160,
+          background: "linear-gradient(135deg, #22d3ee22, rgba(10,10,30,0.9))",
+          borderBottom: "1px solid #22d3ee30",
+          display: "flex",
+          alignItems: "flex-end",
+          padding: "0 1rem 16px",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: 0.04,
+            backgroundImage:
+              "repeating-linear-gradient(45deg,white 0,white 1px,transparent 0,transparent 50%)",
+            backgroundSize: "20px 20px",
+          }}
+        />
+        <div style={{ position: "relative" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+            <span style={{ fontSize: "2rem" }}>{venueIcon(venue.venueType)}</span>
+            <div>
+              <h2
+                style={{
+                  fontFamily: "Poppins,sans-serif",
+                  fontWeight: 900,
+                  color: "white",
+                  fontSize: "1.5rem",
+                  margin: 0,
+                  lineHeight: 1.1,
+                }}
+              >
+                {venue.name}
+              </h2>
+              {venue.address && (
+                <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: 0 }}>
+                  📍 {venue.address}
+                </p>
+              )}
+            </div>
+          </div>
+          {liveTonight && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <span
+                style={{
+                  background: "rgba(251,191,36,0.2)",
+                  border: "1px solid rgba(251,191,36,0.4)",
+                  borderRadius: 999,
+                  padding: "3px 10px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: "#fbbf24",
+                }}
+              >
+                🔥 Live Tonight
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ padding: "1rem" }}>
+        <HoursCard venue={venue} />
+
+        {/* Get there */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <a
+            href={directions}
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              padding: "13px",
+              background: "rgba(10,10,30,0.9)",
+              border: "1px solid rgba(34,211,238,0.2)",
+              borderRadius: "1rem",
+              color: "#22d3ee",
+              fontWeight: 700,
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              textDecoration: "none",
+            }}
+          >
+            🗺️ Get Directions
+          </a>
+          {venue.phone && (
+            <a
+              href={`tel:${venue.phone}`}
+              style={{
+                padding: "13px",
+                background: "rgba(10,10,30,0.9)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "1rem",
+                color: "rgba(255,255,255,0.6)",
+                fontWeight: 700,
+                fontSize: "13px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                textDecoration: "none",
+              }}
+            >
+              📞 Call Venue
+            </a>
+          )}
+        </div>
+
+        {/* Admins: the printable check-in QR code */}
+        {meData?.me?.isAdmin && (
+          <Link
+            href={`/venue/${venue.id}/qr`}
+            style={{
+              marginTop: 10,
+              padding: "13px",
+              background: "rgba(168,85,247,0.1)",
+              border: "1px solid rgba(168,85,247,0.3)",
+              borderRadius: "1rem",
+              color: "#d8b4fe",
+              fontWeight: 700,
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              textDecoration: "none",
+            }}
+          >
+            📷 Venue QR Code
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}

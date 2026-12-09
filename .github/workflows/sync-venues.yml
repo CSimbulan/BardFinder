@@ -1,10 +1,10 @@
 # Weekly venue refresh: fetches Toronto venues that are likely to have live music from
-# OpenStreetMap and saves them to Firestore (venues/{id} + venue_index/toronto).
-# Runs every Monday, and from the "Run workflow" button under the Actions tab.
+# OpenStreetMap and saves them to the database (scripts/sync-venues.mts).
+# Runs every Monday, and from the "Run workflow" button under the Actions tab. GitHub runs
+# scheduled workflows from the default branch only, so this starts once the rebuild is on main.
 #
-# Needs one repository secret, FIREBASE_SERVICE_ACCOUNT: the full contents of a Firebase
-# service-account key file (Firebase console > Project settings > Service accounts >
-# Generate new private key). See "Venue data" in README.md.
+# Needs one repository secret, DATABASE_URL: the production database's connection string
+# (Neon, with connection pooling off). Set up at the switch-over; see README.md.
 name: Sync venues
 
 on:
@@ -32,19 +32,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Write the service-account key to a temporary file
+      - name: Check the database secret is set
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is not set. See 'Venue data' in README.md."
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The DATABASE_URL secret is not set. See 'Venue data' in README.md."
             exit 1
           fi
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-key.json"
       - name: Sync venues
         env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-key.json
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run sync:venues
-      - name: Delete the key file
-        if: always()
-        run: rm -f "$RUNNER_TEMP/firebase-key.json"

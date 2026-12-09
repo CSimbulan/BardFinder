@@ -122,6 +122,7 @@ export async function devSignInAction(_prev: FormState, formData: FormData): Pro
   try {
     await signIn("dev", {
       email: field(formData, "email"),
+      admin: formData.get("admin") === "on" ? "true" : "false",
       redirectTo: safeReturnPath(field(formData, "next")) ?? "/",
     });
   } catch (err) {
@@ -197,7 +198,7 @@ export async function changePasswordAction(
     return failure(err);
   }
   try {
-    await passwordSignIn(session.user.email, next, "/?saved=password");
+    await passwordSignIn(session.user.email, next, "/profile?saved=password");
   } catch (err) {
     return failure(err);
   }

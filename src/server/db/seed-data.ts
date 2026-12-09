@@ -29,7 +29,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     website: "https://horseshoetavern.com",
     instagram: "@horseshoetavern",
     isSupporter: true,
-    specialOffers: ["10% off drinks for GigFinder users!"],
+    specialOffers: ["10% off drinks for BardFinder users!"],
     qrPoints: 25,
   },
   {
@@ -42,7 +42,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     phone: "(416) 872-4255",
     website: "https://masseyhall.com",
     isSupporter: true,
-    specialOffers: ["$5 off tickets for GigFinder users"],
+    specialOffers: ["$5 off tickets for BardFinder users"],
     qrPoints: 50,
   },
   {
@@ -99,7 +99,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     venueType: "concert_hall",
     phone: "(416) 778-8163",
     isSupporter: true,
-    specialOffers: ["$5 off tickets for GigFinder users"],
+    specialOffers: ["$5 off tickets for BardFinder users"],
     qrPoints: 50,
   },
   {
@@ -121,7 +121,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     phone: "(416) 598-2475",
     website: "https://therex.ca",
     isSupporter: true,
-    specialOffers: ["Free cover before 9PM for GigFinder!"],
+    specialOffers: ["Free cover before 9PM for BardFinder!"],
     qrPoints: 15,
   },
   {
@@ -167,7 +167,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     phone: "(416) 792-1268",
     website: "https://thegreathall.ca",
     isSupporter: true,
-    specialOffers: ["VIP lounge access for GigFinder Premium!"],
+    specialOffers: ["VIP lounge access for BardFinder Premium!"],
     qrPoints: 35,
   },
   {
@@ -181,7 +181,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     website: "https://elmocambo.com",
     instagram: "@elmocambo",
     isSupporter: true,
-    specialOffers: ["Free shot on arrival with GigFinder!"],
+    specialOffers: ["Free shot on arrival with BardFinder!"],
     qrPoints: 25,
   },
   {
@@ -225,7 +225,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     phone: "(416) 363-5299",
     website: "https://jazzbistro.ca",
     isSupporter: true,
-    specialOffers: ["Free dessert with dinner for GigFinder!"],
+    specialOffers: ["Free dessert with dinner for BardFinder!"],
     qrPoints: 15,
   },
   {
@@ -297,7 +297,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     venueType: "restaurant",
     phone: "(416) 955-0887",
     isSupporter: true,
-    specialOffers: ["Free cover Tue-Thu for GigFinder!"],
+    specialOffers: ["Free cover Tue-Thu for BardFinder!"],
     qrPoints: 15,
   },
   {
@@ -338,7 +338,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     venueType: "bar",
     phone: "(416) 792-4497",
     isSupporter: true,
-    specialOffers: ["No cover Tuesdays for GigFinder!"],
+    specialOffers: ["No cover Tuesdays for BardFinder!"],
     qrPoints: 10,
   },
   {
@@ -370,7 +370,7 @@ export const HAND_PICKED_VENUES: SeedVenue[] = [
     venueType: "club",
     phone: "(416) 531-5042",
     isSupporter: true,
-    specialOffers: ["$5 off tickets for GigFinder users"],
+    specialOffers: ["$5 off tickets for BardFinder users"],
     qrPoints: 25,
   },
   {

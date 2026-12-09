@@ -1,5 +1,7 @@
 import { GraphQLScalarType, Kind, lexicographicSortSchema } from "graphql";
+import { venuePoints } from "../../lib/venues";
 import { db } from "../db/client";
+import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { createBuilder } from "./builder";
 
 /**
@@ -54,6 +56,53 @@ export function buildSchema() {
     }),
   });
 
+  // Venue details are public. The QR code's secret (qrToken) is deliberately not a field.
+  builder.prismaObject("Venue", {
+    description: "A place with live music.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      name: t.exposeString("name"),
+      latitude: t.exposeFloat("latitude"),
+      longitude: t.exposeFloat("longitude"),
+      venueType: t.exposeString("venueType", {
+        description:
+          "bar, pub, club, music_venue, concert_hall, theater, restaurant, cafe, outdoor_space or other.",
+      }),
+      address: t.exposeString("address", { nullable: true }),
+      phone: t.exposeString("phone", { nullable: true }),
+      website: t.exposeString("website", { nullable: true }),
+      instagram: t.exposeString("instagram", { nullable: true, description: "As @handle." }),
+      hours: t.string({
+        nullable: true,
+        description:
+          "Opening hours in OpenStreetMap's opening_hours format. Hours the owner entered win.",
+        resolve: (venue) => venue.hoursOverride ?? venue.openingHours,
+      }),
+      isSupporter: t.exposeBoolean("isSupporter"),
+      specialOffers: t.exposeStringList("specialOffers"),
+      points: t.int({
+        description: "What a check-in here earns.",
+        resolve: (venue) => venuePoints(venue),
+      }),
+      fromOpenStreetMap: t.boolean({
+        description: "Whether the details come from OpenStreetMap (which needs a credit).",
+        resolve: (venue) => venue.osmType !== null,
+      }),
+    }),
+  });
+
+  builder.prismaObject("Event", {
+    description: "A show at a venue.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      venueId: t.exposeID("venueId"),
+      title: t.exposeString("title"),
+      artistName: t.exposeString("artistName"),
+      startsAt: t.expose("startsAt", { type: "DateTime" }),
+      genres: t.exposeStringList("genres"),
+    }),
+  });
+
   builder.queryType({
     fields: (t) => ({
       me: t.prismaField({
@@ -62,6 +111,24 @@ export function buildSchema() {
         description: "The signed-in user, or null when signed out.",
         resolve: (query, _root, _args, ctx) =>
           ctx.userId ? db().user.findUnique({ ...query, where: { id: ctx.userId } }) : null,
+      }),
+      venue: t.prismaField({
+        type: "Venue",
+        nullable: true,
+        description: "A venue, or null when there's none with this id or it's hidden.",
+        args: { id: t.arg.id({ required: true }) },
+        resolve: (query, _root, { id }) =>
+          db().venue.findFirst({ ...query, where: { id, ...VISIBLE_VENUE } }),
+      }),
+      eventsToday: t.prismaField({
+        type: ["Event"],
+        description: "Shows starting today (Toronto's date) at visible venues, earliest first.",
+        resolve: (query) =>
+          db().event.findMany({
+            ...query,
+            where: { status: "ACTIVE", startsAt: torontoDayRange(), venue: VISIBLE_VENUE },
+            orderBy: { startsAt: "asc" },
+          }),
       }),
     }),
   });

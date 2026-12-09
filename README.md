@@ -92,48 +92,43 @@ scripts/
 ## Venue Data
 
 The map's venues come from **OpenStreetMap** (© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)),
-saved to Firestore by `scripts/sync-venues.mjs`:
+saved to the database by `scripts/sync-venues.mts` (the rules are in `src/server/venues/osm.ts`):
 
 - **Which places:** bars, pubs, nightclubs, music venues, beer gardens, concert halls and theatres
   (except comedy clubs and cinemas) in the City of Toronto, plus anything tagged `live_music=yes`.
-- **`venues/{id}`:** one document per venue: name, location, address, type, phone, website, Instagram and
-  `opening_hours` (OpenStreetMap's format, e.g. `Mo-Sa 16:00-02:00`). The 33 hand-picked venues in
-  `src/data/mockData.js` keep their ids (`v1`…`v33`), so QR codes and events still work.
-  The sync only ever writes OpenStreetMap fields: `qr_points`, `is_supporter`, `special_offers`,
-  `owner_uid`, `hours_override`, `hidden` and `google_place_id` are the app's own and are never touched.
-  Venues that disappear from OpenStreetMap get `active: false` instead of being deleted.
-- **`venue_index/toronto`:** a compact list of every venue, so the map loads them all in one read.
-- Until the first sync has run, the app falls back to the hardcoded list in `mockData.js`.
+- **Hand-picked venues** (`src/server/db/seed-data.ts`) keep their ids (`v1`…`v33`), their own names and
+  the details OpenStreetMap lacks. They stay on the map even if OpenStreetMap loses them.
+- The sync only writes OpenStreetMap's fields. Check-in points, supporter deals, the owner, hours
+  overrides, `hidden` and each venue's QR secret belong to the app and are never touched. Venues that
+  disappear from OpenStreetMap are hidden (`active = false`), not deleted.
+- If OpenStreetMap suddenly returns over 30% fewer venues, the sync refuses to write (pass `--force`
+  if the drop is real).
+- The map loads every venue at once from `GET /api/venues` (cached by the CDN for an hour).
 - Missing or wrong details? Fix them on [openstreetmap.org](https://www.openstreetmap.org) and they arrive
   with the next sync.
 
-Run the sync:
+Run the sync. It writes to the database `DATABASE_URL` points at (from the environment, else `.env.local`):
 
 ```bash
-npm run sync:venues:dry    # fetch and report only; writes nothing
-npm run sync:venues:local  # write to the local emulator (start `npm run dev:local` first)
-npm run sync:venues        # write to the real project (needs GOOGLE_APPLICATION_CREDENTIALS)
+npm run sync:venues -- --dry-run   # fetch and report only; writes nothing
+npm run sync:venues                # fetch and save
 ```
 
+`npm run dev:local` loads a saved copy instead of fetching: `prisma/seed/osm-venues-toronto.json`.
+Refresh it with `npm run sync:venues -- --dry-run --out prisma/seed/osm-venues-toronto.json`.
+
 **Weekly refresh:** `.github/workflows/sync-venues.yml` runs the sync every Monday (and from
-**Actions → Sync venues → Run workflow**). It needs a repository secret named `FIREBASE_SERVICE_ACCOUNT`
-holding a service-account key: Firebase console → ⚙️ Project settings → **Service accounts** →
-**Generate new private key**, then GitHub → **Settings → Secrets and variables → Actions → New repository
-secret**, paste the whole file's contents, save, and delete the downloaded file. Never commit the key.
+**Actions → Sync venues → Run workflow**) once the rebuild is on `main`. It needs a repository secret
+named `DATABASE_URL` holding the production database's connection string (set up at the switch-over).
 
 ---
 
 ## QR Code Check-ins
 
-Each venue QR code should encode the string:
-
-```
-musicmap:venue:VENUE_ID
-```
-
-For example, The Horseshoe Tavern = `musicmap:venue:v1`
-
-Generate QR codes at [https://qr.io](https://qr.io) — print and place at venues.
+Admins open a venue's printable QR code from its page (**Venue QR Code**, at `/venue/<id>/qr`). Each code
+holds the venue's id and a random secret (`bardfinder:checkin:<id>:<secret>`), so codes can't be made up
+from a venue id. Make someone an admin with `npm run admin:grant -- <email or username>`; with
+`npm run dev:local`, tick **Sign in as an admin** on the dev sign-in form.
 
 ---
 

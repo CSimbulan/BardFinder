@@ -449,3 +449,32 @@
     }
   }
 }
+
+/* Printing a page (the venue QR card): leave out the app's frame and anything marked as screen-only. */
+@media print {
+  .bf-no-print,
+  nav[aria-label="Main"] {
+    display: none !important;
+  }
+  html,
+  body,
+  body > div {
+    background: white !important;
+  }
+}
+
+/* The map's "Toronto" badge sits centred at the top; on narrow screens that's where the player
+   panel is, so it moves below the panel instead. --bf-top is set by the map (it moves down when a
+   banner shows). */
+.bf-city-badge {
+  top: var(--bf-top);
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 680px) {
+  .bf-city-badge {
+    top: calc(var(--bf-top) + 74px);
+    left: 16px;
+    transform: none;
+  }
+}

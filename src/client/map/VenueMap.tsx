@@ -1,0 +1,259 @@
+"use client";
+
+// The Leaflet map: tiles, venue pins in clusters, and the you-are-here dot. Leaflet reads `window`
+// when it loads, so MapScreen loads this file in the browser only (next/dynamic, ssr: false).
+import "leaflet/dist/leaflet.css";
+import "./venue-map.css";
+import L from "leaflet";
+import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
+import { useEffect, useRef, type RefObject } from "react";
+import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { venueIcon, type MapVenue } from "@/lib/venues";
+
+export type LatLng = [number, number];
+
+/** What the buttons over the map can do to it. */
+export type MapControls = {
+  /** Back to where you are (or City Hall), facing north. */
+  reset: () => void;
+  /** Zoom out to see the whole downtown, or back in. */
+  overview: (on: boolean) => void;
+};
+
+export const CITY_HALL: LatLng = [43.6532, -79.3832];
+const OVERVIEW_CENTER: LatLng = [43.665, -79.39];
+/** Pins and clusters move only from this zoom in (see venue-map.css). */
+const ANIMATE_FROM_ZOOM = 14;
+
+type Props = {
+  venues: MapVenue[];
+  /** Venues with a show today: their pins dance. */
+  liveVenueIds: Set<string>;
+  userLocation: LatLng | null;
+  onSelect: (venue: MapVenue) => void;
+  onBearing: (degrees: number) => void;
+  controlsRef: RefObject<MapControls | null>;
+};
+
+export default function VenueMap({
+  venues,
+  liveVenueIds,
+  userLocation,
+  onSelect,
+  onBearing,
+  controlsRef,
+}: Props) {
+  return (
+    <MapContainer
+      center={userLocation ?? CITY_HALL}
+      zoom={15}
+      style={{ height: "100%", width: "100%" }}
+      zoomControl={false}
+      attributionControl={false}
+    >
+      <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png" />
+      <RotationHandler onBearing={onBearing} />
+      <Controls controlsRef={controlsRef} userLocation={userLocation} onBearing={onBearing} />
+      <AnimationGate />
+      {userLocation && (
+        <Marker position={userLocation} icon={YOU_ARE_HERE} interactive={false} keyboard={false} />
+      )}
+      <ClusterLayer venues={venues} liveVenueIds={liveVenueIds} onSelect={onSelect} />
+    </MapContainer>
+  );
+}
+
+const YOU_ARE_HERE = L.divIcon({
+  html: '<div class="bf-you"></div>',
+  className: "",
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+});
+
+function paneOf(map: L.Map) {
+  return map.getContainer().querySelector<HTMLElement>(".leaflet-map-pane");
+}
+
+/** Two-finger rotate on touch screens, as in the old app. */
+function RotationHandler({ onBearing }: { onBearing: (degrees: number) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    let startAngle: number | null = null;
+    let startBearing = 0;
+    let currentBearing = 0;
+    const angle = (t: TouchList) =>
+      (Math.atan2(t[1]!.clientY - t[0]!.clientY, t[1]!.clientX - t[0]!.clientX) * 180) / Math.PI;
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        startAngle = angle(e.touches);
+        startBearing = currentBearing;
+      }
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || startAngle === null) return;
+      currentBearing = (startBearing + angle(e.touches) - startAngle) % 360;
+      onBearing(currentBearing);
+      const pane = paneOf(map);
+      if (pane) {
+        const t = pane.style.transform.replace(/rotate\([^)]*\)\s*/g, "");
+        pane.style.transform = `${t} rotate(${currentBearing}deg)`;
+        pane.style.transformOrigin = "center center";
+      }
+    };
+    const onTouchEnd = () => {
+      startAngle = null;
+    };
+    const c = map.getContainer();
+    c.addEventListener("touchstart", onTouchStart, { passive: true });
+    c.addEventListener("touchmove", onTouchMove, { passive: true });
+    c.addEventListener("touchend", onTouchEnd);
+    return () => {
+      c.removeEventListener("touchstart", onTouchStart);
+      c.removeEventListener("touchmove", onTouchMove);
+      c.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [map, onBearing]);
+  return null;
+}
+
+function Controls({
+  controlsRef,
+  userLocation,
+  onBearing,
+}: {
+  controlsRef: RefObject<MapControls | null>;
+  userLocation: LatLng | null;
+  onBearing: (degrees: number) => void;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    controlsRef.current = {
+      reset: () => {
+        onBearing(0);
+        const pane = paneOf(map);
+        if (pane) pane.style.transform = pane.style.transform.replace(/rotate\([^)]*\)\s*/g, "");
+        map.setView(userLocation ?? CITY_HALL, 15, { animate: true });
+      },
+      overview: (on) =>
+        on
+          ? map.setView(OVERVIEW_CENTER, 12, { animate: true })
+          : map.setView(CITY_HALL, 15, { animate: true }),
+    };
+  }, [map, controlsRef, userLocation, onBearing]);
+  return null;
+}
+
+/** Lets pins move only when zoomed in and while the map is still (see venue-map.css). */
+function AnimationGate() {
+  const map = useMap();
+  useEffect(() => {
+    const el = map.getContainer();
+    const resume = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
+    const pause = () => el.classList.remove("bf-animate");
+    resume();
+    map.on("movestart zoomstart", pause);
+    map.on("moveend zoomend", resume);
+    return () => {
+      map.off("movestart zoomstart", pause);
+      map.off("moveend zoomend", resume);
+    };
+  }, [map]);
+  return null;
+}
+
+// Pins with a show today, for the cluster bubbles' colour.
+const liveMarkers = new WeakSet<L.Marker>();
+
+// One icon per type and state, shared by every pin that uses it. The drawing is hidden from screen
+// readers, so a pin is announced by its marker title (the venue name), not its emojis.
+const pinIcons = new Map<string, L.DivIcon>();
+function pinIcon(type: string, live: boolean): L.DivIcon {
+  const key = `${type}:${live}`;
+  let icon = pinIcons.get(key);
+  if (!icon) {
+    const emoji = venueIcon(type);
+    icon = L.divIcon({
+      html: live
+        ? `<div class="bf-pin bf-pin--live" aria-hidden="true"><div class="bf-pin__emoji">${emoji}</div>` +
+          '<div class="bf-pin__note bf-pin__note--1">🎵</div>' +
+          '<div class="bf-pin__note bf-pin__note--2">🎶</div>' +
+          '<div class="bf-pin__head"><span>🎵</span></div><div class="bf-pin__shadow"></div></div>'
+        : `<div class="bf-pin" aria-hidden="true"><div class="bf-pin__emoji">${emoji}</div>` +
+          '<div class="bf-pin__head"><span>🎵</span></div><div class="bf-pin__shadow"></div></div>',
+      className: "",
+      iconSize: [52, 60],
+      iconAnchor: [26, 60],
+    });
+    pinIcons.set(key, icon);
+  }
+  return icon;
+}
+
+function clusterIcon(cluster: MarkerCluster<L.Marker>): L.DivIcon {
+  const live = cluster.getAllChildMarkers().some((m) => liveMarkers.has(m));
+  return L.divIcon({
+    html:
+      `<div class="bf-cluster${live ? " bf-cluster--live" : ""}">` +
+      `<span class="bf-cluster__count">${cluster.getChildCount()}</span>` +
+      '<span class="bf-cluster__label">VENUES</span></div>',
+    className: "",
+    iconSize: [54, 54],
+    iconAnchor: [27, 27],
+  });
+}
+
+function ClusterLayer({
+  venues,
+  liveVenueIds,
+  onSelect,
+}: {
+  venues: MapVenue[];
+  liveVenueIds: Set<string>;
+  onSelect: (venue: MapVenue) => void;
+}) {
+  const map = useMap();
+  const groupRef = useRef<MarkerClusterGroup<L.Marker> | null>(null);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  });
+
+  // One cluster group for the life of the map; nearby pins merge into a count bubble until zoom 16.
+  useEffect(() => {
+    const group = new MarkerClusterGroup<L.Marker>({
+      iconCreateFunction: clusterIcon,
+      clusterLabel: (cluster) => `${cluster.getChildCount()} venues`,
+      showCoverageOnHover: false,
+      maxClusterRadius: 50,
+      disableClusteringAtZoom: 16,
+      chunkedLoading: true,
+    });
+    // The package's type declarations are written for Leaflet 2; at runtime it supports 1.9.
+    const layer = group as unknown as L.Layer;
+    map.addLayer(layer);
+    groupRef.current = group;
+    return () => {
+      map.removeLayer(layer);
+      groupRef.current = null;
+    };
+  }, [map]);
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    const markers = venues.map((venue) => {
+      const live = liveVenueIds.has(venue.id);
+      const marker = L.marker([venue.latitude, venue.longitude], {
+        icon: pinIcon(venue.venueType, live),
+        title: venue.name,
+      });
+      if (live) liveMarkers.add(marker);
+      marker.on("click", () => onSelectRef.current(venue));
+      return marker;
+    });
+    group.clearLayers();
+    group.addLayers(markers);
+  }, [venues, liveVenueIds]);
+
+  return null;
+}

@@ -9,6 +9,7 @@
     "predev": "tsx scripts/check-dev-env.mts",
     "dev": "next dev",
     "dev:local": "tsx scripts/dev-local.mts",
+    "sync:venues": "tsx scripts/sync-venues.mts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

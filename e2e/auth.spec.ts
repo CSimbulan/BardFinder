@@ -17,6 +17,16 @@ const email = (label: string) => `e2e-${label}-${Date.now()}@example.test`;
 /** A fresh username (at most 20 characters). */
 const username = (label: string) => `${label}_${Date.now().toString(36)}`;
 
+/** Signed in, the map opens; the Profile tab has the player's page with Sign Out (for now). */
+async function openProfile(page: Page) {
+  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Profile" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+}
+
 test("sign up, confirm the email, sign out and sign in with the username", async ({ page }) => {
   const address = email("signup");
   const name = username("Signup");
@@ -32,14 +42,14 @@ test("sign up, confirm the email, sign out and sign in with the username", async
 
   // Signed in straight away, with a fresh profile and the banner asking to confirm.
   await expect(page.getByText(`we sent a link to ${address}`)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+  await openProfile(page);
   await expect(page.getByText(`${name} · ${address}`)).toBeVisible();
   await expect(page.getByText("Level", { exact: true })).toBeVisible();
 
   await page.goto(await emailedLink(page, address, "/verify-email"));
   await expect(page.getByRole("heading", { name: "Email Confirmed" })).toBeVisible();
   await page.getByRole("link", { name: "Open BardFinder" }).click();
-  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+  await openProfile(page);
   await expect(page.getByText("Confirm your email")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Sign Out" }).click();
@@ -57,7 +67,7 @@ test("sign up, confirm the email, sign out and sign in with the username", async
   await login.fill(name.toLowerCase());
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+  await openProfile(page);
 });
 
 test("sign-up says when a username is taken, and keeps what was typed", async ({ page }) => {
@@ -67,7 +77,7 @@ test("sign-up says when a username is taken, and keeps what was typed", async ({
   await page.getByLabel("Username").fill(name);
   await page.getByLabel("Password").fill("correct horse");
   await page.getByRole("button", { name: "Create Account" }).click();
-  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+  await openProfile(page);
   await page.getByRole("button", { name: "Sign Out" }).click();
   await expect(page.getByRole("link", { name: "Sign In", exact: true })).toBeVisible();
 
@@ -90,7 +100,7 @@ test("forgotten password: reset by email, then change it", async ({ page }) => {
   await page.getByLabel("Username").fill(username("Reset"));
   await page.getByLabel("Password").fill("first password");
   await page.getByRole("button", { name: "Create Account" }).click();
-  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+  await openProfile(page);
   await page.getByRole("button", { name: "Sign Out" }).click();
   await expect(page.getByRole("link", { name: "Sign In", exact: true })).toBeVisible();
 
@@ -106,7 +116,7 @@ test("forgotten password: reset by email, then change it", async ({ page }) => {
   await page.getByLabel("New Password").fill("second password");
   await page.getByRole("button", { name: "Save Password" }).click();
   // Signed in with the new password; the link confirmed the email too.
-  await expect(page.getByRole("heading", { name: "Hey, Music Explorer" })).toBeVisible();
+  await openProfile(page);
   await expect(page.getByText("Confirm your email")).toHaveCount(0);
 
   await page.getByLabel("Current Password").fill("second password");

@@ -1,0 +1,209 @@
+/*
+ * Map pins and cluster bubbles, as the old app drew them, with the Firefox fixes:
+ * - Only pins and clusters with a show today move, and only while the map has `bf-animate`
+ *   (set by VenueMap when zoomed in, removed while dragging or zooming).
+ * - Animations change only transform and opacity, which the browser can move without redrawing;
+ *   the old ones animated glows (drop-shadow, box-shadow), which Firefox without a graphics card
+ *   redraws every frame.
+ * - Nothing moves when the device asks for reduced motion.
+ */
+
+.bf-pin {
+  position: relative;
+  width: 52px;
+  height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+
+.bf-pin__emoji {
+  position: relative;
+  z-index: 2;
+  font-size: 1.4rem;
+  opacity: 0.7;
+}
+
+.bf-pin--live .bf-pin__emoji {
+  font-size: 1.6rem;
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.9));
+  transform: translateY(0) rotate(-8deg) scale(1);
+}
+
+.bf-pin__note {
+  position: absolute;
+  opacity: 0.9;
+}
+.bf-pin__note--1 {
+  top: -6px;
+  left: 2px;
+  font-size: 0.6rem;
+}
+.bf-pin__note--2 {
+  top: -8px;
+  right: 2px;
+  font-size: 0.55rem;
+}
+
+.bf-pin__head {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bf-pin--live .bf-pin__head {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+.bf-pin__head span {
+  transform: rotate(45deg);
+  font-size: 1.1rem;
+}
+
+.bf-pin__shadow {
+  width: 28px;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 50%;
+  margin-top: 2px;
+}
+
+.bf-cluster {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.4),
+    0 0 0 4px rgba(139, 92, 246, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  cursor: pointer;
+}
+.bf-cluster--live {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.4),
+    0 0 0 4px rgba(251, 191, 36, 0.3);
+}
+/* The pulsing ring: its own layer, so pulsing it scales and fades instead of redrawing a glow. */
+.bf-cluster--live::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 4px solid rgba(251, 191, 36, 0.3);
+  opacity: 0;
+  pointer-events: none;
+}
+.bf-cluster__count {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: white;
+  line-height: 1;
+}
+.bf-cluster__label {
+  font-size: 0.5rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+/* You-are-here dot (the walking avatar returns with the character in the next milestone). */
+.bf-you {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #22d3ee;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 6px rgba(34, 211, 238, 0.25),
+    0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.bf-animate .bf-pin--live .bf-pin__emoji {
+  animation: bf-venue-dance 0.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.bf-animate .bf-pin--live .bf-pin__head {
+  animation: bf-marker-bounce 0.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.bf-animate .bf-pin__note--1 {
+  animation: bf-note-fly1 1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.bf-animate .bf-pin__note--2 {
+  animation: bf-note-fly2 1.2s ease-in-out infinite 0.3s;
+  will-change: transform, opacity;
+}
+.bf-animate .bf-cluster--live::after {
+  animation: bf-cluster-pulse 1.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes bf-venue-dance {
+  0% {
+    transform: translateY(0) rotate(-8deg) scale(1);
+  }
+  100% {
+    transform: translateY(-6px) rotate(8deg) scale(1.1);
+  }
+}
+@keyframes bf-marker-bounce {
+  0% {
+    transform: rotate(-45deg) translateY(0);
+  }
+  100% {
+    transform: rotate(-45deg) translateY(-4px);
+  }
+}
+@keyframes bf-note-fly1 {
+  0% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+@keyframes bf-note-fly2 {
+  0% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+@keyframes bf-cluster-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.13);
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-animate .bf-pin *,
+  .bf-animate .bf-cluster::after {
+    animation: none !important;
+  }
+}

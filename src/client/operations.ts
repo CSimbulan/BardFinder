@@ -9,6 +9,7 @@ export const ME_QUERY = graphql(`
       email
       username
       emailVerified
+      isAdmin
       profile {
         playerName
         friendCode
@@ -16,6 +17,41 @@ export const ME_QUERY = graphql(`
         points
         coins
       }
+    }
+  }
+`);
+
+/** Today's shows: the map makes their venues' pins dance. */
+export const EVENTS_TODAY_QUERY = graphql(`
+  query EventsToday {
+    eventsToday {
+      id
+      venueId
+      artistName
+      startsAt
+      genres
+    }
+  }
+`);
+
+/** One venue's details, for the map's bottom sheet and the venue page. */
+export const VENUE_QUERY = graphql(`
+  query Venue($id: ID!) {
+    venue(id: $id) {
+      id
+      name
+      latitude
+      longitude
+      venueType
+      address
+      phone
+      website
+      instagram
+      hours
+      isSupporter
+      specialOffers
+      points
+      fromOpenStreetMap
     }
   }
 `);

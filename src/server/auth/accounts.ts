@@ -337,11 +337,13 @@ const stateOf = (user: Pick<User, "id" | "sessionVersion" | "emailVerifiedAt">):
 
 /**
  * The session state for a password sign-in, or for the development-only email sign-in, which
- * creates a confirmed account (with no usable password) the first time an email is used.
+ * creates a confirmed account (with no usable password) the first time an email is used, and
+ * makes it an admin or a regular user as the dev sign-in form asked.
  */
 export async function recordSignIn(
   email: string,
   method: "password" | "dev",
+  { admin = false }: { admin?: boolean } = {},
 ): Promise<SessionState> {
   const address = email.toLowerCase();
   if (method === "password") {
@@ -349,8 +351,15 @@ export async function recordSignIn(
     return stateOf(user);
   }
   if (process.env.NODE_ENV === "production") throw new Error("Dev sign-in is off in production");
+  const user = await findOrCreateDevUser(address);
+  const role = admin ? "ADMIN" : "USER";
+  if (user.role !== role) await db().user.update({ where: { id: user.id }, data: { role } });
+  return stateOf(user);
+}
+
+async function findOrCreateDevUser(address: string): Promise<User> {
   const existing = await db().user.findUnique({ where: { email: address } });
-  if (existing) return stateOf(existing);
+  if (existing) return existing;
   try {
     const user = await db().$transaction(async (tx) => {
       const username = await freeDevUsername(tx, address);
@@ -366,11 +375,11 @@ export async function recordSignIn(
       await createProfile(tx, created.id);
       return created;
     });
-    return stateOf(user);
+    return user;
   } catch (err) {
     // Created by a sign-in a moment ago.
     if (!isUniqueViolation(err)) throw err;
-    return stateOf(await db().user.findUniqueOrThrow({ where: { email: address } }));
+    return db().user.findUniqueOrThrow({ where: { email: address } });
   }
 }
 

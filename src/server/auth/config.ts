@@ -59,12 +59,13 @@ if (devLoginEnabled) {
     Credentials({
       id: "dev",
       name: "Dev login",
-      credentials: { email: { label: "Email", type: "email" } },
+      credentials: { email: { label: "Email", type: "email" }, admin: { type: "checkbox" } },
       authorize(credentials) {
         const parsed = z.object({ email: z.email() }).safeParse(credentials);
         if (!parsed.success) return null;
         const email = parsed.data.email.toLowerCase();
-        return { id: email, email };
+        // Passed on to the jwt callback, which makes the account an admin or not.
+        return { id: email, email, devAdmin: credentials?.admin === "true" };
       },
     }),
   );
@@ -110,10 +111,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user, account }) {
       // `user` is only present on sign-in: look up (or, for dev sign-in, create) our user then.
       if (user?.email && account) {
-        const state = await recordSignIn(
-          user.email,
-          account.provider === "dev" ? "dev" : "password",
-        );
+        const state =
+          account.provider === "dev"
+            ? await recordSignIn(user.email, "dev", {
+                admin: (user as { devAdmin?: boolean }).devAdmin === true,
+              })
+            : await recordSignIn(user.email, "password");
         return { ...token, ...state, checkedAt: Date.now() };
       }
       // Later requests: notice a password change or reset elsewhere (ends this session), and a

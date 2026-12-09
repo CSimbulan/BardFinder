@@ -1,20 +1,16 @@
+import { VerifyEmailBanner } from "@/client/components/auth-forms";
 import { Onboarding } from "@/client/components/Onboarding";
-import { Home } from "@/client/components/Home";
-import { UserApolloProvider } from "@/client/apollo/provider";
+import { MapScreen } from "@/client/map/MapScreen";
 import { currentUser } from "@/server/auth/session";
+import { AppFrame } from "./app-frame";
 
-/** Signed out: the onboarding screen. Signed in: the app (the map arrives in the next milestone). */
-export default async function RootPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ saved?: string }>;
-}) {
+/** Signed out: the onboarding screen. Signed in: the map. */
+export default async function RootPage() {
   const user = await currentUser();
   if (!user) return <Onboarding />;
-  const { saved } = await searchParams;
   return (
-    <UserApolloProvider userId={user.id}>
-      <Home email={user.email} verified={user.verified} passwordSaved={saved === "password"} />
-    </UserApolloProvider>
+    <AppFrame user={user}>
+      <MapScreen banner={user.verified ? null : <VerifyEmailBanner email={user.email} />} />
+    </AppFrame>
   );
 }

@@ -196,6 +196,19 @@ export function DevSignInForm({ next }: { next: string | null }) {
         defaultValue={state?.values?.email}
         helper="Development only: signs in with just an email."
       />
+      <label
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          color: "rgba(255,255,255,0.6)",
+          fontSize: "13px",
+          cursor: "pointer",
+        }}
+      >
+        <input type="checkbox" name="admin" style={{ accentColor: "#22d3ee" }} />
+        Sign in as an admin
+      </label>
       <Submit pending={pending} secondary>
         Sign In (Dev)
       </Submit>

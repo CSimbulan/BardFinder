@@ -1,13 +1,16 @@
 // Runs `next dev` against a throwaway local Postgres (embedded-postgres), with the migrations
-// applied, the hand-picked venues and sample events loaded, dev sign-in on and emails printed to
-// the log. Used for browser checks and by the Playwright tests. Data is lost when it stops, and
-// it never touches the Neon database: the process env below wins over .env.local.
+// applied, the venues (hand-picked plus a saved copy of OpenStreetMap's) and sample events loaded,
+// dev sign-in on and emails printed to the log. Used for browser checks and by the Playwright
+// tests. Data is lost when it stops, and it never touches the Neon database: the process env
+// below wins over .env.local.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
-import { seedHandPickedVenues, seedSampleEvents } from "../src/server/db/seed.ts";
+import { seedSampleEvents } from "../src/server/db/seed.ts";
+import { syncVenues, type SavedVenues } from "../src/server/venues/sync.ts";
 import { migrate, startLocalPostgres } from "./lib/local-postgres.mts";
 
 const port = process.env.PORT ?? "3000";
@@ -19,7 +22,13 @@ console.log(`Local Postgres at ${url}`);
 await migrate(url);
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
-const venues = await seedHandPickedVenues(prisma);
+// The same sync the weekly job runs, from the copy saved in the repo (refresh it with
+// `npm run sync:venues -- --dry-run --out prisma/seed/osm-venues-toronto.json`).
+const saved = JSON.parse(
+  readFileSync("prisma/seed/osm-venues-toronto.json", "utf8"),
+) as SavedVenues;
+await syncVenues(prisma, saved.venues);
+const venues = await prisma.venue.count({ where: { active: true } });
 const events = await seedSampleEvents(prisma);
 await prisma.$disconnect();
 console.log(`Seeded ${venues} venues and ${events} sample events.`);
