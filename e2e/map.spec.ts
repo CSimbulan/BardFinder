@@ -64,7 +64,7 @@ test("only admins can open a venue's printable QR code", async ({ page }) => {
 test("tabs that aren't rebuilt yet say so, and lead back to the map", async ({ page }) => {
   await devSignIn(page);
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Discover" }).click();
+  await nav.getByRole("link", { name: "Friends" }).click();
   await expect(page.getByRole("heading", { name: "Coming Back Soon" })).toBeVisible();
   await page.getByRole("link", { name: "Back to Map" }).click();
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();

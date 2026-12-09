@@ -259,6 +259,8 @@ enum EventStatus {
   ACTIVE
   CANCELLED
   HIDDEN
+  /// A user's event waiting for an admin (only while USER_EVENTS_NEED_APPROVAL is on).
+  PENDING
 }
 
 model Event {

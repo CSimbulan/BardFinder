@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { VENUE_QUERY } from "@/client/operations";
 import { typeLabel, venueIcon, type MapVenue } from "@/lib/venues";
+import { SheetExpanded, SheetTonight } from "./SheetShows";
 
 // The panel that slides up when a pin is tapped, carried over from the old map page. Drag it
-// between three heights; drag it down past the lowest to close. Tonight's shows come back in the
-// events milestone and Check In in the points milestone.
+// between three heights; drag it down past the lowest to close. Check In comes back in the points
+// milestone.
 
 /** Heights, as a percentage of the screen: collapsed, default, expanded. */
 const SNAPS = [42, 55, 88] as const;
@@ -333,6 +334,9 @@ export function BottomSheet({ venue: summary, onClose }: { venue: MapVenue; onCl
               🎵 View Venue
             </Link>
           </div>
+
+          <SheetTonight events={details?.upcomingEvents ?? []} />
+          {expanded && <SheetExpanded events={details?.upcomingEvents ?? []} />}
 
           {/* Supporter offers */}
           {venue.specialOffers.map((offer) => (

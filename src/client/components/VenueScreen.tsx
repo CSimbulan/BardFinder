@@ -2,15 +2,17 @@
 
 import { useQuery } from "@apollo/client/react";
 import Link from "next/link";
+import { NearbyTonight, VenueTonight, VenueUpcoming } from "@/client/events/VenueShows";
+import { isTonight } from "@/client/events/shared";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
 import { typeLabel, venueIcon } from "@/lib/venues";
 import { PageHeader } from "./PageHeader";
 
-// A venue's page, carried over from the old app's Venue.jsx: hours, links and directions. The
-// show lists come back in the events milestone, Check In and your visit history in the points
-// milestone. The old "who's going" count and community tips were placeholders and are gone until
-// they can be real.
+// A venue's page, carried over from the old app's Venue.jsx: hours, tonight's and upcoming shows,
+// other venues live tonight, and directions. Check In and your visit history come back in the
+// points milestone. The old "who's going" count and community tips were placeholders and are gone
+// until they can be real.
 
 type VenueDetails = {
   hours: string | null;
@@ -191,7 +193,10 @@ export function VenueScreen({ id }: { id: string }) {
     );
   }
 
-  const liveTonight = (todayData?.eventsToday ?? []).some((e) => e.venueId === venue.id);
+  const tonightEverywhere = todayData?.eventsToday ?? [];
+  const tonight = venue.upcomingEvents.filter((e) => isTonight(e));
+  const later = venue.upcomingEvents.filter((e) => !isTonight(e));
+  const liveTonight = tonight.length > 0 || tonightEverywhere.some((e) => e.venueId === venue.id);
   const directions = `https://maps.google.com/?q=${encodeURIComponent(
     `${venue.name} ${venue.address || `${venue.latitude},${venue.longitude}`}`,
   )}`;
@@ -268,6 +273,10 @@ export function VenueScreen({ id }: { id: string }) {
 
       <div style={{ padding: "1rem" }}>
         <HoursCard venue={venue} />
+
+        <VenueTonight events={tonight} />
+        <VenueUpcoming events={later} />
+        <NearbyTonight venue={venue} tonight={tonightEverywhere} />
 
         {/* Get there */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>

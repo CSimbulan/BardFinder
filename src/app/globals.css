@@ -461,6 +461,25 @@
     gap: 8px;
     letter-spacing: 0.05em;
   }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ── My Events' empty state: the note bobs up and down ── */
+  .bf-bob {
+    animation: bf-bob 3s ease-in-out infinite;
+  }
+  @keyframes bf-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
 
   /* ── Store item card ── */
   .store-item {

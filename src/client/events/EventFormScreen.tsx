@@ -1,0 +1,675 @@
+"use client";
+
+import { useMutation, useQuery } from "@apollo/client/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { errorMessage } from "@/client/apollo/errors";
+import { PageHeader } from "@/client/components/PageHeader";
+import { useMapVenues } from "@/client/map/use-map-venues";
+import { CREATE_EVENT, EVENT_QUERY, UPDATE_EVENT } from "@/client/operations";
+import { soundBuy, soundError } from "@/client/sounds";
+import { genreLabel } from "@/lib/character";
+import {
+  EVENT_ARTIST_MAX,
+  EVENT_DESCRIPTION_MAX,
+  EVENT_GENRES,
+  EVENT_TITLE_MAX,
+  EVENT_URL_MAX,
+  eventInputError,
+  showDate,
+  torontoClock,
+  type EventInput,
+} from "@/lib/events";
+import { torontoDay } from "@/lib/toronto-time";
+import { forgetEventLists } from "./shared";
+
+// Create Event, ported from the old app's CreateEvent page, and Edit Event, which uses the same
+// form. The old second step (inviting bands, invite codes) comes back with lineups; for now an
+// event has one artist, typed in. Times are real time pickers, in Toronto's time.
+
+type Form = {
+  title: string;
+  venueId: string;
+  venueName: string;
+  artistName: string;
+  date: string;
+  startTime: string;
+  doorsTime: string;
+  endTime: string;
+  price: string;
+  genre: string;
+  ticketUrl: string;
+  description: string;
+};
+
+const emptyForm = (): Form => ({
+  title: "",
+  venueId: "",
+  venueName: "",
+  artistName: "",
+  date: torontoDay(),
+  startTime: "20:00",
+  doorsTime: "19:00",
+  endTime: "00:00",
+  price: "0",
+  genre: "indie",
+  ticketUrl: "",
+  description: "",
+});
+
+const toInput = (form: Form): EventInput => ({
+  venueId: form.venueId,
+  title: form.title,
+  artistName: form.artistName,
+  date: form.date,
+  startTime: form.startTime,
+  doorsTime: form.doorsTime || null,
+  endTime: form.endTime || null,
+  genre: form.genre,
+  price: form.price.trim() === "" ? Number.NaN : Number(form.price),
+  ticketUrl: form.ticketUrl || null,
+  description: form.description || null,
+});
+
+const inputStyle: CSSProperties = {
+  width: "100%",
+  padding: "10px 14px",
+  borderRadius: "0.75rem",
+  border: "1px solid rgba(34,211,238,0.3)",
+  background: "rgba(255,255,255,0.05)",
+  color: "white",
+  colorScheme: "dark",
+  fontSize: "14px",
+  outline: "none",
+  boxSizing: "border-box",
+};
+
+const labelStyle: CSSProperties = {
+  color: "rgba(255,255,255,0.6)",
+  fontSize: "11px",
+  fontWeight: 700,
+  letterSpacing: "0.1em",
+  marginBottom: 4,
+  display: "block",
+};
+
+const cardStyle: CSSProperties = {
+  background: "rgba(10,10,30,0.85)",
+  border: "1px solid rgba(34,211,238,0.2)",
+  borderRadius: "1.25rem",
+  padding: "1.5rem",
+};
+
+function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <label htmlFor={id} style={labelStyle}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+/** Create Event. `canCreate` is false until the player's email is confirmed. */
+export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
+  const router = useRouter();
+  const [createEvent, { loading }] = useMutation(CREATE_EVENT, {
+    update: (cache) => forgetEventLists(cache),
+  });
+  const [created, setCreated] = useState<{ id: string; pending: boolean } | null>(null);
+  const step = created ? 2 : 1;
+
+  return (
+    <>
+      <PageHeader title="🎤 Create Event" />
+      <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <h1
+            style={{
+              fontFamily: "Poppins,sans-serif",
+              fontWeight: 900,
+              color: "white",
+              fontSize: "1.8rem",
+            }}
+          >
+            🎤 Create Event
+          </h1>
+          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px" }}>Set up your show</p>
+        </div>
+
+        {/* Step indicator */}
+        <div
+          aria-hidden
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            marginBottom: 24,
+          }}
+        >
+          {[1, 2].map((s) => (
+            <Fragment key={s}>
+              <div
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: "50%",
+                  background:
+                    step >= s ? "linear-gradient(135deg,#22d3ee,#3b82f6)" : "rgba(255,255,255,0.1)",
+                  border: `2px solid ${step >= s ? "#22d3ee" : "rgba(255,255,255,0.2)"}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontWeight: 800,
+                  fontSize: "13px",
+                  color: "white",
+                }}
+              >
+                {s}
+              </div>
+              {s < 2 && (
+                <div
+                  style={{
+                    width: 40,
+                    height: 2,
+                    background: step > s ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                  }}
+                />
+              )}
+            </Fragment>
+          ))}
+        </div>
+
+        {created ? (
+          <div style={{ ...cardStyle, padding: "2rem", textAlign: "center" }}>
+            <div aria-hidden style={{ fontSize: "3rem", marginBottom: 12 }}>
+              🎉
+            </div>
+            <h2
+              style={{
+                color: "white",
+                fontFamily: "Poppins,sans-serif",
+                fontWeight: 900,
+                marginBottom: 8,
+              }}
+            >
+              Event Created!
+            </h2>
+            <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginBottom: 24 }}>
+              {created.pending
+                ? "It shows on BardFinder once an admin approves it."
+                : "Your event is live."}
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => router.push(`/event/${created.id}`)}
+                style={{
+                  padding: "12px",
+                  background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                  border: "none",
+                  borderRadius: 999,
+                  color: "white",
+                  fontWeight: 800,
+                  fontSize: "14px",
+                  cursor: "pointer",
+                }}
+              >
+                🎤 View Event
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                style={{
+                  padding: "12px",
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.15)",
+                  borderRadius: 999,
+                  color: "rgba(255,255,255,0.7)",
+                  fontWeight: 700,
+                  fontSize: "14px",
+                  cursor: "pointer",
+                }}
+              >
+                🗺️ Back to Map
+              </button>
+            </div>
+          </div>
+        ) : (
+          <EventForm
+            initial={emptyForm()}
+            submitLabel="Create Event →"
+            busyLabel="Creating..."
+            busy={loading}
+            blocked={canCreate ? null : "Confirm your email to create events."}
+            onSubmit={async (input) => {
+              const { data } = await createEvent({ variables: { input } });
+              if (data) {
+                soundBuy();
+                setCreated({
+                  id: data.createEvent.id,
+                  pending: data.createEvent.status === "PENDING",
+                });
+                window.scrollTo({ top: 0 });
+              }
+            }}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Edit Event: the same form, filled in. Only the event's creator gets here (others see Not Found). */
+export function EditEventScreen({ id }: { id: string }) {
+  const router = useRouter();
+  const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
+  const [updateEvent, { loading: saving }] = useMutation(UPDATE_EVENT, {
+    update: (cache) => forgetEventLists(cache),
+  });
+  const event = data?.event;
+
+  let body: ReactNode;
+  if (loading) {
+    body = <div className="skeleton" style={{ height: 420, borderRadius: "1.25rem" }} />;
+  } else if (!event || !event.isMine) {
+    body = <Message>Event not found.</Message>;
+  } else if (event.status === "CANCELLED" || event.status === "HIDDEN") {
+    body = <Message>This show can&apos;t be changed any more.</Message>;
+  } else if (showDate(event.startsAt) < torontoDay()) {
+    body = <Message>This show has already happened.</Message>;
+  } else {
+    const initial: Form = {
+      title: event.title,
+      venueId: event.venue.id,
+      venueName: event.venue.name,
+      artistName: event.artistName,
+      date: showDate(event.startsAt),
+      startTime: torontoClock(event.startsAt),
+      doorsTime: event.doorsAt ? torontoClock(event.doorsAt) : "",
+      endTime: event.endsAt ? torontoClock(event.endsAt) : "",
+      price: event.priceMinCents === null ? "" : String(event.priceMinCents / 100),
+      genre: event.genres[0] ?? "indie",
+      ticketUrl: event.ticketUrl ?? "",
+      description: event.description ?? "",
+    };
+    body = (
+      <EventForm
+        initial={initial}
+        submitLabel="Save Changes"
+        busyLabel="Saving..."
+        busy={saving}
+        blocked={null}
+        onSubmit={async (input) => {
+          await updateEvent({ variables: { id, input } });
+          soundBuy();
+          router.push(`/event/${id}?saved=1`);
+        }}
+      />
+    );
+  }
+
+  return (
+    <>
+      <PageHeader title="✏️ Edit Event" />
+      <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>{body}</div>
+    </>
+  );
+}
+
+function Message({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ ...cardStyle, textAlign: "center" }}>
+      <p style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700, margin: "0 0 16px" }}>
+        {children}
+      </p>
+      <Link href="/my-events" style={{ color: "#22d3ee", fontWeight: 700, fontSize: "13px" }}>
+        Back to My Events
+      </Link>
+    </div>
+  );
+}
+
+function EventForm({
+  initial,
+  submitLabel,
+  busyLabel,
+  busy,
+  blocked,
+  onSubmit,
+}: {
+  initial: Form;
+  submitLabel: string;
+  busyLabel: string;
+  busy: boolean;
+  /** Why the form can't be sent (shown instead of sending), or null. */
+  blocked: string | null;
+  onSubmit: (input: EventInput) => Promise<void>;
+}) {
+  const [form, setForm] = useState<Form>(initial);
+  const [error, setError] = useState<string | null>(blocked);
+  const [errorCount, setErrorCount] = useState(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+  // Bring each new problem into view (the button is at the bottom of a long form).
+  useEffect(() => {
+    if (errorCount > 0) errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [errorCount]);
+  const fail = (message: string) => {
+    setError(message);
+    setErrorCount((n) => n + 1);
+    soundError();
+  };
+  const [venueSearch, setVenueSearch] = useState("");
+  const [showVenueSuggestions, setShowVenueSuggestions] = useState(false);
+  const { venues } = useMapVenues();
+
+  const set = (changes: Partial<Form>) => setForm((f) => ({ ...f, ...changes }));
+
+  const venueQuery = venueSearch.trim().toLowerCase();
+  const venueMatches = venueQuery
+    ? (venues ?? [])
+        .filter((v) => v.name.toLowerCase().includes(venueQuery))
+        .sort(
+          (a, b) =>
+            Number(!a.name.toLowerCase().startsWith(venueQuery)) -
+              Number(!b.name.toLowerCase().startsWith(venueQuery)) || a.name.localeCompare(b.name),
+        )
+    : [];
+
+  const submit = async () => {
+    if (blocked) return fail(blocked);
+    const input = toInput(form);
+    const problem = eventInputError(input);
+    if (problem) return fail(problem);
+    setError(null);
+    try {
+      await onSubmit(input);
+    } catch (err) {
+      fail(errorMessage(err));
+    }
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      style={cardStyle}
+    >
+      <h2
+        style={{
+          color: "white",
+          fontFamily: "Poppins,sans-serif",
+          fontWeight: 800,
+          marginBottom: 20,
+          fontSize: "1.1rem",
+        }}
+      >
+        Event Details
+      </h2>
+
+      {error && (
+        <div
+          ref={errorRef}
+          role="alert"
+          style={{
+            background: "rgba(239,68,68,0.2)",
+            border: "1px solid rgba(239,68,68,0.4)",
+            borderRadius: 8,
+            padding: "8px 12px",
+            color: "#fca5a5",
+            fontSize: "13px",
+            marginBottom: 16,
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <Field id="event-title" label="EVENT NAME *">
+          <input
+            id="event-title"
+            style={inputStyle}
+            placeholder="e.g. Queen West Punk Night"
+            maxLength={EVENT_TITLE_MAX}
+            value={form.title}
+            onChange={(e) => set({ title: e.target.value })}
+          />
+        </Field>
+
+        <Field id="event-artist" label="ARTIST *">
+          <input
+            id="event-artist"
+            style={inputStyle}
+            placeholder="Who's playing?"
+            maxLength={EVENT_ARTIST_MAX}
+            value={form.artistName}
+            onChange={(e) => set({ artistName: e.target.value })}
+          />
+        </Field>
+
+        <Field id="event-venue" label="VENUE NAME *">
+          {/* Venue autocomplete */}
+          <div style={{ position: "relative" }}>
+            <input
+              id="event-venue"
+              style={inputStyle}
+              placeholder="Search venues..."
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={showVenueSuggestions && venueSearch.length > 0}
+              aria-controls="event-venue-list"
+              value={venueSearch || form.venueName}
+              onChange={(e) => {
+                setVenueSearch(e.target.value);
+                set({ venueName: e.target.value, venueId: "" });
+                setShowVenueSuggestions(true);
+              }}
+              onFocus={() => setShowVenueSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowVenueSuggestions(false), 200)}
+            />
+            {showVenueSuggestions && venueSearch.length > 0 && (
+              <div
+                id="event-venue-list"
+                role="listbox"
+                style={{
+                  position: "absolute",
+                  top: "100%",
+                  left: 0,
+                  right: 0,
+                  background: "rgba(10,10,30,0.98)",
+                  border: "1px solid rgba(34,211,238,0.3)",
+                  borderRadius: "0.875rem",
+                  zIndex: 100,
+                  maxHeight: 200,
+                  overflowY: "auto",
+                  marginTop: 4,
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+                }}
+              >
+                {venueMatches.slice(0, 6).map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="option"
+                    aria-selected={form.venueId === v.id}
+                    // Keep focus in the box, so it doesn't close before the click lands.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      set({ venueId: v.id, venueName: v.name });
+                      setVenueSearch(v.name);
+                      setShowVenueSuggestions(false);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "10px 14px",
+                      background: "none",
+                      border: "none",
+                      color: "white",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      borderBottom: "1px solid rgba(255,255,255,0.05)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 2,
+                    }}
+                  >
+                    <span style={{ fontWeight: 700 }}>{v.name}</span>
+                    {v.address && (
+                      <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px" }}>
+                        {v.address}
+                      </span>
+                    )}
+                  </button>
+                ))}
+                {venueMatches.length === 0 && (
+                  <div
+                    style={{
+                      padding: "12px 14px",
+                      color: "rgba(255,255,255,0.4)",
+                      fontSize: "13px",
+                    }}
+                  >
+                    {venues ? "No venues found" : "Loading venues"}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </Field>
+
+        {/* Side by side, or stacked on phones (the date needs about 150px) */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+            gap: 12,
+          }}
+        >
+          <Field id="event-date" label="DATE *">
+            <input
+              id="event-date"
+              type="date"
+              style={inputStyle}
+              min={torontoDay()}
+              value={form.date}
+              onChange={(e) => set({ date: e.target.value })}
+            />
+          </Field>
+          <Field id="event-price" label="TICKET PRICE">
+            <input
+              id="event-price"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              style={inputStyle}
+              placeholder="0 for free"
+              value={form.price}
+              onChange={(e) => set({ price: e.target.value })}
+            />
+          </Field>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <Field id="event-doors" label="DOORS OPEN">
+            <input
+              id="event-doors"
+              type="time"
+              style={inputStyle}
+              value={form.doorsTime}
+              onChange={(e) => set({ doorsTime: e.target.value })}
+            />
+          </Field>
+          <Field id="event-start" label="SHOW STARTS *">
+            <input
+              id="event-start"
+              type="time"
+              style={inputStyle}
+              value={form.startTime}
+              onChange={(e) => set({ startTime: e.target.value })}
+            />
+          </Field>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <Field id="event-end" label="END TIME">
+            <input
+              id="event-end"
+              type="time"
+              style={inputStyle}
+              value={form.endTime}
+              onChange={(e) => set({ endTime: e.target.value })}
+            />
+          </Field>
+          <Field id="event-genre" label="MAIN GENRE">
+            <select
+              id="event-genre"
+              style={{ ...inputStyle, textTransform: "capitalize" }}
+              value={form.genre}
+              onChange={(e) => set({ genre: e.target.value })}
+            >
+              {EVENT_GENRES.map((g) => (
+                <option key={g} value={g} style={{ background: "#0a0a1e" }}>
+                  {genreLabel(g)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <Field id="event-tickets" label="TICKET LINK">
+          <input
+            id="event-tickets"
+            type="url"
+            inputMode="url"
+            style={inputStyle}
+            placeholder="https://"
+            maxLength={EVENT_URL_MAX}
+            value={form.ticketUrl}
+            onChange={(e) => set({ ticketUrl: e.target.value })}
+          />
+        </Field>
+
+        <Field id="event-description" label="DESCRIPTION">
+          <textarea
+            id="event-description"
+            style={{ ...inputStyle, minHeight: 80, resize: "vertical" }}
+            placeholder="Tell people about the night..."
+            maxLength={EVENT_DESCRIPTION_MAX}
+            value={form.description}
+            onChange={(e) => set({ description: e.target.value })}
+          />
+        </Field>
+      </div>
+
+      <button
+        type="submit"
+        disabled={busy}
+        style={{
+          marginTop: 20,
+          width: "100%",
+          padding: "12px",
+          background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+          border: "none",
+          borderRadius: 999,
+          color: "white",
+          fontWeight: 800,
+          fontSize: "15px",
+          cursor: busy ? "not-allowed" : "pointer",
+          fontFamily: "Poppins,sans-serif",
+          opacity: busy ? 0.7 : 1,
+        }}
+      >
+        {busy ? busyLabel : submitLabel}
+      </button>
+    </form>
+  );
+}

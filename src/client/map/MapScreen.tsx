@@ -4,15 +4,18 @@ import { useQuery } from "@apollo/client/react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gearFor } from "@/client/avatar/draw";
+import { mainGenre } from "@/client/events/shared";
 import { EVENTS_TODAY_QUERY, ME_QUERY } from "@/client/operations";
+import { genreLabel } from "@/lib/character";
+import { EVENT_GENRES, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
 import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
 
-// The map page, carried over from the old app's Map.jsx. Check-in, the busker button, the genre
-// filter and "Live Now" come back in later milestones. Panels over the map are solid instead of
-// blurred (blur is slow in Firefox without a graphics card), slightly more opaque to match.
+// The map page, carried over from the old app's Map.jsx, with the genre filter and "Live Now".
+// Check-in and the busker button come back in later milestones. Panels over the map are solid
+// instead of blurred (blur is slow in Firefox without a graphics card), slightly more opaque.
 
 const VenueMap = dynamic(() => import("./VenueMap"), {
   ssr: false,
@@ -25,25 +28,32 @@ function Fab({
   children,
   glow,
   size = 48,
+  background = "rgba(15,15,40,0.9)",
+  border = "rgba(255,255,255,0.15)",
+  pressed,
 }: {
   onClick: () => void;
   label: string;
   children: ReactNode;
   glow?: string;
   size?: number;
+  background?: string;
+  border?: string;
+  pressed?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
+      aria-pressed={pressed}
       title={label}
       style={{
         width: size,
         height: size,
         borderRadius: "50%",
-        background: "rgba(15,15,40,0.9)",
-        border: "2px solid rgba(255,255,255,0.15)",
+        background,
+        border: `2px solid ${border}`,
         boxShadow: glow
           ? `0 0 0 1px rgba(255,255,255,0.1), 0 4px 20px ${glow}`
           : "0 4px 16px rgba(0,0,0,0.4)",
@@ -70,6 +80,9 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const [bearing, setBearing] = useState(0);
   const [isOverview, setIsOverview] = useState(false);
   const [selected, setSelected] = useState<MapVenue | null>(null);
+  const [showGenres, setShowGenres] = useState(false);
+  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
+  const [showEvents, setShowEvents] = useState(false);
   const controls = useRef<MapControls | null>(null);
 
   // Where the player is, for the dot and the locate button. Only kept in this page, never sent.
@@ -80,10 +93,35 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     );
   }, []);
 
-  const liveVenueIds = useMemo(
-    () => new Set((todayData?.eventsToday ?? []).map((e) => e.venueId)),
-    [todayData],
-  );
+  const todayEvents = useMemo(() => todayData?.eventsToday ?? [], [todayData]);
+  const liveVenueIds = useMemo(() => new Set(todayEvents.map((e) => e.venueId)), [todayEvents]);
+  // The genres playing tonight, in the usual order (any others after).
+  const allGenres = useMemo(() => {
+    const tonight = new Set(todayEvents.flatMap((e) => e.genres));
+    return [
+      ...EVENT_GENRES.filter((g) => tonight.has(g)),
+      ...[...tonight].filter((g) => !(EVENT_GENRES as readonly string[]).includes(g)).sort(),
+    ];
+  }, [todayEvents]);
+  // With genres picked, only venues with a show in one of them tonight.
+  const genreKey = selectedGenres.join(",");
+  const filteredVenues = useMemo(() => {
+    if (!venues || genreKey === "") return venues;
+    const picked = genreKey.split(",");
+    const ids = new Set(
+      todayEvents.filter((e) => e.genres.some((g) => picked.includes(g))).map((e) => e.venueId),
+    );
+    return venues.filter((v) => ids.has(v.id));
+  }, [venues, todayEvents, genreKey]);
+  const toggleGenre = (g: string) =>
+    setSelectedGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
+  const openVenue = (venueId: string) => {
+    const venue = venues?.find((v) => v.id === venueId);
+    if (venue) {
+      setShowEvents(false);
+      setSelected(venue);
+    }
+  };
   const onBearing = useCallback((degrees: number) => setBearing(degrees), []);
   const player = useMemo<MapPlayer | null>(
     () =>
@@ -110,9 +148,9 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
 
       {/* Full screen map */}
       <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
-        {venues && (
+        {filteredVenues && (
           <VenueMap
-            venues={venues}
+            venues={filteredVenues}
             liveVenueIds={liveVenueIds}
             userLocation={userLocation}
             player={player}
@@ -401,7 +439,122 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </Fab>
       </div>
 
-      {/* Center bottom: Overview */}
+      {/* Bottom left: Genre filter */}
+      <div style={{ position: "absolute", bottom: 100, left: 16, zIndex: 20 }}>
+        <Fab
+          onClick={() => setShowGenres(!showGenres)}
+          label="Filter by Genre"
+          pressed={showGenres || selectedGenres.length > 0}
+          glow={showGenres ? "rgba(34,211,238,0.5)" : undefined}
+          background={
+            showGenres || selectedGenres.length > 0
+              ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
+              : "rgba(15,15,40,0.9)"
+          }
+          border={showGenres ? "rgba(34,211,238,0.5)" : "rgba(255,255,255,0.15)"}
+          size={52}
+        >
+          🎸
+        </Fab>
+        <div
+          aria-hidden
+          style={{
+            textAlign: "center",
+            marginTop: 4,
+            fontSize: "9px",
+            fontWeight: 700,
+            color: "rgba(255,255,255,0.5)",
+            letterSpacing: "0.05em",
+          }}
+        >
+          GENRE
+        </div>
+        {showGenres && (
+          <div
+            style={{
+              position: "absolute",
+              bottom: 64,
+              left: 0,
+              background: "rgba(10,10,30,0.96)",
+              border: "1px solid rgba(34,211,238,0.3)",
+              borderRadius: "1rem",
+              padding: "10px",
+              width: 180,
+              maxHeight: 260,
+              overflowY: "auto",
+              boxShadow: "0 -8px 32px rgba(0,0,0,0.5)",
+            }}
+          >
+            <p
+              style={{
+                color: "rgba(255,255,255,0.5)",
+                fontSize: "10px",
+                fontWeight: 700,
+                margin: "0 0 8px",
+                letterSpacing: "0.1em",
+              }}
+            >
+              FILTER BY GENRE
+            </p>
+            {allGenres.length === 0 && (
+              <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", margin: 0 }}>
+                No shows tonight yet.
+              </p>
+            )}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+              {allGenres.map((g) => {
+                const on = selectedGenres.includes(g);
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleGenre(g)}
+                    style={{
+                      borderRadius: 999,
+                      padding: "3px 8px",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      border: "1px solid",
+                      background: on
+                        ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
+                        : "rgba(255,255,255,0.05)",
+                      color: on ? "white" : "rgba(255,255,255,0.5)",
+                      borderColor: on ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                      cursor: "pointer",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {genreLabel(g)}
+                  </button>
+                );
+              })}
+            </div>
+            {selectedGenres.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedGenres([])}
+                style={{
+                  marginTop: 8,
+                  width: "100%",
+                  background: "rgba(239,68,68,0.2)",
+                  border: "1px solid rgba(239,68,68,0.3)",
+                  borderRadius: 999,
+                  color: "#fca5a5",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  padding: "4px",
+                  cursor: "pointer",
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Center bottom: Overview + Live Now */}
       <div
         style={{
           position: "absolute",
@@ -443,6 +596,111 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         >
           {isOverview ? "🔍 STREET VIEW" : "🗺️ OVERVIEW"}
         </button>
+        {todayEvents.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={showEvents}
+            aria-controls="bf-live-now"
+            onClick={() => setShowEvents(!showEvents)}
+            style={{
+              background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+              border: "2px solid rgba(255,255,255,0.3)",
+              borderRadius: 999,
+              padding: "8px 18px",
+              color: "white",
+              fontWeight: 800,
+              fontSize: "12px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              boxShadow: "0 0 0 3px rgba(251,191,36,0.2), 0 8px 20px rgba(251,191,36,0.4)",
+              fontFamily: "Poppins,sans-serif",
+              whiteSpace: "nowrap",
+            }}
+          >
+            🎵 {todayEvents.length} Live Now {showEvents ? "▲" : "▼"}
+          </button>
+        )}
+        {showEvents && (
+          <div
+            id="bf-live-now"
+            style={{
+              position: "absolute",
+              bottom: 90,
+              left: "50%",
+              transform: "translateX(-50%)",
+              background: "rgba(10,10,30,0.96)",
+              border: "1px solid rgba(251,191,36,0.3)",
+              borderRadius: "1rem",
+              padding: "12px",
+              width: 280,
+              maxWidth: "calc(100vw - 2rem)",
+              maxHeight: 240,
+              overflowY: "auto",
+              boxShadow: "0 -8px 32px rgba(0,0,0,0.6)",
+            }}
+          >
+            {todayEvents.map((e) => {
+              const genre = mainGenre(e);
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => openVenue(e.venueId)}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    padding: "8px",
+                    borderRadius: "0.75rem",
+                    marginBottom: 6,
+                    background: "rgba(255,255,255,0.04)",
+                    border: "1px solid rgba(255,255,255,0.08)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <p
+                      style={{
+                        fontWeight: 700,
+                        color: "white",
+                        margin: 0,
+                        fontSize: "12px",
+                        fontFamily: "Poppins,sans-serif",
+                      }}
+                    >
+                      {e.artistName}
+                    </p>
+                    <p style={{ color: "rgba(255,255,255,0.4)", margin: 0, fontSize: "10px" }}>
+                      {e.venue.name} · {showTime(e.startsAt)}
+                    </p>
+                  </div>
+                  {genre && (
+                    <span
+                      style={{
+                        background: "rgba(34,211,238,0.15)",
+                        border: "1px solid rgba(34,211,238,0.3)",
+                        borderRadius: 999,
+                        padding: "2px 8px",
+                        fontSize: "10px",
+                        color: "#22d3ee",
+                        fontWeight: 700,
+                        textTransform: "capitalize",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {genreLabel(genre)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

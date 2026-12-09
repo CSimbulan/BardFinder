@@ -100,15 +100,146 @@ export const UNEQUIP_ITEM = graphql(`
   }
 `);
 
-/** Today's shows: the map makes their venues' pins dance. */
+/** What the event cards and lists show about a show. */
+export const EVENT_FIELDS = graphql(`
+  fragment EventFields on Event {
+    id
+    venueId
+    title
+    artistName
+    startsAt
+    doorsAt
+    endsAt
+    genres
+    priceMinCents
+    priceMaxCents
+    ticketUrl
+    isFeatured
+    status
+    source
+    isGoing
+    goingCount
+    isMine
+    links {
+      spotify
+      appleMusic
+      bandcamp
+      soundcloud
+      instagram
+      website
+    }
+    venue {
+      id
+      name
+      address
+      website
+      latitude
+      longitude
+      venueType
+    }
+  }
+`);
+
+/** Today's shows: the map makes their venues' pins dance and lists them under Live Now. */
 export const EVENTS_TODAY_QUERY = graphql(`
   query EventsToday {
     eventsToday {
+      ...EventFields
+    }
+  }
+`);
+
+/** Discover: shows from today on. */
+export const UPCOMING_EVENTS_QUERY = graphql(`
+  query UpcomingEvents {
+    upcomingEvents {
+      ...EventFields
+    }
+  }
+`);
+
+/** The Calendar's month (Toronto days, both included). */
+export const EVENTS_BETWEEN_QUERY = graphql(`
+  query EventsBetween($from: String!, $to: String!) {
+    eventsBetween(from: $from, to: $to) {
+      ...EventFields
+    }
+  }
+`);
+
+/** My Events: shows the player is going to, and the ones they created. */
+export const MY_EVENTS_QUERY = graphql(`
+  query MyEvents {
+    myRsvpEvents {
+      ...EventFields
+    }
+    myCreatedEvents {
+      ...EventFields
+    }
+  }
+`);
+
+/** The artist page: their shows, past and upcoming. */
+export const ARTIST_EVENTS_QUERY = graphql(`
+  query ArtistEvents($name: String!) {
+    artistEvents(name: $name) {
+      ...EventFields
+    }
+  }
+`);
+
+/** One show, for its page and the Edit Event form. */
+export const EVENT_QUERY = graphql(`
+  query Event($id: ID!) {
+    event(id: $id) {
+      ...EventFields
+      description
+    }
+  }
+`);
+
+export const SET_RSVP = graphql(`
+  mutation SetRsvp($eventId: ID!, $going: Boolean!) {
+    setRsvp(eventId: $eventId, going: $going) {
       id
-      venueId
-      artistName
-      startsAt
-      genres
+      isGoing
+      goingCount
+    }
+  }
+`);
+
+export const CREATE_EVENT = graphql(`
+  mutation CreateEvent($input: EventInput!) {
+    createEvent(input: $input) {
+      ...EventFields
+      description
+    }
+  }
+`);
+
+export const UPDATE_EVENT = graphql(`
+  mutation UpdateEvent($id: ID!, $input: EventInput!) {
+    updateEvent(id: $id, input: $input) {
+      ...EventFields
+      description
+    }
+  }
+`);
+
+export const CANCEL_EVENT = graphql(`
+  mutation CancelEvent($id: ID!) {
+    cancelEvent(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+export const HIDE_EVENT = graphql(`
+  mutation HideEvent($id: ID!) {
+    hideEvent(id: $id) {
+      id
+      status
     }
   }
 `);
@@ -131,6 +262,9 @@ export const VENUE_QUERY = graphql(`
       specialOffers
       points
       fromOpenStreetMap
+      upcomingEvents {
+        ...EventFields
+      }
     }
   }
 `);

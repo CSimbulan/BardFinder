@@ -1,3 +1,13 @@
+"""The artist's pages elsewhere. Each is a full URL, or null."""
+type ArtistLinks {
+  appleMusic: String
+  bandcamp: String
+  instagram: String
+  soundcloud: String
+  spotify: String
+  website: String
+}
+
 """How a player's character looks."""
 type Character {
   """short, long, curly, mohawk, bun or bald."""
@@ -40,11 +50,89 @@ type Equipped {
 """A show at a venue."""
 type Event {
   artistName: String!
+  description: String
+  doorsAt: DateTime
+  endsAt: DateTime
   genres: [String!]!
+
+  """How many players are going."""
+  goingCount: Int!
   id: ID!
+  imageUrl: String
+  isFeatured: Boolean!
+
+  """Whether the signed-in player is going."""
+  isGoing: Boolean!
+
+  """
+  Whether the signed-in player created it (and so can edit or cancel it).
+  """
+  isMine: Boolean!
+  links: ArtistLinks!
+  priceMaxCents: Int
+
+  """Cheapest ticket in cents: 0 is free, null is unknown."""
+  priceMinCents: Int
+  source: EventSource!
   startsAt: DateTime!
+  status: EventStatus!
+  ticketUrl: String
+  title: String!
+  venue: Venue!
+  venueId: ID!
+}
+
+"""
+An event's details. Date and times are Toronto's; an end time before the start means after midnight.
+"""
+input EventInput {
+  artistName: String!
+
+  """YYYY-MM-DD"""
+  date: String!
+  description: String
+
+  """HH:MM, 24-hour"""
+  doorsTime: String
+
+  """HH:MM, 24-hour"""
+  endTime: String
+  genre: String!
+
+  """In dollars; 0 is free."""
+  price: Float!
+
+  """HH:MM, 24-hour"""
+  startTime: String!
+  ticketUrl: String
   title: String!
   venueId: ID!
+}
+
+enum EventSource {
+  """Made up, for local development."""
+  SAMPLE
+
+  """Imported from Ticketmaster."""
+  TICKETMASTER
+
+  """Created by a player."""
+  USER
+}
+
+"""Whether a show is on."""
+enum EventStatus {
+  """On, and listed."""
+  ACTIVE
+
+  """Called off by whoever created it. Still shown to people going."""
+  CANCELLED
+
+  """Taken down by an admin."""
+  HIDDEN
+
+  """Waiting for an admin (only when approval is turned on)."""
+  PENDING
 }
 
 enum ItemSlot {
@@ -77,19 +165,34 @@ type Mutation {
   """
   buyItem(itemId: ID!): Me!
 
+  """Call off your own show. People going see it's cancelled."""
+  cancelEvent(id: ID!): Event!
+
   """
   Name the player and make their character, once: every new account does this before using the app.
   """
   createCharacter(character: CharacterInput!, playerName: String!): Profile!
 
+  """Create a show. Needs a confirmed email; at most 5 a day."""
+  createEvent(input: EventInput!): Event!
+
   """Put on an item they own (replacing whatever was in its slot)."""
   equipItem(itemId: ID!): Profile!
+
+  """Admins: take a show down (it disappears for everyone but its creator)."""
+  hideEvent(id: ID!): Event!
+
+  """Say you're going to a show (going: true), or not any more (false)."""
+  setRsvp(eventId: ID!, going: Boolean!): Event!
 
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
 
   """Change the character's look."""
   updateCharacter(character: CharacterInput!): Profile!
+
+  """Change your own show's details (until the day it happens)."""
+  updateEvent(id: ID!, input: EventInput!): Event!
 
   """Change the player name and/or favourite genres (whichever is given)."""
   updateProfile(favoriteGenres: [String!], playerName: String): Profile!
@@ -123,12 +226,42 @@ type Profile {
 
 type Query {
   """
+  An artist's shows (by name, any case), past and upcoming, earliest first.
+  """
+  artistEvents(name: String!): [Event!]!
+
+  """
+  One show. Cancelled shows are included; hidden or waiting ones only for whoever created them (and admins).
+  """
+  event(id: ID!): Event
+
+  """Shows on Toronto days `from` to `to` (both included, at most 42 days)."""
+  eventsBetween(
+    """YYYY-MM-DD"""
+    from: String!
+
+    """YYYY-MM-DD"""
+    to: String!
+  ): [Event!]!
+
+  """
   Shows starting today (Toronto's date) at visible venues, earliest first.
   """
   eventsToday: [Event!]!
 
   """The signed-in user, or null when signed out."""
   me: Me
+
+  """Events the signed-in player created, any status, latest date first."""
+  myCreatedEvents: [Event!]!
+
+  """
+  Shows the signed-in player is going to (cancelled ones too), earliest first.
+  """
+  myRsvpEvents: [Event!]!
+
+  """Shows from today on (the next 60 days), earliest first."""
+  upcomingEvents: [Event!]!
 
   """A venue, or null when there's none with this id or it's hidden."""
   venue(id: ID!): Venue
@@ -158,6 +291,9 @@ type Venue {
   """What a check-in here earns."""
   points: Int!
   specialOffers: [String!]!
+
+  """Shows here from today on, earliest first (at most 20)."""
+  upcomingEvents: [Event!]!
 
   """
   bar, pub, club, music_venue, concert_hall, theater, restaurant, cafe, outdoor_space or other.

@@ -13,6 +13,8 @@ const config: CodegenConfig = {
         enumsAsTypes: true,
         avoidOptionals: { field: true, inputValue: false },
         defaultScalarType: "unknown",
+        // ISO 8601 strings, as the server sends them.
+        scalars: { DateTime: "string" },
         nonOptionalTypename: true,
         skipTypeNameForRoot: true,
       },

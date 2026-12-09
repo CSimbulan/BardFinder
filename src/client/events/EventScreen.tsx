@@ -1,0 +1,497 @@
+"use client";
+
+import { useMutation, useQuery } from "@apollo/client/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { errorMessage } from "@/client/apollo/errors";
+import { PageHeader } from "@/client/components/PageHeader";
+import { useToast } from "@/client/components/Toast";
+import { EVENT_QUERY, HIDE_EVENT, ME_QUERY } from "@/client/operations";
+import { genreLabel } from "@/lib/character";
+import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
+import { torontoDay } from "@/lib/toronto-time";
+import { CancelEventDialog } from "./CancelEventDialog";
+import {
+  artistPath,
+  forgetEventLists,
+  isTonight,
+  mainGenre,
+  priceColor,
+  priceText,
+  ticketLink,
+  useRsvp,
+} from "./shared";
+
+// One show's page: what the old app showed on a venue's TONIGHT card, plus the description, for
+// any date. It's where Create Event leads, and where the creator can edit or cancel the show
+// (admins can take it down).
+
+const card: CSSProperties = {
+  background: "rgba(10,10,30,0.9)",
+  border: "1px solid rgba(34,211,238,0.2)",
+  borderRadius: "1.25rem",
+  padding: "1.25rem",
+  marginBottom: 14,
+};
+
+const NOTICES = {
+  CANCELLED: ["This show was cancelled.", "rgba(239,68,68,0.15)", "rgba(239,68,68,0.4)", "#fca5a5"],
+  HIDDEN: [
+    "An admin took this show down. Only you can see it.",
+    "rgba(239,68,68,0.15)",
+    "rgba(239,68,68,0.4)",
+    "#fca5a5",
+  ],
+  PENDING: [
+    "Waiting for an admin to approve it. Only you can see it for now.",
+    "rgba(251,191,36,0.12)",
+    "rgba(251,191,36,0.35)",
+    "#fde68a",
+  ],
+} as const;
+
+export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
+  const router = useRouter();
+  const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
+  const { data: meData } = useQuery(ME_QUERY);
+  const { show, toast } = useToast();
+  const toggleRsvp = useRsvp((message) => show(message, "red"));
+  const [cancelling, setCancelling] = useState(false);
+  const [hideEvent, { loading: hiding }] = useMutation(HIDE_EVENT, {
+    update: (cache) => forgetEventLists(cache),
+  });
+  const hideDialog = useRef<HTMLDialogElement>(null);
+  const event = data?.event;
+
+  // "Saved" after Edit Event, once; then drop ?saved from the address.
+  const shown = useRef(false);
+  useEffect(() => {
+    if (saved && !shown.current) {
+      shown.current = true;
+      show("Changes saved ✓", "green");
+      router.replace(`/event/${id}`, { scroll: false });
+    }
+  }, [saved, id, router, show]);
+
+  if (!event) {
+    return (
+      <div style={{ padding: "0 0 2rem", textAlign: "center" }}>
+        <PageHeader title="🎤 Event" />
+        {loading ? (
+          <div style={{ padding: "1rem", maxWidth: 600, margin: "0 auto" }}>
+            <div className="skeleton" style={{ height: 320, borderRadius: "1.25rem" }} />
+          </div>
+        ) : (
+          <p style={{ color: "rgba(255,255,255,0.4)", marginTop: "4rem" }}>Event not found.</p>
+        )}
+      </div>
+    );
+  }
+
+  const today = torontoDay();
+  const genre = mainGenre(event);
+  const color = genreColor(genre);
+  const tickets = ticketLink(event);
+  const upcoming = showDate(event.startsAt) >= today;
+  const active = event.status === "ACTIVE";
+  const canChange = event.isMine && upcoming && (active || event.status === "PENDING");
+  const notice = event.status === "ACTIVE" ? null : NOTICES[event.status];
+
+  const hide = async () => {
+    try {
+      await hideEvent({ variables: { id } });
+      hideDialog.current?.close();
+      show("Event hidden", "blue");
+    } catch (err) {
+      hideDialog.current?.close();
+      show(errorMessage(err), "red");
+    }
+  };
+
+  return (
+    <>
+      <PageHeader title="🎤 Event" />
+      <div
+        className="page-enter"
+        style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}
+      >
+        {toast}
+        <CancelEventDialog
+          event={cancelling ? event : null}
+          onClose={(cancelled) => {
+            setCancelling(false);
+            if (cancelled) show("Show cancelled", "blue");
+          }}
+        />
+
+        {notice && (
+          <div
+            role="status"
+            style={{
+              background: notice[1],
+              border: `1px solid ${notice[2]}`,
+              color: notice[3],
+              borderRadius: "1rem",
+              padding: "10px 14px",
+              fontSize: "13px",
+              fontWeight: 700,
+              marginBottom: 14,
+              textAlign: "center",
+            }}
+          >
+            {notice[0]}
+          </div>
+        )}
+
+        <article style={card}>
+          {isTonight(event, today) && active && (
+            <span
+              style={{
+                background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                borderRadius: 999,
+                padding: "2px 8px",
+                fontSize: "10px",
+                fontWeight: 800,
+                color: "white",
+                display: "inline-block",
+                marginBottom: 8,
+              }}
+            >
+              TONIGHT
+            </span>
+          )}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: 10,
+              marginBottom: 12,
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <h1
+                style={{
+                  fontFamily: "Poppins,sans-serif",
+                  fontWeight: 900,
+                  color: "white",
+                  fontSize: "1.4rem",
+                  margin: "0 0 4px",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {event.title}
+              </h1>
+              <Link
+                href={artistPath(event.artistName)}
+                style={{
+                  color: "#22d3ee",
+                  fontWeight: 700,
+                  fontSize: "14px",
+                  textDecoration: "none",
+                }}
+              >
+                🎤 {event.artistName}
+              </Link>
+              {genre && (
+                <div style={{ marginTop: 6 }}>
+                  <span
+                    style={{
+                      background: `${color}20`,
+                      border: `1px solid ${color}40`,
+                      borderRadius: 999,
+                      padding: "2px 10px",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      color,
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {genreLabel(genre)}
+                  </span>
+                </div>
+              )}
+            </div>
+            <p
+              style={{
+                color: priceColor(event),
+                fontWeight: 900,
+                fontSize: "1.2rem",
+                margin: 0,
+                fontFamily: "Poppins,sans-serif",
+                flexShrink: 0,
+              }}
+            >
+              {priceText(event, "Free")}
+            </p>
+          </div>
+
+          <p style={{ color: "white", fontWeight: 700, margin: "0 0 10px", fontSize: "14px" }}>
+            📅 {showLongDay(event.startsAt)}
+          </p>
+
+          {/* Times */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
+            {(
+              [
+                ["🚪", "DOORS", event.doorsAt ? showTime(event.doorsAt) : "TBA", "#22d3ee"],
+                ["🎵", "SHOW", showTime(event.startsAt), "#a855f7"],
+                ["🌙", "ENDS", event.endsAt ? showTime(event.endsAt) : "TBA", "#fbbf24"],
+              ] as const
+            ).map(([icon, label, value, c]) => (
+              <div
+                key={label}
+                style={{
+                  background: `${c}10`,
+                  border: `1px solid ${c}30`,
+                  borderRadius: "0.875rem",
+                  padding: "10px 14px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 2,
+                  minWidth: 0,
+                }}
+              >
+                <span aria-hidden style={{ fontSize: "1.1rem" }}>
+                  {icon}
+                </span>
+                <span
+                  style={{
+                    color: "rgba(255,255,255,0.4)",
+                    fontSize: "9px",
+                    fontWeight: 700,
+                    letterSpacing: "0.1em",
+                  }}
+                >
+                  {label}
+                </span>
+                <span
+                  style={{
+                    color: "white",
+                    fontWeight: 800,
+                    fontSize: "13px",
+                    fontFamily: "Poppins,sans-serif",
+                  }}
+                >
+                  {value}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {event.description && (
+            <p
+              style={{
+                color: "rgba(255,255,255,0.65)",
+                fontSize: "13px",
+                lineHeight: 1.6,
+                margin: "14px 0 0",
+                whiteSpace: "pre-line",
+              }}
+            >
+              {event.description}
+            </p>
+          )}
+
+          {/* Venue */}
+          <Link href={`/venue/${event.venue.id}`} style={{ textDecoration: "none" }}>
+            <div
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: "0.75rem",
+                padding: "8px 12px",
+                margin: "14px 0 10px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "13px" }}>
+                  📍 {event.venue.name}
+                </p>
+                {event.venue.address && (
+                  <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
+                    {event.venue.address}
+                  </p>
+                )}
+              </div>
+              <span style={{ color: "#22d3ee", fontSize: "13px" }}>→</span>
+            </div>
+          </Link>
+
+          {/* Going + tickets */}
+          {active && upcoming && (
+            <div style={{ display: "flex", gap: 8 }}>
+              <button
+                type="button"
+                aria-pressed={event.isGoing}
+                onClick={() => toggleRsvp(event)}
+                style={{
+                  flex: 1,
+                  padding: "9px",
+                  background: event.isGoing
+                    ? "linear-gradient(135deg,#22c55e,#16a34a)"
+                    : "rgba(255,255,255,0.05)",
+                  border: `1px solid ${event.isGoing ? "rgba(34,197,94,0.5)" : "rgba(255,255,255,0.12)"}`,
+                  borderRadius: 999,
+                  color: "white",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                {event.isGoing ? "✓ I'm Going!" : "+ I'm Going"}
+              </button>
+              {tickets && (
+                <a
+                  href={tickets}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    flex: 1,
+                    padding: "9px",
+                    background: "rgba(251,191,36,0.15)",
+                    border: "1px solid rgba(251,191,36,0.3)",
+                    borderRadius: 999,
+                    color: "#fbbf24",
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    textDecoration: "none",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  🎟️ Get Tickets
+                </a>
+              )}
+            </div>
+          )}
+          {event.goingCount > 0 && (
+            <p
+              style={{
+                color: "rgba(255,255,255,0.35)",
+                fontSize: "11px",
+                margin: "10px 0 0",
+                textAlign: "center",
+              }}
+            >
+              {event.goingCount} {event.goingCount === 1 ? "player" : "players"} going
+            </p>
+          )}
+        </article>
+
+        {/* The creator's own controls */}
+        {canChange && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <Link
+              href={`/event/${event.id}/edit`}
+              style={{
+                flex: 1,
+                padding: "11px",
+                background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                borderRadius: 999,
+                color: "white",
+                fontWeight: 700,
+                fontSize: "13px",
+                textDecoration: "none",
+                textAlign: "center",
+              }}
+            >
+              ✏️ Edit
+            </Link>
+            <button
+              type="button"
+              onClick={() => setCancelling(true)}
+              style={{
+                flex: 1,
+                padding: "11px",
+                background: "rgba(255,255,255,0.05)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: 999,
+                color: "rgba(255,255,255,0.6)",
+                fontWeight: 700,
+                fontSize: "13px",
+                cursor: "pointer",
+              }}
+            >
+              Cancel Show
+            </button>
+          </div>
+        )}
+
+        {/* Admins: take a show down */}
+        {meData?.me?.isAdmin && event.status !== "HIDDEN" && (
+          <>
+            <button
+              type="button"
+              onClick={() => hideDialog.current?.showModal()}
+              style={{
+                marginTop: 10,
+                width: "100%",
+                padding: "11px",
+                background: "rgba(239,68,68,0.08)",
+                border: "1px solid rgba(239,68,68,0.3)",
+                borderRadius: 999,
+                color: "#fca5a5",
+                fontWeight: 700,
+                fontSize: "13px",
+                cursor: "pointer",
+              }}
+            >
+              🛡️ Hide Event
+            </button>
+            <dialog ref={hideDialog} aria-labelledby="hide-event-title" className="bf-dialog">
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <h2
+                  id="hide-event-title"
+                  style={{
+                    fontFamily: "Poppins,sans-serif",
+                    fontWeight: 900,
+                    color: "white",
+                    fontSize: "1.2rem",
+                    margin: 0,
+                  }}
+                >
+                  Hide This Event?
+                </h2>
+                <p
+                  style={{
+                    color: "rgba(255,255,255,0.6)",
+                    fontSize: "13px",
+                    lineHeight: 1.6,
+                    margin: 0,
+                  }}
+                >
+                  It disappears for everyone except whoever created it.
+                </p>
+                <div
+                  style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => hideDialog.current?.close()}
+                    className="bf-button bf-button-outlined"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={hide}
+                    disabled={hiding}
+                    className="bf-button bf-button-danger"
+                  >
+                    Hide
+                  </button>
+                </div>
+              </div>
+            </dialog>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

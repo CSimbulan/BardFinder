@@ -22,8 +22,19 @@ type Documents = {
     "\n  mutation BuyItem($itemId: ID!) {\n    buyItem(itemId: $itemId) {\n      id\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.BuyItemDocument,
     "\n  mutation EquipItem($itemId: ID!) {\n    equipItem(itemId: $itemId) {\n      ...ProfileFields\n    }\n  }\n": typeof types.EquipItemDocument,
     "\n  mutation UnequipItem($slot: ItemSlot!) {\n    unequipItem(slot: $slot) {\n      ...ProfileFields\n    }\n  }\n": typeof types.UnequipItemDocument,
-    "\n  query EventsToday {\n    eventsToday {\n      id\n      venueId\n      artistName\n      startsAt\n      genres\n    }\n  }\n": typeof types.EventsTodayDocument,
-    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n    }\n  }\n": typeof types.VenueDocument,
+    "\n  fragment EventFields on Event {\n    id\n    venueId\n    title\n    artistName\n    startsAt\n    doorsAt\n    endsAt\n    genres\n    priceMinCents\n    priceMaxCents\n    ticketUrl\n    isFeatured\n    status\n    source\n    isGoing\n    goingCount\n    isMine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n    venue {\n      id\n      name\n      address\n      website\n      latitude\n      longitude\n      venueType\n    }\n  }\n": typeof types.EventFieldsFragmentDoc,
+    "\n  query EventsToday {\n    eventsToday {\n      ...EventFields\n    }\n  }\n": typeof types.EventsTodayDocument,
+    "\n  query UpcomingEvents {\n    upcomingEvents {\n      ...EventFields\n    }\n  }\n": typeof types.UpcomingEventsDocument,
+    "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": typeof types.EventsBetweenDocument,
+    "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": typeof types.MyEventsDocument,
+    "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": typeof types.ArtistEventsDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.EventDocument,
+    "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": typeof types.SetRsvpDocument,
+    "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.CreateEventDocument,
+    "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.UpdateEventDocument,
+    "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.CancelEventDocument,
+    "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.HideEventDocument,
+    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.VenueDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -34,8 +45,19 @@ const documents: Documents = {
     "\n  mutation BuyItem($itemId: ID!) {\n    buyItem(itemId: $itemId) {\n      id\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.BuyItemDocument,
     "\n  mutation EquipItem($itemId: ID!) {\n    equipItem(itemId: $itemId) {\n      ...ProfileFields\n    }\n  }\n": types.EquipItemDocument,
     "\n  mutation UnequipItem($slot: ItemSlot!) {\n    unequipItem(slot: $slot) {\n      ...ProfileFields\n    }\n  }\n": types.UnequipItemDocument,
-    "\n  query EventsToday {\n    eventsToday {\n      id\n      venueId\n      artistName\n      startsAt\n      genres\n    }\n  }\n": types.EventsTodayDocument,
-    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n    }\n  }\n": types.VenueDocument,
+    "\n  fragment EventFields on Event {\n    id\n    venueId\n    title\n    artistName\n    startsAt\n    doorsAt\n    endsAt\n    genres\n    priceMinCents\n    priceMaxCents\n    ticketUrl\n    isFeatured\n    status\n    source\n    isGoing\n    goingCount\n    isMine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n    venue {\n      id\n      name\n      address\n      website\n      latitude\n      longitude\n      venueType\n    }\n  }\n": types.EventFieldsFragmentDoc,
+    "\n  query EventsToday {\n    eventsToday {\n      ...EventFields\n    }\n  }\n": types.EventsTodayDocument,
+    "\n  query UpcomingEvents {\n    upcomingEvents {\n      ...EventFields\n    }\n  }\n": types.UpcomingEventsDocument,
+    "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": types.EventsBetweenDocument,
+    "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": types.MyEventsDocument,
+    "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": types.ArtistEventsDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n": types.EventDocument,
+    "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": types.SetRsvpDocument,
+    "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.CreateEventDocument,
+    "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.UpdateEventDocument,
+    "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.CancelEventDocument,
+    "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.HideEventDocument,
+    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n": types.VenueDocument,
 };
 
 /**
@@ -87,11 +109,55 @@ export function graphql(source: "\n  mutation UnequipItem($slot: ItemSlot!) {\n 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query EventsToday {\n    eventsToday {\n      id\n      venueId\n      artistName\n      startsAt\n      genres\n    }\n  }\n"): (typeof documents)["\n  query EventsToday {\n    eventsToday {\n      id\n      venueId\n      artistName\n      startsAt\n      genres\n    }\n  }\n"];
+export function graphql(source: "\n  fragment EventFields on Event {\n    id\n    venueId\n    title\n    artistName\n    startsAt\n    doorsAt\n    endsAt\n    genres\n    priceMinCents\n    priceMaxCents\n    ticketUrl\n    isFeatured\n    status\n    source\n    isGoing\n    goingCount\n    isMine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n    venue {\n      id\n      name\n      address\n      website\n      latitude\n      longitude\n      venueType\n    }\n  }\n"): (typeof documents)["\n  fragment EventFields on Event {\n    id\n    venueId\n    title\n    artistName\n    startsAt\n    doorsAt\n    endsAt\n    genres\n    priceMinCents\n    priceMaxCents\n    ticketUrl\n    isFeatured\n    status\n    source\n    isGoing\n    goingCount\n    isMine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n    venue {\n      id\n      name\n      address\n      website\n      latitude\n      longitude\n      venueType\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n    }\n  }\n"): (typeof documents)["\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n    }\n  }\n"];
+export function graphql(source: "\n  query EventsToday {\n    eventsToday {\n      ...EventFields\n    }\n  }\n"): (typeof documents)["\n  query EventsToday {\n    eventsToday {\n      ...EventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query UpcomingEvents {\n    upcomingEvents {\n      ...EventFields\n    }\n  }\n"): (typeof documents)["\n  query UpcomingEvents {\n    upcomingEvents {\n      ...EventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n"): (typeof documents)["\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n"): (typeof documents)["\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n"): (typeof documents)["\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n"): (typeof documents)["\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n"): (typeof documents)["\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
