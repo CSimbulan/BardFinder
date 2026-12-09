@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { genreLabel } from "@/lib/character";
 import { genreColor, showDay, showTime } from "@/lib/events";
@@ -7,8 +8,8 @@ import { distanceMeters, venueIcon } from "@/lib/venues";
 import { artistPath, mainGenre, priceColor, priceText, type ShowEvent } from "./shared";
 
 // The venue page's show sections, ported from the old app's Venue.jsx: tonight's shows with their
-// details, the next few shows, and other venues with shows tonight. Request to Play and Check In
-// come back in later milestones. The old AGE pill showed a made-up "19+" for every venue, so it's
+// details (and, below them, the page's Check In button), the next few shows, and other venues with
+// shows tonight. Request to Play comes back in a later milestone. The old AGE pill showed a made-up "19+" for every venue, so it's
 // left out until venues have real age limits.
 
 const sectionCard = {
@@ -77,7 +78,7 @@ function StatPill({
 }
 
 /** Tonight's shows here, with doors, show time and cover. */
-export function VenueTonight({ events }: { events: ShowEvent[] }) {
+export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?: ReactNode }) {
   if (events.length === 0) return null;
   return (
     <section style={{ ...sectionCard, border: "1px solid rgba(34,211,238,0.2)" }}>
@@ -220,6 +221,7 @@ export function VenueTonight({ events }: { events: ShowEvent[] }) {
           </div>
         );
       })}
+      {footer}
     </section>
   );
 }

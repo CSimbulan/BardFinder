@@ -382,28 +382,29 @@ export async function recordSignIn(
 }
 
 async function findOrCreateDevUser(address: string): Promise<User> {
-  const existing = await db().user.findUnique({ where: { email: address } });
-  if (existing) return existing;
-  try {
-    const user = await db().$transaction(async (tx) => {
-      const username = await freeDevUsername(tx, address);
-      const created = await tx.user.create({
-        data: {
-          email: address,
-          username,
-          usernameKey: usernameKey(username),
-          passwordHash: NO_PASSWORD,
-          emailVerifiedAt: new Date(),
-        },
+  for (let attempt = 1; ; attempt++) {
+    const existing = await db().user.findUnique({ where: { email: address } });
+    if (existing) return existing;
+    try {
+      return await db().$transaction(async (tx) => {
+        const username = await freeDevUsername(tx, address);
+        const created = await tx.user.create({
+          data: {
+            email: address,
+            username,
+            usernameKey: usernameKey(username),
+            passwordHash: NO_PASSWORD,
+            emailVerifiedAt: new Date(),
+          },
+        });
+        await createProfile(tx, created.id);
+        return created;
       });
-      await createProfile(tx, created.id);
-      return created;
-    });
-    return user;
-  } catch (err) {
-    // Created by a sign-in a moment ago.
-    if (!isUniqueViolation(err)) throw err;
-    return db().user.findUniqueOrThrow({ where: { email: address } });
+    } catch (err) {
+      // Either a sign-in a moment ago created this account (found on the next pass), or another
+      // new account took the same username at the same moment (the next pass picks another).
+      if (!isUniqueViolation(err) || attempt === 3) throw err;
+    }
   }
 }
 

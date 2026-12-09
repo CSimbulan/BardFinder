@@ -6,6 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { gearFor } from "@/client/avatar/draw";
 import { mainGenre } from "@/client/events/shared";
 import { EVENTS_TODAY_QUERY, ME_QUERY } from "@/client/operations";
+import type { Fix } from "@/client/points/geolocation";
+import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
+import { useCheckIn } from "@/client/points/use-check-in";
 import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
@@ -13,8 +16,9 @@ import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
 import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
 
-// The map page, carried over from the old app's Map.jsx, with the genre filter and "Live Now".
-// Check-in and the busker button come back in later milestones. Panels over the map are solid
+// The map page, carried over from the old app's Map.jsx, with the genre filter, "Live Now" and
+// check-ins (the CHECK IN button, the sheet's Check In and the "You're nearby" card). The busker
+// button comes back with buskers. Panels over the map are solid
 // instead of blurred (blur is slow in Firefox without a graphics card), slightly more opaque.
 
 const VenueMap = dynamic(() => import("./VenueMap"), {
@@ -77,6 +81,8 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const profile = meData?.me?.profile;
 
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
+  // The same position with its accuracy, for the "You're nearby" card.
+  const [fix, setFix] = useState<Fix | null>(null);
   const [bearing, setBearing] = useState(0);
   const [isOverview, setIsOverview] = useState(false);
   const [selected, setSelected] = useState<MapVenue | null>(null);
@@ -84,11 +90,19 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [showEvents, setShowEvents] = useState(false);
   const controls = useRef<MapControls | null>(null);
+  const checkIn = useCheckIn({ venues });
 
   // Where the player is, for the dot and the locate button. Only kept in this page, never sent.
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
-      (p) => setUserLocation([p.coords.latitude, p.coords.longitude]),
+      (p) => {
+        setUserLocation([p.coords.latitude, p.coords.longitude]);
+        setFix({
+          latitude: p.coords.latitude,
+          longitude: p.coords.longitude,
+          accuracy: p.coords.accuracy,
+        });
+      },
       () => {},
     );
   }, []);
@@ -144,7 +158,18 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     // Pinned to the window (under the nav), so the page never scrolls and phones' address bars
     // don't push the map's bottom edge off screen, as 100vh did.
     <div style={{ position: "fixed", inset: 0, overflow: "hidden", background: "#0a0a1e" }}>
-      {selected && <BottomSheet venue={selected} onClose={() => setSelected(null)} />}
+      {selected && (
+        <BottomSheet
+          venue={selected}
+          onClose={() => setSelected(null)}
+          onCheckIn={() => {
+            setSelected(null);
+            checkIn.startScan({ id: selected.id, name: selected.name });
+          }}
+        />
+      )}
+      <NearbyCheckIn fix={fix} venues={venues} onCheckIn={checkIn.checkInHere} />
+      {checkIn.ui}
 
       {/* Full screen map */}
       <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
@@ -437,6 +462,45 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         >
           <span style={{ fontSize: 20 }}>📍</span>
         </Fab>
+      </div>
+
+      {/* Bottom right: check in (scan a venue's QR code, or use your location) */}
+      <div style={{ position: "absolute", bottom: 100, right: 16, zIndex: 20 }}>
+        <button
+          type="button"
+          onClick={() => checkIn.startScan()}
+          aria-label="Check In"
+          title="Check In"
+          className="bf-qr-pulse"
+          style={{
+            width: 60,
+            height: 60,
+            borderRadius: "50%",
+            background: "linear-gradient(135deg,#a855f7,#ec4899)",
+            border: "3px solid rgba(255,255,255,0.2)",
+            boxShadow: "0 0 0 4px rgba(168,85,247,0.2), 0 8px 24px rgba(168,85,247,0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            fontSize: 26,
+          }}
+        >
+          📷
+        </button>
+        <div
+          aria-hidden
+          style={{
+            textAlign: "center",
+            marginTop: 4,
+            fontSize: "9px",
+            fontWeight: 700,
+            color: "rgba(255,255,255,0.5)",
+            letterSpacing: "0.05em",
+          }}
+        >
+          CHECK IN
+        </div>
       </div>
 
       {/* Bottom left: Genre filter */}

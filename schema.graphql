@@ -35,6 +35,49 @@ input CharacterInput {
   vibe: String!
 }
 
+enum CheckInMethod {
+  GPS
+  QR
+}
+
+"""What a check-in earned, for the reward screen."""
+type CheckInReward {
+  """Check-ins so far, this one included."""
+  checkInCount: Int!
+
+  """One for each new level."""
+  coinsEarned: Int!
+  level: Int!
+
+  """The player afterwards (new balances, quests)."""
+  me: Me!
+  method: CheckInMethod!
+
+  """Points this check-in earned."""
+  points: Int!
+  previousLevel: Int!
+  previousPoints: Int!
+  venueId: ID!
+  venueName: String!
+}
+
+"""One of today's three quests."""
+type DailyQuest {
+  """Claimed today."""
+  completed: Boolean!
+  description: String!
+  goal: Int!
+  icon: String!
+  id: ID!
+
+  """From 0 to goal."""
+  progress: Int!
+  title: String!
+
+  """Points it pays."""
+  xp: Int!
+}
+
 """A moment in time, as an ISO 8601 string in UTC."""
 scalar DateTime
 
@@ -143,8 +186,18 @@ enum ItemSlot {
   SHOES
 }
 
+"""Where the player is, as their phone reports it."""
+input LocationInput {
+  """Metres, as the phone reports it."""
+  accuracy: Float!
+  latitude: Float!
+  longitude: Float!
+}
+
 """The signed-in user."""
 type Me {
+  """Today's quests (Toronto's date) and how far along each is."""
+  dailyQuests: [DailyQuest!]!
   email: String!
   emailVerified: Boolean!
   id: ID!
@@ -156,6 +209,9 @@ type Me {
 
   """Their sign-in name. Only they see it (players see Profile.playerName)."""
   username: String!
+
+  """Venues they've checked in at today (Toronto's date)."""
+  venuesCheckedInToday: [ID!]!
 }
 
 """Every change goes through one of these."""
@@ -167,6 +223,17 @@ type Mutation {
 
   """Call off your own show. People going see it's cancelled."""
   cancelEvent(id: ID!): Event!
+
+  """Check in by being within 100 m of the venue. Earns 10 points."""
+  checkInByLocation(location: LocationInput!, venueId: ID!): CheckInReward!
+
+  """
+  Check in by scanning the venue's printed QR code. Earns the venue's points.
+  """
+  checkInWithCode(code: String!): CheckInReward!
+
+  """Collect a finished quest's points (once a day each)."""
+  claimQuest(questId: ID!): Me!
 
   """
   Name the player and make their character, once: every new account does this before using the app.
@@ -222,6 +289,11 @@ type Profile {
   """The name other players see. Doesn't have to be unique."""
   playerName: String!
   points: Int!
+
+  """
+  Weeks in a row with a check-in (this week, or last week while this has none).
+  """
+  weekStreak: Int!
 }
 
 type Query {
@@ -285,6 +357,11 @@ type Venue {
   isSupporter: Boolean!
   latitude: Float!
   longitude: Float!
+
+  """
+  How many times the signed-in player has checked in here (0 when signed out).
+  """
+  myCheckIns: Int!
   name: String!
   phone: String
 

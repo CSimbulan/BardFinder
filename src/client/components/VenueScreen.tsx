@@ -6,13 +6,73 @@ import { NearbyTonight, VenueTonight, VenueUpcoming } from "@/client/events/Venu
 import { isTonight } from "@/client/events/shared";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
+import { useCheckIn } from "@/client/points/use-check-in";
 import { typeLabel, venueIcon } from "@/lib/venues";
 import { PageHeader } from "./PageHeader";
 
-// A venue's page, carried over from the old app's Venue.jsx: hours, tonight's and upcoming shows,
-// other venues live tonight, and directions. Check In and your visit history come back in the
-// points milestone. The old "who's going" count and community tips were placeholders and are gone
-// until they can be real.
+// A venue's page, carried over from the old app's Venue.jsx: hours, tonight's shows with the
+// Check In button, your visits, upcoming shows, other venues live tonight, and directions. The old
+// "who's going" count and community tips were placeholders and are gone until they can be real.
+
+/** Visits that make a player a regular, as in the old app. */
+const REGULAR_VISITS = 3;
+
+/** "You've been here N times" or "You're a regular here!". */
+function VisitHistory({ visits }: { visits: number }) {
+  if (visits === 0) return null;
+  const isRegular = visits >= REGULAR_VISITS;
+  const left = REGULAR_VISITS - visits;
+  return (
+    <div
+      style={{
+        background: "linear-gradient(135deg,rgba(34,211,238,0.08),rgba(59,130,246,0.06))",
+        border: "1px solid rgba(34,211,238,0.2)",
+        borderRadius: "1.25rem",
+        padding: "12px 16px",
+        marginBottom: 14,
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+      }}
+    >
+      <div
+        aria-hidden="true"
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: "50%",
+          background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "1.3rem",
+          flexShrink: 0,
+        }}
+      >
+        {isRegular ? "⭐" : "🎵"}
+      </div>
+      <div>
+        <p
+          style={{
+            color: "white",
+            fontWeight: 800,
+            margin: "0 0 2px",
+            fontFamily: "Poppins,sans-serif",
+          }}
+        >
+          {isRegular
+            ? "You're a regular here!"
+            : `You've been here ${visits} time${visits !== 1 ? "s" : ""}`}
+        </p>
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+          {isRegular
+            ? "Keep showing up to keep your regular status"
+            : `${left} more visit${left !== 1 ? "s" : ""} to become a regular`}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 type VenueDetails = {
   hours: string | null;
@@ -180,6 +240,7 @@ export function VenueScreen({ id }: { id: string }) {
   const { data, loading } = useQuery(VENUE_QUERY, { variables: { id } });
   const { data: todayData } = useQuery(EVENTS_TODAY_QUERY);
   const { data: meData } = useQuery(ME_QUERY);
+  const checkIn = useCheckIn();
   const venue = data?.venue;
 
   if (!venue) {
@@ -203,6 +264,7 @@ export function VenueScreen({ id }: { id: string }) {
 
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 700, margin: "0 auto" }}>
+      {checkIn.ui}
       <PageHeader title={venue.name} subtitle={typeLabel(venue.venueType)} />
 
       {/* Hero banner */}
@@ -251,21 +313,38 @@ export function VenueScreen({ id }: { id: string }) {
               )}
             </div>
           </div>
-          {liveTonight && (
+          {(liveTonight || venue.myCheckIns >= REGULAR_VISITS) && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <span
-                style={{
-                  background: "rgba(251,191,36,0.2)",
-                  border: "1px solid rgba(251,191,36,0.4)",
-                  borderRadius: 999,
-                  padding: "3px 10px",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  color: "#fbbf24",
-                }}
-              >
-                🔥 Live Tonight
-              </span>
+              {liveTonight && (
+                <span
+                  style={{
+                    background: "rgba(251,191,36,0.2)",
+                    border: "1px solid rgba(251,191,36,0.4)",
+                    borderRadius: 999,
+                    padding: "3px 10px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    color: "#fbbf24",
+                  }}
+                >
+                  🔥 Live Tonight
+                </span>
+              )}
+              {venue.myCheckIns >= REGULAR_VISITS && (
+                <span
+                  style={{
+                    background: "rgba(34,211,238,0.15)",
+                    border: "1px solid rgba(34,211,238,0.3)",
+                    borderRadius: 999,
+                    padding: "3px 10px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    color: "#22d3ee",
+                  }}
+                >
+                  ⭐ Regular
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -274,7 +353,35 @@ export function VenueScreen({ id }: { id: string }) {
       <div style={{ padding: "1rem" }}>
         <HoursCard venue={venue} />
 
-        <VenueTonight events={tonight} />
+        <VenueTonight
+          events={tonight}
+          footer={
+            <button
+              type="button"
+              onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
+              style={{
+                width: "100%",
+                padding: "14px",
+                background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                border: "none",
+                borderRadius: "1rem",
+                color: "white",
+                fontWeight: 800,
+                fontSize: "14px",
+                cursor: "pointer",
+                fontFamily: "Poppins,sans-serif",
+                boxShadow: "0 8px 24px rgba(168,85,247,0.4)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+              }}
+            >
+              📷 I&apos;m Here — Check In · +{venue.points} pts
+            </button>
+          }
+        />
+        <VisitHistory visits={venue.myCheckIns} />
         <VenueUpcoming events={later} />
         <NearbyTonight venue={venue} tonight={tonightEverywhere} />
 

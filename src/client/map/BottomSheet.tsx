@@ -9,8 +9,7 @@ import { typeLabel, venueIcon, type MapVenue } from "@/lib/venues";
 import { SheetExpanded, SheetTonight } from "./SheetShows";
 
 // The panel that slides up when a pin is tapped, carried over from the old map page. Drag it
-// between three heights; drag it down past the lowest to close. Check In comes back in the points
-// milestone.
+// between three heights; drag it down past the lowest to close.
 
 /** Heights, as a percentage of the screen: collapsed, default, expanded. */
 const SNAPS = [42, 55, 88] as const;
@@ -70,7 +69,16 @@ function VenueHours({ hours, expanded }: { hours: string | null; expanded: boole
 
 type Drag = { startY: number; startHeight: number; height: number };
 
-export function BottomSheet({ venue: summary, onClose }: { venue: MapVenue; onClose: () => void }) {
+export function BottomSheet({
+  venue: summary,
+  onClose,
+  onCheckIn,
+}: {
+  venue: MapVenue;
+  onClose: () => void;
+  /** Opens the QR scanner for this venue. */
+  onCheckIn: () => void;
+}) {
   // The map has a summary of each venue; load the rest (phone, offers…).
   const { data } = useQuery(VENUE_QUERY, { variables: { id: summary.id } });
   const details = data?.venue;
@@ -83,6 +91,7 @@ export function BottomSheet({ venue: summary, onClose }: { venue: MapVenue; onCl
     hours: details ? details.hours : summary.hours,
     website: details ? details.website : summary.website,
     specialOffers: details?.specialOffers ?? [],
+    points: details?.points ?? summary.points,
   };
 
   const [snapIndex, setSnapIndex] = useState<number>(DEFAULT_SNAP);
@@ -315,6 +324,29 @@ export function BottomSheet({ venue: summary, onClose }: { venue: MapVenue; onCl
 
           {/* Actions */}
           <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+            <button
+              type="button"
+              onClick={onCheckIn}
+              style={{
+                flex: 1,
+                padding: "13px 10px",
+                background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                border: "none",
+                borderRadius: "1rem",
+                color: "white",
+                fontWeight: 800,
+                fontSize: "13px",
+                cursor: "pointer",
+                boxShadow: "0 4px 20px rgba(168,85,247,0.4)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                fontFamily: "Poppins,sans-serif",
+              }}
+            >
+              📷 Check In · +{venue.points} pts
+            </button>
             <Link
               href={`/venue/${venue.id}`}
               style={{
@@ -379,6 +411,45 @@ export function BottomSheet({ venue: summary, onClose }: { venue: MapVenue; onCl
             >
               🌐 Visit Website →
             </a>
+          )}
+
+          {/* Expanded: points info */}
+          {expanded && (
+            <div
+              style={{
+                marginTop: 16,
+                padding: "12px 14px",
+                background: "rgba(34,211,238,0.06)",
+                border: "1px solid rgba(34,211,238,0.12)",
+                borderRadius: "0.75rem",
+              }}
+            >
+              <p
+                style={{
+                  color: "rgba(255,255,255,0.35)",
+                  fontSize: "10px",
+                  fontWeight: 700,
+                  letterSpacing: "0.12em",
+                  margin: "0 0 6px",
+                }}
+              >
+                CHECK-IN POINTS
+              </p>
+              <p
+                style={{
+                  color: "#22d3ee",
+                  fontWeight: 800,
+                  fontSize: "1.2rem",
+                  margin: 0,
+                  fontFamily: "Poppins,sans-serif",
+                }}
+              >
+                +{venue.points} pts
+              </p>
+              <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "11px", margin: "2px 0 0" }}>
+                Scan the QR code at this venue to earn
+              </p>
+            </div>
           )}
         </div>
       </div>

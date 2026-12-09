@@ -326,6 +326,25 @@ describe("dev sign-in", () => {
     expect(names.slice(2)).toEqual(["a__", "first_last_tag"]);
   });
 
+  it("signs in new accounts at the same moment that would get the same username", async () => {
+    // The emails all start with the same 15 characters, the most a username keeps. (Here the
+    // sign-ins take turns; the clash this guards against showed up between parallel e2e workers.)
+    const emails = Array.from({ length: 20 }, (_, i) => `e2e-17653000000${10 + i}@example.test`);
+    await Promise.all(emails.map((email) => recordSignIn(email, "dev")));
+    const users = await db().user.findMany({ select: { email: true, username: true } });
+    expect(users.map((u) => u.email).sort()).toEqual(emails);
+    expect(new Set(users.map((u) => u.username)).size).toBe(20);
+  });
+
+  it("signs in the same new account twice at the same moment", async () => {
+    const [a, b] = await Promise.all([
+      recordSignIn("dev@example.com", "dev"),
+      recordSignIn("dev@example.com", "dev"),
+    ]);
+    expect(a).toEqual(b);
+    expect(await db().user.count()).toBe(1);
+  });
+
   it("is refused in production", async () => {
     const env = process.env as Record<string, string | undefined>;
     const before = env.NODE_ENV;

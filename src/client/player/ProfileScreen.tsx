@@ -9,13 +9,14 @@ import { CityAvatar } from "@/client/avatar/CityAvatar";
 import { gearFor } from "@/client/avatar/draw";
 import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPDATE_PROFILE } from "@/client/operations";
+import { DailyQuests, StreakBadge } from "@/client/points/DailyQuests";
 import type { MeQuery } from "@/gql/graphql";
 import { FAVORITE_GENRES, genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
 import { ACHIEVEMENTS, SHOWS_PER_LEVEL } from "@/lib/progress";
 import { SLOTS, storeItem } from "@/lib/store-catalog";
 
-// The player's own profile, carried over from the old app. Left out until they work: the owner
-// dev tools (gone for good), the paid upgrades, daily quests and the streak badge (milestone 5).
+// The player's own profile, carried over from the old app, with the streak badge and Daily Quests.
+// Left out: the owner dev tools (gone for good) and the paid upgrades (until they work).
 
 type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 
@@ -250,6 +251,7 @@ function Profile({ profile }: { profile: Profile }) {
               {genreLabel(profile.character.vibe)}
             </span>
           )}
+          <StreakBadge />
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div className="xp-bar" style={{ flex: 1 }}>
               <div className="xp-bar-fill" style={{ width: `${progress}%` }} />
@@ -262,6 +264,8 @@ function Profile({ profile }: { profile: Profile }) {
             {shows} shows attended
           </p>
         </div>
+
+        <DailyQuests />
 
         {/* Tabs */}
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>

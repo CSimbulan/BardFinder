@@ -262,8 +262,107 @@ export const VENUE_QUERY = graphql(`
       specialOffers
       points
       fromOpenStreetMap
+      myCheckIns
       upcomingEvents {
         ...EventFields
+      }
+    }
+  }
+`);
+
+// ---- Points: check-ins and daily quests ----
+
+/** Today's quests, with what the Profile page shows beside them. */
+export const DAILY_QUEST_FIELDS = graphql(`
+  fragment DailyQuestFields on DailyQuest {
+    id
+    icon
+    title
+    description
+    xp
+    goal
+    progress
+    completed
+  }
+`);
+
+/** What a check-in earned, plus the player afterwards (so balances and quests update). */
+export const CHECK_IN_REWARD_FIELDS = graphql(`
+  fragment CheckInRewardFields on CheckInReward {
+    venueId
+    venueName
+    method
+    points
+    previousPoints
+    checkInCount
+    previousLevel
+    level
+    coinsEarned
+    me {
+      id
+      venuesCheckedInToday
+      dailyQuests {
+        ...DailyQuestFields
+      }
+      profile {
+        ...ProfileFields
+      }
+    }
+  }
+`);
+
+export const CHECK_IN_WITH_CODE = graphql(`
+  mutation CheckInWithCode($code: String!) {
+    checkInWithCode(code: $code) {
+      ...CheckInRewardFields
+    }
+  }
+`);
+
+export const CHECK_IN_BY_LOCATION = graphql(`
+  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {
+    checkInByLocation(venueId: $venueId, location: $location) {
+      ...CheckInRewardFields
+    }
+  }
+`);
+
+/** Venues the player has checked in at today (the "You're nearby" card skips them). */
+export const CHECKED_IN_TODAY_QUERY = graphql(`
+  query CheckedInToday {
+    me {
+      id
+      venuesCheckedInToday
+    }
+  }
+`);
+
+export const DAILY_QUESTS_QUERY = graphql(`
+  query DailyQuests {
+    me {
+      id
+      dailyQuests {
+        ...DailyQuestFields
+      }
+      profile {
+        id
+        points
+        weekStreak
+      }
+    }
+  }
+`);
+
+export const CLAIM_QUEST = graphql(`
+  mutation ClaimQuest($questId: ID!) {
+    claimQuest(questId: $questId) {
+      id
+      dailyQuests {
+        ...DailyQuestFields
+      }
+      profile {
+        id
+        points
       }
     }
   }

@@ -1,0 +1,337 @@
+import { timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import {
+  CHECK_INS_PER_DAY,
+  GPS_MAX_ACCURACY_M,
+  GPS_POINTS,
+  GPS_RADIUS_M,
+  weekStreak,
+} from "../../lib/check-ins";
+import { parseCheckInCode } from "../../lib/check-in-code";
+import { levelFor } from "../../lib/progress";
+import { dailyQuests, questById, questProgress, type Quest } from "../../lib/quests";
+import { dayAsDate, torontoDay } from "../../lib/toronto-time";
+import { distanceMeters, venuePoints } from "../../lib/venues";
+import { Prisma, type CheckInMethod, type Venue } from "../../generated/prisma/client";
+import { db } from "../db/client";
+import { lockProfile } from "../db/locks";
+import { checkInDays, questFacts } from "../points/records";
+import { VISIBLE_VENUE } from "../venues/queries";
+import type { Builder } from "./builder";
+import { badInput, notFound, parse, requireUserId } from "./errors";
+
+// Points: check-ins (QR code or location), levels and the coin each new level earns, daily quests
+// and streaks. The browser only asks; every rule is checked here. Anything that pays out locks
+// the profile row first (lockProfile), so parallel requests can't get past the daily limits.
+
+/** What a check-in earned, for the reward screen. */
+type Reward = {
+  venueId: string;
+  venueName: string;
+  method: CheckInMethod;
+  points: number;
+  previousPoints: number;
+  checkInCount: number;
+  previousLevel: number;
+  level: number;
+  coinsEarned: number;
+};
+
+type DailyQuest = Quest & { progress: number; completed: boolean };
+
+const isUniqueViolation = (err: unknown) =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+
+const alreadyCheckedIn = (venueName: string) =>
+  badInput(`You already checked in at ${venueName} today. Come back tomorrow!`);
+
+const locationSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().nonnegative().finite(),
+});
+
+/** "80 m" or "2.4 km". */
+const distanceText = (metres: number) =>
+  Math.round(metres) < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
+
+/** Whether a scanned token is the venue's (compared in constant time). */
+function tokenMatches(venueToken: string, scanned: string) {
+  const a = Buffer.from(venueToken);
+  const b = Buffer.from(scanned);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Record a check-in and pay for it: the points, and a coin for each new level. Refuses a second
+ * check-in at the venue today, and a sixth today anywhere.
+ */
+async function recordCheckIn(
+  userId: string,
+  venue: Venue,
+  method: CheckInMethod,
+  points: number,
+): Promise<Reward> {
+  const today = torontoDay();
+  try {
+    return await db().$transaction(async (tx) => {
+      const profile = await lockProfile(tx, userId);
+      if (!profile?.characterCreated) throw badInput("Make your character first");
+      const todays = await tx.checkIn.findMany({
+        where: { userId, day: dayAsDate(today) },
+        select: { venueId: true },
+      });
+      if (todays.some((c) => c.venueId === venue.id)) throw alreadyCheckedIn(venue.name);
+      if (todays.length >= CHECK_INS_PER_DAY) {
+        throw badInput(
+          `You've checked in ${CHECK_INS_PER_DAY} times today, the most for one day. Come back tomorrow!`,
+        );
+      }
+      const checkIn = await tx.checkIn.create({
+        data: { userId, venueId: venue.id, method, day: dayAsDate(today), points },
+      });
+      const checkInCount = await tx.checkIn.count({ where: { userId } });
+      const level = Math.max(levelFor(checkInCount), profile.level);
+      const coinsEarned = level - profile.level;
+      await tx.pointEntry.create({
+        data: { userId, amount: points, currency: "POINTS", reason: "CHECKIN", refId: checkIn.id },
+      });
+      if (coinsEarned > 0) {
+        await tx.pointEntry.create({
+          data: {
+            userId,
+            amount: coinsEarned,
+            currency: "COINS",
+            reason: "LEVEL_UP",
+            refId: checkIn.id,
+          },
+        });
+      }
+      await tx.profile.update({
+        where: { userId },
+        data: { points: { increment: points }, coins: { increment: coinsEarned }, level },
+      });
+      return {
+        venueId: venue.id,
+        venueName: venue.name,
+        method,
+        points,
+        previousPoints: profile.points,
+        checkInCount,
+        previousLevel: profile.level,
+        level,
+        coinsEarned,
+      };
+    });
+  } catch (err) {
+    // Two requests at once for the same venue: the database's unique key catches the second.
+    if (isUniqueViolation(err)) throw alreadyCheckedIn(venue.name);
+    throw err;
+  }
+}
+
+/** Today's quests with their progress, for the Profile page and claimQuest. */
+async function questsFor(userId: string, today: string): Promise<DailyQuest[]> {
+  const picks = dailyQuests(userId, today);
+  const [facts, done] = await Promise.all([
+    questFacts(userId, today),
+    db().questCompletion.findMany({
+      where: { userId, day: dayAsDate(today) },
+      select: { questId: true },
+    }),
+  ]);
+  return picks.map((quest) => ({
+    ...quest,
+    progress: questProgress(quest, facts, today),
+    completed: done.some((d) => d.questId === quest.id),
+  }));
+}
+
+/** Adds check-ins, quests and streaks to the schema being built. */
+export function addPointsSchema(builder: Builder) {
+  const CheckInMethodEnum = builder.enumType("CheckInMethod", {
+    values: { QR: { value: "QR" }, GPS: { value: "GPS" } } as const,
+  });
+
+  const LocationInput = builder.inputType("LocationInput", {
+    description: "Where the player is, as their phone reports it.",
+    fields: (t) => ({
+      latitude: t.float({ required: true }),
+      longitude: t.float({ required: true }),
+      accuracy: t.float({ required: true, description: "Metres, as the phone reports it." }),
+    }),
+  });
+
+  const RewardRef = builder.objectRef<Reward>("CheckInReward").implement({
+    description: "What a check-in earned, for the reward screen.",
+    fields: (t) => ({
+      venueId: t.exposeID("venueId"),
+      venueName: t.exposeString("venueName"),
+      method: t.field({ type: CheckInMethodEnum, resolve: (r) => r.method }),
+      points: t.exposeInt("points", { description: "Points this check-in earned." }),
+      previousPoints: t.exposeInt("previousPoints"),
+      checkInCount: t.exposeInt("checkInCount", {
+        description: "Check-ins so far, this one included.",
+      }),
+      previousLevel: t.exposeInt("previousLevel"),
+      level: t.exposeInt("level"),
+      coinsEarned: t.exposeInt("coinsEarned", { description: "One for each new level." }),
+      me: t.prismaField({
+        type: "User",
+        description: "The player afterwards (new balances, quests).",
+        resolve: (query, _reward, _args, ctx) =>
+          db().user.findUniqueOrThrow({ ...query, where: { id: requireUserId(ctx) } }),
+      }),
+    }),
+  });
+
+  const DailyQuestRef = builder.objectRef<DailyQuest>("DailyQuest").implement({
+    description: "One of today's three quests.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      icon: t.exposeString("icon"),
+      title: t.exposeString("title"),
+      description: t.exposeString("desc"),
+      xp: t.exposeInt("xp", { description: "Points it pays." }),
+      goal: t.exposeInt("goal"),
+      progress: t.exposeInt("progress", { description: "From 0 to goal." }),
+      completed: t.exposeBoolean("completed", { description: "Claimed today." }),
+    }),
+  });
+
+  builder.prismaObjectFields("Profile", (t) => ({
+    weekStreak: t.int({
+      description: "Weeks in a row with a check-in (this week, or last week while this has none).",
+      resolve: async (profile) => {
+        const today = torontoDay();
+        return weekStreak(await checkInDays(profile.userId, today), today);
+      },
+    }),
+  }));
+
+  builder.prismaObjectFields("Venue", (t) => ({
+    myCheckIns: t.int({
+      description: "How many times the signed-in player has checked in here (0 when signed out).",
+      resolve: (venue, _args, ctx) =>
+        ctx.userId ? db().checkIn.count({ where: { userId: ctx.userId, venueId: venue.id } }) : 0,
+    }),
+  }));
+
+  builder.prismaObjectFields("User", (t) => ({
+    dailyQuests: t.field({
+      type: [DailyQuestRef],
+      description: "Today's quests (Toronto's date) and how far along each is.",
+      resolve: (user) => questsFor(user.id, torontoDay()),
+    }),
+    venuesCheckedInToday: t.idList({
+      description: "Venues they've checked in at today (Toronto's date).",
+      resolve: async (user) => {
+        const rows = await db().checkIn.findMany({
+          where: { userId: user.id, day: dayAsDate(torontoDay()) },
+          select: { venueId: true },
+        });
+        return rows.map((r) => r.venueId);
+      },
+    }),
+  }));
+
+  builder.mutationFields((t) => ({
+    checkInWithCode: t.field({
+      type: RewardRef,
+      description: "Check in by scanning the venue's printed QR code. Earns the venue's points.",
+      args: { code: t.arg.string({ required: true }) },
+      resolve: async (_root, { code }, ctx) => {
+        const userId = requireUserId(ctx);
+        const scanned = parseCheckInCode(code.trim());
+        if (!scanned) throw badInput("That's not a BardFinder check-in code");
+        const venue = await db().venue.findFirst({
+          where: { id: scanned.venueId, ...VISIBLE_VENUE },
+        });
+        if (!venue || !tokenMatches(venue.qrToken, scanned.token)) {
+          throw badInput(
+            "This check-in code isn't valid anymore. Ask the venue for the current one.",
+          );
+        }
+        return recordCheckIn(userId, venue, "QR", venuePoints(venue));
+      },
+    }),
+
+    checkInByLocation: t.field({
+      type: RewardRef,
+      description: `Check in by being within ${GPS_RADIUS_M} m of the venue. Earns ${GPS_POINTS} points.`,
+      args: {
+        venueId: t.arg.id({ required: true }),
+        location: t.arg({ type: LocationInput, required: true }),
+      },
+      resolve: async (_root, { venueId, location }, ctx) => {
+        const userId = requireUserId(ctx);
+        const where = parse(locationSchema, location);
+        const venue = await db().venue.findFirst({
+          where: { id: String(venueId), ...VISIBLE_VENUE },
+        });
+        if (!venue) throw notFound("Venue");
+        if (where.accuracy > GPS_MAX_ACCURACY_M) {
+          throw badInput(
+            `Your location is only accurate to about ${distanceText(where.accuracy)}. Try again in a moment, or scan the venue's QR code.`,
+          );
+        }
+        const distance = distanceMeters(where, venue);
+        if (distance > GPS_RADIUS_M) {
+          throw badInput(
+            `You're about ${distanceText(distance)} from ${venue.name}. Get within ${GPS_RADIUS_M} m to check in.`,
+          );
+        }
+        return recordCheckIn(userId, venue, "GPS", GPS_POINTS);
+      },
+    }),
+
+    claimQuest: t.prismaField({
+      type: "User",
+      description: "Collect a finished quest's points (once a day each).",
+      args: { questId: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { questId }, ctx) => {
+        const userId = requireUserId(ctx);
+        const today = torontoDay();
+        const quest = questById(String(questId));
+        if (!quest || !dailyQuests(userId, today).some((q) => q.id === quest.id)) {
+          throw badInput("That isn't one of today's quests");
+        }
+        const done = badInput("You already completed this quest today");
+        try {
+          await db().$transaction(async (tx) => {
+            const profile = await lockProfile(tx, userId);
+            if (!profile) throw notFound("Profile");
+            const claimed = await tx.questCompletion.count({
+              where: { userId, questId: quest.id, day: dayAsDate(today) },
+            });
+            if (claimed) throw done;
+            const facts = await questFacts(userId, today, tx);
+            if (questProgress(quest, facts, today) < quest.goal) {
+              throw badInput(`Not done yet: ${quest.desc.toLowerCase()}`);
+            }
+            const completion = await tx.questCompletion.create({
+              data: { userId, questId: quest.id, day: dayAsDate(today), points: quest.xp },
+            });
+            await tx.pointEntry.create({
+              data: {
+                userId,
+                amount: quest.xp,
+                currency: "POINTS",
+                reason: "QUEST",
+                refId: completion.id,
+              },
+            });
+            await tx.profile.update({
+              where: { userId },
+              data: { points: { increment: quest.xp } },
+            });
+          });
+        } catch (err) {
+          if (isUniqueViolation(err)) throw done;
+          throw err;
+        }
+        return db().user.findUniqueOrThrow({ ...query, where: { id: userId } });
+      },
+    }),
+  }));
+}

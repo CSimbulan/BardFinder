@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { useToast } from "@/client/components/Toast";
 import { MY_EVENTS_QUERY } from "@/client/operations";
+import { useCheckIn } from "@/client/points/use-check-in";
 import { showDate, showDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
@@ -20,8 +21,8 @@ import {
 } from "./shared";
 
 // My Events, ported from the old app: shows you're going to, the ones you created, and past
-// shows. "I'm Here — Scan QR to Check In" comes back with check-ins. My Shows has Edit and
-// Cancel Show where the old app had Manage and Analytics (lineups and analytics come later).
+// shows, with "I'm Here — Scan QR to Check In" on the day of a show. My Shows has Edit and Cancel
+// Show where the old app had Manage and Analytics (lineups and analytics come later).
 
 type Tab = "going" | "managing" | "past";
 
@@ -55,6 +56,7 @@ export function MyEventsScreen() {
   const toggleRsvp = useRsvp((message) => show(message, "red"));
   const [tab, setTab] = useState<Tab>("going");
   const [cancelling, setCancelling] = useState<ShowEvent | null>(null);
+  const checkIn = useCheckIn();
   const { refreshing, handlers } = usePullToRefresh(() => refetch());
 
   const today = torontoDay();
@@ -76,6 +78,7 @@ export function MyEventsScreen() {
       {...handlers}
     >
       {toast}
+      {checkIn.ui}
       <CancelEventDialog
         event={cancelling}
         onClose={(cancelled) => {
@@ -247,6 +250,34 @@ export function MyEventsScreen() {
                     Remove
                   </button>
                 </div>
+
+                {/* QR scan: only on show day */}
+                {tonight && !cancelled && (
+                  <button
+                    type="button"
+                    onClick={() => checkIn.startScan({ id: e.venue.id, name: e.venue.name })}
+                    className="bf-qr-pulse"
+                    style={{
+                      width: "100%",
+                      marginTop: 10,
+                      padding: "11px",
+                      background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                      border: "none",
+                      borderRadius: 999,
+                      color: "white",
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      boxShadow: "0 4px 20px rgba(168,85,247,0.4)",
+                    }}
+                  >
+                    📷 I&apos;m Here — Scan QR to Check In
+                  </button>
+                )}
               </div>
             );
           })

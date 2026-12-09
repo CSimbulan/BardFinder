@@ -9,8 +9,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   // The dev server compiles each page the first time it's opened, which is slow on GitHub's
-  // machines, so give each wait for a page or element longer there.
-  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
+  // machines (and locally while several workers compile at once), so waits get longer there.
+  expect: { timeout: process.env.CI ? 20_000 : 10_000 },
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   // Firefox runs on CI only: Playwright's Firefox build doesn't start on the Windows dev machine.
   projects: [

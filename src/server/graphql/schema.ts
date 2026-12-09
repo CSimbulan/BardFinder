@@ -5,6 +5,7 @@ import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { createBuilder } from "./builder";
 import { addEventSchema } from "./events";
 import { addPlayerSchema } from "./player";
+import { addPointsSchema } from "./points";
 
 /**
  * The whole API. Reads go through Prisma (relations batched by the Pothos Prisma plugin); every
@@ -138,6 +139,7 @@ export function buildSchema() {
   builder.mutationType({ description: "Every change goes through one of these." });
   addPlayerSchema(builder);
   addEventSchema(builder);
+  addPointsSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

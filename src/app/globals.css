@@ -481,6 +481,130 @@
     }
   }
 
+  /* ── Check-ins (points milestone): from the old CheckInReward, QRScanner and GPSCheckIn ── */
+  .bf-spin-in {
+    animation: bf-spin-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes bf-spin-in {
+    from {
+      transform: scale(0) rotate(-180deg);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1) rotate(0deg);
+      opacity: 1;
+    }
+  }
+  .bf-pop-in {
+    animation: bf-pop-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
+  }
+  @keyframes bf-pop-in {
+    from {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  .bf-fade-up {
+    animation: bf-fade-up 0.4s ease;
+  }
+  @keyframes bf-fade-up {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  .bf-slide-up {
+    animation: bf-slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes bf-slide-up {
+    from {
+      transform: translateY(20px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  .bf-float-xp {
+    animation: bf-float-xp 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes bf-float-xp {
+    0% {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    60% {
+      transform: translateY(-60px) scale(1.2);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-100px) scale(0.8);
+      opacity: 0;
+    }
+  }
+  .bf-scan-line {
+    animation: bf-scan-line 2s ease-in-out infinite;
+  }
+  @keyframes bf-scan-line {
+    0%,
+    100% {
+      transform: translateY(-80px);
+    }
+    50% {
+      transform: translateY(80px);
+    }
+  }
+  .bf-press:active {
+    transform: scale(0.97);
+  }
+  /* The pulsing check-in buttons: a ring that grows and fades (transform and opacity only, which
+     stay smooth in Firefox, unlike the old animated glow). */
+  .bf-qr-pulse {
+    position: relative;
+  }
+  .bf-qr-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 4px solid rgba(168, 85, 247, 0.35);
+    pointer-events: none;
+    animation: bf-qr-pulse 2s ease-in-out infinite;
+  }
+  @keyframes bf-qr-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 0.3;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bf-spin-in,
+    .bf-pop-in,
+    .bf-fade-up,
+    .bf-slide-up,
+    .bf-scan-line,
+    .bf-qr-pulse::after {
+      animation: none;
+    }
+    .bf-float-xp {
+      animation-duration: 0.01s;
+    }
+  }
+
   /* ── Store item card ── */
   .store-item {
     background: rgba(10, 10, 30, 0.9);

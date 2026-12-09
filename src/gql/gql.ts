@@ -34,7 +34,14 @@ type Documents = {
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.UpdateEventDocument,
     "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.CancelEventDocument,
     "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.HideEventDocument,
-    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.VenueDocument,
+    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      myCheckIns\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.VenueDocument,
+    "\n  fragment DailyQuestFields on DailyQuest {\n    id\n    icon\n    title\n    description\n    xp\n    goal\n    progress\n    completed\n  }\n": typeof types.DailyQuestFieldsFragmentDoc,
+    "\n  fragment CheckInRewardFields on CheckInReward {\n    venueId\n    venueName\n    method\n    points\n    previousPoints\n    checkInCount\n    previousLevel\n    level\n    coinsEarned\n    me {\n      id\n      venuesCheckedInToday\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.CheckInRewardFieldsFragmentDoc,
+    "\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n": typeof types.CheckInWithCodeDocument,
+    "\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n": typeof types.CheckInByLocationDocument,
+    "\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n": typeof types.CheckedInTodayDocument,
+    "\n  query DailyQuests {\n    me {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n        weekStreak\n      }\n    }\n  }\n": typeof types.DailyQuestsDocument,
+    "\n  mutation ClaimQuest($questId: ID!) {\n    claimQuest(questId: $questId) {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n      }\n    }\n  }\n": typeof types.ClaimQuestDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -57,7 +64,14 @@ const documents: Documents = {
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.UpdateEventDocument,
     "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.CancelEventDocument,
     "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.HideEventDocument,
-    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n": types.VenueDocument,
+    "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      myCheckIns\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n": types.VenueDocument,
+    "\n  fragment DailyQuestFields on DailyQuest {\n    id\n    icon\n    title\n    description\n    xp\n    goal\n    progress\n    completed\n  }\n": types.DailyQuestFieldsFragmentDoc,
+    "\n  fragment CheckInRewardFields on CheckInReward {\n    venueId\n    venueName\n    method\n    points\n    previousPoints\n    checkInCount\n    previousLevel\n    level\n    coinsEarned\n    me {\n      id\n      venuesCheckedInToday\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.CheckInRewardFieldsFragmentDoc,
+    "\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n": types.CheckInWithCodeDocument,
+    "\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n": types.CheckInByLocationDocument,
+    "\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n": types.CheckedInTodayDocument,
+    "\n  query DailyQuests {\n    me {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n        weekStreak\n      }\n    }\n  }\n": types.DailyQuestsDocument,
+    "\n  mutation ClaimQuest($questId: ID!) {\n    claimQuest(questId: $questId) {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n      }\n    }\n  }\n": types.ClaimQuestDocument,
 };
 
 /**
@@ -157,7 +171,35 @@ export function graphql(source: "\n  mutation HideEvent($id: ID!) {\n    hideEve
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      myCheckIns\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Venue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      latitude\n      longitude\n      venueType\n      address\n      phone\n      website\n      instagram\n      hours\n      isSupporter\n      specialOffers\n      points\n      fromOpenStreetMap\n      myCheckIns\n      upcomingEvents {\n        ...EventFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment DailyQuestFields on DailyQuest {\n    id\n    icon\n    title\n    description\n    xp\n    goal\n    progress\n    completed\n  }\n"): (typeof documents)["\n  fragment DailyQuestFields on DailyQuest {\n    id\n    icon\n    title\n    description\n    xp\n    goal\n    progress\n    completed\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CheckInRewardFields on CheckInReward {\n    venueId\n    venueName\n    method\n    points\n    previousPoints\n    checkInCount\n    previousLevel\n    level\n    coinsEarned\n    me {\n      id\n      venuesCheckedInToday\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"): (typeof documents)["\n  fragment CheckInRewardFields on CheckInReward {\n    venueId\n    venueName\n    method\n    points\n    previousPoints\n    checkInCount\n    previousLevel\n    level\n    coinsEarned\n    me {\n      id\n      venuesCheckedInToday\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n"): (typeof documents)["\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n"): (typeof documents)["\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n"): (typeof documents)["\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DailyQuests {\n    me {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n        weekStreak\n      }\n    }\n  }\n"): (typeof documents)["\n  query DailyQuests {\n    me {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n        weekStreak\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ClaimQuest($questId: ID!) {\n    claimQuest(questId: $questId) {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ClaimQuest($questId: ID!) {\n    claimQuest(questId: $questId) {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
