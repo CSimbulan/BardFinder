@@ -19,6 +19,7 @@ import {
   mainGenre,
   priceColor,
   priceText,
+  ticketLabel,
   ticketLink,
   useRsvp,
 } from "./shared";
@@ -48,6 +49,13 @@ const NOTICES = {
     "rgba(251,191,36,0.12)",
     "rgba(251,191,36,0.35)",
     "#fde68a",
+  ],
+  // Only admins can open these.
+  REMOVED: [
+    "Ticketmaster stopped listing this show, so it's off the app.",
+    "rgba(239,68,68,0.15)",
+    "rgba(239,68,68,0.4)",
+    "#fca5a5",
   ],
 } as const;
 
@@ -365,7 +373,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                     justifyContent: "center",
                   }}
                 >
-                  🎟️ Get Tickets
+                  🎟️ {ticketLabel(event)}
                 </a>
               )}
             </div>

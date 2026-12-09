@@ -168,7 +168,12 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           }}
         />
       )}
-      <NearbyCheckIn fix={fix} venues={venues} onCheckIn={checkIn.checkInHere} />
+      <NearbyCheckIn
+        fix={fix}
+        venues={venues}
+        onCheckIn={checkIn.checkInHere}
+        hidden={selected !== null}
+      />
       {checkIn.ui}
 
       {/* Full screen map */}

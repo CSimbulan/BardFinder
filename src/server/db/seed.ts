@@ -1,7 +1,9 @@
 // Fills a database with starting data. `seedHandPickedVenues` is safe anywhere (it only adds
 // venues that are missing); `seedSampleEvents` adds made-up events and is for local development
 // and tests only.
-import { addDays, torontoDay, torontoTime } from "../../lib/toronto-time";
+import { addDays, dayAsDate, torontoDay, torontoTime } from "../../lib/toronto-time";
+import { importTicketmasterEvents } from "../events/import";
+import { mapTicketmasterEvent, type SavedTicketmaster, type TmEvent } from "../events/ticketmaster";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { HAND_PICKED_VENUES, SAMPLE_EVENTS } from "./seed-data";
 
@@ -40,4 +42,50 @@ export async function seedSampleEvents(db: PrismaClient, today = torontoDay()): 
     })),
   });
   return count;
+}
+
+/**
+ * Import a saved Ticketmaster sample (prisma/seed/ticketmaster-sample.json, made-up shows) with its
+ * dates moved so its first day is `today`. Refuses to run in production.
+ */
+export async function seedSampleTicketmaster(
+  db: PrismaClient,
+  saved: SavedTicketmaster,
+  today = torontoDay(),
+): Promise<number> {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("The Ticketmaster sample is for local development only");
+  }
+  const shift = Math.round(
+    (dayAsDate(today).getTime() - dayAsDate(torontoDay(new Date(saved.fetchedAt))).getTime()) /
+      86_400_000,
+  );
+  const events = saved.events.flatMap((raw) => {
+    const start = raw.dates?.start;
+    const moved: TmEvent =
+      start?.localDate && raw.dates
+        ? {
+            ...raw,
+            dates: {
+              ...raw.dates,
+              start: {
+                ...start,
+                localDate: addDays(start.localDate, shift),
+                dateTime:
+                  start.dateTime && start.localTime
+                    ? torontoTime(
+                        addDays(start.localDate, shift),
+                        start.localTime.slice(0, 5),
+                      ).toISOString()
+                    : undefined,
+              },
+            },
+          }
+        : raw;
+    const m = mapTicketmasterEvent(moved);
+    return "event" in m ? [m.event] : [];
+  });
+  const now = new Date();
+  const result = await importTicketmasterEvents(db, events, { now, windowEnd: now });
+  return result.created + result.updated + result.unchanged;
 }

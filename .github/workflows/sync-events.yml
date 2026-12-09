@@ -1,0 +1,52 @@
+# Daily event import: fetches the next 60 days of Toronto music events from Ticketmaster and saves
+# them to the database (scripts/sync-events.mts).
+#
+# OFF until switched on: it runs only when the repository variable TICKETMASTER_IMPORT is "on"
+# (Settings → Secrets and variables → Actions → Variables). Read Ticketmaster's terms first; see
+# "Event import" in README.md. GitHub runs scheduled workflows from the default branch only, so the
+# schedule starts once the rebuild is on main.
+#
+# Needs two repository secrets: DATABASE_URL (the production database, as for the venue sync) and
+# TICKETMASTER_API_KEY (the Consumer Key from developer.ticketmaster.com).
+name: Import events
+
+on:
+  schedule:
+    - cron: "0 10 * * *" # every day 10:00 UTC (5-6 AM Toronto time)
+  workflow_dispatch:
+
+# Never run two imports at once.
+concurrency:
+  group: sync-events
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    name: Import events from Ticketmaster
+    if: vars.TICKETMASTER_IMPORT == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check the secrets are set
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$TICKETMASTER_API_KEY" ]; then
+            echo "::error::DATABASE_URL and TICKETMASTER_API_KEY must both be set. See 'Event import' in README.md."
+            exit 1
+          fi
+      - name: Import events
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: npm run sync:events

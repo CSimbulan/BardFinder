@@ -15,10 +15,13 @@ export function NearbyCheckIn({
   fix,
   venues,
   onCheckIn,
+  hidden = false,
 }: {
   fix: Fix | null;
   venues: MapVenue[] | null;
   onCheckIn: (venue: CheckInVenue) => Promise<string | null>;
+  /** Kept out of the way (while a venue's sheet is open), remembering "Not now". */
+  hidden?: boolean;
 }) {
   const { data } = useQuery(CHECKED_IN_TODAY_QUERY);
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -37,7 +40,7 @@ export function NearbyCheckIn({
     return best?.venue ?? null;
   }, [fix, venues, checkedIn, dismissed]);
 
-  if (!nearby) return null;
+  if (!nearby || hidden) return null;
 
   const checkIn = async () => {
     if (checking) return;

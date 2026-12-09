@@ -123,6 +123,41 @@ named `DATABASE_URL` holding the production database's connection string (set up
 
 ---
 
+## Event Import
+
+Besides the shows people post, events can be imported from **Ticketmaster's Discovery API** by
+`scripts/sync-events.mts` (fetching and mapping in `src/server/events/ticketmaster.ts`, saving in
+`src/server/events/import.ts`). **It's off in production** until Ticketmaster's terms have been checked.
+Their developer terms (read 2026-12-09) forbid deriving revenue from the API, allow storing event
+content only "for reasonable periods", and ask for removal within 24 hours when an owner requests it
+(an admin's **Hide** does that).
+
+- **What:** music events in the City of Toronto for the next 60 days, searched a week at a time.
+  Shows with no time yet, or whose venue has no location, are left out.
+- **Venues:** each Ticketmaster venue becomes the hand-picked or OpenStreetMap venue with the same name
+  close by, else a new venue with the id `tm-<Ticketmaster id>`.
+- **Updates:** each run updates what Ticketmaster owns (title, time, venue, prices, link, cancelled).
+  Postponed shows count as cancelled until they get a new date. An admin's Hide is never undone.
+  Upcoming shows missing for 3 days become `REMOVED`, and return if listed again.
+- **Shows someone already posted** (same venue and day, similar name): `DUPLICATES` in `import.ts`
+  says what to do: `"keep-both"` (now), `"skip-imported"` or `"hide-user-event"`. Each run lists the pairs.
+- Tickets link to Ticketmaster, labelled "Tickets on Ticketmaster".
+
+```bash
+npm run sync:events -- --dry-run   # fetch and report only (needs TICKETMASTER_API_KEY)
+npm run sync:events                # fetch and save
+```
+
+`npm run dev:local` loads `prisma/seed/ticketmaster-sample.json` (made-up shows at real venues, moved to
+today's dates). `--from <file>` only writes to a local database.
+
+**Turning it on** (after the terms check): add the repository secrets `TICKETMASTER_API_KEY` (the
+Consumer Key from developer.ticketmaster.com) and `DATABASE_URL`, then the repository **variable**
+`TICKETMASTER_IMPORT` = `on`. `.github/workflows/sync-events.yml` then runs daily once the rebuild is on
+`main`.
+
+---
+
 ## QR Code Check-ins
 
 Admins open a venue's printable QR code from its page (**Venue QR Code**, at `/venue/<id>/qr`). Each code

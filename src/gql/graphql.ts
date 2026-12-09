@@ -54,7 +54,9 @@ export type EventStatus =
   /** Taken down by an admin. */
   | 'HIDDEN'
   /** Waiting for an admin (only when approval is turned on). */
-  | 'PENDING';
+  | 'PENDING'
+  /** An imported show its source stopped listing. */
+  | 'REMOVED';
 
 export type ItemSlot =
   | 'ACCESSORY'

@@ -162,3 +162,7 @@ export const artistPath = (name: string) => `/artist/${encodeURIComponent(name)}
 /** Where "Get Tickets" goes: the show's ticket link, else the venue's website. */
 export const ticketLink = (event: Pick<ShowEvent, "ticketUrl" | "venue">) =>
   event.ticketUrl || event.venue.website || null;
+
+/** The tickets button's words: imported shows say where the tickets are sold. */
+export const ticketLabel = (event: Pick<ShowEvent, "ticketUrl" | "source">) =>
+  event.source === "TICKETMASTER" && event.ticketUrl ? "Tickets on Ticketmaster" : "Get Tickets";

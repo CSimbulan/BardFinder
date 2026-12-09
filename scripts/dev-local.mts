@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
-import { seedSampleEvents } from "../src/server/db/seed.ts";
+import { seedSampleEvents, seedSampleTicketmaster } from "../src/server/db/seed.ts";
+import type { SavedTicketmaster } from "../src/server/events/ticketmaster.ts";
 import { syncVenues, type SavedVenues } from "../src/server/venues/sync.ts";
 import { migrate, startLocalPostgres } from "./lib/local-postgres.mts";
 
@@ -30,8 +31,15 @@ const saved = JSON.parse(
 await syncVenues(prisma, saved.venues);
 const venues = await prisma.venue.count({ where: { active: true } });
 const events = await seedSampleEvents(prisma);
+// Made-up shows in Ticketmaster's format, as the daily import would save them.
+const imported = await seedSampleTicketmaster(
+  prisma,
+  JSON.parse(readFileSync("prisma/seed/ticketmaster-sample.json", "utf8")) as SavedTicketmaster,
+);
 await prisma.$disconnect();
-console.log(`Seeded ${venues} venues and ${events} sample events.`);
+console.log(
+  `Seeded ${venues} venues, ${events} sample events and ${imported} sample Ticketmaster events.`,
+);
 
 const nextBin = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const child = spawn(process.execPath, [nextBin, "dev", "--port", port], {

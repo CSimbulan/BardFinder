@@ -261,6 +261,9 @@ enum EventStatus {
   HIDDEN
   /// A user's event waiting for an admin (only while USER_EVENTS_NEED_APPROVAL is on).
   PENDING
+  /// An imported event its source stopped listing (set and cleared by the import, never by an
+  /// admin, so the import never undoes an admin's HIDDEN).
+  REMOVED
 }
 
 model Event {

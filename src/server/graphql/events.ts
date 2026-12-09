@@ -67,6 +67,7 @@ export function addEventSchema(builder: Builder) {
       CANCELLED: { description: "Called off by whoever created it. Still shown to people going." },
       HIDDEN: { description: "Taken down by an admin." },
       PENDING: { description: "Waiting for an admin (only when approval is turned on)." },
+      REMOVED: { description: "An imported show its source stopped listing." },
     } as const,
   });
 

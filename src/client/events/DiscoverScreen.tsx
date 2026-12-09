@@ -16,6 +16,7 @@ import {
   priceColor,
   priceText,
   RefreshingIndicator,
+  ticketLabel,
   ticketLink,
   usePullToRefresh,
   useRsvp,
@@ -647,7 +648,7 @@ function EventCard({
             transition: "all 0.2s",
           }}
         >
-          🎟️ Get Tickets
+          🎟️ {ticketLabel(e)}
         </a>
       )}
     </article>

@@ -176,6 +176,9 @@ enum EventStatus {
 
   """Waiting for an admin (only when approval is turned on)."""
   PENDING
+
+  """An imported show its source stopped listing."""
+  REMOVED
 }
 
 enum ItemSlot {

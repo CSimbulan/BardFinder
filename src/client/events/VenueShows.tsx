@@ -5,7 +5,14 @@ import Link from "next/link";
 import { genreLabel } from "@/lib/character";
 import { genreColor, showDay, showTime } from "@/lib/events";
 import { distanceMeters, venueIcon } from "@/lib/venues";
-import { artistPath, mainGenre, priceColor, priceText, type ShowEvent } from "./shared";
+import {
+  artistPath,
+  mainGenre,
+  priceColor,
+  priceText,
+  ticketLabel,
+  type ShowEvent,
+} from "./shared";
 
 // The venue page's show sections, ported from the old app's Venue.jsx: tonight's shows with their
 // details (and, below them, the page's Check In button), the next few shows, and other venues with
@@ -152,7 +159,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                       textDecoration: "none",
                     }}
                   >
-                    Get Tickets →
+                    {ticketLabel(e)} →
                   </a>
                 )}
               </div>

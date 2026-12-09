@@ -12,6 +12,8 @@ export default defineConfig({
   // machines (and locally while several workers compile at once), so waits get longer there.
   expect: { timeout: process.env.CI ? 20_000 : 10_000 },
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  // Compiles each page once before the tests start (e2e/warm-up.ts).
+  globalSetup: "./e2e/warm-up.ts",
   // Firefox runs on CI only: Playwright's Firefox build doesn't start on the Windows dev machine.
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

@@ -15,6 +15,7 @@ import {
   mainGenre,
   priceColor,
   priceText,
+  ticketLabel,
   ticketLink,
   useRsvp,
   type ShowEvent,
@@ -410,7 +411,7 @@ function UpcomingShow({
               gap: 6,
             }}
           >
-            🎟️ Get Tickets
+            🎟️ {ticketLabel(e)}
           </a>
         )}
       </div>

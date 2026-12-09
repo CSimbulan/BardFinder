@@ -26,6 +26,8 @@ test.describe("with the location at the Horseshoe", () => {
 
     const sheet = page.getByRole("dialog", { name: "The Horseshoe Tavern" });
     await expect(sheet.getByText("📍 370 Queen Street West")).toBeVisible();
+    // The "You're nearby" card keeps out of the sheet's way.
+    await expect(page.getByRole("region", { name: /You're near/ })).toBeHidden();
     await expect(sheet.getByText("10% off drinks for BardFinder users!")).toBeVisible();
     // Hours from OpenStreetMap, or the note that there are none.
     await expect(
