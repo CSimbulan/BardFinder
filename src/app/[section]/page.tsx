@@ -6,7 +6,6 @@ import { AppFrame } from "../app-frame";
 /** Pages the nav and drawer link to that haven't been rebuilt yet, with their titles. */
 const NOT_YET_BUILT: Record<string, string> = {
   friends: "Friends",
-  "add-venue": "Add Venue",
 };
 
 export default async function NotYetBuiltPage({

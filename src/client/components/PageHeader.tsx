@@ -9,10 +9,13 @@ export function PageHeader({
   title,
   subtitle,
   right,
+  onBack,
 }: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
+  /** What Back does, when it shouldn't leave the page (a form's earlier step). */
+  onBack?: () => void;
 }) {
   const router = useRouter();
   return (
@@ -34,7 +37,9 @@ export function PageHeader({
       {/* Back button */}
       <button
         type="button"
-        onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+        onClick={() =>
+          onBack ? onBack() : window.history.length > 1 ? router.back() : router.push("/")
+        }
         style={{
           display: "flex",
           alignItems: "center",

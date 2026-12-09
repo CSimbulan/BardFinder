@@ -263,6 +263,21 @@ export const VENUE_QUERY = graphql(`
       points
       fromOpenStreetMap
       myCheckIns
+      hidden
+      hasManager
+      managedByMe
+      canManage
+      myClaim {
+        id
+        status
+      }
+      myPlayRequest {
+        id
+        status
+      }
+      openSlots {
+        ...OpenSlotFields
+      }
       upcomingEvents {
         ...EventFields
       }
@@ -364,6 +379,285 @@ export const CLAIM_QUEST = graphql(`
         id
         points
       }
+    }
+  }
+`);
+
+// ---- Venues: Add Venue, claims, Request to Play, open slots, the dashboard and admin ----
+
+export const OPEN_SLOT_FIELDS = graphql(`
+  fragment OpenSlotFields on OpenSlot {
+    id
+    title
+    date
+    genres
+    pay
+    description
+    status
+    appliedByMe
+  }
+`);
+
+export const SUBMISSION_FIELDS = graphql(`
+  fragment SubmissionFields on VenueSubmission {
+    id
+    venueType
+    name
+    description
+    address
+    latitude
+    longitude
+    eventDate
+    capacity
+    phone
+    website
+    instagram
+    facebook
+    socialLink
+    confirmedAdult
+    confirmedPermission
+    confirmedAt
+    status
+    reviewNote
+    createdAt
+    venueId
+    submitterName
+  }
+`);
+
+export const MY_SUBMISSIONS_QUERY = graphql(`
+  query MySubmissions {
+    mySubmissions {
+      ...SubmissionFields
+    }
+  }
+`);
+
+export const SUBMIT_VENUE = graphql(`
+  mutation SubmitVenue($input: VenueSubmissionInput!) {
+    submitVenue(input: $input) {
+      ...SubmissionFields
+    }
+  }
+`);
+
+export const CLAIM_VENUE = graphql(`
+  mutation ClaimVenue($venueId: ID!, $input: VenueClaimInput!) {
+    claimVenue(venueId: $venueId, input: $input) {
+      id
+      status
+      venue {
+        id
+        myClaim {
+          id
+          status
+        }
+      }
+    }
+  }
+`);
+
+export const REQUEST_TO_PLAY = graphql(`
+  mutation RequestToPlay($venueId: ID!, $input: PlayRequestInput!) {
+    requestToPlay(venueId: $venueId, input: $input) {
+      id
+      status
+    }
+  }
+`);
+
+export const APPLY_TO_SLOT = graphql(`
+  mutation ApplyToSlot($slotId: ID!, $input: SlotApplicationInput!) {
+    applyToSlot(slotId: $slotId, input: $input) {
+      ...OpenSlotFields
+    }
+  }
+`);
+
+export const PLAY_REQUEST_FIELDS = graphql(`
+  fragment PlayRequestFields on PlayRequest {
+    id
+    artistName
+    genre
+    spotifyUrl
+    instagram
+    message
+    preferredDate
+    status
+    createdAt
+    playerName
+  }
+`);
+
+export const MANAGED_SLOT_FIELDS = graphql(`
+  fragment ManagedSlotFields on OpenSlot {
+    ...OpenSlotFields
+    applications {
+      artistName
+      spotifyUrl
+      instagram
+      message
+      createdAt
+      playerName
+    }
+  }
+`);
+
+/** The venue dashboard: requests, slots and hours. Managers and admins only. */
+export const VENUE_DASHBOARD_QUERY = graphql(`
+  query VenueDashboard($id: ID!) {
+    venue(id: $id) {
+      id
+      name
+      venueType
+      hours
+      hoursOverride
+      canManage
+      playRequests {
+        ...PlayRequestFields
+      }
+      managedSlots {
+        ...ManagedSlotFields
+      }
+    }
+  }
+`);
+
+export const RESPOND_TO_PLAY_REQUEST = graphql(`
+  mutation RespondToPlayRequest($id: ID!, $approve: Boolean!) {
+    respondToPlayRequest(id: $id, approve: $approve) {
+      ...PlayRequestFields
+    }
+  }
+`);
+
+export const POST_OPEN_SLOT = graphql(`
+  mutation PostOpenSlot($venueId: ID!, $input: OpenSlotInput!) {
+    postOpenSlot(venueId: $venueId, input: $input) {
+      ...ManagedSlotFields
+    }
+  }
+`);
+
+export const CLOSE_OPEN_SLOT = graphql(`
+  mutation CloseOpenSlot($id: ID!, $filled: Boolean!) {
+    closeOpenSlot(id: $id, filled: $filled) {
+      ...ManagedSlotFields
+    }
+  }
+`);
+
+export const SET_VENUE_HOURS = graphql(`
+  mutation SetVenueHours($venueId: ID!, $hours: String) {
+    setVenueHours(venueId: $venueId, hours: $hours) {
+      id
+      hours
+      hoursOverride
+    }
+  }
+`);
+
+export const MANAGED_VENUES_QUERY = graphql(`
+  query ManagedVenues {
+    managedVenues {
+      id
+      name
+      venueType
+    }
+  }
+`);
+
+// Admin
+
+export const ADMIN_QUERY = graphql(`
+  query Admin {
+    adminStats {
+      venues
+      events
+      players
+      rsvps
+    }
+    pendingVenueSubmissions {
+      ...SubmissionFields
+    }
+    pendingVenueClaims {
+      id
+      role
+      contactName
+      contactEmail
+      contactPhone
+      claimantName
+      createdAt
+      venue {
+        id
+        name
+        address
+        venueType
+      }
+    }
+    pendingEvents {
+      ...EventFields
+    }
+    recentPlayerEvents {
+      ...EventFields
+    }
+    hiddenVenues {
+      id
+      name
+      address
+      venueType
+    }
+  }
+`);
+
+export const REVIEW_VENUE_SUBMISSION = graphql(`
+  mutation ReviewVenueSubmission(
+    $id: ID!
+    $approve: Boolean!
+    $makeManager: Boolean
+    $note: String
+  ) {
+    reviewVenueSubmission(id: $id, approve: $approve, makeManager: $makeManager, note: $note) {
+      id
+      status
+      venueId
+    }
+  }
+`);
+
+export const REVIEW_VENUE_CLAIM = graphql(`
+  mutation ReviewVenueClaim($id: ID!, $approve: Boolean!, $note: String) {
+    reviewVenueClaim(id: $id, approve: $approve, note: $note) {
+      id
+      status
+    }
+  }
+`);
+
+export const APPROVE_EVENT = graphql(`
+  mutation ApproveEvent($id: ID!) {
+    approveEvent(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+export const SET_VENUE_HIDDEN = graphql(`
+  mutation SetVenueHidden($venueId: ID!, $hidden: Boolean!) {
+    setVenueHidden(venueId: $venueId, hidden: $hidden) {
+      id
+      hidden
+    }
+  }
+`);
+
+export const SET_VENUE_MANAGER = graphql(`
+  mutation SetVenueManager($venueId: ID!, $email: String) {
+    setVenueManager(venueId: $venueId, email: $email) {
+      id
+      hasManager
+      managedByMe
     }
   }
 `);

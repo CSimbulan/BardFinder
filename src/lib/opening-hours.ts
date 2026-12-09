@@ -96,3 +96,63 @@ export async function getOpenStatus(
     weekly: weeklyTable(oh, now),
   };
 }
+
+// ── Editing hours as one row per day ──
+
+export type DayRow = { open: boolean; from: string; to: string };
+export const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
+export const WEEKDAY_NAMES = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+/** Seven closed days, Monday first, with evening times ready to switch on. */
+export const closedWeek = (): DayRow[] =>
+  WEEKDAYS.map(() => ({ open: false, from: "18:00", to: "02:00" }));
+
+/**
+ * "Fr 18:00-02:00, Sa 12:00-24:00": the open days only (the rest are closed), or null when every
+ * day is closed. A `to` at or before `from` runs past midnight. Joined with "," (an extra rule),
+ * not ";", which would let Saturday's hours cut off Friday's after midnight.
+ */
+export function rowsToHours(rows: DayRow[]): string | null {
+  const open = rows
+    .map((r, i) =>
+      r.open ? `${WEEKDAYS[i]} ${r.from}-${r.to === "00:00" ? "24:00" : r.to}` : null,
+    )
+    .filter((rule) => rule !== null);
+  return open.length ? open.join(", ") : null;
+}
+
+const clock = (date: Date) =>
+  `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+/**
+ * The first opening each day (Monday first) in these hours, for the editor to start from. Days
+ * with nothing (or hours the parser can't read) come back closed.
+ */
+export async function hoursToRows(hours: string | null | undefined): Promise<DayRow[]> {
+  const rows = closedWeek();
+  if (!hours) return rows;
+  const OpeningHours = await loadParser();
+  let oh: Hours;
+  try {
+    oh = new OpeningHours(hours, TORONTO, { locale: "en" } as never);
+  } catch {
+    return rows;
+  }
+  // A plain week with no holidays (8–14 January 2024, Monday to Sunday), in local time.
+  const monday = new Date(2024, 0, 8);
+  const intervals = oh.getOpenIntervals(addDays(monday, -1), addDays(monday, 8));
+  for (let i = 0; i < 7; i++) {
+    const dayStart = addDays(monday, i);
+    const first = intervals.find(([from]) => from >= dayStart && from < addDays(dayStart, 1));
+    if (first) rows[i] = { open: true, from: clock(first[0]), to: clock(first[1]) };
+  }
+  return rows;
+}

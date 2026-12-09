@@ -9,19 +9,26 @@ import { VISIBLE_VENUE } from "@/server/venues/queries";
 import { AppFrame } from "../../../app-frame";
 
 /**
- * A venue's printable check-in QR code. Admins only: anyone else gets "not found", so the page
+ * A venue's printable check-in QR code. Its manager and admins only: anyone else gets "not found", so the page
  * doesn't even say whether the venue exists. The code holds the venue's secret token, made into
  * an image here on the server.
  */
 export default async function VenueQrPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requirePlayer(`/venue/${id}/qr`);
-  if (!user.isAdmin) notFound();
   const venue = await db().venue.findFirst({
     where: { id, ...VISIBLE_VENUE },
-    select: { id: true, name: true, address: true, venueType: true, qrPoints: true, qrToken: true },
+    select: {
+      id: true,
+      name: true,
+      address: true,
+      venueType: true,
+      qrPoints: true,
+      qrToken: true,
+      ownerId: true,
+    },
   });
-  if (!venue) notFound();
+  if (!venue || !(user.isAdmin || venue.ownerId === user.id)) notFound();
 
   const svg = await QRCode.toString(checkInCode(venue.id, venue.qrToken), {
     type: "svg",

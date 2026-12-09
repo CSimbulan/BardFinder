@@ -21,6 +21,9 @@ const PAGES = [
   "/event/e1",
   "/artist/The%20Beaches",
   "/edit-character",
+  "/add-venue",
+  "/admin",
+  "/venue/v1/dashboard",
   "/forgot-password",
 ];
 

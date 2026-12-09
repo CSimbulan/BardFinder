@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getOpenStatus } from "./opening-hours";
+import { closedWeek, getOpenStatus, hoursToRows, rowsToHours } from "./opening-hours";
 
 // Local-time dates, because opening hours are read in the device's time zone.
 // Thursday 10 December 2026 … Sunday 13 December 2026.
@@ -59,5 +59,31 @@ describe("getOpenStatus", () => {
     expect(await getOpenStatus(null)).toBeNull();
     expect(await getOpenStatus("")).toBeNull();
     expect(await getOpenStatus("ask the bartender!!")).toBeNull();
+  });
+});
+
+describe("editing hours a day at a time", () => {
+  it("writes rows as hours the parser reads back the same", async () => {
+    const rows = closedWeek();
+    rows[4] = { open: true, from: "18:00", to: "02:00" };
+    rows[5] = { open: true, from: "12:00", to: "00:00" };
+    const hours = rowsToHours(rows);
+    expect(hours).toBe("Fr 18:00-02:00, Sa 12:00-24:00");
+    expect(await hoursToRows(hours)).toEqual(rows);
+    expect(rowsToHours(closedWeek())).toBeNull();
+  });
+
+  it("starts from OpenStreetMap-style hours, and from nothing for hours it can't read", async () => {
+    const rows = await hoursToRows("Mo-Th 16:00-01:00, Fr,Sa 16:00-02:00");
+    expect(rows.map((r) => (r.open ? `${r.from}-${r.to}` : "off"))).toEqual([
+      "16:00-01:00",
+      "16:00-01:00",
+      "16:00-01:00",
+      "16:00-01:00",
+      "16:00-02:00",
+      "16:00-02:00",
+      "off",
+    ]);
+    expect(await hoursToRows("whenever")).toEqual(closedWeek());
   });
 });

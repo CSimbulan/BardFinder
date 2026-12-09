@@ -43,15 +43,20 @@ model User {
   sessionVersion  Int       @default(0)
   createdAt       DateTime  @default(now())
 
-  profile      Profile?
-  tokens       EmailToken[]
-  checkIns     CheckIn[]
-  pointEntries PointEntry[]
-  quests       QuestCompletion[]
-  ownedItems   OwnedItem[]
-  rsvps        Rsvp[]
-  events       Event[]           @relation("EventCreator")
-  ownedVenues  Venue[]           @relation("VenueOwner")
+  profile          Profile?
+  tokens           EmailToken[]
+  checkIns         CheckIn[]
+  pointEntries     PointEntry[]
+  quests           QuestCompletion[]
+  ownedItems       OwnedItem[]
+  rsvps            Rsvp[]
+  events           Event[]           @relation("EventCreator")
+  ownedVenues      Venue[]           @relation("VenueOwner")
+  venueSubmissions VenueSubmission[]
+  venueClaims      VenueClaim[]
+  playRequests     PlayRequest[]
+  openSlots        OpenSlot[]
+  slotApplications SlotApplication[]
 }
 
 enum EmailTokenKind {
@@ -201,7 +206,8 @@ enum VenueSource {
   USER
 }
 
-/// A place that hosts live music. Ids: v1…v33 (hand-picked), osm-<type>-<id>, tm-<id>.
+/// A place that hosts live music. Ids: v1…v33 (hand-picked), osm-<type>-<id>, tm-<id>, user-<id>
+/// (approved Add Venue submissions).
 model Venue {
   /// Fields the sync jobs keep up to date.
   id           String      @id
@@ -209,7 +215,8 @@ model Venue {
   latitude     Float
   longitude    Float
   address      String?
-  /// bar, pub, club, music_venue, concert_hall, theater, restaurant, cafe, outdoor_space, other
+  /// bar, pub, club, music_venue, concert_hall, theater, restaurant, cafe, outdoor_space, other,
+  /// and from Add Venue also popup, house_show, busker_spot
   venueType    String
   osmAmenity   String?
   liveMusic    Boolean?
@@ -241,8 +248,12 @@ model Venue {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  events   Event[]
-  checkIns CheckIn[]
+  events       Event[]
+  checkIns     CheckIn[]
+  submission   VenueSubmission?
+  claims       VenueClaim[]
+  playRequests PlayRequest[]
+  openSlots    OpenSlot[]
 
   @@unique([osmType, osmId])
   @@index([active, hidden])
@@ -312,4 +323,151 @@ model Rsvp {
 
   @@id([userId, eventId])
   @@index([eventId])
+}
+
+// ── Venues players add, claim and book ──
+
+/// Where a submission or claim is in an admin's review.
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A venue a player asked to add (Add Venue). An admin approves it into a Venue, or rejects it.
+model VenueSubmission {
+  id                  String    @id @default(cuid())
+  submittedById       String
+  submittedBy         User      @relation(fields: [submittedById], references: [id], onDelete: Cascade)
+  /// bar, club, concert_hall, restaurant, cafe, outdoor_space, theater, popup, house_show, busker_spot
+  venueType           String
+  name                String
+  description         String
+  /// House shows: the general area only, as typed (it's what the venue page shows).
+  address             String
+  /// Exactly where the submitter pinned it. House shows go on the map rounded to the neighbourhood.
+  latitude            Float
+  longitude           Float
+  /// Pop-ups and house shows: the day it's on, and how many people fit.
+  eventDate           DateTime? @db.Date
+  capacity            Int?
+  phone               String?
+  website             String?
+  instagram           String?
+  facebook            String?
+  /// Pop-ups and house shows: a public post showing the event is real.
+  socialLink          String?
+  /// What the submitter confirmed, kept as a record with the time (confirmedAt): the details are
+  /// accurate (always), and for pop-ups and house shows that they're 18+ and allowed to host.
+  confirmedAdult      Boolean   @default(false)
+  confirmedPermission Boolean   @default(false)
+  confirmedAt         DateTime  @default(now())
+
+  status       ReviewStatus @default(PENDING)
+  /// The admin who reviewed it (not a relation: kept if that account goes).
+  reviewedById String?
+  reviewedAt   DateTime?
+  /// Why it was rejected, shown to the submitter.
+  reviewNote   String?
+  venueId      String?      @unique
+  venue        Venue?       @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  createdAt    DateTime     @default(now())
+
+  @@index([status, createdAt])
+  @@index([submittedById, createdAt])
+}
+
+/// A player asking to manage a venue. Approved, they become its owner (Venue.ownerId).
+model VenueClaim {
+  id           String       @id @default(cuid())
+  venueId      String
+  venue        Venue        @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Seen only by admins, to check the claim.
+  contactName  String
+  contactEmail String
+  contactPhone String?
+  /// owner, manager or booker
+  role         String
+  status       ReviewStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime     @default(now())
+
+  @@index([status, createdAt])
+  @@index([venueId, userId])
+  @@index([userId, createdAt])
+}
+
+enum PlayRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+/// An artist asking a venue for a gig (Request to Play). The venue's manager answers it.
+model PlayRequest {
+  id            String            @id @default(cuid())
+  venueId       String
+  venue         Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistName    String
+  genre         String?
+  spotifyUrl    String?
+  instagram     String?
+  message       String?
+  /// A night they'd like (Toronto date), if they have one in mind.
+  preferredDate DateTime?         @db.Date
+  status        PlayRequestStatus @default(PENDING)
+  respondedAt   DateTime?
+  createdAt     DateTime          @default(now())
+
+  @@index([venueId, status, createdAt])
+  @@index([userId, createdAt])
+}
+
+enum OpenSlotStatus {
+  OPEN
+  FILLED
+  CANCELLED
+}
+
+/// A night a venue's manager is looking for an act for. Artists apply to it.
+model OpenSlot {
+  id           String            @id @default(cuid())
+  venueId      String
+  venue        Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  postedById   String?
+  postedBy     User?             @relation(fields: [postedById], references: [id], onDelete: SetNull)
+  title        String
+  /// Toronto date of the gig.
+  day          DateTime          @db.Date
+  genres       String[]          @default([])
+  /// As the venue writes it: "$150", "door split", "free".
+  pay          String?
+  description  String?
+  status       OpenSlotStatus    @default(OPEN)
+  createdAt    DateTime          @default(now())
+  applications SlotApplication[]
+
+  @@index([venueId, status, day])
+}
+
+/// An artist applying for an open slot (once per slot).
+model SlotApplication {
+  slotId     String
+  slot       OpenSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistName String
+  spotifyUrl String?
+  instagram  String?
+  message    String?
+  createdAt  DateTime @default(now())
+
+  @@id([slotId, userId])
+  @@index([userId, createdAt])
 }

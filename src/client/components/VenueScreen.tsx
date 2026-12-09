@@ -7,6 +7,7 @@ import { isTonight } from "@/client/events/shared";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
 import { useCheckIn } from "@/client/points/use-check-in";
+import { AdminVenueTools, VenueBooking } from "@/client/venues/VenueBooking";
 import { typeLabel, venueIcon } from "@/lib/venues";
 import { PageHeader } from "./PageHeader";
 
@@ -351,6 +352,22 @@ export function VenueScreen({ id }: { id: string }) {
       </div>
 
       <div style={{ padding: "1rem" }}>
+        {venue.hidden && (
+          <p
+            role="status"
+            style={{
+              background: "rgba(239,68,68,0.15)",
+              border: "1px solid rgba(239,68,68,0.4)",
+              borderRadius: "0.75rem",
+              padding: "10px 14px",
+              color: "#fca5a5",
+              fontSize: "13px",
+              margin: "0 0 14px",
+            }}
+          >
+            This venue is hidden from the map. Only admins can see this page.
+          </p>
+        )}
         <HoursCard venue={venue} />
 
         <VenueTonight
@@ -384,6 +401,7 @@ export function VenueScreen({ id }: { id: string }) {
         <VisitHistory visits={venue.myCheckIns} />
         <VenueUpcoming events={later} />
         <NearbyTonight venue={venue} tonight={tonightEverywhere} />
+        <VenueBooking venue={venue} email={meData?.me?.email ?? ""} />
 
         {/* Get there */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -431,8 +449,8 @@ export function VenueScreen({ id }: { id: string }) {
           )}
         </div>
 
-        {/* Admins: the printable check-in QR code */}
-        {meData?.me?.isAdmin && (
+        {/* The venue's manager and admins: the printable check-in QR code */}
+        {venue.canManage && (
           <Link
             href={`/venue/${venue.id}/qr`}
             style={{
@@ -454,6 +472,7 @@ export function VenueScreen({ id }: { id: string }) {
             📷 Venue QR Code
           </Link>
         )}
+        {meData?.me?.isAdmin && <AdminVenueTools venue={venue} />}
       </div>
     </div>
   );

@@ -6,11 +6,12 @@ import { createBuilder } from "./builder";
 import { addEventSchema } from "./events";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
+import { addVenueSchema } from "./venues";
 
 /**
  * The whole API. Reads go through Prisma (relations batched by the Pothos Prisma plugin); every
  * write is a mutation that checks its own rules on the server. Nothing here returns another
- * user's email.
+ * user's account email (admins see only the contact email a player typed into a venue claim).
  */
 export function buildSchema() {
   const builder = createBuilder();
@@ -118,10 +119,19 @@ export function buildSchema() {
       venue: t.prismaField({
         type: "Venue",
         nullable: true,
-        description: "A venue, or null when there's none with this id or it's hidden.",
+        description:
+          "A venue, or null when there's none with this id or it's hidden (admins see hidden ones).",
         args: { id: t.arg.id({ required: true }) },
-        resolve: (query, _root, { id }) =>
-          db().venue.findFirst({ ...query, where: { id, ...VISIBLE_VENUE } }),
+        resolve: async (query, _root, { id }, ctx) => {
+          const venue = await db().venue.findUnique({ ...query, where: { id } });
+          if (!venue || (venue.active && !venue.hidden && venue.approved)) return venue;
+          if (!venue.hidden || !ctx.userId) return null;
+          const user = await db().user.findUnique({
+            where: { id: ctx.userId },
+            select: { role: true },
+          });
+          return user?.role === "ADMIN" ? venue : null;
+        },
       }),
       eventsToday: t.prismaField({
         type: ["Event"],
@@ -140,6 +150,7 @@ export function buildSchema() {
   addPlayerSchema(builder);
   addEventSchema(builder);
   addPointsSchema(builder);
+  addVenueSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

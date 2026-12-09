@@ -1,3 +1,18 @@
+"""Counts for the admin page."""
+type AdminStats {
+  """Upcoming listed shows."""
+  events: Int!
+
+  """Players with a character."""
+  players: Int!
+
+  """Going, for upcoming shows."""
+  rsvps: Int!
+
+  """Visible venues."""
+  venues: Int!
+}
+
 """The artist's pages elsewhere. Each is a full URL, or null."""
 type ArtistLinks {
   appleMusic: String
@@ -219,6 +234,12 @@ type Me {
 
 """Every change goes through one of these."""
 type Mutation {
+  """Apply for an open slot (once per slot; at most 10 a day)."""
+  applyToSlot(input: SlotApplicationInput!, slotId: ID!): OpenSlot!
+
+  """Admins: let a player's waiting show be listed."""
+  approveEvent(id: ID!): Event!
+
   """
   Buy a store item (or claim a free one) and put it on. Fails without enough points or coins, or if it's already theirs.
   """
@@ -238,6 +259,12 @@ type Mutation {
   """Collect a finished quest's points (once a day each)."""
   claimQuest(questId: ID!): Me!
 
+  """Ask to manage a venue (an admin checks it). At most 3 a day."""
+  claimVenue(input: VenueClaimInput!, venueId: ID!): VenueClaim!
+
+  """The venue's manager (or an admin): mark a slot filled, or cancel it."""
+  closeOpenSlot(filled: Boolean!, id: ID!): OpenSlot!
+
   """
   Name the player and make their character, once: every new account does this before using the app.
   """
@@ -252,8 +279,66 @@ type Mutation {
   """Admins: take a show down (it disappears for everyone but its creator)."""
   hideEvent(id: ID!): Event!
 
+  """
+  The venue's manager (or an admin): post a night you need an act for. At most 10 a day per venue.
+  """
+  postOpenSlot(input: OpenSlotInput!, venueId: ID!): OpenSlot!
+
+  """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
+  requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
+
+  """
+  The venue's manager (or an admin): approve or decline a Request to Play.
+  """
+  respondToPlayRequest(approve: Boolean!, id: ID!): PlayRequest!
+
+  """
+  Admins: approve a claim (they become the venue's manager) or reject it.
+  """
+  reviewVenueClaim(
+    approve: Boolean!
+    id: ID!
+
+    """Rejecting: why, shown to the claimant."""
+    note: String
+  ): VenueClaim!
+
+  """
+  Admins: approve a submission (it becomes a venue on the map) or reject it with a note.
+  """
+  reviewVenueSubmission(
+    approve: Boolean!
+    id: ID!
+
+    """Approving: the submitter runs the venue."""
+    makeManager: Boolean
+
+    """Rejecting: why, shown to the submitter."""
+    note: String
+  ): VenueSubmission!
+
   """Say you're going to a show (going: true), or not any more (false)."""
   setRsvp(eventId: ID!, going: Boolean!): Event!
+
+  """
+  Admins: take a venue off the map (and its shows out of lists), or put it back.
+  """
+  setVenueHidden(hidden: Boolean!, venueId: ID!): Venue!
+
+  """
+  The venue's manager or an admin: set its opening hours (OpenStreetMap format), or clear them to use OpenStreetMap's.
+  """
+  setVenueHours(hours: String, venueId: ID!): Venue!
+
+  """
+  Admins: make the account with this email the venue's manager, or remove the manager (no email).
+  """
+  setVenueManager(email: String, venueId: ID!): Venue!
+
+  """
+  Ask to add a venue (an admin reviews it). Needs a confirmed email; at most 3 a day.
+  """
+  submitVenue(input: VenueSubmissionInput!): VenueSubmission!
 
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
@@ -266,6 +351,73 @@ type Mutation {
 
   """Change the player name and/or favourite genres (whichever is given)."""
   updateProfile(favoriteGenres: [String!], playerName: String): Profile!
+}
+
+"""A night a venue is looking for an act for."""
+type OpenSlot {
+  """Who applied, newest first. Only the venue's manager (and admins)."""
+  applications: [SlotApplication!]!
+  appliedByMe: Boolean!
+
+  """YYYY-MM-DD"""
+  date: String!
+  description: String
+  genres: [String!]!
+  id: ID!
+  pay: String
+  status: OpenSlotStatus!
+  title: String!
+}
+
+input OpenSlotInput {
+  """YYYY-MM-DD"""
+  date: String!
+  description: String
+  genres: [String!]
+  pay: String
+  title: String!
+}
+
+enum OpenSlotStatus {
+  CANCELLED
+  FILLED
+  OPEN
+}
+
+"""
+An artist asking a venue for a gig. Seen by them and the venue's manager.
+"""
+type PlayRequest {
+  artistName: String!
+  createdAt: DateTime!
+  genre: String
+  id: ID!
+  instagram: String
+  message: String
+  playerName: String
+
+  """YYYY-MM-DD"""
+  preferredDate: String
+  respondedAt: DateTime
+  spotifyUrl: String
+  status: PlayRequestStatus!
+}
+
+input PlayRequestInput {
+  artistName: String!
+  genre: String
+  instagram: String
+  message: String
+
+  """YYYY-MM-DD"""
+  preferredDate: String
+  spotifyUrl: String
+}
+
+enum PlayRequestStatus {
+  APPROVED
+  DECLINED
+  PENDING
 }
 
 """A player's public profile."""
@@ -300,6 +452,8 @@ type Profile {
 }
 
 type Query {
+  adminStats: AdminStats!
+
   """
   An artist's shows (by name, any case), past and upcoming, earliest first.
   """
@@ -324,6 +478,12 @@ type Query {
   """
   eventsToday: [Event!]!
 
+  """Admins: venues taken off the map."""
+  hiddenVenues: [Venue!]!
+
+  """Venues the signed-in player manages."""
+  managedVenues: [Venue!]!
+
   """The signed-in user, or null when signed out."""
   me: Me
 
@@ -335,24 +495,80 @@ type Query {
   """
   myRsvpEvents: [Event!]!
 
+  """The signed-in player's Add Venue submissions, newest first."""
+  mySubmissions: [VenueSubmission!]!
+
+  """Admins: players' shows waiting for approval, soonest first."""
+  pendingEvents: [Event!]!
+
+  """Admins: claims waiting for review, oldest first."""
+  pendingVenueClaims: [VenueClaim!]!
+
+  """Admins: submissions waiting for review, oldest first."""
+  pendingVenueSubmissions: [VenueSubmission!]!
+
+  """Admins: upcoming shows players created, newest first."""
+  recentPlayerEvents: [Event!]!
+
   """Shows from today on (the next 60 days), earliest first."""
   upcomingEvents: [Event!]!
 
-  """A venue, or null when there's none with this id or it's hidden."""
+  """
+  A venue, or null when there's none with this id or it's hidden (admins see hidden ones).
+  """
   venue(id: ID!): Venue
+}
+
+enum ReviewStatus {
+  APPROVED
+
+  """Waiting for an admin."""
+  PENDING
+  REJECTED
+}
+
+"""An artist applying for an open slot. Seen by the venue's manager."""
+type SlotApplication {
+  artistName: String!
+  createdAt: DateTime!
+  instagram: String
+  message: String
+  playerName: String
+  spotifyUrl: String
+}
+
+input SlotApplicationInput {
+  artistName: String!
+  instagram: String
+  message: String
+  spotifyUrl: String
 }
 
 """A place with live music."""
 type Venue {
   address: String
 
+  """
+  Whether the signed-in user can open the venue's dashboard (its manager, or an admin).
+  """
+  canManage: Boolean!
+
   """Whether the details come from OpenStreetMap (which needs a credit)."""
   fromOpenStreetMap: Boolean!
+
+  """Whether someone runs this venue on BardFinder."""
+  hasManager: Boolean!
+
+  """Taken off the map by an admin."""
+  hidden: Boolean!
 
   """
   Opening hours in OpenStreetMap's opening_hours format. Hours the owner entered win.
   """
   hours: String
+
+  """Hours the manager or an admin entered (they win over OpenStreetMap's)."""
+  hoursOverride: String
   id: ID!
 
   """As @handle."""
@@ -360,13 +576,33 @@ type Venue {
   isSupporter: Boolean!
   latitude: Float!
   longitude: Float!
+  managedByMe: Boolean!
+
+  """
+  Open and filled slots from today on, earliest first. Only the venue's manager (and admins).
+  """
+  managedSlots: [OpenSlot!]!
 
   """
   How many times the signed-in player has checked in here (0 when signed out).
   """
   myCheckIns: Int!
+
+  """The signed-in player's latest claim on this venue."""
+  myClaim: VenueClaim
+
+  """The signed-in player's latest Request to Play here."""
+  myPlayRequest: PlayRequest
   name: String!
+
+  """Open nights from today on, earliest first."""
+  openSlots: [OpenSlot!]!
   phone: String
+
+  """
+  Requests to Play here, newest first. Only the venue's manager (and admins).
+  """
+  playRequests: [PlayRequest!]!
 
   """What a check-in here earns."""
   points: Int!
@@ -378,6 +614,84 @@ type Venue {
   """
   bar, pub, club, music_venue, concert_hall, theater, restaurant, cafe, outdoor_space or other.
   """
+  venueType: String!
+  website: String
+}
+
+"""A player asking to manage a venue. Seen by them and by admins."""
+type VenueClaim {
+  """The claimant's player name."""
+  claimantName: String
+
+  """The address they typed for this claim (not their account's)."""
+  contactEmail: String!
+  contactName: String!
+  contactPhone: String
+  createdAt: DateTime!
+  id: ID!
+  reviewNote: String
+
+  """owner, manager or booker"""
+  role: String!
+  status: ReviewStatus!
+  venue: Venue!
+}
+
+input VenueClaimInput {
+  contactEmail: String!
+  contactName: String!
+  contactPhone: String
+
+  """owner, manager or booker"""
+  role: String!
+}
+
+"""A venue a player asked to add. Seen by them and by admins."""
+type VenueSubmission {
+  address: String!
+  capacity: Int
+  confirmedAdult: Boolean!
+  confirmedAt: DateTime!
+  confirmedPermission: Boolean!
+  createdAt: DateTime!
+  description: String!
+
+  """YYYY-MM-DD"""
+  eventDate: String
+  facebook: String
+  id: ID!
+  instagram: String
+  latitude: Float!
+  longitude: Float!
+  name: String!
+  phone: String
+  reviewNote: String
+  socialLink: String
+  status: ReviewStatus!
+
+  """The submitter's player name."""
+  submitterName: String
+  venueId: ID
+  venueType: String!
+  website: String
+}
+
+"""Add Venue's form. Dates are Toronto's (YYYY-MM-DD)."""
+input VenueSubmissionInput {
+  address: String!
+  capacity: Int
+  confirmAccurate: Boolean!
+  confirmAdult: Boolean!
+  confirmPermission: Boolean!
+  description: String!
+  eventDate: String
+  facebook: String
+  instagram: String
+  latitude: Float
+  longitude: Float
+  name: String!
+  phone: String
+  socialLink: String
   venueType: String!
   website: String
 }

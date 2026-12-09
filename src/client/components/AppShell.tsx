@@ -5,7 +5,7 @@ import { Calendar, Compass, Map, MoreHorizontal, User, Users, X } from "lucide-r
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ME_QUERY } from "@/client/operations";
+import { MANAGED_VENUES_QUERY, ME_QUERY } from "@/client/operations";
 
 // The signed-in app's frame: the bottom nav (with the big Map button in the middle) and the More
 // drawer, carried over from the old app's Layout and RightDrawer. One change for Firefox: the nav
@@ -278,6 +278,29 @@ export function AppShell({ children }: { children: ReactNode }) {
 function RightDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useQuery(ME_QUERY);
   const profile = data?.me?.profile;
+  const { data: managed } = useQuery(MANAGED_VENUES_QUERY, { skip: !open });
+  // Venue managers get their dashboards, and admins the admin page, after the usual links.
+  const actions = [
+    ...ACTIONS,
+    ...(managed?.managedVenues ?? []).map((v) => ({
+      icon: "🎛️",
+      label: v.name,
+      path: `/venue/${v.id}/dashboard`,
+      color: "#22d3ee",
+      desc: "Venue dashboard",
+    })),
+    ...(data?.me?.isAdmin
+      ? [
+          {
+            icon: "🛡️",
+            label: "Admin",
+            path: "/admin",
+            color: "#a855f7",
+            desc: "Review and moderate",
+          },
+        ]
+      : []),
+  ];
 
   // Close on Escape.
   useEffect(() => {
@@ -407,13 +430,8 @@ function RightDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
             QUICK ACCESS
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {ACTIONS.map((a) => (
-              <Link
-                key={a.label}
-                href={a.path}
-                onClick={onClose}
-                style={{ textDecoration: "none" }}
-              >
+            {actions.map((a) => (
+              <Link key={a.path} href={a.path} onClick={onClose} style={{ textDecoration: "none" }}>
                 <div
                   style={{
                     display: "flex",
