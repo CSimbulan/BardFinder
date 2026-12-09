@@ -6,6 +6,7 @@
     "node": "22.x"
   },
   "scripts": {
+    "predev": "tsx scripts/check-dev-env.mts",
     "dev": "next dev",
     "dev:local": "tsx scripts/dev-local.mts",
     "build": "next build",

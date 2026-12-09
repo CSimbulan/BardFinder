@@ -1,4 +1,4 @@
-import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
+import NextAuth, { AuthError, CredentialsSignin, type DefaultSession } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
@@ -70,12 +70,41 @@ if (devLoginEnabled) {
   );
 }
 
+/**
+ * Auth.js's own error output, except for a session cookie this server can't read. That cookie was
+ * made with another secret: every `npm run dev:local` makes a new one (with a fresh database), and
+ * AUTH_SECRET may be rotated in production. Auth.js already treats the browser as signed out, so
+ * instead of a stack trace on every page, print one line per server start.
+ */
+let reportedUnreadableCookie = false;
+function logAuthError(error: Error) {
+  const name = error instanceof AuthError ? error.type : error.name;
+  if (name === "JWTSessionError") {
+    if (!reportedUnreadableCookie) {
+      console.warn(
+        "[auth] Ignored a session cookie made with a different secret (for example by an earlier " +
+          "dev:local run). That browser counts as signed out until it signs in again.",
+      );
+      reportedUnreadableCookie = true;
+    }
+    return;
+  }
+  console.error(`[auth][error] ${name}: ${error.message}`);
+  const cause = error.cause;
+  if (cause && typeof cause === "object" && "err" in cause && cause.err instanceof Error) {
+    console.error("[auth][cause]:", cause.err.stack);
+  } else if (error.stack) {
+    console.error(error.stack);
+  }
+}
+
 /** How often a confirmed session re-checks that it hasn't been signed out elsewhere. */
 const RECHECK_MS = 5 * 60 * 1000;
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   session: { strategy: "jwt" },
+  logger: { error: logAuthError },
   pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
     async jwt({ token, user, account }) {
