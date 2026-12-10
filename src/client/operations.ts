@@ -129,6 +129,11 @@ export const EVENT_FIELDS = graphql(`
     friendsGoing {
       id
       playerName
+      level
+      favoriteGenres
+      character {
+        outfit
+      }
     }
     isMine
     links {

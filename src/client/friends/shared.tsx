@@ -9,7 +9,13 @@ import type { PlayerFieldsFragment } from "@/gql/graphql";
 export type FriendPlayer = PlayerFieldsFragment;
 
 /** The old Friends page's round avatar: their first favourite genre's emoji on their outfit colour. */
-export function FriendAvatar({ player, size = 48 }: { player: FriendPlayer; size?: number }) {
+export function FriendAvatar({
+  player,
+  size = 48,
+}: {
+  player: Pick<FriendPlayer, "favoriteGenres"> & { character?: { outfit: string } | null };
+  size?: number;
+}) {
   const genre = genreInfo(player.favoriteGenres[0] ?? "");
   const color = player.character?.outfit ?? "#1e40af";
   return (

@@ -2,7 +2,7 @@
 
 import type { ApolloCache } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
-import { useRef, useState, type CSSProperties, type TouchEvent } from "react";
+import { useRef, useState, type TouchEvent } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { SET_RSVP } from "@/client/operations";
 import type { EventFieldsFragment } from "@/gql/graphql";
@@ -166,53 +166,3 @@ export const ticketLink = (event: Pick<ShowEvent, "ticketUrl" | "venue">) =>
 /** The tickets button's words: imported shows say where the tickets are sold. */
 export const ticketLabel = (event: Pick<ShowEvent, "ticketUrl" | "source">) =>
   event.source === "TICKETMASTER" && event.ticketUrl ? "Tickets on Ticketmaster" : "Get Tickets";
-
-/** "Ann", "Ann & Bob", "Ann, Bob +2": friends going, short enough for a card. */
-export function friendsShort(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  if (names.length === 2) return `${names[0]} & ${names[1]}`;
-  return `${names[0]}, ${names[1]} +${names.length - 2}`;
-}
-
-/** A card's "👥 Ann & Bob · 14 going" line: friends going first, then everyone. Nothing if no one is. */
-export function GoingLine({
-  event,
-  style,
-}: {
-  event: Pick<ShowEvent, "goingCount" | "friendsGoing">;
-  style?: CSSProperties;
-}) {
-  const friends = event.friendsGoing.map((f) => f.playerName);
-  if (event.goingCount <= 0 && !friends.length) return null;
-  return (
-    <p
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        margin: "6px 0 0",
-        fontSize: "11px",
-        color: "rgba(255,255,255,0.4)",
-        minWidth: 0,
-        ...style,
-      }}
-    >
-      <span aria-hidden>👥</span>
-      {friends.length > 0 && (
-        <span
-          style={{
-            color: "#67e8f9",
-            fontWeight: 700,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {friendsShort(friends)}
-        </span>
-      )}
-      {friends.length > 0 && <span aria-hidden>·</span>}
-      <span style={{ whiteSpace: "nowrap" }}>{event.goingCount} going</span>
-    </p>
-  );
-}
