@@ -230,23 +230,34 @@ describe("claiming a venue", () => {
     );
   });
 
-  it("only admins review claims or set managers, and set managers by account email", async () => {
+  it("only admins review claims or ask players to manage, and the player has to accept", async () => {
     const ann = await newUser("ann");
     const admin = await newUser("boss", { admin: true });
     const { claimVenue: claim } = await ok(CLAIM, { venueId: "v2", input: claimForm }, ann);
     expect((await refused(REVIEW_CLAIM, { id: claim.id, approve: true }, ann)).code).toBe(
       "FORBIDDEN",
     );
-    const SET = `mutation ($venueId: ID!, $email: String) { setVenueManager(venueId: $venueId, email: $email) { id hasManager } }`;
-    expect((await refused(SET, { venueId: "v3", email: "ann@example.com" }, ann)).code).toBe(
+    const INVITE = `mutation ($venueId: ID!, $who: String!) { inviteVenueManager(venueId: $venueId, who: $who) { id hasManager } }`;
+    const ANSWER = `mutation ($id: ID!, $accept: Boolean!) { respondToVenueManagerInvite(id: $id, accept: $accept) { id } }`;
+    const REMOVE = `mutation ($venueId: ID!) { removeVenueManager(venueId: $venueId) { id hasManager } }`;
+    expect((await refused(INVITE, { venueId: "v3", who: "ann@example.com" }, ann)).code).toBe(
       "FORBIDDEN",
     );
     expect(
-      (await refused(SET, { venueId: "v3", email: "nobody@example.com" }, admin)).message,
-    ).toBe("No account has that email");
-    await ok(SET, { venueId: "v3", email: "ANN@example.com" }, admin);
+      (await refused(INVITE, { venueId: "v3", who: "nobody@example.com" }, admin)).message,
+    ).toBe("No account has that username or email");
+    // By account email (any case) or by username: nothing changes until they accept.
+    const { inviteVenueManager: asked } = await ok(
+      INVITE,
+      { venueId: "v3", who: "ANN@example.com" },
+      admin,
+    );
+    expect(asked.hasManager).toBe(false);
+    const invite = await db().venueManagerInvite.findFirstOrThrow({ where: { venueId: "v3" } });
+    expect(invite.userId).toBe(ann);
+    await ok(ANSWER, { id: invite.id, accept: true }, ann);
     expect((await ok(VENUE, { id: "v3" }, ann)).venue.managedByMe).toBe(true);
-    await ok(SET, { venueId: "v3", email: null }, admin);
+    await ok(REMOVE, { venueId: "v3" }, admin);
     expect((await ok(VENUE, { id: "v3" }, ann)).venue.hasManager).toBe(false);
   });
 });

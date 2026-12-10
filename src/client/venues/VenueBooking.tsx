@@ -9,7 +9,6 @@ import {
   CLAIM_VENUE,
   REQUEST_TO_PLAY,
   SET_VENUE_HIDDEN,
-  SET_VENUE_MANAGER,
   VENUE_QUERY,
 } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
@@ -24,6 +23,7 @@ import {
   venueClaimSchema,
 } from "@/lib/venue-forms";
 import { dayText, ErrorNote, Field, inputStyle } from "./form-ui";
+import { VenueManagerTools, type OwnerVenue } from "./VenueManagerTools";
 
 // The venue page's booking parts: open slots artists can apply for, Request to Play, the claim
 // form ("Run this venue?"), the manager's dashboard link, and the admin tools.
@@ -693,14 +693,8 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
 }
 
 /** Admins: put a hidden venue back, hide it, and set or remove its manager. */
-export function AdminVenueTools({
-  venue,
-}: {
-  venue: { id: string; hidden: boolean; hasManager: boolean };
-}) {
+export function AdminVenueTools({ venue }: { venue: OwnerVenue & { hidden: boolean } }) {
   const [setHidden, { loading: hiding }] = useMutation(SET_VENUE_HIDDEN);
-  const [setManager, { loading: saving }] = useMutation(SET_VENUE_MANAGER);
-  const [email, setEmail] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
   const run = async (work: () => Promise<unknown>, success: string) => {
@@ -750,50 +744,7 @@ export function AdminVenueTools({
       >
         {venue.hidden ? "Put Back on Map" : "Hide From Map"}
       </button>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(
-            () => setManager({ variables: { venueId: venue.id, email: email.trim() } }),
-            "Manager set.",
-          );
-        }}
-        style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
-      >
-        <label htmlFor="admin-manager" style={{ position: "absolute", left: -9999 }}>
-          Manager&apos;s Account Email
-        </label>
-        <input
-          id="admin-manager"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Manager's account email"
-          style={{ ...inputStyle, flex: "1 1 180px", width: "auto" }}
-        />
-        <button
-          type="submit"
-          className="bf-button bf-button-primary"
-          disabled={saving || !email.trim()}
-        >
-          Set Manager
-        </button>
-      </form>
-      {venue.hasManager && (
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() =>
-            run(
-              () => setManager({ variables: { venueId: venue.id, email: null } }),
-              "Manager removed.",
-            )
-          }
-          className="bf-button bf-button-outlined"
-        >
-          Remove Manager
-        </button>
-      )}
+      <VenueManagerTools venue={venue} />
       {message && (
         <p
           role="status"

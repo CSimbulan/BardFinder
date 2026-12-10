@@ -650,34 +650,6 @@ export function addVenueSchema(builder: Builder) {
       },
     }),
 
-    setVenueManager: t.prismaField({
-      type: "Venue",
-      description:
-        "Admins: make the account with this email the venue's manager, or remove the manager (no email).",
-      args: {
-        venueId: t.arg.id({ required: true }),
-        email: t.arg.string(),
-      },
-      resolve: async (query, _root, { venueId, email }, ctx) => {
-        await requireAdmin(ctx);
-        const exists = await db().venue.findUnique({
-          where: { id: venueId },
-          select: { id: true },
-        });
-        if (!exists) throw notFound("Venue");
-        let ownerId: string | null = null;
-        if (email?.trim()) {
-          const user = await db().user.findUnique({
-            where: { email: email.trim().toLowerCase() },
-            select: { id: true },
-          });
-          if (!user) throw badInput("No account has that email");
-          ownerId = user.id;
-        }
-        return db().venue.update({ ...query, where: { id: venueId }, data: { ownerId } });
-      },
-    }),
-
     setVenueHidden: t.prismaField({
       type: "Venue",
       description: "Admins: take a venue off the map (and its shows out of lists), or put it back.",

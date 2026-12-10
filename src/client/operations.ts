@@ -297,6 +297,7 @@ export const VENUE_QUERY = graphql(`
       hasManager
       managedByMe
       canManage
+      ...VenueOwnerFields
       myClaim {
         id
         status
@@ -682,12 +683,121 @@ export const SET_VENUE_HIDDEN = graphql(`
   }
 `);
 
-export const SET_VENUE_MANAGER = graphql(`
-  mutation SetVenueManager($venueId: ID!, $email: String) {
-    setVenueManager(venueId: $venueId, email: $email) {
+export const VENUE_OWNER_FIELDS = graphql(`
+  fragment VenueOwnerFields on Venue {
+    owner {
+      id
+      playerName
+      level
+      favoriteGenres
+      character {
+        outfit
+      }
+    }
+    ownerAccount {
+      username
+      email
+    }
+    pendingManagerInvite {
+      id
+      createdAt
+      to {
+        id
+        playerName
+      }
+      toAccount {
+        username
+        email
+      }
+    }
+  }
+`);
+
+export const ADMIN_VENUE_OWNERS_QUERY = graphql(`
+  query AdminVenueOwners($search: String) {
+    adminVenueOwners(search: $search) {
+      id
+      name
+      address
+      hasManager
+      ...VenueOwnerFields
+    }
+  }
+`);
+
+export const INVITE_VENUE_MANAGER = graphql(`
+  mutation InviteVenueManager($venueId: ID!, $who: String!) {
+    inviteVenueManager(venueId: $venueId, who: $who) {
+      id
+      hasManager
+      ...VenueOwnerFields
+    }
+  }
+`);
+
+export const CANCEL_VENUE_MANAGER_INVITE = graphql(`
+  mutation CancelVenueManagerInvite($venueId: ID!) {
+    cancelVenueManagerInvite(venueId: $venueId) {
+      id
+      hasManager
+      ...VenueOwnerFields
+    }
+  }
+`);
+
+export const REMOVE_VENUE_MANAGER = graphql(`
+  mutation RemoveVenueManager($venueId: ID!) {
+    removeVenueManager(venueId: $venueId) {
       id
       hasManager
       managedByMe
+      ...VenueOwnerFields
+    }
+  }
+`);
+
+// ---- Inbox ----
+
+export const INBOX_UNREAD_QUERY = graphql(`
+  query InboxUnread {
+    inboxUnread
+  }
+`);
+
+export const INBOX_QUERY = graphql(`
+  query Inbox {
+    inboxUnread
+    venueManagerInvites {
+      id
+      createdAt
+      venue {
+        id
+        name
+        address
+      }
+    }
+    notifications {
+      id
+      kind
+      title
+      body
+      link
+      read
+      createdAt
+    }
+  }
+`);
+
+export const MARK_INBOX_READ = graphql(`
+  mutation MarkInboxRead {
+    markInboxRead
+  }
+`);
+
+export const RESPOND_VENUE_MANAGER_INVITE = graphql(`
+  mutation RespondToVenueManagerInvite($id: ID!, $accept: Boolean!) {
+    respondToVenueManagerInvite(id: $id, accept: $accept) {
+      id
     }
   }
 `);

@@ -43,25 +43,28 @@ model User {
   sessionVersion  Int       @default(0)
   createdAt       DateTime  @default(now())
 
-  profile          Profile?
-  tokens           EmailToken[]
-  checkIns         CheckIn[]
-  pointEntries     PointEntry[]
-  quests           QuestCompletion[]
-  ownedItems       OwnedItem[]
-  rsvps            Rsvp[]
-  events           Event[]           @relation("EventCreator")
-  ownedVenues      Venue[]           @relation("VenueOwner")
-  venueSubmissions VenueSubmission[]
-  venueClaims      VenueClaim[]
-  playRequests     PlayRequest[]
-  openSlots        OpenSlot[]
-  slotApplications SlotApplication[]
-  friendsAsked     Friendship[]      @relation("FriendRequester")
-  friendsAskedBy   Friendship[]      @relation("FriendAddressee")
-  buskerPins       BuskerPin[]
-  buskerSightings  BuskerSighting[]
-  artistProfile    ArtistProfile?
+  profile            Profile?
+  tokens             EmailToken[]
+  checkIns           CheckIn[]
+  pointEntries       PointEntry[]
+  quests             QuestCompletion[]
+  ownedItems         OwnedItem[]
+  rsvps              Rsvp[]
+  events             Event[]              @relation("EventCreator")
+  ownedVenues        Venue[]              @relation("VenueOwner")
+  venueSubmissions   VenueSubmission[]
+  venueClaims        VenueClaim[]
+  playRequests       PlayRequest[]
+  openSlots          OpenSlot[]
+  slotApplications   SlotApplication[]
+  friendsAsked       Friendship[]         @relation("FriendRequester")
+  friendsAskedBy     Friendship[]         @relation("FriendAddressee")
+  buskerPins         BuskerPin[]
+  buskerSightings    BuskerSighting[]
+  artistProfile      ArtistProfile?
+  notifications      Notification[]
+  managerInvites     VenueManagerInvite[] @relation("ManagerInvitee")
+  managerInvitesSent VenueManagerInvite[] @relation("ManagerInviter")
 }
 
 enum EmailTokenKind {
@@ -255,12 +258,13 @@ model Venue {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  events       Event[]
-  checkIns     CheckIn[]
-  submission   VenueSubmission?
-  claims       VenueClaim[]
-  playRequests PlayRequest[]
-  openSlots    OpenSlot[]
+  events         Event[]
+  checkIns       CheckIn[]
+  submission     VenueSubmission?
+  claims         VenueClaim[]
+  playRequests   PlayRequest[]
+  openSlots      OpenSlot[]
+  managerInvites VenueManagerInvite[]
 
   @@unique([osmType, osmId])
   @@index([active, hidden])
@@ -409,6 +413,48 @@ model VenueClaim {
 
   @@index([status, createdAt])
   @@index([venueId, userId])
+  @@index([userId, createdAt])
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+/// An admin asking a player to run a venue. Shown in the player's Inbox; accepted, they become
+/// its owner (Venue.ownerId). One waiting invite per venue: a new one replaces it.
+model VenueManagerInvite {
+  id          String       @id @default(cuid())
+  venueId     String
+  venue       Venue        @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User         @relation("ManagerInvitee", fields: [userId], references: [id], onDelete: Cascade)
+  invitedById String?
+  invitedBy   User?        @relation("ManagerInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  status      InviteStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  respondedAt DateTime?
+
+  @@index([userId, status])
+  @@index([venueId, status])
+}
+
+/// Something to tell a player (a show they're going to changed, a request was answered), shown
+/// in their Inbox until they've read it.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What it's about, e.g. EVENT_CHANGED, VENUE_MANAGER (see src/server/notify.ts).
+  kind      String
+  title     String
+  body      String
+  /// Where tapping it goes, a path in the app.
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
   @@index([userId, createdAt])
 }
 

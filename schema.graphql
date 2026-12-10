@@ -1,3 +1,9 @@
+"""A player's sign-in details. Admins only."""
+type AdminAccount {
+  email: String!
+  username: String!
+}
+
 """Counts for the admin page."""
 type AdminStats {
   """Upcoming listed shows."""
@@ -381,6 +387,9 @@ type Mutation {
   """Take back a request the signed-in player sent."""
   cancelFriendRequest(id: ID!): Boolean!
 
+  """Admins: take back the request to run this venue."""
+  cancelVenueManagerInvite(venueId: ID!): Venue!
+
   """Check in by being within 100 m of the venue. Earns 10 points."""
   checkInByLocation(location: LocationInput!, venueId: ID!): CheckInReward!
 
@@ -436,6 +445,14 @@ type Mutation {
   inviteToLineup(artistId: ID!, eventId: ID!): Event!
 
   """
+  Admins: ask a player (by username or account email) to run the venue. It goes to their Inbox; they become its manager when they accept. Replaces any request still waiting.
+  """
+  inviteVenueManager(venueId: ID!, who: String!): Venue!
+
+  """Mark every notice read. Returns how many were unread."""
+  markInboxRead: Int!
+
+  """
   Organisers: move a band one place earlier or later in the running order.
   """
   moveLineupSlot(earlier: Boolean!, slotId: ID!): Event!
@@ -456,6 +473,9 @@ type Mutation {
   """
   removeFromLineup(slotId: ID!): Boolean!
 
+  """Admins: take the venue away from its manager (they get a notice)."""
+  removeVenueManager(venueId: ID!): Venue!
+
   """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
   requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
 
@@ -469,6 +489,11 @@ type Mutation {
   The venue's manager (or an admin): approve or decline a Request to Play.
   """
   respondToPlayRequest(approve: Boolean!, id: ID!): PlayRequest!
+
+  """
+  Accept or decline a request to run a venue. Accepting makes you its manager (replacing anyone before).
+  """
+  respondToVenueManagerInvite(accept: Boolean!, id: ID!): VenueManagerInvite!
 
   """Organisers: approve or decline a band asking to join the lineup."""
   reviewLineupRequest(approve: Boolean!, slotId: ID!): Event!
@@ -530,11 +555,6 @@ type Mutation {
   setVenueHours(hours: String, venueId: ID!): Venue!
 
   """
-  Admins: make the account with this email the venue's manager, or remove the manager (no email).
-  """
-  setVenueManager(email: String, venueId: ID!): Venue!
-
-  """
   Say you see a busker here. Within 50 m of a live pin it adds to that pin; otherwise it drops a new one for 60 minutes.
   """
   spotBusker(input: SpottedPinInput!): SpotResult!
@@ -555,6 +575,17 @@ type Mutation {
 
   """Change the player name and/or favourite genres (whichever is given)."""
   updateProfile(favoriteGenres: [String!], playerName: String): Profile!
+}
+
+"""A notice in the signed-in player's Inbox."""
+type Notification {
+  body: String!
+  createdAt: DateTime!
+  id: ID!
+  kind: String!
+  link: String
+  read: Boolean!
+  title: String!
 }
 
 """A night a venue is looking for an act for."""
@@ -700,6 +731,11 @@ type Query {
   adminStats: AdminStats!
 
   """
+  Admins: venues matching the search (2+ letters), or, with no search, every venue with a manager or a waiting request.
+  """
+  adminVenueOwners(search: String): [Venue!]!
+
+  """
   An artist's shows (by name, any case), past and upcoming, earliest first.
   """
   artistEvents(name: String!): [Event!]!
@@ -749,6 +785,9 @@ type Query {
   """Admins: venues taken off the map."""
   hiddenVenues: [Venue!]!
 
+  """Unread notices plus requests waiting for an answer: the Inbox badge."""
+  inboxUnread: Int!
+
   """Venues the signed-in player manages."""
   managedVenues: [Venue!]!
 
@@ -768,6 +807,9 @@ type Query {
 
   """The signed-in player's Add Venue submissions, newest first."""
   mySubmissions: [VenueSubmission!]!
+
+  """The signed-in player's notices, newest first (at most 50)."""
+  notifications: [Notification!]!
 
   """Admins: players' shows waiting for approval, soonest first."""
   pendingEvents: [Event!]!
@@ -807,6 +849,9 @@ type Query {
   A venue, or null when there's none with this id or it's hidden (admins see hidden ones).
   """
   venue(id: ID!): Venue
+
+  """Requests to run a venue waiting for the signed-in player's answer."""
+  venueManagerInvites: [VenueManagerInvite!]!
 }
 
 enum ReviewStatus {
@@ -922,6 +967,15 @@ type Venue {
 
   """Open nights from today on, earliest first."""
   openSlots: [OpenSlot!]!
+
+  """The player who runs this venue on BardFinder, if anyone does."""
+  owner: Player
+
+  """The owner's sign-in details. Admins only (null for everyone else)."""
+  ownerAccount: AdminAccount
+
+  """The request to run this venue waiting for an answer. Admins only."""
+  pendingManagerInvite: VenueManagerInvite
   phone: String
 
   """
@@ -969,6 +1023,19 @@ input VenueClaimInput {
 
   """owner, manager or booker"""
   role: String!
+}
+
+"""A request to run a venue, waiting for the player's answer."""
+type VenueManagerInvite {
+  createdAt: DateTime!
+  id: ID!
+
+  """Who was asked."""
+  to: Player
+
+  """Who was asked, by sign-in details. Admins only."""
+  toAccount: AdminAccount
+  venue: Venue!
 }
 
 """A venue a player asked to add. Seen by them and by admins."""

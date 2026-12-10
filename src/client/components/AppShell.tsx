@@ -5,7 +5,8 @@ import { Calendar, Compass, Map, MoreHorizontal, User, Users, X } from "lucide-r
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { MANAGED_VENUES_QUERY, ME_QUERY } from "@/client/operations";
+import { INBOX_UNREAD_QUERY, MANAGED_VENUES_QUERY, ME_QUERY } from "@/client/operations";
+import { INBOX_POLL_MS } from "@/lib/inbox";
 
 // The signed-in app's frame: the bottom nav (with the big Map button in the middle) and the More
 // drawer, carried over from the old app's Layout and RightDrawer. One change for Firefox: the nav
@@ -20,7 +21,9 @@ const NAV = [
   { label: "Profile", icon: User, path: "/profile" },
 ];
 
-const ACTIONS = [
+type Action = { icon: string; label: string; path: string; color: string; desc: string };
+
+const ACTIONS: Action[] = [
   { icon: "👥", label: "Friends", path: "/friends", color: "#22d3ee", desc: "See who's going out" },
   {
     icon: "🔍",
@@ -71,10 +74,16 @@ const ACTIONS = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // The Inbox badge: unread notices plus requests waiting for an answer.
+  const { data: inbox } = useQuery(INBOX_UNREAD_QUERY, {
+    pollInterval: INBOX_POLL_MS,
+    fetchPolicy: "cache-and-network",
+  });
+  const unread = inbox?.inboxUnread ?? 0;
 
   return (
     <div style={{ minHeight: "100vh", background: "#0a0a1e" }}>
-      <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} unread={unread} />
 
       <main style={{ paddingBottom: 88 }}>{children}</main>
 
@@ -241,6 +250,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
+            aria-label={unread > 0 ? `More, ${unread} new in your Inbox` : "More"}
             style={{
               pointerEvents: "all",
               display: "flex",
@@ -267,8 +277,32 @@ export function AppShell({ children }: { children: ReactNode }) {
                 alignItems: "center",
                 justifyContent: "center",
                 transition: "all 0.2s",
+                position: "relative",
               }}
             >
+              {unread > 0 && (
+                <span
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    top: 2,
+                    right: 2,
+                    minWidth: 16,
+                    height: 16,
+                    padding: "0 4px",
+                    borderRadius: 999,
+                    background: "#ef4444",
+                    color: "white",
+                    fontSize: "10px",
+                    fontWeight: 800,
+                    lineHeight: "16px",
+                    textAlign: "center",
+                    boxSizing: "border-box",
+                  }}
+                >
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
               <MoreHorizontal size={18} color={drawerOpen ? "#d8b4fe" : "rgba(255,255,255,0.4)"} />
             </div>
             <span
@@ -289,20 +323,31 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function RightDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+function RightDrawer({
+  open,
+  onClose,
+  unread,
+}: {
+  open: boolean;
+  onClose: () => void;
+  unread: number;
+}) {
   const { data } = useQuery(ME_QUERY);
   const profile = data?.me?.profile;
   const { data: managed } = useQuery(MANAGED_VENUES_QUERY, { skip: !open });
-  // Venue managers get their dashboards, and admins the admin page, after the usual links.
-  const actions = [
+  const myVenues = managed?.managedVenues ?? [];
+  const [venuesOpen, setVenuesOpen] = useState(false);
+  // The Inbox first, then the usual links, then the admin page for admins. Venues the player runs
+  // are folded into one My Venues group below.
+  const actions: Action[] = [
+    {
+      icon: "📬",
+      label: unread > 0 ? `Inbox (${unread})` : "Inbox",
+      path: "/inbox",
+      color: "#f472b6",
+      desc: unread > 0 ? "Requests and updates waiting" : "Requests and updates",
+    },
     ...ACTIONS,
-    ...(managed?.managedVenues ?? []).map((v) => ({
-      icon: "🎛️",
-      label: v.name,
-      path: `/venue/${v.id}/dashboard`,
-      color: "#22d3ee",
-      desc: "Venue dashboard",
-    })),
     ...(data?.me?.isAdmin
       ? [
           {
@@ -498,6 +543,89 @@ function RightDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
               </Link>
             ))}
           </div>
+          {myVenues.length > 0 && (
+            <div style={{ marginTop: 6 }}>
+              <button
+                type="button"
+                onClick={() => setVenuesOpen((v) => !v)}
+                aria-expanded={venuesOpen}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "11px 12px",
+                  background: "rgba(255,255,255,0.03)",
+                  border: "1px solid rgba(255,255,255,0.06)",
+                  borderRadius: "1rem",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  fontFamily: "inherit",
+                }}
+              >
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: "10px",
+                    background: "#22d3ee18",
+                    border: "1px solid #22d3ee30",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "1.1rem",
+                    flexShrink: 0,
+                  }}
+                >
+                  🏛️
+                </div>
+                <div style={{ flex: 1 }}>
+                  <p
+                    style={{
+                      color: "white",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      margin: "0 0 1px",
+                      fontFamily: "Poppins,sans-serif",
+                    }}
+                  >
+                    My Venues ({myVenues.length})
+                  </p>
+                  <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
+                    Dashboards for the venues you run
+                  </p>
+                </div>
+                <span aria-hidden style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px" }}>
+                  {venuesOpen ? "▲" : "▼"}
+                </span>
+              </button>
+              {venuesOpen && (
+                <ul style={{ listStyle: "none", margin: "6px 0 0", padding: "0 0 0 14px" }}>
+                  {myVenues.map((v) => (
+                    <li key={v.id} style={{ marginBottom: 4 }}>
+                      <Link
+                        href={`/venue/${v.id}/dashboard`}
+                        onClick={onClose}
+                        style={{
+                          display: "block",
+                          padding: "9px 12px",
+                          borderRadius: "0.8rem",
+                          background: "rgba(34,211,238,0.06)",
+                          border: "1px solid rgba(34,211,238,0.15)",
+                          color: "white",
+                          fontSize: "13px",
+                          fontWeight: 600,
+                          textDecoration: "none",
+                        }}
+                      >
+                        🎛️ {v.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Edit character */}
