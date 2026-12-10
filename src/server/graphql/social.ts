@@ -143,6 +143,7 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
       id: t.exposeID("userId"),
       playerName: t.exposeString("playerName"),
       level: t.exposeInt("level"),
+      favoriteGenres: t.exposeStringList("favoriteGenres"),
       character: t.field({
         type: CharacterRef,
         nullable: true,

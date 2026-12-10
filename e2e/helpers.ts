@@ -6,6 +6,8 @@ export async function makeCharacter(page: Page, name = "E2E Bard") {
   await page.getByRole("textbox", { name: /display name/ }).fill(name);
   await page.getByRole("button", { name: "Next →" }).click();
   await expect(page.getByRole("heading", { name: "Customize Your Look" })).toBeVisible();
+  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: /jazz/i }).click();
   await page.getByRole("button", { name: /Enter BardFinder/ }).click();
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
 }

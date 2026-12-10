@@ -46,16 +46,16 @@ const LOOK = {
   hair: "curly",
   hairColor: "#22d3ee",
   outfit: "#533483",
-  vibe: "jazz",
 };
+const GENRES = ["jazz", "math_rock"];
 
-const CREATE = `mutation ($name: String!, $character: CharacterInput!) {
-  createCharacter(playerName: $name, character: $character) {
-    id playerName characterCreated character { skin hair hairColor outfit vibe }
+const CREATE = `mutation ($name: String!, $character: CharacterInput!, $genres: [String!]! = ["jazz", "math_rock"]) {
+  createCharacter(playerName: $name, character: $character, favoriteGenres: $genres) {
+    id playerName characterCreated favoriteGenres character { skin hair hairColor outfit }
   }
 }`;
 const UPDATE_CHARACTER = `mutation ($character: CharacterInput!) {
-  updateCharacter(character: $character) { character { hair vibe } }
+  updateCharacter(character: $character) { character { hair outfit } }
 }`;
 const UPDATE_PROFILE = `mutation ($name: String, $genres: [String!]) {
   updateProfile(playerName: $name, favoriteGenres: $genres) { playerName favoriteGenres }
@@ -73,7 +73,7 @@ async function playerWithCharacter(name: string) {
 }
 
 describe("making a character", () => {
-  it("names the player and saves the look, once", async () => {
+  it("names the player and saves the look and genres, once", async () => {
     const ann = await newUser("ann");
     expect(await profileOf(ann)).toMatchObject({ characterCreated: false, character: null });
 
@@ -82,6 +82,7 @@ describe("making a character", () => {
       id: ann,
       playerName: "Night Crawler",
       characterCreated: true,
+      favoriteGenres: GENRES,
       character: LOOK,
     });
 
@@ -90,35 +91,26 @@ describe("making a character", () => {
     expect((await profileOf(ann)).playerName).toBe("Night Crawler");
   });
 
-  it("keeps a typed genre, lower-cased", async () => {
+  it("needs at least one genre from the list", async () => {
     const ann = await newUser("ann");
-    const data = await ok(
-      CREATE,
-      { name: "Ann", character: { ...LOOK, vibe: " Afrobeats " } },
-      ann,
-    );
-    expect(data.createCharacter.character.vibe).toBe("afrobeats");
+    for (const genres of [[], ["spicy jazz"], ["other"]]) {
+      expect((await refused(CREATE, { name: "Ann", character: LOOK, genres }, ann)).code).toBe(
+        "BAD_USER_INPUT",
+      );
+    }
+    const data = await ok(CREATE, { name: "Ann", character: LOOK, genres: ["punk", "punk"] }, ann);
+    expect(data.createCharacter.favoriteGenres).toEqual(["punk"]);
   });
 
-  it("refuses rude names and genres as whole words, not innocent ones", async () => {
+  it("refuses rude names as whole words, not innocent ones", async () => {
     const ann = await newUser("ann");
     for (const name of ["shit head", "F.U.C.K", "big ASS"]) {
       expect((await refused(CREATE, { name, character: LOOK }, ann)).message).toBe(
         "Please choose an appropriate name!",
       );
     }
-    const genre = await refused(
-      CREATE,
-      { name: "Ann", character: { ...LOOK, vibe: "bullshit" } },
-      ann,
-    );
-    expect(genre.message).toBe("That genre name isn't allowed!");
-    // The old filter refused these because of letters inside the words.
-    await ok(
-      CREATE,
-      { name: "Classical Bass Dickens", character: { ...LOOK, vibe: "Spicy Jazz" } },
-      ann,
-    );
+    // The old filter refused this because of letters inside the words.
+    await ok(CREATE, { name: "Classical Bass Dickens", character: LOOK }, ann);
   });
 
   it("refuses looks the character screen doesn't offer, and empty or long names", async () => {
@@ -127,8 +119,6 @@ describe("making a character", () => {
       { ...LOOK, skin: "#00ff00" },
       { ...LOOK, hair: "dreadlocks-of-doom" },
       { ...LOOK, outfit: "red" },
-      { ...LOOK, vibe: "" },
-      { ...LOOK, vibe: "other" },
     ]) {
       expect((await refused(CREATE, { name: "Ann", character }, ann)).code).toBe("BAD_USER_INPUT");
     }
@@ -152,10 +142,10 @@ describe("making a character", () => {
     await ok(CREATE, { name: "Ann", character: LOOK }, ann);
     const data = await ok(
       UPDATE_CHARACTER,
-      { character: { ...LOOK, hair: "bald", vibe: "punk" } },
+      { character: { ...LOOK, hair: "bald", outfit: "#e94560" } },
       ann,
     );
-    expect(data.updateCharacter.character).toEqual({ hair: "bald", vibe: "punk" });
+    expect(data.updateCharacter.character).toEqual({ hair: "bald", outfit: "#e94560" });
   });
 });
 
@@ -184,7 +174,7 @@ describe("the profile", () => {
     const ann = await playerWithCharacter("ann");
     await refused(UPDATE_PROFILE, { genres: ["jazz", "polka-ish"] }, ann);
     await refused(UPDATE_PROFILE, { name: "cunt" }, ann);
-    expect(await profileOf(ann)).toMatchObject({ playerName: "ann", favoriteGenres: [] });
+    expect(await profileOf(ann)).toMatchObject({ playerName: "ann", favoriteGenres: GENRES });
   });
 
   it("counts check-ins, and shows owned items only to their owner", async () => {

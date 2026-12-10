@@ -1,6 +1,7 @@
 import {
   characterSchema,
   favoriteGenresSchema,
+  newPlayerGenresSchema,
   parseCharacter,
   playerNameSchema,
   type Character,
@@ -32,9 +33,6 @@ export function addPlayerSchema(builder: Builder) {
       hair: t.exposeString("hair", { description: "short, long, curly, mohawk, bun or bald." }),
       hairColor: t.exposeString("hairColor"),
       outfit: t.exposeString("outfit", { description: "Outfit colour (#rrggbb)." }),
-      vibe: t.exposeString("vibe", {
-        description: "A vibe from the list (rock, jazz...), or the player's own genre.",
-      }),
     }),
   });
 
@@ -71,7 +69,6 @@ export function addPlayerSchema(builder: Builder) {
       hair: t.string({ required: true }),
       hairColor: t.string({ required: true }),
       outfit: t.string({ required: true }),
-      vibe: t.string({ required: true }),
     }),
   });
 
@@ -104,18 +101,20 @@ export function addPlayerSchema(builder: Builder) {
     createCharacter: t.prismaField({
       type: "Profile",
       description:
-        "Name the player and make their character, once: every new account does this before using the app.",
+        "Name the player, make their character and pick their favourite genres, once: every new account does this before using the app.",
       args: {
         playerName: t.arg.string({ required: true }),
         character: t.arg({ type: CharacterInput, required: true }),
+        favoriteGenres: t.arg.stringList({ required: true }),
       },
       resolve: async (query, _root, args, ctx) => {
         const userId = requireUserId(ctx);
         const playerName = parse(playerNameSchema, args.playerName);
         const character = parse(characterSchema, args.character);
+        const favoriteGenres = parse(newPlayerGenresSchema, args.favoriteGenres);
         const { count } = await db().profile.updateMany({
           where: { userId, characterCreated: false },
-          data: { playerName, character, characterCreated: true },
+          data: { playerName, character, favoriteGenres, characterCreated: true },
         });
         if (count === 0) {
           const exists = await db().profile.count({ where: { userId } });
