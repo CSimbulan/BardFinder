@@ -80,7 +80,7 @@ const HIDE = `mutation ($id: ID!, $hidden: Boolean!) { setArtistHidden(id: $id, 
 
 const showDay = () => addDays(torontoDay(), 3);
 
-/** A show Ann organises, three days from now at 9 pm. */
+/** A show Ann organises, three days from now at 9 pm, that the venue said yes to. */
 async function newShow(organiser: string, title = "Queen West Punk Night") {
   const { createEvent } = await ok(
     CREATE_EVENT,
@@ -88,7 +88,6 @@ async function newShow(organiser: string, title = "Queen West Punk Night") {
       input: {
         venueId: "v1",
         title,
-        artistName: "Various",
         date: showDay(),
         startTime: "21:00",
         endTime: "02:00",
@@ -99,6 +98,11 @@ async function newShow(organiser: string, title = "Queen West Punk Night") {
     },
     organiser,
   );
+  // The Horseshoe says yes (venue approval has its own tests in events.test.ts).
+  await db().event.update({
+    where: { id: createEvent.id },
+    data: { status: "ACTIVE", approvedVenueId: "v1" },
+  });
   return createEvent.id as string;
 }
 
@@ -380,7 +384,6 @@ describe("lineups", () => {
         input: {
           venueId: "v1",
           title: "Queen West Punk Night",
-          artistName: "Various",
           date: addDays(showDay(), 1),
           startTime: "21:00",
           endTime: "02:00",
@@ -456,5 +459,58 @@ describe("lineups", () => {
       },
     });
     expect((await refused(NEW_CODE, { eventId: imported.id }, ann)).code).toBe("NOT_FOUND");
+  });
+});
+
+describe("lineup requests in the Inbox", () => {
+  const INBOX = `{
+    inboxUnread
+    myLineupInvites { id artist { name } event { id title } }
+    myLineupRequests { id artist { name } event { id } }
+  }`;
+  const HEADLINER = `query ($id: ID!) { event(id: $id) { artistName } }`;
+  const titles = async (userId: string) =>
+    (await db().notification.findMany({ where: { userId }, orderBy: { createdAt: "asc" } })).map(
+      (n) => n.title,
+    );
+
+  it("lists invites and requests to answer, tells the other side, and keeps the headliner", async () => {
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    const cat = await newPlayer("Cat");
+    const show = await newShow(ann);
+    const bobs = await newArtist(bob, "Bob's Band");
+    await newArtist(cat, "Cat Power Trio");
+    expect((await ok(HEADLINER, { id: show }, ann)).event.artistName).toBe("Queen West Punk Night");
+
+    // Ann invites Bob's band: it waits in Bob's Inbox.
+    await ok(INVITE, { eventId: show, artistId: bobs }, ann);
+    const bobInbox = await ok(INBOX, {}, bob);
+    expect(bobInbox.inboxUnread).toBe(1);
+    expect(bobInbox.myLineupInvites).toEqual([
+      expect.objectContaining({
+        artist: { name: "Bob's Band" },
+        event: { id: show, title: "Queen West Punk Night" },
+      }),
+    ]);
+    await ok(RESPOND, { slotId: bobInbox.myLineupInvites[0].id, accept: true }, bob);
+    expect(await titles(ann)).toEqual(["Bob's Band is playing Queen West Punk Night"]);
+    expect((await ok(HEADLINER, { id: show }, ann)).event.artistName).toBe("Bob's Band");
+
+    // Cat asks with the code: it waits in Ann's Inbox.
+    const { newEventInviteCode } = await ok(NEW_CODE, { eventId: show }, ann);
+    await ok(ASK, { code: newEventInviteCode.inviteCode }, cat);
+    const annInbox = await ok(INBOX, {}, ann);
+    expect(annInbox.myLineupRequests).toEqual([
+      expect.objectContaining({ artist: { name: "Cat Power Trio" }, event: { id: show } }),
+    ]);
+    await ok(REVIEW, { slotId: annInbox.myLineupRequests[0].id, approve: true }, ann);
+    expect(await titles(cat)).toEqual([
+      "Cat Power Trio is on the lineup for Queen West Punk Night",
+    ]);
+    expect((await ok(INBOX, {}, ann)).myLineupRequests).toEqual([]);
+
+    // The band playing last headlines.
+    expect((await ok(HEADLINER, { id: show }, ann)).event.artistName).toBe("Cat Power Trio");
   });
 });

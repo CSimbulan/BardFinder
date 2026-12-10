@@ -15,6 +15,7 @@ import {
   VENUE_SUBMISSIONS_PER_DAY,
 } from "../../lib/venue-forms";
 import { db } from "../db/client";
+import { notify, notifyAdmins } from "../notify";
 import { validHours } from "../venues/hours";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
@@ -489,7 +490,7 @@ export function addVenueSchema(builder: Builder) {
           if (today >= VENUE_SUBMISSIONS_PER_DAY) {
             throw badInput(limitMessage(VENUE_SUBMISSIONS_PER_DAY, "add venues"));
           }
-          return tx.venueSubmission.create({
+          const submission = await tx.venueSubmission.create({
             ...query,
             data: {
               submittedById: userId,
@@ -510,6 +511,16 @@ export function addVenueSchema(builder: Builder) {
               confirmedPermission: secure && form.confirmPermission,
             },
           });
+          await notifyAdmins(
+            {
+              kind: "ADMIN_REVIEW",
+              title: `New venue to check: ${details.name}`,
+              body: "A player asked to add it to the map. Review it on the Admin page.",
+              link: "/admin",
+            },
+            { tx },
+          );
+          return submission;
         });
       },
     }),
@@ -596,7 +607,21 @@ export function addVenueSchema(builder: Builder) {
             where: { userId, createdAt: torontoDayRange() },
           });
           if (today >= CLAIMS_PER_DAY) throw badInput(limitMessage(CLAIMS_PER_DAY, "claim venues"));
-          return tx.venueClaim.create({ ...query, data: { venueId, userId, ...form } });
+          const claim = await tx.venueClaim.create({
+            ...query,
+            data: { venueId, userId, ...form },
+          });
+          const name = await tx.venue.findUniqueOrThrow({ where: { id: venueId } });
+          await notifyAdmins(
+            {
+              kind: "ADMIN_REVIEW",
+              title: `Someone wants to run ${name.name}`,
+              body: `${form.contactName} (${form.role}) claimed it. Check it on the Admin page.`,
+              link: "/admin",
+            },
+            { tx },
+          );
+          return claim;
         });
       },
     }),
@@ -830,6 +855,22 @@ export function addVenueSchema(builder: Builder) {
             throw badInput(limitMessage(SLOT_APPLICATIONS_PER_DAY, "apply"));
           }
           await tx.slotApplication.create({ data: { slotId, userId, ...form } });
+          const posted = await tx.openSlot.findUniqueOrThrow({
+            where: { id: slotId },
+            select: { title: true, venueId: true, venue: { select: { name: true } } },
+          });
+          if (slot.venue.ownerId) {
+            await notify(
+              [slot.venue.ownerId],
+              {
+                kind: "SLOT_APPLICATION",
+                title: `${form.artistName} applied for ${posted.title}`,
+                body: `A new application for your open slot at ${posted.venue.name}.`,
+                link: `/venue/${posted.venueId}`,
+              },
+              { tx },
+            );
+          }
           return tx.openSlot.findUniqueOrThrow({ ...query, where: { id: slotId } });
         });
       },
@@ -841,11 +882,15 @@ export function addVenueSchema(builder: Builder) {
       args: { id: t.arg.id({ required: true }) },
       resolve: async (query, _root, { id }, ctx) => {
         await requireAdmin(ctx);
+        const waiting = await db().event.findFirst({
+          where: { id, status: "PENDING" },
+          select: { venueId: true },
+        });
         const updated = await db().event.updateMany({
           where: { id, status: "PENDING" },
-          data: { status: "ACTIVE" },
+          data: { status: "ACTIVE", approvedVenueId: waiting?.venueId },
         });
-        if (!updated.count) throw badInput("This show isn't waiting for approval");
+        if (!waiting || !updated.count) throw badInput("This show isn't waiting for approval");
         return db().event.findUniqueOrThrow({ ...query, where: { id } });
       },
     }),

@@ -12,7 +12,9 @@ import {
   EVENT_QUERY,
   HIDE_EVENT,
   ME_QUERY,
+  INBOX_UNREAD_QUERY,
   PUBLISH_EVENT,
+  RESPOND_TO_SHOW_REQUEST,
   RESTORE_EVENT,
   UNPUBLISH_EVENT,
 } from "@/client/operations";
@@ -53,11 +55,24 @@ const NOTICES = {
     "rgba(239,68,68,0.4)",
     "#fca5a5",
   ],
+  // The organiser sees the first; whoever answers for the venue sees the second.
   PENDING: [
-    "Waiting for an admin to approve it. Only you can see it for now.",
+    "Waiting for the venue to say yes. Only you can see it for now: invite bands meanwhile.",
     "rgba(251,191,36,0.12)",
     "rgba(251,191,36,0.35)",
     "#fde68a",
+  ],
+  REQUEST: [
+    "This show wants to go on at your venue. Say yes to list it, or no.",
+    "rgba(251,191,36,0.12)",
+    "rgba(251,191,36,0.35)",
+    "#fde68a",
+  ],
+  DECLINED: [
+    "The venue said no. Edit the show to pick another venue, and we'll ask them.",
+    "rgba(239,68,68,0.15)",
+    "rgba(239,68,68,0.4)",
+    "#fca5a5",
   ],
   // Whoever runs the show sees the first; people going see the second.
   DRAFT: [
@@ -108,6 +123,10 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   const [restoreEvent, { loading: restoring }] = useMutation(RESTORE_EVENT, {
     update: (cache) => forgetEventLists(cache),
   });
+  const [answerRequest, { loading: answering }] = useMutation(RESPOND_TO_SHOW_REQUEST, {
+    refetchQueries: [INBOX_UNREAD_QUERY],
+    update: (cache) => forgetEventLists(cache),
+  });
   const hideDialog = useRef<HTMLDialogElement>(null);
   const event = data?.event;
 
@@ -146,7 +165,13 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   const notice =
     event.status === "ACTIVE"
       ? null
-      : NOTICES[event.status === "DRAFT" && !canChange ? "ON_HOLD" : event.status];
+      : NOTICES[
+          event.status === "DRAFT" && !canChange
+            ? "ON_HOLD"
+            : event.canDecide
+              ? "REQUEST"
+              : event.status
+        ];
 
   /** Runs a status change and says how it went. */
   const change = async (run: () => Promise<unknown>, done: string) => {
@@ -201,6 +226,36 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             }}
           >
             {notice[0]}
+            {event.canDecide && (
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="bf-button bf-button-primary"
+                  disabled={answering}
+                  onClick={() =>
+                    change(
+                      () => answerRequest({ variables: { id, accept: true } }),
+                      "The show is on",
+                    )
+                  }
+                >
+                  ✓ Say Yes
+                </button>
+                <button
+                  type="button"
+                  className="bf-button bf-button-outlined"
+                  disabled={answering}
+                  onClick={() =>
+                    change(
+                      () => answerRequest({ variables: { id, accept: false } }),
+                      "Show declined",
+                    )
+                  }
+                >
+                  ✕ Say No
+                </button>
+              </div>
+            )}
           </div>
         )}
 

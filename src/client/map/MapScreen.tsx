@@ -24,6 +24,7 @@ import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
+import { InboxBell } from "@/client/inbox/InboxBell";
 import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
 
 // The map page, carried over from the old app's Map.jsx, with the genre filter, "Live Now" and
@@ -176,6 +177,27 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
       setSelected(venue);
     }
   };
+  // Show on Map from a venue's page: /?venue=<id> centres on it and opens its card, once.
+  const focused = useRef(false);
+  useEffect(() => {
+    if (focused.current || !venues) return;
+    const id = new URLSearchParams(window.location.search).get("venue");
+    if (!id) return;
+    focused.current = true;
+    const venue = venues.find((v) => v.id === id);
+    if (!venue) return;
+    // The map may still be loading: try until its controls are there.
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      if (controls.current || ++tries > 40) {
+        setSelected(venue);
+        controls.current?.focus([venue.latitude, venue.longitude]);
+        window.clearInterval(timer);
+      }
+    }, 100);
+    window.history.replaceState(null, "", "/");
+    return () => window.clearInterval(timer);
+  }, [venues]);
   const onBearing = useCallback((degrees: number) => setBearing(degrees), []);
   const player = useMemo<MapPlayer | null>(
     () =>
@@ -297,8 +319,18 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </div>
       )}
 
-      {/* Player HUD top left */}
-      <div style={{ position: "absolute", top, left: 16, zIndex: 20 }}>
+      {/* Player HUD top left, with the Inbox */}
+      <div
+        style={{
+          position: "absolute",
+          top,
+          left: 16,
+          zIndex: 20,
+          display: "flex",
+          gap: 8,
+          alignItems: "flex-start",
+        }}
+      >
         <div
           style={{
             background: "rgba(10,10,30,0.92)",
@@ -397,6 +429,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             </div>
           </div>
         </div>
+        <InboxBell />
       </div>
 
       {/* Toronto badge: centred at the top, or under the player panel on narrow screens

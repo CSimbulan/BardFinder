@@ -48,7 +48,6 @@ describe("the event form", () => {
   const form: EventInput = {
     venueId: "v1",
     title: "Night",
-    artistName: "Band",
     date: "2026-12-09",
     startTime: "21:00",
     endTime: "23:30",

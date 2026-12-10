@@ -12,7 +12,6 @@ import { soundBuy, soundError } from "@/client/sounds";
 import { genreLabel } from "@/lib/character";
 import {
   admissionOf,
-  EVENT_ARTIST_MAX,
   EVENT_DESCRIPTION_MAX,
   EVENT_GENRES,
   EVENT_TITLE_MAX,
@@ -27,14 +26,14 @@ import { torontoDay } from "@/lib/toronto-time";
 import { forgetEventLists } from "./shared";
 
 // Create Event, ported from the old app's CreateEvent page, and Edit Event, which uses the same
-// form. The old second step (inviting bands, invite codes) comes back with lineups; for now an
-// event has one artist, typed in. Times are real time pickers, in Toronto's time.
+// form. There's no artist to type: bands are invited to the lineup once the show exists. A show
+// at a venue someone else runs waits for that venue to say yes (an admin's, when nobody runs it).
+// Times are real time pickers, in Toronto's time.
 
 type Form = {
   title: string;
   venueId: string;
   venueName: string;
-  artistName: string;
   date: string;
   startTime: string;
   doorsTime: string;
@@ -50,7 +49,6 @@ const emptyForm = (): Form => ({
   title: "",
   venueId: "",
   venueName: "",
-  artistName: "",
   date: torontoDay(),
   startTime: "20:00",
   doorsTime: "19:00",
@@ -65,7 +63,6 @@ const emptyForm = (): Form => ({
 const toInput = (form: Form): EventInput => ({
   venueId: form.venueId,
   title: form.title,
-  artistName: form.artistName,
   date: form.date,
   startTime: form.startTime,
   doorsTime: form.doorsTime || null,
@@ -123,7 +120,11 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
   const [createEvent, { loading }] = useMutation(CREATE_EVENT, {
     update: (cache) => forgetEventLists(cache),
   });
-  const [created, setCreated] = useState<{ id: string; pending: boolean } | null>(null);
+  const [created, setCreated] = useState<{
+    id: string;
+    pending: boolean;
+    venueName: string;
+  } | null>(null);
   const step = created ? 2 : 1;
 
   return (
@@ -201,14 +202,30 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 marginBottom: 8,
               }}
             >
-              Event Created!
+              {created.pending ? "Request Sent!" : "Event Created!"}
             </h2>
             <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginBottom: 24 }}>
               {created.pending
-                ? "It shows on BardFinder once an admin approves it."
-                : "Your event is live."}
+                ? `We asked ${created.venueName} to say yes. It goes on BardFinder when they do, and we'll tell you in your Inbox. Meanwhile, build your lineup.`
+                : "Your event is live. Now invite bands to play."}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => router.push(`/event/${created.id}/lineup`)}
+                style={{
+                  padding: "12px",
+                  background: "linear-gradient(135deg,#a855f7,#7e22ce)",
+                  border: "none",
+                  borderRadius: 999,
+                  color: "white",
+                  fontWeight: 800,
+                  fontSize: "14px",
+                  cursor: "pointer",
+                }}
+              >
+                🎸 Invite Bands
+              </button>
               <button
                 type="button"
                 onClick={() => router.push(`/event/${created.id}`)}
@@ -257,6 +274,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 setCreated({
                   id: data.createEvent.id,
                   pending: data.createEvent.status === "PENDING",
+                  venueName: data.createEvent.venue.name,
                 });
                 window.scrollTo({ top: 0 });
               }
@@ -291,7 +309,6 @@ export function EditEventScreen({ id }: { id: string }) {
       title: event.title,
       venueId: event.venue.id,
       venueName: event.venue.name,
-      artistName: event.artistName,
       date: showDate(event.startsAt),
       startTime: torontoClock(event.startsAt),
       doorsTime: event.doorsAt ? torontoClock(event.doorsAt) : "",
@@ -447,17 +464,6 @@ function EventForm({
             maxLength={EVENT_TITLE_MAX}
             value={form.title}
             onChange={(e) => set({ title: e.target.value })}
-          />
-        </Field>
-
-        <Field id="event-artist" label="ARTIST *">
-          <input
-            id="event-artist"
-            style={inputStyle}
-            placeholder="Who's playing?"
-            maxLength={EVENT_ARTIST_MAX}
-            value={form.artistName}
-            onChange={(e) => set({ artistName: e.target.value })}
           />
         </Field>
 

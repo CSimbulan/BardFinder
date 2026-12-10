@@ -4,21 +4,22 @@ import { ADMISSIONS, eventInputSchema, EVENTS_PER_DAY } from "../../lib/events";
 import type { Event, Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
-import { managesEvent, showAudience, showTimesText } from "../events/access";
-import { notify } from "../notify";
+import {
+  decidesForVenue,
+  managesEvent,
+  showAudience,
+  showRequestsFor,
+  showTimesText,
+  syncHeadliner,
+  venueDeciders,
+} from "../events/access";
+import { emailNotice, notify } from "../notify";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
 import { badInput, forbidden, notFound, parse, requireUserId } from "./errors";
 
 // Shows: the lists Discover, the Calendar, venue and artist pages and My Events read, RSVPs, and
 // the events players create. Every rule is checked here; the browser only asks.
-
-/**
- * Whether new events from players wait for an admin before others see them. Off: they show
- * straight away (players need a confirmed email, and can make 5 a day). Turning this on makes new
- * events PENDING; an admin page to approve them comes with it.
- */
-export const USER_EVENTS_NEED_APPROVAL = false;
 
 /** Shows anyone can see in lists: on, at a visible venue. */
 export const LISTED_EVENT: Prisma.EventWhereInput = { status: "ACTIVE", venue: VISIBLE_VENUE };
@@ -69,7 +70,11 @@ export function addEventSchema(builder: Builder) {
       ACTIVE: { description: "On, and listed." },
       CANCELLED: { description: "Called off by whoever created it. Still shown to people going." },
       HIDDEN: { description: "Taken down by an admin." },
-      PENDING: { description: "Waiting for an admin (only when approval is turned on)." },
+      PENDING: {
+        description:
+          "Waiting for the venue to say yes: whoever runs it, or an admin when nobody does.",
+      },
+      DECLINED: { description: "The venue said no. Picking another venue asks again." },
       REMOVED: { description: "An imported show its source stopped listing." },
       DRAFT: {
         description:
@@ -133,6 +138,14 @@ export function addEventSchema(builder: Builder) {
       description: "Whether the signed-in player created it.",
       resolve: (event, _args, ctx) => ctx.userId !== null && event.createdById === ctx.userId,
     }),
+    canDecide: t.boolean({
+      description:
+        "Whether the signed-in player can say yes or no to this waiting show: whoever runs the venue, or an admin.",
+      resolve: async (event, _args, ctx) =>
+        event.status === "PENDING" &&
+        ctx.userId !== null &&
+        (await decidesForVenue(db(), ctx.userId, event.venueId)),
+    }),
     canEdit: t.boolean({
       description:
         "Whether the signed-in player can edit, cancel or unpublish it: its creator, whoever runs the venue, or an admin.",
@@ -143,12 +156,12 @@ export function addEventSchema(builder: Builder) {
 
   builder.prismaObjectFields("Venue", (t) => ({
     upcomingEvents: t.relation("events", {
-      description: "Shows here from today on, earliest first (at most 20).",
+      description: "Shows here from today on, earliest first (at most 60).",
       // A function, so "today" is worked out per request.
       query: () => ({
         where: { status: "ACTIVE", startsAt: { gte: startOfToday() } },
         orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-        take: 20,
+        take: 60,
       }),
     }),
   }));
@@ -159,7 +172,6 @@ export function addEventSchema(builder: Builder) {
     fields: (t) => ({
       venueId: t.id({ required: true }),
       title: t.string({ required: true }),
-      artistName: t.string({ required: true }),
       date: t.string({ required: true, description: "YYYY-MM-DD" }),
       startTime: t.string({ required: true, description: "HH:MM, 24-hour" }),
       doorsTime: t.string({ description: "HH:MM, 24-hour" }),
@@ -272,6 +284,20 @@ export function addEventSchema(builder: Builder) {
           take: 200,
         }),
     }),
+    showRequests: t.prismaField({
+      type: ["Event"],
+      description:
+        "Shows waiting for the signed-in player's yes or no: at venues they run, and for admins at venues nobody runs. Soonest first.",
+      resolve: async (query, _root, _args, ctx) => {
+        const userId = requireUserId(ctx);
+        return db().event.findMany({
+          ...query,
+          where: showRequestsFor(userId, await isAdmin(userId)),
+          orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+          take: 100,
+        });
+      },
+    }),
     adminHiddenEvents: t.prismaField({
       type: ["Event"],
       description: "Admins: shows taken down, latest date first (at most 100).",
@@ -300,7 +326,7 @@ export function addEventSchema(builder: Builder) {
   function changeable(event: Event) {
     return (
       event.source === "USER" &&
-      ["ACTIVE", "PENDING", "DRAFT"].includes(event.status) &&
+      ["ACTIVE", "PENDING", "DECLINED", "DRAFT"].includes(event.status) &&
       event.startsAt >= startOfToday()
     );
   }
@@ -326,6 +352,47 @@ export function addEventSchema(builder: Builder) {
   ) {
     const ids = await showAudience(db(), event.id, userId);
     await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
+  }
+
+  /**
+   * Emails the venue (its owner, or the admins) that a show wants to go on there. The request
+   * itself waits in their Inbox (showRequests), so it isn't a notice too.
+   */
+  async function askVenue(event: Event, userId: string) {
+    const [deciders, venue, me] = await Promise.all([
+      venueDeciders(db(), event.venueId),
+      db().venue.findUniqueOrThrow({ where: { id: event.venueId }, select: { name: true } }),
+      db().profile.findUnique({ where: { userId }, select: { playerName: true } }),
+    ]);
+    const who = me?.playerName || "A player";
+    void emailNotice(
+      deciders.filter((id) => id !== userId),
+      {
+        kind: "SHOW_REQUEST",
+        title: `${who} wants to put on a show at ${venue.name}`,
+        body: `${event.title} · ${showTimesText(event)}. Say yes or no in your Inbox.`,
+        link: "/inbox",
+      },
+    );
+  }
+
+  /**
+   * Where a show stands once it's at a venue: on if that venue said yes (or the player decides for
+   * it), otherwise waiting for it, with a request sent.
+   */
+  async function placeShow(event: Event, userId: string) {
+    if (event.approvedVenueId === event.venueId) {
+      return event.status === "PENDING" || event.status === "DECLINED" ? "ACTIVE" : event.status;
+    }
+    if (await decidesForVenue(db(), userId, event.venueId)) {
+      await db().event.update({
+        where: { id: event.id },
+        data: { approvedVenueId: event.venueId },
+      });
+      return event.status === "PENDING" || event.status === "DECLINED" ? "ACTIVE" : event.status;
+    }
+    await askVenue(event, userId);
+    return "PENDING" as const;
   }
 
   builder.mutationFields((t) => ({
@@ -357,7 +424,7 @@ export function addEventSchema(builder: Builder) {
 
     createEvent: t.prismaField({
       type: "Event",
-      description: `Create a show. Needs a confirmed email; at most ${EVENTS_PER_DAY} a day.`,
+      description: `Create a show. Needs a confirmed email; at most ${EVENTS_PER_DAY} a day. It waits for the venue to say yes (whoever runs it, or an admin when nobody does), unless the player runs the venue or is an admin.`,
       args: { input: t.arg({ type: EventInput, required: true }) },
       resolve: async (query, _root, { input }, ctx) => {
         const userId = requireUserId(ctx);
@@ -372,7 +439,8 @@ export function addEventSchema(builder: Builder) {
         const details = parse(eventInputSchema(today), input);
         await requireVenue(details.venueId);
 
-        return db().$transaction(async (tx) => {
+        const decides = await decidesForVenue(db(), userId, details.venueId);
+        const created = await db().$transaction(async (tx) => {
           // One at a time per player, so parallel requests can't get past the daily limit.
           if (!(await lockProfile(tx, userId))?.characterCreated) {
             throw badInput("Make your character first");
@@ -387,11 +455,13 @@ export function addEventSchema(builder: Builder) {
             ...query,
             data: {
               source: "USER",
-              status: USER_EVENTS_NEED_APPROVAL ? "PENDING" : "ACTIVE",
+              status: decides ? "ACTIVE" : "PENDING",
+              approvedVenueId: decides ? details.venueId : null,
               createdById: userId,
               venueId: details.venueId,
               title: details.title,
-              artistName: details.artistName,
+              // The headliner once bands are on the lineup (see syncHeadliner); the title until then.
+              artistName: details.title,
               description: details.description,
               startsAt: details.startsAt,
               doorsAt: details.doorsAt,
@@ -403,6 +473,8 @@ export function addEventSchema(builder: Builder) {
             },
           });
         });
+        if (!decides) await askVenue(created, userId);
+        return created;
       },
     }),
 
@@ -445,7 +517,6 @@ export function addEventSchema(builder: Builder) {
           data: {
             venueId: details.venueId,
             title: details.title,
-            artistName: details.artistName,
             description: details.description,
             startsAt: details.startsAt,
             doorsAt: details.doorsAt,
@@ -457,6 +528,14 @@ export function addEventSchema(builder: Builder) {
           },
         });
         const moved = before.venueId !== details.venueId;
+        // A show moved to a venue that hasn't said yes asks it (drafts ask when they're published).
+        if (after.status !== "DRAFT" && after.approvedVenueId !== after.venueId) {
+          const status = await placeShow(after, userId);
+          if (status !== after.status) {
+            await db().event.update({ where: { id }, data: { status } });
+          }
+        }
+        await syncHeadliner(db(), id);
         if ((timesChanged || moved) && after.status !== "DRAFT") {
           const venue = await db().venue.findUniqueOrThrow({
             where: { id: after.venueId },
@@ -531,19 +610,63 @@ export function addEventSchema(builder: Builder) {
         const userId = requireUserId(ctx);
         const event = await manageableEvent(userId, id);
         if (event.status !== "DRAFT") throw badInput("This show is already published");
-        const done = await db().event.update({
-          ...query,
-          where: { id },
-          data: { status: USER_EVENTS_NEED_APPROVAL ? "PENDING" : "ACTIVE" },
-        });
-        await tellAudience(
-          event,
-          userId,
-          "EVENT_CHANGED",
-          `${event.title} is back on`,
-          `It's on ${showTimesText(event)}.`,
-        );
+        const status = await placeShow({ ...event, status: "PENDING" }, userId);
+        const done = await db().event.update({ ...query, where: { id }, data: { status } });
+        if (status === "ACTIVE") {
+          await tellAudience(
+            event,
+            userId,
+            "EVENT_CHANGED",
+            `${event.title} is back on`,
+            `It's on ${showTimesText(event)}.`,
+          );
+        }
         return done;
+      },
+    }),
+
+    respondToShowRequest: t.prismaField({
+      type: "Event",
+      description:
+        "Say yes or no to a show waiting for your venue (or, for admins, a venue nobody runs). Its creator is told.",
+      args: { id: t.arg.id({ required: true }), accept: t.arg.boolean({ required: true }) },
+      resolve: async (query, _root, { id, accept }, ctx) => {
+        const userId = requireUserId(ctx);
+        const event = await db().event.findUnique({
+          where: { id },
+          include: { venue: { select: { name: true } } },
+        });
+        if (!event || !(await decidesForVenue(db(), userId, event.venueId))) {
+          throw notFound("Request");
+        }
+        if (event.status !== "PENDING") throw badInput("This show isn't waiting for an answer");
+        const answered = await db().event.updateMany({
+          where: { id, status: "PENDING", venueId: event.venueId },
+          data: accept
+            ? { status: "ACTIVE", approvedVenueId: event.venueId }
+            : { status: "DECLINED" },
+        });
+        if (answered.count !== 1) throw badInput("This show isn't waiting for an answer");
+        if (event.createdById && event.createdById !== userId) {
+          await notify(
+            [event.createdById],
+            accept
+              ? {
+                  kind: "SHOW_ACCEPTED",
+                  title: `${event.venue.name} said yes to ${event.title}`,
+                  body: `Your show is on BardFinder now: ${showTimesText(event)}.`,
+                  link: `/event/${id}`,
+                }
+              : {
+                  kind: "SHOW_DECLINED",
+                  title: `${event.venue.name} said no to ${event.title}`,
+                  body: "Pick another venue on the show's Edit page to ask there instead.",
+                  link: `/event/${id}`,
+                },
+            { email: true },
+          );
+        }
+        return db().event.findUniqueOrThrow({ ...query, where: { id } });
       },
     }),
 

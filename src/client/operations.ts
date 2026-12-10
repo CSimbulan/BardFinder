@@ -147,6 +147,7 @@ export const EVENT_FIELDS = graphql(`
     }
     isMine
     canEdit
+    canDecide
     links {
       spotify
       appleMusic
@@ -833,6 +834,60 @@ export const INBOX_UNREAD_QUERY = graphql(`
 export const INBOX_QUERY = graphql(`
   query Inbox {
     inboxUnread
+    showRequests {
+      id
+      title
+      startsAt
+      doorsAt
+      endsAt
+      genres
+      priceMinCents
+      venue {
+        id
+        name
+      }
+      organiser {
+        id
+        playerName
+      }
+    }
+    myLineupInvites {
+      id
+      artist {
+        id
+        name
+      }
+      event {
+        id
+        title
+        startsAt
+        venue {
+          id
+          name
+        }
+      }
+    }
+    myLineupRequests {
+      id
+      artist {
+        id
+        name
+        genre
+      }
+      event {
+        id
+        title
+        startsAt
+      }
+    }
+    friendRequests {
+      id
+      from {
+        id
+        playerName
+        level
+      }
+    }
     venueManagerInvites {
       id
       createdAt
@@ -1296,6 +1351,16 @@ export const SEARCH_QUERY = graphql(`
         name
         genre
       }
+    }
+  }
+`);
+
+export const RESPOND_TO_SHOW_REQUEST = graphql(`
+  mutation RespondToShowRequest($id: ID!, $accept: Boolean!) {
+    respondToShowRequest(id: $id, accept: $accept) {
+      id
+      status
+      canDecide
     }
   }
 `);

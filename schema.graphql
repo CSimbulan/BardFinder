@@ -192,6 +192,11 @@ type Event {
   artistName: String!
 
   """
+  Whether the signed-in player can say yes or no to this waiting show: whoever runs the venue, or an admin.
+  """
+  canDecide: Boolean!
+
+  """
   Whether the signed-in player can edit, cancel or unpublish it: its creator, whoever runs the venue, or an admin.
   """
   canEdit: Boolean!
@@ -231,6 +236,9 @@ type Event {
   """Whoever runs the show only: bands invited, and bands asking to join."""
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
+
+  """The player who made this show (null for imported shows)."""
+  organiser: Player
   priceMaxCents: Int
 
   """Cheapest ticket in cents: 0 is free, null is unknown."""
@@ -249,7 +257,6 @@ An event's details. Date and times are Toronto's; an end time before the start m
 """
 input EventInput {
   admission: Admission!
-  artistName: String!
 
   """YYYY-MM-DD"""
   date: String!
@@ -291,6 +298,9 @@ enum EventStatus {
   """Called off by whoever created it. Still shown to people going."""
   CANCELLED
 
+  """The venue said no. Picking another venue asks again."""
+  DECLINED
+
   """
   Taken off the listings by whoever runs it, to change. People going see it on hold.
   """
@@ -299,7 +309,9 @@ enum EventStatus {
   """Taken down by an admin."""
   HIDDEN
 
-  """Waiting for an admin (only when approval is turned on)."""
+  """
+  Waiting for the venue to say yes: whoever runs it, or an admin when nobody does.
+  """
   PENDING
 
   """An imported show its source stopped listing."""
@@ -448,7 +460,9 @@ type Mutation {
   """
   createCharacter(character: CharacterInput!, favoriteGenres: [String!]!, playerName: String!): Profile!
 
-  """Create a show. Needs a confirmed email; at most 5 a day."""
+  """
+  Create a show. Needs a confirmed email; at most 5 a day. It waits for the venue to say yes (whoever runs it, or an admin when nobody does), unless the player runs the venue or is an admin.
+  """
   createEvent(input: EventInput!): Event!
 
   """
@@ -528,6 +542,11 @@ type Mutation {
   The venue's manager (or an admin): approve or decline a Request to Play.
   """
   respondToPlayRequest(approve: Boolean!, id: ID!): PlayRequest!
+
+  """
+  Say yes or no to a show waiting for your venue (or, for admins, a venue nobody runs). Its creator is told.
+  """
+  respondToShowRequest(accept: Boolean!, id: ID!): Event!
 
   """
   Accept or decline a request to run a venue. Accepting makes you its manager (replacing anyone before).
@@ -836,7 +855,9 @@ type Query {
   """Admins: venues taken off the map."""
   hiddenVenues: [Venue!]!
 
-  """Unread notices plus requests waiting for an answer: the Inbox badge."""
+  """
+  Unread notices plus every request waiting for an answer: the Inbox badge.
+  """
   inboxUnread: Int!
 
   """Venues the signed-in player manages."""
@@ -850,6 +871,16 @@ type Query {
 
   """Events the signed-in player created, any status, latest date first."""
   myCreatedEvents: [Event!]!
+
+  """
+  Shows inviting the signed-in player's band to play, waiting for an answer.
+  """
+  myLineupInvites: [LineupSlot!]!
+
+  """
+  Bands asking to join shows the signed-in player made or whose venue they run, waiting for an answer.
+  """
+  myLineupRequests: [LineupSlot!]!
 
   """
   Shows the signed-in player is going to (cancelled and on-hold ones too), earliest first.
@@ -895,6 +926,11 @@ type Query {
   Requests the signed-in player sent that are still waiting, newest first.
   """
   sentFriendRequests: [FriendRequest!]!
+
+  """
+  Shows waiting for the signed-in player's yes or no: at venues they run, and for admins at venues nobody runs. Soonest first.
+  """
+  showRequests: [Event!]!
 
   """Shows from today on (the next 60 days), earliest first."""
   upcomingEvents: [Event!]!
@@ -1064,7 +1100,7 @@ type Venue {
   showOnNow: Event
   specialOffers: [String!]!
 
-  """Shows here from today on, earliest first (at most 20)."""
+  """Shows here from today on, earliest first (at most 60)."""
   upcomingEvents: [Event!]!
 
   """

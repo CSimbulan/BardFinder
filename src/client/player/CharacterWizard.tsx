@@ -6,8 +6,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { WalkingAvatar } from "@/client/avatar/WalkingAvatar";
 import { CREATE_CHARACTER } from "@/client/operations";
-import { NAME_NOT_ALLOWED, PLAYER_NAME_MAX } from "@/lib/character";
-import { containsBadWord } from "@/lib/name-filter";
+import { PLAYER_NAME_MAX } from "@/lib/character";
 import { CustomiseLook, draftFrom, draftToCharacter } from "./CustomiseLook";
 import { GenrePicker } from "./GenrePicker";
 
@@ -45,8 +44,7 @@ export function CharacterWizard() {
   const [error, setError] = useState<string | null>(null);
   const [createCharacter, { loading: saving }] = useMutation(CREATE_CHARACTER);
 
-  const nameError = containsBadWord(displayName) ? NAME_NOT_ALLOWED : "";
-  const canProceed = displayName.trim().length > 0 && !nameError;
+  const canProceed = displayName.trim().length > 0;
   const canSave = canProceed && genres.length > 0;
 
   const next = (e: FormEvent) => {
@@ -179,11 +177,6 @@ export function CharacterWizard() {
               autoComplete="nickname"
               autoFocus
             />
-            {nameError && (
-              <p role="alert" style={{ color: "#fca5a5", fontSize: "12px", marginTop: 6 }}>
-                ⚠️ {nameError}
-              </p>
-            )}
             <p style={{ color: "rgba(255,255,255,0.2)", fontSize: "11px", marginTop: 6 }}>
               {displayName.length}/{PLAYER_NAME_MAX}
             </p>

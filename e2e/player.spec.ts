@@ -13,10 +13,8 @@ test("a new account makes its character before anything else", async ({ page }) 
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Name Your Bard" })).toBeVisible();
 
-  // A rude name is refused before it's sent.
+  // A name is needed to go on.
   const name = page.getByRole("textbox", { name: /display name/ });
-  await name.fill("Big Shit");
-  await expect(page.getByText("Please choose an appropriate name!")).toBeVisible();
   await expect(page.getByRole("button", { name: "Next →" })).toBeDisabled();
   await name.fill("Night Owl");
   await page.getByRole("button", { name: "Next →" }).click();

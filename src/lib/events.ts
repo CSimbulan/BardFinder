@@ -2,7 +2,6 @@
 // Shared by the browser (to say what's wrong as you type) and the server (which has the final say).
 
 import { z } from "zod";
-import { containsBadWord } from "./name-filter";
 import { addDays, torontoDay, torontoTime, TORONTO_TZ } from "./toronto-time";
 
 /** The genres a show can have (the old app's list, in its order). */
@@ -130,12 +129,7 @@ export function priceLabel(cents: number | null | undefined): string {
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const text = (max: number, tooLong: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, tooLong)
-    .refine((value) => !containsBadWord(value), "Please keep it friendly");
+const text = (max: number, tooLong: string) => z.string().trim().max(max, tooLong);
 
 const optionalTime = (message: string) =>
   z
@@ -148,7 +142,6 @@ const optionalTime = (message: string) =>
 export type EventInput = {
   venueId: string;
   title: string;
-  artistName: string;
   /** "YYYY-MM-DD", Toronto */
   date: string;
   /** "HH:MM", 24-hour, Toronto */
@@ -173,9 +166,6 @@ export function eventInputSchema(today: string = torontoDay()) {
     .object({
       title: text(EVENT_TITLE_MAX, `Keep the event name to ${EVENT_TITLE_MAX} characters`).pipe(
         z.string().min(1, "Give the event a name"),
-      ),
-      artistName: text(EVENT_ARTIST_MAX, `Keep the artist to ${EVENT_ARTIST_MAX} characters`).pipe(
-        z.string().min(1, "Say who's playing"),
       ),
       venueId: z.string().trim().min(1, "Pick a venue from the list"),
       date: z.iso

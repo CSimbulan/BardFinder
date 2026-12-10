@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { InboxBell } from "@/client/inbox/InboxBell";
 import type { ReactNode } from "react";
 
 /** The sticky page header with Back, carried over from the old app's PageHeader. */
@@ -18,6 +19,7 @@ export function PageHeader({
   onBack?: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   return (
     <div
       style={{
@@ -79,7 +81,7 @@ export function PageHeader({
 
       {/* Right slot */}
       <div style={{ minWidth: 64, display: "flex", justifyContent: "flex-end" }}>
-        {right || null}
+        {right || (pathname === "/inbox" ? null : <InboxBell size={36} />)}
       </div>
     </div>
   );

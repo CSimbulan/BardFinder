@@ -6,43 +6,8 @@ import {
   playerNameSchema,
 } from "./character";
 import { itemIconSvg } from "./item-icons";
-import { containsBadWord } from "./name-filter";
 import { ACHIEVEMENTS, earnedAchievements, levelFor } from "./progress";
 import { parseEquipped, SLOTS, STORE_ITEMS, storeItem } from "./store-catalog";
-
-describe("the name filter", () => {
-  it("blocks listed words as whole words, plurals and spelled-out letters", () => {
-    for (const text of [
-      "shit",
-      "Big Ass",
-      "bitches",
-      "f u c k",
-      "F.U.C.K.",
-      "fuck69",
-      "Motherfucker",
-    ]) {
-      expect(containsBadWord(text), text).toBe(true);
-    }
-  });
-
-  it("lets through words that only contain them", () => {
-    for (const text of [
-      "Classical",
-      "Bass Face",
-      "Dickens",
-      "Spicy Jazz",
-      "Scunthorpe",
-      "Hancock",
-      "Cocktail Hour",
-      "Japan",
-      "Assembly",
-      "Glass Animals",
-      "a b c",
-    ]) {
-      expect(containsBadWord(text), text).toBe(false);
-    }
-  });
-});
 
 describe("the character rules", () => {
   it("accept the default look and trim names", () => {

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { containsBadWord } from "./name-filter";
 import { EVENT_GENRES, showTime, showWindow } from "./events";
 import { addDays, torontoDay, torontoTime } from "./toronto-time";
 
@@ -93,12 +92,7 @@ export function artistLink(key: ArtistLinkKey, typed: string): { url: string } |
   return { url: url.toString() };
 }
 
-const text = (max: number, tooLong: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, tooLong)
-    .refine((value) => !containsBadWord(value), "Please keep it friendly");
+const text = (max: number, tooLong: string) => z.string().trim().max(max, tooLong);
 
 const linkField = (key: ArtistLinkKey) =>
   z

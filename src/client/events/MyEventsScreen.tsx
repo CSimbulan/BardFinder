@@ -334,7 +334,8 @@ export function MyEventsScreen() {
           ) : (
             myEvents.map((ev) => {
               const past = showDate(ev.startsAt) < today;
-              const canChange = !past && ["ACTIVE", "PENDING", "DRAFT"].includes(ev.status);
+              const canChange =
+                !past && ["ACTIVE", "PENDING", "DECLINED", "DRAFT"].includes(ev.status);
               return (
                 <div key={ev.id} style={card}>
                   <div
@@ -455,12 +456,14 @@ function StatusPill({ event, past }: { event: ShowEvent; past: boolean }) {
       : event.status === "HIDDEN"
         ? ["Taken Down", "pill-red"]
         : event.status === "PENDING"
-          ? ["Waiting for Approval", "pill-gold"]
-          : event.status === "DRAFT"
-            ? ["Unpublished", "pill-gold"]
-            : past
-              ? ["Past", "pill-cyan"]
-              : null;
+          ? ["Waiting for Venue", "pill-gold"]
+          : event.status === "DECLINED"
+            ? ["Venue Said No", "pill-red"]
+            : event.status === "DRAFT"
+              ? ["Unpublished", "pill-gold"]
+              : past
+                ? ["Past", "pill-cyan"]
+                : null;
   if (!label) return null;
   return (
     <span className={`pill ${label[1]}`} style={{ flexShrink: 0 }}>

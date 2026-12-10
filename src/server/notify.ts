@@ -8,7 +8,18 @@ import { configuredSiteUrl } from "./env";
 
 /** What a notice is about. */
 export type NoticeKind =
-  "EVENT_CHANGED" | "EVENT_CANCELLED" | "EVENT_ON_HOLD" | "VENUE_MANAGER" | "BAND";
+  | "EVENT_CHANGED"
+  | "EVENT_CANCELLED"
+  | "EVENT_ON_HOLD"
+  | "VENUE_MANAGER"
+  | "BAND"
+  | "SHOW_REQUEST"
+  | "SHOW_ACCEPTED"
+  | "SHOW_DECLINED"
+  | "LINEUP"
+  | "SLOT_APPLICATION"
+  | "ADMIN_REVIEW"
+  | "ACCOUNT_DELETED";
 
 export type Notice = { kind: NoticeKind; title: string; body: string; link?: string | null };
 
@@ -57,4 +68,18 @@ export async function emailNotice(userIds: string[], notice: Notice): Promise<vo
   } catch (err) {
     console.error(`[notify] couldn't email a notice: ${String(err)}`);
   }
+}
+
+/** Every admin's id, for notices only admins act on. */
+export async function adminIds(tx?: Tx): Promise<string[]> {
+  const admins = await (tx ?? db()).user.findMany({
+    where: { role: "ADMIN" },
+    select: { id: true },
+  });
+  return admins.map((a) => a.id);
+}
+
+/** Put a notice in every admin's Inbox. */
+export async function notifyAdmins(notice: Notice, options: { email?: boolean; tx?: Tx } = {}) {
+  await notify(await adminIds(options.tx), notice, options);
 }

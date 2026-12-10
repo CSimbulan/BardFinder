@@ -11,12 +11,18 @@ import {
   INBOX_UNREAD_QUERY,
   MANAGED_VENUES_QUERY,
   MARK_INBOX_READ,
+  RESPOND_TO_FRIEND_REQUEST,
+  RESPOND_TO_LINEUP_INVITE,
+  RESPOND_TO_SHOW_REQUEST,
   RESPOND_VENUE_MANAGER_INVITE,
+  REVIEW_LINEUP_REQUEST,
 } from "@/client/operations";
+import { showDay, showTime } from "@/lib/events";
 import { noticeAge } from "@/lib/inbox";
 
-// The Inbox: requests waiting for an answer (an admin asking you to run a venue), then notices
-// (a show you're going to changed, a request was answered). Opening it marks notices read.
+// The Inbox: every request waiting for your answer (a show wanting your venue, a band invited to
+// play or asking to join your show, a friend request, running a venue), then notices (a show
+// you're going to changed, a request was answered). Opening it marks notices read.
 
 const KIND_ICON: Record<string, string> = {
   EVENT_CHANGED: "🕒",
@@ -24,7 +30,66 @@ const KIND_ICON: Record<string, string> = {
   EVENT_ON_HOLD: "⏸️",
   VENUE_MANAGER: "🏛️",
   BAND: "🎸",
+  SHOW_REQUEST: "🎤",
+  SHOW_ACCEPTED: "✅",
+  SHOW_DECLINED: "🚫",
+  LINEUP: "🎸",
+  SLOT_APPLICATION: "📋",
+  ADMIN_REVIEW: "🛡️",
+  ACCOUNT_DELETED: "👋",
 };
+
+/** One request: what it's asking, more detail, and Yes / No buttons. */
+function RequestCard({
+  title,
+  detail,
+  yes,
+  no,
+  label,
+  busy,
+  onAnswer,
+}: {
+  title: ReactNode;
+  detail: ReactNode;
+  yes: string;
+  no: string;
+  label: string;
+  busy: boolean;
+  onAnswer: (accept: boolean) => void;
+}) {
+  return (
+    <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}>
+      <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}>
+        {title}
+      </p>
+      <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px", margin: "0 0 10px" }}>
+        {detail}
+      </p>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button
+          type="button"
+          className="bf-button bf-button-primary"
+          disabled={busy}
+          onClick={() => onAnswer(true)}
+          aria-label={`${yes}: ${label}`}
+        >
+          {yes}
+        </button>
+        <button
+          type="button"
+          className="bf-button bf-button-outlined"
+          disabled={busy}
+          onClick={() => onAnswer(false)}
+          aria-label={`${no}: ${label}`}
+        >
+          {no}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const whenText = (startsAt: string) => `${showDay(startsAt)} · ${showTime(startsAt)}`;
 
 const card = {
   background: "rgba(10,10,30,0.9)",
@@ -56,10 +121,36 @@ export function InboxScreen() {
   const [respond, { loading: answering }] = useMutation(RESPOND_VENUE_MANAGER_INVITE, {
     refetchQueries: [INBOX_QUERY, INBOX_UNREAD_QUERY, MANAGED_VENUES_QUERY],
   });
+  const refetch = { refetchQueries: [INBOX_QUERY, INBOX_UNREAD_QUERY] };
+  const [answerShow, { loading: a1 }] = useMutation(RESPOND_TO_SHOW_REQUEST, refetch);
+  const [answerInvite, { loading: a2 }] = useMutation(RESPOND_TO_LINEUP_INVITE, refetch);
+  const [answerJoin, { loading: a3 }] = useMutation(REVIEW_LINEUP_REQUEST, refetch);
+  const [answerFriend, { loading: a4 }] = useMutation(RESPOND_TO_FRIEND_REQUEST, refetch);
+  const busy = answering || a1 || a2 || a3 || a4;
   const { show, toast } = useToast();
 
   const notices = data?.notifications ?? [];
   const invites = data?.venueManagerInvites ?? [];
+  const showRequests = data?.showRequests ?? [];
+  const lineupInvites = data?.myLineupInvites ?? [];
+  const joinRequests = data?.myLineupRequests ?? [];
+  const friendRequests = data?.friendRequests ?? [];
+  const requestCount =
+    invites.length +
+    showRequests.length +
+    lineupInvites.length +
+    joinRequests.length +
+    friendRequests.length;
+
+  /** Sends an answer and says how it went. */
+  const reply = async (run: () => Promise<unknown>, done: string) => {
+    try {
+      await run();
+      show(done, "green");
+    } catch (err) {
+      show(errorMessage(err), "red");
+    }
+  };
   const hasUnread = notices.some((n) => !n.read);
 
   // Mark notices read once they've been shown (they stay highlighted until the next visit).
@@ -90,9 +181,85 @@ export function InboxScreen() {
           <div className="skeleton" style={{ height: 160, borderRadius: "1.25rem" }} />
         )}
 
-        {invites.length > 0 && (
+        {requestCount > 0 && (
           <section aria-label="Requests" style={{ marginBottom: 16 }}>
-            <SectionTitle>REQUESTS ({invites.length})</SectionTitle>
+            <SectionTitle>REQUESTS ({requestCount})</SectionTitle>
+            {showRequests.map((e) => (
+              <RequestCard
+                key={e.id}
+                label={e.title}
+                busy={busy}
+                title={`🎤 ${e.title} at ${e.venue.name}?`}
+                detail={
+                  <>
+                    {e.organiser?.playerName ?? "A player"} wants to put on this show:{" "}
+                    {whenText(e.startsAt)}.{" "}
+                    <Link href={`/event/${e.id}`} style={{ color: "#67e8f9" }}>
+                      See the show
+                    </Link>
+                  </>
+                }
+                yes="Say Yes"
+                no="Say No"
+                onAnswer={(accept) =>
+                  reply(
+                    () => answerShow({ variables: { id: e.id, accept } }),
+                    accept ? `${e.title} is on` : "Show declined",
+                  )
+                }
+              />
+            ))}
+            {lineupInvites.map((slot) => (
+              <RequestCard
+                key={slot.id}
+                label={`${slot.artist.name} at ${slot.event.title}`}
+                busy={busy}
+                title={`🎸 Play ${slot.event.title}?`}
+                detail={`${slot.artist.name} is invited to play at ${slot.event.venue.name}, ${whenText(slot.event.startsAt)}.`}
+                yes="Accept"
+                no="Decline"
+                onAnswer={(accept) =>
+                  reply(
+                    () => answerInvite({ variables: { slotId: slot.id, accept } }),
+                    accept ? "You're on the lineup" : "Invite declined",
+                  )
+                }
+              />
+            ))}
+            {joinRequests.map((slot) => (
+              <RequestCard
+                key={slot.id}
+                label={`${slot.artist.name} joining ${slot.event.title}`}
+                busy={busy}
+                title={`🎸 ${slot.artist.name} wants to play ${slot.event.title}`}
+                detail={`They asked to join your lineup (${whenText(slot.event.startsAt)}).`}
+                yes="Approve"
+                no="Decline"
+                onAnswer={(approve) =>
+                  reply(
+                    () => answerJoin({ variables: { slotId: slot.id, approve } }),
+                    approve ? `${slot.artist.name} is on the lineup` : "Request declined",
+                  )
+                }
+              />
+            ))}
+            {friendRequests.map((f) => (
+              <RequestCard
+                key={f.id}
+                label={`friend request from ${f.from.playerName}`}
+                busy={busy}
+                title={`👋 ${f.from.playerName} wants to be friends`}
+                detail={`Level ${f.from.level}. Friends see the shows each other are going to.`}
+                yes="Accept"
+                no="Decline"
+                onAnswer={(accept) =>
+                  reply(
+                    () => answerFriend({ variables: { id: f.id, accept } }),
+                    accept ? `You and ${f.from.playerName} are friends` : "Request declined",
+                  )
+                }
+              />
+            ))}
             {invites.map((invite) => (
               <div key={invite.id} style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}>
                 <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}>
@@ -106,7 +273,7 @@ export function InboxScreen() {
                   <button
                     type="button"
                     className="bf-button bf-button-primary"
-                    disabled={answering}
+                    disabled={busy}
                     onClick={() => answer(invite.id, true, invite.venue.name)}
                     aria-label={`Accept running ${invite.venue.name}`}
                   >
@@ -115,7 +282,7 @@ export function InboxScreen() {
                   <button
                     type="button"
                     className="bf-button bf-button-outlined"
-                    disabled={answering}
+                    disabled={busy}
                     onClick={() => answer(invite.id, false, invite.venue.name)}
                     aria-label={`Decline running ${invite.venue.name}`}
                   >

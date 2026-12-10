@@ -45,3 +45,57 @@ export function showTimesText(show: { startsAt: Date; doorsAt: Date | null; ends
   );
   return parts.join(" · ");
 }
+
+/** Whether the player can say yes to shows at a venue: whoever runs it, or an admin. */
+export async function decidesForVenue(client: Client, userId: string, venueId: string) {
+  const [user, venue] = await Promise.all([
+    client.user.findUnique({ where: { id: userId }, select: { role: true } }),
+    client.venue.findUnique({ where: { id: venueId }, select: { ownerId: true } }),
+  ]);
+  return user?.role === "ADMIN" || (venue !== null && venue.ownerId === userId);
+}
+
+/** Who answers requests for shows at a venue: whoever runs it, or every admin if nobody does. */
+export async function venueDeciders(client: Client, venueId: string) {
+  const venue = await client.venue.findUnique({
+    where: { id: venueId },
+    select: { ownerId: true },
+  });
+  if (venue?.ownerId) return [venue.ownerId];
+  const admins = await client.user.findMany({ where: { role: "ADMIN" }, select: { id: true } });
+  return admins.map((a) => a.id);
+}
+
+/** Shows waiting for the player's answer: at venues they run, or at venues nobody runs for admins. */
+export function showRequestsFor(userId: string, admin: boolean): Prisma.EventWhereInput {
+  const venue: Prisma.VenueWhereInput = admin
+    ? { OR: [{ ownerId: userId }, { ownerId: null }] }
+    : { ownerId: userId };
+  return {
+    status: "PENDING",
+    source: "USER",
+    venue,
+    startsAt: { gte: new Date(Date.now() - 864e5) },
+  };
+}
+
+/**
+ * Keeps a player's show's artistName (what cards, search and artist pages go by) in step with its
+ * lineup: the band playing last (the headliner), or the show's title while nobody's confirmed.
+ */
+export async function syncHeadliner(client: Client, eventId: string) {
+  const event = await client.event.findUnique({
+    where: { id: eventId },
+    select: { source: true, title: true, artistName: true },
+  });
+  if (!event || event.source !== "USER") return;
+  const headliner = await client.lineupSlot.findFirst({
+    where: { eventId, status: "CONFIRMED", artist: { hidden: false } },
+    orderBy: [{ position: "desc" }, { createdAt: "desc" }],
+    select: { artist: { select: { name: true } } },
+  });
+  const artistName = headliner?.artist.name ?? event.title;
+  if (artistName !== event.artistName) {
+    await client.event.update({ where: { id: eventId }, data: { artistName } });
+  }
+}

@@ -1,5 +1,7 @@
 import { db } from "../db/client";
+import { showRequestsFor } from "../events/access";
 import { notify } from "../notify";
+import { torontoDayRange } from "../venues/queries";
 import { isAdmin, requireAdmin } from "./access";
 import type { Builder } from "./builder";
 import type { Context } from "./context";
@@ -24,6 +26,26 @@ async function findAccount(who: string) {
   if (!user) throw badInput("No account has that username or email");
   return user.id;
 }
+
+/** Lineup slots still worth answering: on upcoming shows that are on or waiting for a venue. */
+const OPEN_SHOW = () => ({
+  status: { in: ["ACTIVE" as const, "PENDING" as const] },
+  startsAt: { gte: torontoDayRange().gte },
+});
+
+/** Bands invited to play, waiting for the band's owner (the player). */
+const lineupInvitesFor = (userId: string) => ({
+  status: "INVITED" as const,
+  artist: { userId, hidden: false },
+  event: OPEN_SHOW(),
+});
+
+/** Bands asking to join shows the player made or whose venue they run. */
+const lineupRequestsFor = (userId: string) => ({
+  status: "REQUESTED" as const,
+  artist: { hidden: false },
+  event: { ...OPEN_SHOW(), OR: [{ createdById: userId }, { venue: { ownerId: userId } }] },
+});
 
 const venueName = async (venueId: string) =>
   (await db().venue.findUnique({ where: { id: venueId }, select: { name: true } }))?.name ??
@@ -82,6 +104,15 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
     }),
   });
 
+  builder.prismaObjectFields("Event", (t) => ({
+    organiser: t.field({
+      type: Player,
+      nullable: true,
+      description: "The player who made this show (null for imported shows).",
+      resolve: (event) => playerOf(event.createdById),
+    }),
+  }));
+
   builder.prismaObjectFields("Venue", (t) => ({
     owner: t.field({
       type: Player,
@@ -131,15 +162,42 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
           orderBy: { createdAt: "desc" },
         }),
     }),
+    myLineupInvites: t.prismaField({
+      type: ["LineupSlot"],
+      description: "Shows inviting the signed-in player's band to play, waiting for an answer.",
+      resolve: (query, _root, _args, ctx) =>
+        db().lineupSlot.findMany({
+          ...query,
+          where: lineupInvitesFor(requireUserId(ctx)),
+          orderBy: { createdAt: "asc" },
+        }),
+    }),
+    myLineupRequests: t.prismaField({
+      type: ["LineupSlot"],
+      description:
+        "Bands asking to join shows the signed-in player made or whose venue they run, waiting for an answer.",
+      resolve: (query, _root, _args, ctx) =>
+        db().lineupSlot.findMany({
+          ...query,
+          where: lineupRequestsFor(requireUserId(ctx)),
+          orderBy: { createdAt: "asc" },
+        }),
+    }),
     inboxUnread: t.int({
-      description: "Unread notices plus requests waiting for an answer: the Inbox badge.",
+      description: "Unread notices plus every request waiting for an answer: the Inbox badge.",
       resolve: async (_root, _args, ctx) => {
-        if (!ctx.userId) return 0;
-        const [notices, invites] = await Promise.all([
-          db().notification.count({ where: { userId: ctx.userId, readAt: null } }),
-          db().venueManagerInvite.count({ where: { userId: ctx.userId, status: "PENDING" } }),
+        const userId = ctx.userId;
+        if (!userId) return 0;
+        const admin = await isAdmin(ctx);
+        const counts = await Promise.all([
+          db().notification.count({ where: { userId, readAt: null } }),
+          db().venueManagerInvite.count({ where: { userId, status: "PENDING" } }),
+          db().event.count({ where: showRequestsFor(userId, admin) }),
+          db().lineupSlot.count({ where: lineupInvitesFor(userId) }),
+          db().lineupSlot.count({ where: lineupRequestsFor(userId) }),
+          db().friendship.count({ where: { addresseeId: userId, status: "PENDING" } }),
         ]);
-        return notices + invites;
+        return counts.reduce((a, b) => a + b, 0);
       },
     }),
     adminVenueOwners: t.prismaField({
