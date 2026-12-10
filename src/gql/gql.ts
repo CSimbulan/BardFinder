@@ -43,6 +43,8 @@ type Documents = {
     "\n  fragment DailyQuestFields on DailyQuest {\n    id\n    cadence\n    icon\n    title\n    description\n    xp\n    goal\n    progress\n    completed\n  }\n": typeof types.DailyQuestFieldsFragmentDoc,
     "\n  fragment CheckInRewardFields on CheckInReward {\n    venueId\n    venueName\n    method\n    points\n    previousPoints\n    checkInCount\n    previousLevel\n    level\n    coinsEarned\n    me {\n      id\n      venuesCheckedInToday\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      weeklyQuests {\n        ...DailyQuestFields\n      }\n      monthlyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.CheckInRewardFieldsFragmentDoc,
     "\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n": typeof types.CheckInWithCodeDocument,
+    "\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n": typeof types.CheckInByLocationDocument,
+    "\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n": typeof types.CheckedInTodayDocument,
     "\n  query DailyQuests {\n    me {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      weeklyQuests {\n        ...DailyQuestFields\n      }\n      monthlyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n        weekStreak\n      }\n    }\n  }\n": typeof types.DailyQuestsDocument,
     "\n  mutation ClaimQuest($questId: ID!) {\n    claimQuest(questId: $questId) {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      weeklyQuests {\n        ...DailyQuestFields\n      }\n      monthlyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n      }\n    }\n  }\n": typeof types.ClaimQuestDocument,
     "\n  fragment OpenSlotFields on OpenSlot {\n    id\n    title\n    date\n    genres\n    pay\n    description\n    status\n    appliedByMe\n  }\n": typeof types.OpenSlotFieldsFragmentDoc,
@@ -141,6 +143,8 @@ const documents: Documents = {
     "\n  fragment DailyQuestFields on DailyQuest {\n    id\n    cadence\n    icon\n    title\n    description\n    xp\n    goal\n    progress\n    completed\n  }\n": types.DailyQuestFieldsFragmentDoc,
     "\n  fragment CheckInRewardFields on CheckInReward {\n    venueId\n    venueName\n    method\n    points\n    previousPoints\n    checkInCount\n    previousLevel\n    level\n    coinsEarned\n    me {\n      id\n      venuesCheckedInToday\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      weeklyQuests {\n        ...DailyQuestFields\n      }\n      monthlyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.CheckInRewardFieldsFragmentDoc,
     "\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n": types.CheckInWithCodeDocument,
+    "\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n": types.CheckInByLocationDocument,
+    "\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n": types.CheckedInTodayDocument,
     "\n  query DailyQuests {\n    me {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      weeklyQuests {\n        ...DailyQuestFields\n      }\n      monthlyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n        weekStreak\n      }\n    }\n  }\n": types.DailyQuestsDocument,
     "\n  mutation ClaimQuest($questId: ID!) {\n    claimQuest(questId: $questId) {\n      id\n      dailyQuests {\n        ...DailyQuestFields\n      }\n      weeklyQuests {\n        ...DailyQuestFields\n      }\n      monthlyQuests {\n        ...DailyQuestFields\n      }\n      profile {\n        id\n        points\n      }\n    }\n  }\n": types.ClaimQuestDocument,
     "\n  fragment OpenSlotFields on OpenSlot {\n    id\n    title\n    date\n    genres\n    pay\n    description\n    status\n    appliedByMe\n  }\n": types.OpenSlotFieldsFragmentDoc,
@@ -340,6 +344,14 @@ export function graphql(source: "\n  fragment CheckInRewardFields on CheckInRewa
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n"): (typeof documents)["\n  mutation CheckInWithCode($code: String!) {\n    checkInWithCode(code: $code) {\n      ...CheckInRewardFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n"): (typeof documents)["\n  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {\n    checkInByLocation(venueId: $venueId, location: $location) {\n      ...CheckInRewardFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n"): (typeof documents)["\n  query CheckedInToday {\n    me {\n      id\n      venuesCheckedInToday\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

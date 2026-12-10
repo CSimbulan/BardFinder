@@ -1,5 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
-import { CHECK_INS_PER_DAY, weekStreak } from "../../lib/check-ins";
+import { z } from "zod";
+import {
+  CHECK_INS_PER_DAY,
+  GPS_MAX_ACCURACY_M,
+  GPS_POINTS,
+  GPS_RADIUS_M,
+  weekStreak,
+} from "../../lib/check-ins";
 import { parseCheckInCode } from "../../lib/check-in-code";
 import { showIsOn, showTime, showWindow } from "../../lib/events";
 import { levelFor } from "../../lib/progress";
@@ -12,16 +19,16 @@ import {
   type Quest,
 } from "../../lib/quests";
 import { dayAsDate, torontoDay } from "../../lib/toronto-time";
-import { venuePoints } from "../../lib/venues";
+import { distanceMeters, venuePoints } from "../../lib/venues";
 import { Prisma, type CheckInMethod, type Event, type Venue } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
 import { checkInDays, questFacts } from "../points/records";
 import { VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
-import { badInput, notFound, requireUserId } from "./errors";
+import { badInput, notFound, parse, requireUserId } from "./errors";
 
-// Points: check-ins (the venue's QR code, while a show is on), levels and the coin each new level earns, daily quests
+// Points: check-ins (the venue's QR code or being there, while a show is on), levels and the coin each new level earns, daily quests
 // and streaks. The browser only asks; every rule is checked here. Anything that pays out locks
 // the profile row first (lockProfile), so parallel requests can't get past the daily limits.
 
@@ -45,6 +52,16 @@ const isUniqueViolation = (err: unknown) =>
 
 const alreadyCheckedIn = (venueName: string) =>
   badInput(`You already checked in at ${venueName} today. Come back tomorrow!`);
+
+const locationSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracy: z.number().nonnegative().finite(),
+});
+
+/** "80 m" or "2.4 km". */
+const distanceText = (metres: number) =>
+  Math.round(metres) < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
 
 /** Shows at a venue from a day before `now` to a day after, earliest first. */
 const showsAround = (venueId: string, now: Date) =>
@@ -187,8 +204,17 @@ export function addPointsSchema(builder: Builder) {
   const CheckInMethodEnum = builder.enumType("CheckInMethod", {
     values: {
       QR: { value: "QR" },
-      GPS: { value: "GPS", description: "By location: older check-ins only." },
+      GPS: { value: "GPS", description: "By being at the venue." },
     } as const,
+  });
+
+  const LocationInput = builder.inputType("LocationInput", {
+    description: "Where the player is, as their phone reports it.",
+    fields: (t) => ({
+      latitude: t.float({ required: true }),
+      longitude: t.float({ required: true }),
+      accuracy: t.float({ required: true, description: "Metres, as the phone reports it." }),
+    }),
   });
 
   const RewardRef = builder.objectRef<Reward>("CheckInReward").implement({
@@ -303,6 +329,35 @@ export function addPointsSchema(builder: Builder) {
           );
         }
         return recordCheckIn(userId, venue, "QR", venuePoints(venue));
+      },
+    }),
+
+    checkInByLocation: t.field({
+      type: RewardRef,
+      description: `Check in by being within ${GPS_RADIUS_M} m of the venue while a show is on. Earns ${GPS_POINTS} points.`,
+      args: {
+        venueId: t.arg.id({ required: true }),
+        location: t.arg({ type: LocationInput, required: true }),
+      },
+      resolve: async (_root, { venueId, location }, ctx) => {
+        const userId = requireUserId(ctx);
+        const where = parse(locationSchema, location);
+        const venue = await db().venue.findFirst({
+          where: { id: String(venueId), ...VISIBLE_VENUE },
+        });
+        if (!venue) throw notFound("Venue");
+        if (where.accuracy > GPS_MAX_ACCURACY_M) {
+          throw badInput(
+            `Your location is only accurate to about ${distanceText(where.accuracy)}. Try again in a moment, or scan the venue's QR code.`,
+          );
+        }
+        const distance = distanceMeters(where, venue);
+        if (distance > GPS_RADIUS_M) {
+          throw badInput(
+            `You're about ${distanceText(distance)} from ${venue.name}. Get within ${GPS_RADIUS_M} m to check in.`,
+          );
+        }
+        return recordCheckIn(userId, venue, "GPS", GPS_POINTS);
       },
     }),
 

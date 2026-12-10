@@ -419,6 +419,24 @@ export const CHECK_IN_WITH_CODE = graphql(`
   }
 `);
 
+export const CHECK_IN_BY_LOCATION = graphql(`
+  mutation CheckInByLocation($venueId: ID!, $location: LocationInput!) {
+    checkInByLocation(venueId: $venueId, location: $location) {
+      ...CheckInRewardFields
+    }
+  }
+`);
+
+/** Venues the player has checked in at today (the "You're nearby" card skips them). */
+export const CHECKED_IN_TODAY_QUERY = graphql(`
+  query CheckedInToday {
+    me {
+      id
+      venuesCheckedInToday
+    }
+  }
+`);
+
 export const DAILY_QUESTS_QUERY = graphql(`
   query DailyQuests {
     me {

@@ -83,6 +83,14 @@ async function spotABusker(userId: string) {
   await db().buskerSighting.create({ data: { pinId: pin.id, userId } });
 }
 
+// The Horseshoe Tavern (v1): a bar with 25 points of its own.
+const HORSESHOE = { latitude: 43.6490702, longitude: -79.3958951 };
+/** Metres north of the Horseshoe. */
+const north = (metres: number) => ({
+  ...HORSESHOE,
+  latitude: HORSESHOE.latitude + metres / 111_320,
+});
+
 const HOUR = 3_600_000;
 
 /** A show at a venue, with doors and end times relative to now (in hours). */
@@ -110,6 +118,9 @@ const VENUES = ["v1", "v2", "v3", "v4", "v5", "v6"];
 const REWARD = `venueId venueName method points previousPoints checkInCount previousLevel level
   coinsEarned me { profile { points coins level checkInCount } venuesCheckedInToday }`;
 const BY_CODE = `mutation ($code: String!) { checkInWithCode(code: $code) { ${REWARD} } }`;
+const BY_LOCATION = `mutation ($venueId: ID!, $location: LocationInput!) {
+  checkInByLocation(venueId: $venueId, location: $location) { ${REWARD} }
+}`;
 const QUEST_FIELDS = `id cadence title xp goal progress completed`;
 const QUESTS_QUERY = `{ me { dailyQuests { ${QUEST_FIELDS} } weeklyQuests { ${QUEST_FIELDS} } monthlyQuests { ${QUEST_FIELDS} } profile { points weekStreak } } }`;
 const CLAIM = `mutation ($id: ID!) {
@@ -167,9 +178,63 @@ describe("checking in with a QR code", () => {
   });
 });
 
+describe("checking in by location", () => {
+  it("earns 10 points within 100 m", async () => {
+    const ann = await newPlayer("ann");
+    const { checkInByLocation: reward } = await ok(
+      BY_LOCATION,
+      { venueId: "v1", location: { ...north(60), accuracy: 30 } },
+      ann,
+    );
+    expect(reward).toMatchObject({ method: "GPS", points: 10, checkInCount: 1 });
+    expect((await profileOf(ann)).points).toBe(10);
+  });
+
+  it("refuses being too far away or too unsure", async () => {
+    const ann = await newPlayer("ann");
+    const far = await refused(
+      BY_LOCATION,
+      { venueId: "v1", location: { ...north(150), accuracy: 10 } },
+      ann,
+    );
+    expect(far.message).toBe(
+      "You're about 150 m from The Horseshoe Tavern. Get within 100 m to check in.",
+    );
+    const rough = await refused(
+      BY_LOCATION,
+      { venueId: "v1", location: { ...HORSESHOE, accuracy: 250 } },
+      ann,
+    );
+    expect(rough.message).toMatch(/^Your location is only accurate to about 250 m/);
+    const nonsense = await refused(
+      BY_LOCATION,
+      { venueId: "v1", location: { latitude: 200, longitude: 0, accuracy: 5 } },
+      ann,
+    );
+    expect(nonsense.code).toBe("BAD_USER_INPUT");
+    const missing = await refused(
+      BY_LOCATION,
+      { venueId: "nope", location: { ...HORSESHOE, accuracy: 5 } },
+      ann,
+    );
+    expect(missing.code).toBe("NOT_FOUND");
+    expect(await ledgerOf(ann)).toHaveLength(0);
+  });
+});
+
 describe("checking in only while a show is on", () => {
   beforeEach(async () => {
     await db().event.deleteMany({ where: { venueId: "v1" } });
+  });
+
+  it("refuses by location too when nothing is on", async () => {
+    const ann = await newPlayer("ann");
+    const near = await refused(
+      BY_LOCATION,
+      { venueId: "v1", location: { ...HORSESHOE, accuracy: 10 } },
+      ann,
+    );
+    expect(near.message).toMatch(/^There's no show on at The Horseshoe Tavern/);
   });
 
   it("refuses when nothing is on, and says when doors open later today", async () => {
@@ -223,10 +288,14 @@ describe("checking in only while a show is on", () => {
 });
 
 describe("daily limits", () => {
-  it("allows one check-in per venue per day", async () => {
+  it("allows one check-in per venue per day, however it's done", async () => {
     const ann = await newPlayer("ann");
     await ok(BY_CODE, { code: await codeFor("v1") }, ann);
-    const again = await refused(BY_CODE, { code: await codeFor("v1") }, ann);
+    const again = await refused(
+      BY_LOCATION,
+      { venueId: "v1", location: { ...HORSESHOE, accuracy: 5 } },
+      ann,
+    );
     expect(again.message).toBe(
       "You already checked in at The Horseshoe Tavern today. Come back tomorrow!",
     );

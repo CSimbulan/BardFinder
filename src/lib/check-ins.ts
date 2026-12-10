@@ -3,8 +3,12 @@
 
 import { addDays } from "./toronto-time";
 
-/** The roughest location fix (metres, as the phone reports it) a busker pin accepts. */
+/** How close (metres) a location check-in must be to the venue. */
+export const GPS_RADIUS_M = 100;
+/** The roughest location fix (metres, as the phone reports it) a check-in accepts. */
 export const GPS_MAX_ACCURACY_M = 100;
+/** A location check-in earns this; a QR check-in earns the venue's points. */
+export const GPS_POINTS = 10;
 /** Check-ins allowed per Toronto day, across all venues. */
 export const CHECK_INS_PER_DAY = 5;
 

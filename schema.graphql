@@ -129,7 +129,7 @@ input CharacterInput {
 }
 
 enum CheckInMethod {
-  """By location: older check-ins only."""
+  """By being at the venue."""
   GPS
   QR
 }
@@ -228,7 +228,7 @@ type Event {
   """The confirmed bands, in running order."""
   lineup: [LineupSlot!]!
 
-  """The organiser only: bands invited, and bands asking to join."""
+  """Whoever runs the show only: bands invited, and bands asking to join."""
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
   priceMaxCents: Int
@@ -357,6 +357,14 @@ enum LineupStatus {
   REQUESTED
 }
 
+"""Where the player is, as their phone reports it."""
+input LocationInput {
+  """Metres, as the phone reports it."""
+  accuracy: Float!
+  latitude: Float!
+  longitude: Float!
+}
+
 """The signed-in user."""
 type Me {
   """Today's quests (Toronto's date) and how far along each is."""
@@ -413,6 +421,11 @@ type Mutation {
 
   """Admins: take back the request to run this venue."""
   cancelVenueManagerInvite(venueId: ID!): Venue!
+
+  """
+  Check in by being within 100 m of the venue while a show is on. Earns 10 points.
+  """
+  checkInByLocation(location: LocationInput!, venueId: ID!): CheckInReward!
 
   """
   Check in by scanning the venue's printed QR code while a show is on there. Earns the venue's points.
