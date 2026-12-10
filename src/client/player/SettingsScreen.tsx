@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import {
   ChevronRight,
   FileText,
@@ -8,6 +8,7 @@ import {
   Info,
   KeyRound,
   LogOut,
+  MapPin,
   Shield,
   Smartphone,
   Trash2,
@@ -21,7 +22,7 @@ import { ChangePasswordForm } from "@/client/components/auth-forms";
 import { Field, Notice } from "@/client/components/auth-ui";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Tutorial } from "@/client/components/Tutorial";
-import { ME_QUERY } from "@/client/operations";
+import { ME_QUERY, SET_SHARE_LOCATION, SHARE_LOCATION_QUERY } from "@/client/operations";
 import { promptInstall, useInstallState, type InstallState } from "@/client/pwa";
 
 // Settings, carried over from the old app. The Preferences toggles are left out until they do
@@ -127,6 +128,69 @@ const INSTALL_NOTE: Record<InstallState, string> = {
   ios: "In Safari, tap Share, then Add to Home Screen",
   manual: "In your browser's menu, choose Install or Add to Home Screen",
 };
+
+/**
+ * Privacy: Share My Location (off unless they turn it on). Off, where they are never leaves the
+ * device; on, friends (and admins) see them on the map while the app is open.
+ */
+function PrivacySection() {
+  const { data } = useQuery(SHARE_LOCATION_QUERY);
+  const [setShare, { loading }] = useMutation(SET_SHARE_LOCATION, {
+    refetchQueries: [{ query: SHARE_LOCATION_QUERY }],
+  });
+  const on = data?.shareLocation ?? false;
+  return (
+    <div style={card}>
+      <SectionTitle>PRIVACY</SectionTitle>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={loading || !data}
+        onClick={() => void setShare({ variables: { on: !on } })}
+        style={{ ...rowStyle, cursor: "pointer" }}
+        {...hover}
+      >
+        <RowContent
+          icon={MapPin}
+          label="Share My Location"
+          sublabel={
+            on
+              ? "On: your friends see you on the map while the app is open"
+              : "Off: only you see where you are"
+          }
+          color="#f472b6"
+          chevron={false}
+        />
+        <span
+          aria-hidden
+          style={{
+            width: 40,
+            height: 22,
+            borderRadius: 11,
+            background: on ? "#22d3ee" : "rgba(255,255,255,0.15)",
+            position: "relative",
+            flexShrink: 0,
+            transition: "background 0.2s",
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              top: 3,
+              left: on ? 21 : 3,
+              width: 16,
+              height: 16,
+              borderRadius: "50%",
+              background: "white",
+              transition: "left 0.2s",
+            }}
+          />
+        </span>
+      </button>
+    </div>
+  );
+}
 
 /** Install the app on this device, and the welcome tutorial again. */
 function AppSection() {
@@ -270,6 +334,8 @@ export function SettingsScreen({
             </div>
           </div>
         </div>
+
+        <PrivacySection />
 
         <AppSection />
 

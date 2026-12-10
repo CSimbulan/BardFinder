@@ -42,6 +42,8 @@ model User {
   /// Bumped to sign out every session (password change or reset).
   sessionVersion  Int       @default(0)
   createdAt       DateTime  @default(now())
+  /// When they last opened the app (updated at most hourly), for the admins' activity ticker.
+  lastActiveAt    DateTime?
 
   profile            Profile?
   tokens             EmailToken[]
@@ -65,6 +67,18 @@ model User {
   notifications      Notification[]
   managerInvites     VenueManagerInvite[] @relation("ManagerInvitee")
   managerInvitesSent VenueManagerInvite[] @relation("ManagerInviter")
+  sharedLocation     SharedLocation?
+}
+
+/// Where a player is, kept only while they share their location (Settings → Share My Location,
+/// off by default). Friends and admins see it on the map; turning sharing off deletes it, and it's
+/// ignored once it's older than LOCATION_FRESH_MS (src/lib/location-sharing.ts).
+model SharedLocation {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude  Float
+  longitude Float
+  updatedAt DateTime @updatedAt
 }
 
 enum EmailTokenKind {
@@ -123,7 +137,7 @@ model Profile {
   lookChangedAt    DateTime?
   /// When they finished or skipped the welcome tutorial; null shows it on the map.
   tutorialSeenAt   DateTime?
-  /// { notifications, location, friends_visible }
+  /// { shareLocation }: see src/lib/location-sharing.ts
   settings         Json      @default("{}")
   /// Balances; CHECK constraints keep them at 0 or more. Changed only with a PointEntry.
   points           Int       @default(0)

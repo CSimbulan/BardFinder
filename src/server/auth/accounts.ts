@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Prisma, type EmailTokenKind, type User } from "../../generated/prisma/client";
 import { db, type Tx } from "../db/client";
 import { passwordEmailMessage, sendEmail, verifyEmailMessage } from "../email";
+import { notifyAdmins } from "../notify";
 import { countHit } from "../rate-limit";
 import { hashPassword, hashToken, newToken, passwordSchema, verifyPassword } from "./passwords";
 
@@ -262,7 +263,8 @@ export async function changePassword(userId: string, current: unknown, next: unk
  * Delete the account and everything that belongs to it (profile, items, points, check-ins,
  * RSVPs: the database cascades). Needs their password. Events they created stay, without their
  * name. Accounts made by the development-only sign-in have no password, so outside production
- * they're deleted without one.
+ * they're deleted without one. If they ran any venues, the admins get an Inbox notice with the
+ * venues and the account's email, to tell them by hand that the venues go within a week.
  */
 export async function deleteAccount(userId: string, password: unknown) {
   const user = await db().user.findUnique({ where: { id: userId } });
@@ -276,10 +278,29 @@ export async function deleteAccount(userId: string, password: unknown) {
   ) {
     throw new AccountError("That password is wrong");
   }
-  await db().$transaction([
-    db().signInFailure.deleteMany({ where: { key: failureKey(user) } }),
-    db().user.delete({ where: { id: userId } }),
-  ]);
+  const venues = await db().venue.findMany({
+    where: { ownerId: userId },
+    select: { name: true },
+    orderBy: { name: "asc" },
+  });
+  await db().$transaction(async (tx) => {
+    if (venues.length) {
+      await notifyAdmins(
+        {
+          kind: "ACCOUNT_DELETED",
+          title: `@${user.username} deleted their account`,
+          body:
+            `They ran ${venues.map((v) => v.name).join(", ")}. Email ${user.email} to say ` +
+            `${venues.length === 1 ? "it" : "they"}'ll be removed within a week, then remove ` +
+            `${venues.length === 1 ? "it" : "them"} in Admin.`,
+          link: "/admin",
+        },
+        { tx },
+      );
+    }
+    await tx.signInFailure.deleteMany({ where: { key: failureKey(user) } });
+    await tx.user.delete({ where: { id: userId } });
+  });
 }
 
 // ---- Signing in ----

@@ -66,18 +66,27 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
   });
 
   const AccountRef = builder
-    .objectRef<{ username: string; email: string }>("AdminAccount")
+    .objectRef<{ username: string; email: string; lastActiveAt: Date | null }>("AdminAccount")
     .implement({
       description: "A player's sign-in details. Admins only.",
       fields: (t) => ({
         username: t.exposeString("username"),
         email: t.exposeString("email"),
+        lastActiveAt: t.expose("lastActiveAt", {
+          type: "DateTime",
+          nullable: true,
+          description:
+            "When they last opened the app (to the hour), or null if not since it was tracked.",
+        }),
       }),
     });
 
   const accountOf = async (ctx: Context, userId: string | null) =>
     userId && (await isAdmin(ctx))
-      ? db().user.findUnique({ where: { id: userId }, select: { username: true, email: true } })
+      ? db().user.findUnique({
+          where: { id: userId },
+          select: { username: true, email: true, lastActiveAt: true },
+        })
       : null;
 
   const playerOf = (userId: string | null) =>

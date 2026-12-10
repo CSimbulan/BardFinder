@@ -8,6 +8,7 @@ import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import {
   CLOSE_OPEN_SLOT,
+  REOPEN_OPEN_SLOT,
   POST_OPEN_SLOT,
   RESPOND_TO_PLAY_REQUEST,
   SET_VENUE_HOURS,
@@ -24,7 +25,7 @@ import {
   type DayRow,
 } from "@/lib/opening-hours";
 import { torontoDay } from "@/lib/toronto-time";
-import { firstProblem, openSlotSchema, REQUESTS_POLL_MS } from "@/lib/venue-forms";
+import { firstProblem, openSlotSchema, payText, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { dayText, ErrorNote, inputStyle } from "./form-ui";
 
 // The venue dashboard, ported from the old app's: Requests to Play to approve or decline, the
@@ -348,6 +349,9 @@ export function VenueDashboard({ id }: { id: string }) {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
   });
   const [markFilled] = useMutation(CLOSE_OPEN_SLOT, {
+    refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
+  });
+  const [reopen] = useMutation(REOPEN_OPEN_SLOT, {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
   });
   const { show, toast } = useToast();
@@ -796,14 +800,30 @@ export function VenueDashboard({ id }: { id: string }) {
                     value={newSlot.date}
                     onChange={(e) => setNewSlot({ ...newSlot, date: e.target.value })}
                   />
-                  <input
-                    aria-label="Pay"
-                    style={inputStyle}
-                    maxLength={60}
-                    placeholder="Pay (e.g. $150, door split, free)"
-                    value={newSlot.pay}
-                    onChange={(e) => setNewSlot({ ...newSlot, pay: e.target.value })}
-                  />
+                  <div style={{ position: "relative" }}>
+                    <span
+                      aria-hidden
+                      style={{
+                        position: "absolute",
+                        left: 12,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        color: "rgba(255,255,255,0.6)",
+                        fontWeight: 700,
+                        pointerEvents: "none",
+                      }}
+                    >
+                      $
+                    </span>
+                    <input
+                      aria-label="Pay"
+                      style={{ ...inputStyle, paddingLeft: 26 }}
+                      maxLength={60}
+                      placeholder="Pay (e.g. 150, door split, free)"
+                      value={newSlot.pay}
+                      onChange={(e) => setNewSlot({ ...newSlot, pay: e.target.value })}
+                    />
+                  </div>
                   <textarea
                     aria-label="Slot Details"
                     style={{ ...inputStyle, resize: "none", height: 70 }}
@@ -909,7 +929,7 @@ export function VenueDashboard({ id }: { id: string }) {
                 </div>
                 <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 6px" }}>
                   {dayText(slot.date)}
-                  {slot.pay ? ` · ${slot.pay}` : ""}
+                  {slot.pay ? ` · ${payText(slot.pay)}` : ""}
                   {slot.genres.length ? ` · ${slot.genres.map(genreLabel).join(", ")}` : ""}
                 </p>
                 {slot.description && (
@@ -1004,6 +1024,23 @@ export function VenueDashboard({ id }: { id: string }) {
                       </div>
                     ))}
                   </div>
+                )}
+                {slot.status === "FILLED" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await reopen({ variables: { id: slot.id } });
+                        show("Slot reopened", "green");
+                      } catch (err) {
+                        show(errorMessage(err), "red");
+                      }
+                    }}
+                    className="bf-button bf-button-outlined"
+                    style={{ width: "100%", fontSize: "12px", padding: "8px", marginTop: 12 }}
+                  >
+                    ↩ Reopen Slot
+                  </button>
                 )}
                 {slot.status === "OPEN" && (
                   <div style={{ display: "flex", gap: 8, marginTop: 12 }}>

@@ -54,6 +54,8 @@ type Props = {
   onSelect: (venue: MapVenue) => void;
   /** Street musicians on the map right now. */
   buskers: MapBusker[];
+  /** Friends sharing their location (Settings → Share My Location). */
+  friends?: MapFriend[];
   onSelectBusker: (busker: MapBusker) => void;
   onBearing: (degrees: number) => void;
   controlsRef: RefObject<MapControls | null>;
@@ -66,6 +68,7 @@ export default function VenueMap({
   player,
   onSelect,
   buskers,
+  friends = [],
   onSelectBusker,
   onBearing,
   controlsRef,
@@ -87,7 +90,40 @@ export default function VenueMap({
       {buskers.map((b) => (
         <BuskerMarker key={b.id} busker={b} onSelect={onSelectBusker} />
       ))}
+      {friends.map((f) => (
+        <FriendMarker key={f.id} friend={f} />
+      ))}
     </MapContainer>
+  );
+}
+
+export type MapFriend = { id: string; name: string; latitude: number; longitude: number };
+
+/** A friend sharing their location: a pink dot with their name (as text, never HTML). */
+function FriendMarker({ friend }: { friend: MapFriend }) {
+  const icon = useMemo(() => {
+    const el = document.createElement("div");
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText =
+      "display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto";
+    const dot = document.createElement("div");
+    dot.style.cssText =
+      "width:14px;height:14px;border-radius:50%;background:#f472b6;border:2px solid white;box-shadow:0 0 10px #f472b6";
+    const tag = document.createElement("div");
+    tag.style.cssText =
+      "background:rgba(10,10,30,0.85);color:white;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap";
+    tag.textContent = Array.from(friend.name).slice(0, 14).join("");
+    el.append(dot, tag);
+    return L.divIcon({ html: el, className: "", iconSize: [80, 34], iconAnchor: [40, 9] });
+  }, [friend.name]);
+  return (
+    <Marker
+      position={[friend.latitude, friend.longitude]}
+      icon={icon}
+      title={`${friend.name} (sharing their location)`}
+      alt={friend.name}
+      zIndexOffset={400}
+    />
   );
 }
 

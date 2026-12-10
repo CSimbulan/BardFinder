@@ -17,6 +17,7 @@ import { torontoDay } from "@/lib/toronto-time";
 import {
   CLAIM_ROLES,
   firstProblem,
+  payText,
   playRequestSchema,
   REQUEST_GENRES,
   slotApplicationSchema,
@@ -565,7 +566,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                 </p>
                 <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 6px" }}>
                   {dayText(slot.date)}
-                  {slot.pay ? ` · ${slot.pay}` : ""}
+                  {slot.pay ? ` · ${payText(slot.pay)}` : ""}
                   {slot.genres.length > 0 ? ` · ${slot.genres.map(genreLabel).join(", ")}` : ""}
                 </p>
                 {slot.description && (

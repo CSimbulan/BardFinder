@@ -25,6 +25,11 @@ const FEATURES = [
     desc: "See which shows your friends are going to and compare trophies",
   },
   {
+    icon: "📍",
+    title: "Your Location Stays Private",
+    desc: "Only you see where you are. Want friends to find you at a show? Turn on Share My Location in Settings (it's off until you do)",
+  },
+  {
     icon: "🎭",
     title: "Your Character",
     desc: "Build a pixel character, pick your fave genres, unlock gear and emotes",

@@ -341,3 +341,7 @@ export function firstProblem(schema: z.ZodType, value: unknown): string | null {
 
 /** How often the venue dashboard and admin page check for new requests while they're in view. */
 export const REQUESTS_POLL_MS = 30_000;
+
+/** An open slot's pay as shown: a bare amount ("150", "150.50") gets a "$"; words stay as typed. */
+export const payText = (pay: string) =>
+  /^\d+(\.\d{1,2})?$/.test(pay.trim()) ? `$${pay.trim()}` : pay;

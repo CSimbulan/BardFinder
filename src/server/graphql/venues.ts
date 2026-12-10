@@ -824,6 +824,28 @@ export function addVenueSchema(builder: Builder) {
       },
     }),
 
+    reopenOpenSlot: t.prismaField({
+      type: "OpenSlot",
+      description:
+        "The venue's manager (or an admin): put a filled slot back up, say if the band cancelled. Not once its day has passed.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const slot = await db().openSlot.findUnique({
+          where: { id },
+          select: { venueId: true, status: true, day: true },
+        });
+        if (!slot) throw notFound("Slot");
+        await requireManagedVenue(ctx, slot.venueId).catch(() => {
+          throw notFound("Slot");
+        });
+        if (slot.status !== "FILLED") throw badInput("Only a filled slot can be reopened");
+        if (slot.day < torontoDayRange().gte) {
+          throw badInput("That slot's day has passed");
+        }
+        return db().openSlot.update({ ...query, where: { id }, data: { status: "OPEN" } });
+      },
+    }),
+
     applyToSlot: t.prismaField({
       type: "OpenSlot",
       description: `Apply for an open slot (once per slot; at most ${SLOT_APPLICATIONS_PER_DAY} a day).`,

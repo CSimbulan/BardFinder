@@ -8,12 +8,13 @@ import {
   INVITE_VENUE_MANAGER,
   REMOVE_VENUE_MANAGER,
 } from "@/client/operations";
+import { activityOf, INACTIVE_DAYS, lastSeenText, QUIET_DAYS } from "@/lib/activity";
 import { inputStyle } from "./form-ui";
 
 // Admins: who runs a venue, and changing it. A new manager gets a request in their Inbox and
 // runs the venue once they accept; removing a manager is immediate.
 
-type Account = { username: string; email: string } | null;
+type Account = { username: string; email: string; lastActiveAt?: string | null } | null;
 
 export type OwnerVenue = {
   id: string;
@@ -28,6 +29,38 @@ export type OwnerVenue = {
 
 const accountText = (account: Account) =>
   account ? `@${account.username} · ${account.email}` : "";
+
+const TICKER = {
+  ACTIVE: { color: "#4ade80", label: "Active" },
+  QUIET: { color: "#facc15", label: `Quiet ${QUIET_DAYS}+ days` },
+  INACTIVE: { color: "#f87171", label: `Inactive ${INACTIVE_DAYS}+ days` },
+} as const;
+
+/** The owner's activity: green, yellow (getting there) or red (inactive for a while). */
+export function ActivityTicker({ lastActiveAt }: { lastActiveAt: string | null | undefined }) {
+  const ticker = TICKER[activityOf(lastActiveAt)];
+  return (
+    <span
+      title={`Last seen ${lastSeenText(lastActiveAt)}`}
+      aria-label={`${ticker.label}, last seen ${lastSeenText(lastActiveAt)}`}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 5,
+        color: ticker.color,
+        fontSize: "11px",
+        fontWeight: 700,
+        marginLeft: 6,
+      }}
+    >
+      <span
+        style={{ width: 8, height: 8, borderRadius: "50%", background: ticker.color }}
+        aria-hidden
+      />
+      {lastSeenText(lastActiveAt)}
+    </span>
+  );
+}
 
 export function VenueManagerTools({ venue }: { venue: OwnerVenue }) {
   const [invite, { loading: inviting }] = useMutation(INVITE_VENUE_MANAGER);
@@ -61,6 +94,9 @@ export function VenueManagerTools({ venue }: { venue: OwnerVenue }) {
               {" "}
               {accountText(venue.ownerAccount)}
             </span>
+            {venue.ownerAccount && (
+              <ActivityTicker lastActiveAt={venue.ownerAccount.lastActiveAt} />
+            )}
           </>
         ) : (
           "No manager yet."

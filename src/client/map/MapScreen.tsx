@@ -14,12 +14,16 @@ import {
   EVENTS_TODAY_QUERY,
   FINISH_TUTORIAL,
   ME_QUERY,
+  SHARE_LOCATION_QUERY,
+  SHARED_LOCATIONS_QUERY,
+  UPDATE_SHARED_LOCATION,
 } from "@/client/operations";
 import type { Fix } from "@/client/points/geolocation";
 import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { BUSKER_POLL_MS } from "@/lib/buskers";
 import { genreLabel } from "@/lib/character";
+import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
@@ -116,7 +120,32 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const controls = useRef<MapControls | null>(null);
   const checkIn = useCheckIn({ venues });
 
-  // Where the player is, for the dot and the locate button. Only kept in this page, never sent.
+  // Sharing your location (Settings, off by default): while it's on, send where you are about
+  // once a minute. Friends sharing theirs show on the map either way.
+  const { data: shareData } = useQuery(SHARE_LOCATION_QUERY);
+  const sharing = shareData?.shareLocation ?? false;
+  const [sendLocation] = useMutation(UPDATE_SHARED_LOCATION);
+  const { data: sharedData } = useQuery(SHARED_LOCATIONS_QUERY, {
+    pollInterval: LOCATION_SEND_MS,
+  });
+  const friendsHere = useMemo(() => sharedData?.sharedLocations ?? [], [sharedData]);
+  useEffect(() => {
+    if (!sharing || !navigator.geolocation) return;
+    const send = () =>
+      navigator.geolocation.getCurrentPosition(
+        (p) =>
+          void sendLocation({
+            variables: { latitude: p.coords.latitude, longitude: p.coords.longitude },
+          }).catch(() => {}),
+        () => {},
+      );
+    send();
+    const timer = setInterval(send, LOCATION_SEND_MS);
+    return () => clearInterval(timer);
+  }, [sharing, sendLocation]);
+
+  // Where the player is, for the dot and the locate button. Kept in this page; sent only while
+  // they share their location (above).
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
       (p) => {
@@ -248,6 +277,12 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             player={player}
             onSelect={setSelected}
             buskers={buskers}
+            friends={friendsHere.map((f) => ({
+              id: f.player.id,
+              name: f.player.playerName,
+              latitude: f.latitude,
+              longitude: f.longitude,
+            }))}
             onSelectBusker={(b) => setBuskerId(b.id)}
             onBearing={onBearing}
             controlsRef={controls}
