@@ -109,7 +109,7 @@ model Profile {
   /// Random and unique; friends find each other by it.
   friendCode       String    @unique
   characterCreated Boolean   @default(false)
-  /// { skin, hair, hairColor, outfit, vibe }
+  /// { skin, hair, hairColor, outfit }
   character        Json?
   /// slot → itemId, only items they own.
   equipped         Json      @default("{}")
