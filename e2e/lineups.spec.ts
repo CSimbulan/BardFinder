@@ -12,11 +12,16 @@ async function player(browser: Browser, label: string, name: string) {
 
 test("bands join a show's lineup by invite and by code", async ({ browser }) => {
   test.setTimeout(120_000);
+  // Chromium and Firefox share one database on CI: band names unique to this run keep the
+  // artist search from finding the other browser's bands.
+  const run = Math.random().toString(36).slice(2, 6);
+  const testers = `The Lineup Testers ${run}`;
+  const organisers = `Ann and the Organisers ${run}`;
 
   // Bob makes his band's profile, and fixes a link on the wrong site first.
   const bob = await player(browser, "bob", "Bob Bard");
   await bob.goto("/profile/artist");
-  await bob.getByLabel("ARTIST / BAND NAME *").fill("The Lineup Testers");
+  await bob.getByLabel("ARTIST / BAND NAME *").fill(testers);
   await bob.getByLabel("MAIN GENRE *").selectOption("punk");
   await bob.getByLabel("BIO (optional)").fill("Loud and on time.");
   await bob.getByLabel("SPOTIFY").fill("https://example.com/not-spotify");
@@ -26,7 +31,7 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   );
   await bob.getByLabel("SPOTIFY").fill("open.spotify.com/artist/testers");
   await bob.getByRole("button", { name: "Create Profile" }).click();
-  await expect(bob.getByRole("heading", { name: "The Lineup Testers" })).toBeVisible();
+  await expect(bob.getByRole("heading", { name: testers })).toBeVisible();
   await expect(bob.getByRole("link", { name: "Spotify" })).toHaveAttribute(
     "href",
     "https://open.spotify.com/artist/testers",
@@ -35,9 +40,9 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   // Ann organises a show, makes her own profile, and builds the lineup.
   const ann = await player(browser, "ann", "Ann Bard");
   await ann.goto("/profile/artist");
-  await ann.getByLabel("ARTIST / BAND NAME *").fill("Ann and the Organisers");
+  await ann.getByLabel("ARTIST / BAND NAME *").fill(organisers);
   await ann.getByRole("button", { name: "Create Profile" }).click();
-  await expect(ann.getByRole("heading", { name: "Ann and the Organisers" })).toBeVisible();
+  await expect(ann.getByRole("heading", { name: organisers })).toBeVisible();
   await ann.goto("/create-event");
   await ann.getByLabel("EVENT NAME *").fill("E2E Lineup Night");
   await ann.getByLabel("ARTIST *").fill("Various Artists");
@@ -48,11 +53,11 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   await ann.getByRole("link", { name: "🎸 Manage Lineup" }).click();
   await expect(ann.getByRole("heading", { name: /RUNNING ORDER \(0\)/ })).toBeVisible();
 
-  await ann.getByLabel("SEARCH BY NAME").fill("lineup test");
+  await ann.getByLabel("SEARCH BY NAME").fill(`lineup testers ${run}`);
   await ann.getByRole("button", { name: "Invite", exact: true }).click();
-  await expect(ann.getByText("Invited The Lineup Testers")).toBeVisible();
+  await expect(ann.getByText(`Invited ${testers}`)).toBeVisible();
   await expect(ann.getByRole("heading", { name: "WAITING FOR THEM (1)" })).toBeVisible();
-  await ann.getByLabel("SEARCH BY NAME").fill("organisers");
+  await ann.getByLabel("SEARCH BY NAME").fill(`organisers ${run}`);
   await ann.getByRole("button", { name: "Add Me" }).click();
   await expect(ann.getByRole("heading", { name: /RUNNING ORDER \(1\)/ })).toBeVisible();
   await ann.getByRole("button", { name: "Get Invite Code" }).click();
@@ -106,12 +111,12 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   const lineup = bob.getByRole("region", { name: "🎸 LINEUP" });
   await expect(lineup.getByRole("listitem")).toHaveText([
     /Cat Scratch Fever Dream\s*9:30 PM · 30 min/,
-    /Ann and the Organisers/,
-    /The Lineup Testers/,
+    new RegExp(organisers),
+    new RegExp(testers),
   ]);
   await expect(bob.getByRole("link", { name: "🎸 Manage Lineup" })).toBeHidden();
-  await lineup.getByRole("link", { name: "The Lineup Testers" }).click();
-  await expect(bob.getByRole("heading", { name: "The Lineup Testers" })).toBeVisible();
+  await lineup.getByRole("link", { name: testers }).click();
+  await expect(bob.getByRole("heading", { name: testers })).toBeVisible();
   await expect(bob.getByText("Loud and on time.")).toBeVisible();
   await expect(bob.getByText("UPCOMING SHOWS (1)")).toBeVisible();
 });
