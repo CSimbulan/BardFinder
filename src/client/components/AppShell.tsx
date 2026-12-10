@@ -567,7 +567,7 @@ function RightDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
               margin: "8px 0 0",
             }}
           >
-            BardFinder by MenguPixel · Toronto
+            BardFinder · Toronto
           </p>
         </div>
       </div>

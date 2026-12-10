@@ -299,20 +299,6 @@ export function SettingsScreen({
               chevron={false}
             />
           </div>
-          <a
-            href="https://mengupixel.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={rowStyle}
-            {...hover}
-          >
-            <RowContent
-              icon={Info}
-              label="MenguPixel"
-              sublabel="The studio behind BardFinder"
-              color="#a855f7"
-            />
-          </a>
         </div>
 
         {/* Account actions */}
@@ -363,7 +349,7 @@ export function SettingsScreen({
             lineHeight: 1.6,
           }}
         >
-          BardFinder by MenguPixel · Toronto, Ontario, Canada
+          BardFinder · Toronto, Ontario, Canada
           <br />
           {contactEmail}
         </p>

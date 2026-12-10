@@ -56,7 +56,7 @@ export default function TermsOfServicePage() {
           }}
         >
           <p style={{ color: "#22d3ee", fontWeight: 700, fontSize: "13px", margin: "0 0 4px" }}>
-            BardFinder by MenguPixel
+            BardFinder
           </p>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
             Last updated: {LAST_UPDATED} · Governed by the laws of Ontario, Canada
@@ -70,8 +70,8 @@ export default function TermsOfServicePage() {
             App.
           </P>
           <P>
-            These Terms constitute a legally binding agreement between you and MenguPixel ("we,"
-            "us," or "our"), a sole proprietorship operating in Toronto, Ontario, Canada.
+            These Terms constitute a legally binding agreement between you and BardFinder ("we,"
+            "us," or "our"), based in Toronto, Ontario, Canada.
           </P>
         </Section>
 
@@ -172,7 +172,7 @@ export default function TermsOfServicePage() {
 
         <Section title="8. Intellectual Property">
           <P>
-            All content created by MenguPixel including the BardFinder name, logo, design, and code
+            All content created by BardFinder including the BardFinder name, logo, design, and code
             is our exclusive property. You may not copy, reproduce, or distribute any part of the
             App without written permission.
           </P>
@@ -191,7 +191,7 @@ export default function TermsOfServicePage() {
 
         <Section title="10. Limitation of Liability">
           <P>
-            To the maximum extent permitted by applicable law, MenguPixel shall not be liable for
+            To the maximum extent permitted by applicable law, BardFinder shall not be liable for
             any indirect, incidental, special, consequential, or punitive damages arising from your
             use of the App or attendance at any event discovered through the App.
           </P>
@@ -213,7 +213,7 @@ export default function TermsOfServicePage() {
         <Section title="12. Contact">
           <P>Questions about these Terms? Contact us at:</P>
           <P>
-            <strong style={{ color: "white" }}>MenguPixel</strong>
+            <strong style={{ color: "white" }}>BardFinder</strong>
             <br />
             Toronto, Ontario, Canada
             <br />

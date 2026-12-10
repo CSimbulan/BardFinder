@@ -204,8 +204,8 @@ export function BuskerPost({
                 {
                   kind: "PERFORMING",
                   emoji: "🎸",
-                  title: "I'm Performing",
-                  desc: "Post yourself on the map — let people find you",
+                  title: "I'm a Busker",
+                  desc: "Put yourself on the map so people can find you",
                 },
                 {
                   kind: "SPOTTED",

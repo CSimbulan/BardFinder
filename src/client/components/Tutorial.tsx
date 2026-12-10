@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 // The welcome tutorial, carried over from the old app's Tutorial: a bottom sheet with one step
-// per part of the app. The old "optional upgrades" lists are gone (everything is free), and each
-// step lists what you can do instead. Shown once on the map (the account remembers it), and again
+// per part of the app. Each step lists what you can do for free; the last step says that the
+// basics stay free and some extras may cost later. Shown once on the map (the account remembers it), and again
 // from Settings.
 
 type Step = {
@@ -37,13 +37,12 @@ export const TUTORIAL_STEPS: Step[] = [
   {
     emoji: "📷",
     title: "Check In & Earn Points",
-    desc: "At a venue, scan its BardFinder QR code or check in with your location. You earn points, level up and get coins.",
-    tip: "One check-in per venue a day, up to 5 a day",
+    desc: "At a show, scan the venue's BardFinder QR code at the door. It works on the honour system: check in when you're really there. You earn points, level up and get coins.",
+    tip: "Check-ins open when the show starts, one per venue a day",
     color: "#a855f7",
     button: "#7e22ce",
     can: [
-      "Check in with a venue's QR code",
-      "Check in by location when you're there (+10 pts)",
+      "Check in with the venue's QR code",
       "Level up and earn a coin each level",
       "Collect trophies for the shows you go to",
     ],
@@ -86,22 +85,23 @@ export const TUTORIAL_STEPS: Step[] = [
   {
     emoji: "🎸",
     title: "For Bands & Venues",
-    desc: "Make an artist profile to get invited to lineups, or ask to join a show with its invite code. Run a venue? Claim it to take bookings.",
+    desc: "Make an artist profile so organisers can invite you to their lineups. Run a venue? Claim it to put on shows and book bands.",
     tip: "Find your Artist Profile in the More menu",
     color: "#f59e0b",
     button: "#c2410c",
     can: [
       "An artist page with your music links",
-      "Get on show lineups, with set times",
-      "Request to play at venues",
+      "Get invited to show lineups, with set times",
+      "Join with an organiser's invite code or QR code",
+      "Apply to open slots that venues post",
       "Add a venue that's missing from the map",
     ],
   },
   {
     emoji: "✅",
-    title: "It's All Free",
-    desc: "Finding music, checking in, your character, quests, friends and the tools for bands and venues are all free.",
-    tip: "No credit card, no upgrades. Just go out and listen.",
+    title: "Free to Use",
+    desc: "Everything you need is free: finding music, checking in, your character, quests, friends and the tools for bands and venues. Some extras, like special gear and pro tools, may be paid upgrades.",
+    tip: "No credit card needed. Just go out and listen.",
     color: "#22c55e",
     button: "#15803d",
     can: [
