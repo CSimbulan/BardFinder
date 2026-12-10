@@ -88,8 +88,7 @@ export default function PrivacyPolicyPage() {
           </P>
           <ul style={{ paddingLeft: 20 }}>
             <Li>
-              Location data (only when you use the map or drop a busker pin — not tracked in
-              background)
+              Location data (only when you use the map or check in — not tracked in background)
             </Li>
             <Li>Check-in history (which venues you visited and when)</Li>
             <Li>App usage data (which features you use)</Li>
@@ -123,7 +122,7 @@ export default function PrivacyPolicyPage() {
             Other BardFinder users only ever see your chosen display name.
           </P>
           <P>
-            Check-ins never use or store your location: we only record which venue and show you
+            Check-ins never store your GPS coordinates: we only record which venue and show you
             checked into.
           </P>
           <P>
@@ -148,13 +147,12 @@ export default function PrivacyPolicyPage() {
 
         <Section title="6. Location Data">
           <P>
-            BardFinder only accesses your location when you actively use the map or drop a busker
-            pin. Check-ins use the venue's QR code, not your location. We do not track your location
-            in the background.
+            BardFinder only accesses your location when you actively use the map, check in at a
+            venue or drop a busker pin. We do not track your location in the background.
           </P>
           <P>
             You can revoke location permissions at any time through your device settings. Some
-            features (your spot on the map, busker pins) will not work without location access.
+            features (map, GPS check-in) will not work without location access.
           </P>
         </Section>
 
