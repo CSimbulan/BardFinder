@@ -28,7 +28,7 @@ type Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": typeof types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": typeof types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": typeof types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n": typeof types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n      canManageLineup\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": typeof types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": typeof types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.UpdateEventDocument,
@@ -76,6 +76,27 @@ type Documents = {
     "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n": typeof types.GoLiveDocument,
     "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n": typeof types.SpotBuskerDocument,
     "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n": typeof types.EndBuskerPinDocument,
+    "\n  fragment ArtistFields on ArtistProfile {\n    id\n    name\n    genre\n    bio\n    hidden\n    mine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n  }\n": typeof types.ArtistFieldsFragmentDoc,
+    "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.LineupSlotFieldsFragmentDoc,
+    "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": typeof types.LineupEventFieldsFragmentDoc,
+    "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.MyArtistProfileDocument,
+    "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.ArtistProfileDocument,
+    "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.ArtistProfilesNamedDocument,
+    "\n  query SearchArtists($text: String!) {\n    searchArtists(text: $text) {\n      id\n      name\n      genre\n      mine\n    }\n  }\n": typeof types.SearchArtistsDocument,
+    "\n  query Lineup($id: ID!) {\n    event(id: $id) {\n      ...LineupEventFields\n    }\n    myArtistProfile {\n      id\n    }\n  }\n": typeof types.LineupDocument,
+    "\n  query EventByInviteCode($code: String!) {\n    eventByInviteCode(code: $code) {\n      ...EventFields\n    }\n  }\n": typeof types.EventByInviteCodeDocument,
+    "\n  query HiddenArtists {\n    hiddenArtists {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.HiddenArtistsDocument,
+    "\n  mutation SaveArtistProfile($input: ArtistProfileInput!) {\n    saveArtistProfile(input: $input) {\n      ...ArtistFields\n    }\n  }\n": typeof types.SaveArtistProfileDocument,
+    "\n  mutation DeleteArtistProfile {\n    deleteArtistProfile\n  }\n": typeof types.DeleteArtistProfileDocument,
+    "\n  mutation SetArtistHidden($id: ID!, $hidden: Boolean!) {\n    setArtistHidden(id: $id, hidden: $hidden) {\n      id\n      hidden\n    }\n  }\n": typeof types.SetArtistHiddenDocument,
+    "\n  mutation NewEventInviteCode($eventId: ID!) {\n    newEventInviteCode(eventId: $eventId) {\n      id\n      inviteCode\n    }\n  }\n": typeof types.NewEventInviteCodeDocument,
+    "\n  mutation InviteToLineup($eventId: ID!, $artistId: ID!) {\n    inviteToLineup(eventId: $eventId, artistId: $artistId) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.InviteToLineupDocument,
+    "\n  mutation AskToJoinLineup($code: String!) {\n    askToJoinLineup(code: $code) {\n      id\n      title\n    }\n  }\n": typeof types.AskToJoinLineupDocument,
+    "\n  mutation RespondToLineupInvite($slotId: ID!, $accept: Boolean!) {\n    respondToLineupInvite(slotId: $slotId, accept: $accept)\n  }\n": typeof types.RespondToLineupInviteDocument,
+    "\n  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {\n    reviewLineupRequest(slotId: $slotId, approve: $approve) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.ReviewLineupRequestDocument,
+    "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": typeof types.RemoveFromLineupDocument,
+    "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.MoveLineupSlotDocument,
+    "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.SetLineupSetTimeDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -92,7 +113,7 @@ const documents: Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n": types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n      canManageLineup\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.UpdateEventDocument,
@@ -140,6 +161,27 @@ const documents: Documents = {
     "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n": types.GoLiveDocument,
     "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n": types.SpotBuskerDocument,
     "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n": types.EndBuskerPinDocument,
+    "\n  fragment ArtistFields on ArtistProfile {\n    id\n    name\n    genre\n    bio\n    hidden\n    mine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n  }\n": types.ArtistFieldsFragmentDoc,
+    "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n": types.LineupSlotFieldsFragmentDoc,
+    "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": types.LineupEventFieldsFragmentDoc,
+    "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n": types.MyArtistProfileDocument,
+    "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": types.ArtistProfileDocument,
+    "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n": types.ArtistProfilesNamedDocument,
+    "\n  query SearchArtists($text: String!) {\n    searchArtists(text: $text) {\n      id\n      name\n      genre\n      mine\n    }\n  }\n": types.SearchArtistsDocument,
+    "\n  query Lineup($id: ID!) {\n    event(id: $id) {\n      ...LineupEventFields\n    }\n    myArtistProfile {\n      id\n    }\n  }\n": types.LineupDocument,
+    "\n  query EventByInviteCode($code: String!) {\n    eventByInviteCode(code: $code) {\n      ...EventFields\n    }\n  }\n": types.EventByInviteCodeDocument,
+    "\n  query HiddenArtists {\n    hiddenArtists {\n      id\n      name\n      genre\n    }\n  }\n": types.HiddenArtistsDocument,
+    "\n  mutation SaveArtistProfile($input: ArtistProfileInput!) {\n    saveArtistProfile(input: $input) {\n      ...ArtistFields\n    }\n  }\n": types.SaveArtistProfileDocument,
+    "\n  mutation DeleteArtistProfile {\n    deleteArtistProfile\n  }\n": types.DeleteArtistProfileDocument,
+    "\n  mutation SetArtistHidden($id: ID!, $hidden: Boolean!) {\n    setArtistHidden(id: $id, hidden: $hidden) {\n      id\n      hidden\n    }\n  }\n": types.SetArtistHiddenDocument,
+    "\n  mutation NewEventInviteCode($eventId: ID!) {\n    newEventInviteCode(eventId: $eventId) {\n      id\n      inviteCode\n    }\n  }\n": types.NewEventInviteCodeDocument,
+    "\n  mutation InviteToLineup($eventId: ID!, $artistId: ID!) {\n    inviteToLineup(eventId: $eventId, artistId: $artistId) {\n      ...LineupEventFields\n    }\n  }\n": types.InviteToLineupDocument,
+    "\n  mutation AskToJoinLineup($code: String!) {\n    askToJoinLineup(code: $code) {\n      id\n      title\n    }\n  }\n": types.AskToJoinLineupDocument,
+    "\n  mutation RespondToLineupInvite($slotId: ID!, $accept: Boolean!) {\n    respondToLineupInvite(slotId: $slotId, accept: $accept)\n  }\n": types.RespondToLineupInviteDocument,
+    "\n  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {\n    reviewLineupRequest(slotId: $slotId, approve: $approve) {\n      ...LineupEventFields\n    }\n  }\n": types.ReviewLineupRequestDocument,
+    "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": types.RemoveFromLineupDocument,
+    "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": types.MoveLineupSlotDocument,
+    "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": types.SetLineupSetTimeDocument,
 };
 
 /**
@@ -215,7 +257,7 @@ export function graphql(source: "\n  query ArtistEvents($name: String!) {\n    a
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n      canManageLineup\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n      canManageLineup\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -404,6 +446,90 @@ export function graphql(source: "\n  mutation SpotBusker($input: SpottedPinInput
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n"): (typeof documents)["\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment ArtistFields on ArtistProfile {\n    id\n    name\n    genre\n    bio\n    hidden\n    mine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n  }\n"): (typeof documents)["\n  fragment ArtistFields on ArtistProfile {\n    id\n    name\n    genre\n    bio\n    hidden\n    mine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n"): (typeof documents)["\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n"): (typeof documents)["\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n"): (typeof documents)["\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query SearchArtists($text: String!) {\n    searchArtists(text: $text) {\n      id\n      name\n      genre\n      mine\n    }\n  }\n"): (typeof documents)["\n  query SearchArtists($text: String!) {\n    searchArtists(text: $text) {\n      id\n      name\n      genre\n      mine\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Lineup($id: ID!) {\n    event(id: $id) {\n      ...LineupEventFields\n    }\n    myArtistProfile {\n      id\n    }\n  }\n"): (typeof documents)["\n  query Lineup($id: ID!) {\n    event(id: $id) {\n      ...LineupEventFields\n    }\n    myArtistProfile {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query EventByInviteCode($code: String!) {\n    eventByInviteCode(code: $code) {\n      ...EventFields\n    }\n  }\n"): (typeof documents)["\n  query EventByInviteCode($code: String!) {\n    eventByInviteCode(code: $code) {\n      ...EventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HiddenArtists {\n    hiddenArtists {\n      id\n      name\n      genre\n    }\n  }\n"): (typeof documents)["\n  query HiddenArtists {\n    hiddenArtists {\n      id\n      name\n      genre\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SaveArtistProfile($input: ArtistProfileInput!) {\n    saveArtistProfile(input: $input) {\n      ...ArtistFields\n    }\n  }\n"): (typeof documents)["\n  mutation SaveArtistProfile($input: ArtistProfileInput!) {\n    saveArtistProfile(input: $input) {\n      ...ArtistFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteArtistProfile {\n    deleteArtistProfile\n  }\n"): (typeof documents)["\n  mutation DeleteArtistProfile {\n    deleteArtistProfile\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetArtistHidden($id: ID!, $hidden: Boolean!) {\n    setArtistHidden(id: $id, hidden: $hidden) {\n      id\n      hidden\n    }\n  }\n"): (typeof documents)["\n  mutation SetArtistHidden($id: ID!, $hidden: Boolean!) {\n    setArtistHidden(id: $id, hidden: $hidden) {\n      id\n      hidden\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation NewEventInviteCode($eventId: ID!) {\n    newEventInviteCode(eventId: $eventId) {\n      id\n      inviteCode\n    }\n  }\n"): (typeof documents)["\n  mutation NewEventInviteCode($eventId: ID!) {\n    newEventInviteCode(eventId: $eventId) {\n      id\n      inviteCode\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation InviteToLineup($eventId: ID!, $artistId: ID!) {\n    inviteToLineup(eventId: $eventId, artistId: $artistId) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation InviteToLineup($eventId: ID!, $artistId: ID!) {\n    inviteToLineup(eventId: $eventId, artistId: $artistId) {\n      ...LineupEventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AskToJoinLineup($code: String!) {\n    askToJoinLineup(code: $code) {\n      id\n      title\n    }\n  }\n"): (typeof documents)["\n  mutation AskToJoinLineup($code: String!) {\n    askToJoinLineup(code: $code) {\n      id\n      title\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RespondToLineupInvite($slotId: ID!, $accept: Boolean!) {\n    respondToLineupInvite(slotId: $slotId, accept: $accept)\n  }\n"): (typeof documents)["\n  mutation RespondToLineupInvite($slotId: ID!, $accept: Boolean!) {\n    respondToLineupInvite(slotId: $slotId, accept: $accept)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {\n    reviewLineupRequest(slotId: $slotId, approve: $approve) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {\n    reviewLineupRequest(slotId: $slotId, approve: $approve) {\n      ...LineupEventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n"): (typeof documents)["\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

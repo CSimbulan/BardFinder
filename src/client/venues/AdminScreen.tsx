@@ -11,6 +11,8 @@ import {
   ADMIN_QUERY,
   APPROVE_EVENT,
   BUSKER_PINS_QUERY,
+  HIDDEN_ARTISTS_QUERY,
+  SET_ARTIST_HIDDEN,
   END_BUSKER_PIN,
   HIDE_EVENT,
   REVIEW_VENUE_CLAIM,
@@ -191,6 +193,11 @@ export function AdminScreen() {
   const [setHidden] = useMutation(SET_VENUE_HIDDEN, refetch);
   const { data: buskerData } = useQuery(BUSKER_PINS_QUERY, { fetchPolicy: "cache-and-network" });
   const [endPin] = useMutation(END_BUSKER_PIN, { refetchQueries: [BUSKER_PINS_QUERY] });
+  const { data: artistData } = useQuery(HIDDEN_ARTISTS_QUERY, { fetchPolicy: "cache-and-network" });
+  const [setArtistHidden] = useMutation(SET_ARTIST_HIDDEN, {
+    refetchQueries: [HIDDEN_ARTISTS_QUERY],
+  });
+  const hiddenArtists = artistData?.hiddenArtists ?? [];
   const buskers = buskerData?.buskerPins ?? [];
   const { show, toast } = useToast();
   const [tab, setTab] = useState<Tab>("venues");
@@ -221,7 +228,7 @@ export function AdminScreen() {
     ["venues", `📍 Venues (${submissions.length})`],
     ["claims", `🏷️ Claims (${claims.length})`],
     ["shows", `🎤 Shows (${pendingShows.length})`],
-    ["hidden", `🙈 Hidden (${hidden.length})`],
+    ["hidden", `🙈 Hidden (${hidden.length + hiddenArtists.length})`],
     ["buskers", `🎵 Buskers (${buskers.length})`],
   ];
 
@@ -662,46 +669,80 @@ export function AdminScreen() {
         )}
 
         {tab === "hidden" &&
-          data &&
-          (hidden.length === 0 ? (
-            <Empty icon="🙈">No hidden venues</Empty>
-          ) : (
-            hidden.map((v) => (
-              <div
-                key={v.id}
-                style={{
-                  ...card,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 10,
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <Link
-                    href={`/venue/${v.id}`}
-                    style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
-                  >
-                    {venueIcon(v.venueType)} {v.name}
-                  </Link>
-                  {v.address && <p style={{ ...small, margin: 0 }}>{v.address}</p>}
-                </div>
-                <button
-                  type="button"
-                  className="bf-button bf-button-primary"
-                  style={{ fontSize: "12px", padding: "8px 14px", whiteSpace: "nowrap" }}
-                  onClick={() =>
-                    act(
-                      () => setHidden({ variables: { venueId: v.id, hidden: false } }),
-                      `${v.name} is back on the map`,
-                    )
-                  }
+          hiddenArtists.map((a) => (
+            <div
+              key={a.id}
+              style={{
+                ...card,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 10,
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <Link
+                  href={`/artists/${a.id}`}
+                  style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
                 >
-                  Put Back
-                </button>
+                  🎸 {a.name}
+                </Link>
+                <p style={{ ...small, margin: 0 }}>Artist profile · {a.genre}</p>
               </div>
-            ))
+              <button
+                type="button"
+                className="bf-button bf-button-primary"
+                style={{ fontSize: "12px", padding: "8px 14px", whiteSpace: "nowrap" }}
+                onClick={() =>
+                  act(
+                    () => setArtistHidden({ variables: { id: a.id, hidden: false } }),
+                    `${a.name} is back`,
+                  )
+                }
+              >
+                Put Back
+              </button>
+            </div>
           ))}
+        {tab === "hidden" &&
+          data &&
+          (hidden.length === 0
+            ? hiddenArtists.length === 0 && <Empty icon="🙈">Nothing hidden</Empty>
+            : hidden.map((v) => (
+                <div
+                  key={v.id}
+                  style={{
+                    ...card,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <Link
+                      href={`/venue/${v.id}`}
+                      style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                    >
+                      {venueIcon(v.venueType)} {v.name}
+                    </Link>
+                    {v.address && <p style={{ ...small, margin: 0 }}>{v.address}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    className="bf-button bf-button-primary"
+                    style={{ fontSize: "12px", padding: "8px 14px", whiteSpace: "nowrap" }}
+                    onClick={() =>
+                      act(
+                        () => setHidden({ variables: { venueId: v.id, hidden: false } }),
+                        `${v.name} is back on the map`,
+                      )
+                    }
+                  >
+                    Put Back
+                  </button>
+                </div>
+              )))}
 
         {tab === "buskers" &&
           (buskers.length === 0 ? (

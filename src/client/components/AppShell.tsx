@@ -24,6 +24,13 @@ const ACTIONS = [
   { icon: "👥", label: "Friends", path: "/friends", color: "#22d3ee", desc: "See who's going out" },
   { icon: "🛍️", label: "Store", path: "/store", color: "#a855f7", desc: "Spend your points" },
   {
+    icon: "🎸",
+    label: "Artist Profile",
+    path: "/profile/artist",
+    color: "#c084fc",
+    desc: "Your band page and lineups",
+  },
+  {
     icon: "📅",
     label: "My Events",
     path: "/my-events",

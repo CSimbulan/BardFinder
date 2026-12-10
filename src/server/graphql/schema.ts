@@ -4,6 +4,7 @@ import { db } from "../db/client";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { createBuilder } from "./builder";
 import { addEventSchema } from "./events";
+import { addLineupSchema } from "./lineups";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
 import { addSocialSchema } from "./social";
@@ -149,10 +150,11 @@ export function buildSchema() {
 
   builder.mutationType({ description: "Every change goes through one of these." });
   const playerTypes = addPlayerSchema(builder);
-  addEventSchema(builder);
+  const eventTypes = addEventSchema(builder);
   addPointsSchema(builder);
   addVenueSchema(builder);
   addSocialSchema(builder, playerTypes);
+  addLineupSchema(builder, eventTypes);
 
   return lexicographicSortSchema(builder.toSchema());
 }

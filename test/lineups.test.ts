@@ -1,0 +1,426 @@
+import { graphql, type ExecutionResult } from "graphql";
+import { beforeEach, describe, expect, it } from "vitest";
+import { LINEUP_MAX } from "../src/lib/artists";
+import { addDays, torontoDay } from "../src/lib/toronto-time";
+import { recordSignIn } from "../src/server/auth/accounts";
+import { db } from "../src/server/db/client";
+import { seedHandPickedVenues } from "../src/server/db/seed";
+import { createContext } from "../src/server/graphql/context";
+import { schema } from "../src/server/graphql/schema";
+import { withTestDatabase } from "./helpers/db";
+
+withTestDatabase();
+
+// Artist profiles and show lineups: one profile per player, organisers inviting bands, bands
+// asking with the invite code, the running order and set times, and admins hiding profiles. Run
+// through the real schema against a throwaway Postgres.
+
+async function run(source: string, variableValues: Record<string, unknown>, userId: string | null) {
+  return (await graphql({
+    schema,
+    source,
+    variableValues,
+    contextValue: createContext(userId),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  })) as ExecutionResult<Record<string, any>>;
+}
+
+async function ok(source: string, variables: Record<string, unknown>, userId: string | null) {
+  const result = await run(source, variables, userId);
+  expect(result.errors).toBeUndefined();
+  return result.data!;
+}
+
+async function refused(source: string, variables: Record<string, unknown>, userId: string | null) {
+  const result = await run(source, variables, userId);
+  expect(result.errors).toHaveLength(1);
+  return { message: result.errors![0]!.message, code: result.errors![0]!.extensions.code };
+}
+
+async function newPlayer(name: string, options?: { admin?: boolean }) {
+  const uid = (await recordSignIn(`${name.toLowerCase()}@example.com`, "dev", options)).uid;
+  await db().profile.update({
+    where: { userId: uid },
+    data: { characterCreated: true, playerName: name },
+  });
+  return uid;
+}
+
+const SAVE = `mutation ($input: ArtistProfileInput!) {
+  saveArtistProfile(input: $input) {
+    id name genre bio mine hidden
+    links { spotify appleMusic bandcamp soundcloud instagram website }
+  }
+}`;
+const MINE = `{ myArtistProfile {
+  id name
+  invites { id event { id title } }
+  requests { id event { id title } }
+  upcomingShows { id title }
+} }`;
+const ARTIST = `query ($id: ID!) { artistProfile(id: $id) { id name hidden mine invites { id } upcomingShows { id } } }`;
+const SEARCH = `query ($text: String!) { searchArtists(text: $text) { id name } }`;
+const LINEUP = `id inviteCode canManageLineup
+  lineup { id position setStartsAt setMinutes artist { id name } }
+  lineupWaiting { id status artist { name } }`;
+const EVENT = `query ($id: ID!) { event(id: $id) { ${LINEUP} } }`;
+const CREATE_EVENT = `mutation ($input: EventInput!) { createEvent(input: $input) { id startsAt } }`;
+const INVITE = `mutation ($eventId: ID!, $artistId: ID!) { inviteToLineup(eventId: $eventId, artistId: $artistId) { ${LINEUP} } }`;
+const NEW_CODE = `mutation ($eventId: ID!) { newEventInviteCode(eventId: $eventId) { id inviteCode } }`;
+const BY_CODE = `query ($code: String!) { eventByInviteCode(code: $code) { id title inviteCode } }`;
+const ASK = `mutation ($code: String!) { askToJoinLineup(code: $code) { id title } }`;
+const RESPOND = `mutation ($slotId: ID!, $accept: Boolean!) { respondToLineupInvite(slotId: $slotId, accept: $accept) }`;
+const REVIEW = `mutation ($slotId: ID!, $approve: Boolean!) { reviewLineupRequest(slotId: $slotId, approve: $approve) { ${LINEUP} } }`;
+const REMOVE = `mutation ($slotId: ID!) { removeFromLineup(slotId: $slotId) }`;
+const MOVE = `mutation ($slotId: ID!, $earlier: Boolean!) { moveLineupSlot(slotId: $slotId, earlier: $earlier) { ${LINEUP} } }`;
+const SET_TIME = `mutation ($slotId: ID!, $startTime: String, $minutes: Int) {
+  setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) { ${LINEUP} }
+}`;
+const HIDE = `mutation ($id: ID!, $hidden: Boolean!) { setArtistHidden(id: $id, hidden: $hidden) { id hidden } }`;
+
+const showDay = () => addDays(torontoDay(), 3);
+
+/** A show Ann organises, three days from now at 9 pm. */
+async function newShow(organiser: string, title = "Queen West Punk Night") {
+  const { createEvent } = await ok(
+    CREATE_EVENT,
+    {
+      input: {
+        venueId: "v1",
+        title,
+        artistName: "Various",
+        date: showDay(),
+        startTime: "21:00",
+        genre: "punk",
+        price: 10,
+      },
+    },
+    organiser,
+  );
+  return createEvent.id as string;
+}
+
+async function newArtist(userId: string, name: string) {
+  const { saveArtistProfile } = await ok(SAVE, { input: { name, genre: "punk" } }, userId);
+  return saveArtistProfile.id as string;
+}
+
+beforeEach(async () => {
+  await seedHandPickedVenues(db());
+});
+
+describe("artist profiles", () => {
+  it("one per player, with checked links, found by search and hidden by admins", async () => {
+    const ann = await newPlayer("Ann");
+    const { saveArtistProfile: made } = await ok(
+      SAVE,
+      {
+        input: {
+          name: "  The Rest Stops ",
+          genre: "punk",
+          bio: "Three-piece from Parkdale.",
+          spotify: "open.spotify.com/artist/abc",
+          bandcamp: "https://reststops.bandcamp.com",
+          instagram: "@reststops",
+          website: "",
+        },
+      },
+      ann,
+    );
+    expect(made).toMatchObject({
+      name: "The Rest Stops",
+      mine: true,
+      hidden: false,
+      links: {
+        spotify: "https://open.spotify.com/artist/abc",
+        bandcamp: "https://reststops.bandcamp.com/",
+        instagram: "https://www.instagram.com/reststops",
+        website: null,
+        appleMusic: null,
+      },
+    });
+
+    // A link on the wrong site, a bad genre, and a missing name.
+    for (const [input, message] of [
+      [
+        { name: "X", genre: "punk", spotify: "https://evil.example.com/spotify" },
+        "Spotify links start with open.spotify.com/",
+      ],
+      [{ name: "X", genre: "polka" }, "Pick a genre from the list"],
+      [{ name: " ", genre: "punk" }, "Enter your artist or band name"],
+    ] as const) {
+      expect((await refused(SAVE, { input }, ann)).message).toBe(message);
+    }
+
+    // Saving again changes the same profile.
+    const { saveArtistProfile: again } = await ok(
+      SAVE,
+      { input: { name: "The Rest Stops", genre: "rock" } },
+      ann,
+    );
+    expect(again.id).toBe(made.id);
+    expect(await db().artistProfile.count()).toBe(1);
+
+    // Names aren't reserved.
+    const bob = await newPlayer("Bob");
+    const bobs = await newArtist(bob, "The Rest Stops");
+    expect(bobs).not.toBe(made.id);
+    expect((await ok(SEARCH, { text: "rest st" }, bob)).searchArtists).toHaveLength(2);
+    expect((await ok(SEARCH, { text: "r" }, bob)).searchArtists).toHaveLength(0);
+
+    // Admins take one down: off searches and its page, but its owner still sees it.
+    const admin = await newPlayer("Admin", { admin: true });
+    expect((await refused(HIDE, { id: bobs, hidden: true }, ann)).code).toBe("FORBIDDEN");
+    await ok(HIDE, { id: bobs, hidden: true }, admin);
+    expect((await ok(SEARCH, { text: "rest" }, ann)).searchArtists).toEqual([
+      { id: made.id, name: "The Rest Stops" },
+    ]);
+    expect((await ok(ARTIST, { id: bobs }, ann)).artistProfile).toBeNull();
+    expect((await ok(ARTIST, { id: bobs }, bob)).artistProfile).toMatchObject({ hidden: true });
+    expect((await ok(`{ hiddenArtists { id } }`, {}, admin)).hiddenArtists).toEqual([{ id: bobs }]);
+    // Others never see an owner's invites.
+    expect((await ok(ARTIST, { id: made.id }, bob)).artistProfile.invites).toBeNull();
+
+    await ok(`mutation { deleteArtistProfile }`, {}, ann);
+    expect((await ok(MINE, {}, ann)).myArtistProfile).toBeNull();
+  });
+
+  it("needs a confirmed email and a character", async () => {
+    const uid = (await recordSignIn("new@example.com", "dev")).uid;
+    expect((await refused(SAVE, { input: { name: "X", genre: "punk" } }, uid)).message).toBe(
+      "Make your character first",
+    );
+  });
+});
+
+describe("lineups", () => {
+  it("the organiser invites bands; they accept or decline", async () => {
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    const cat = await newPlayer("Cat");
+    const eventId = await newShow(ann);
+    const bobs = await newArtist(bob, "Bob's Band");
+    const cats = await newArtist(cat, "Cat Scratch");
+    const anns = await newArtist(ann, "Ann Alone");
+
+    // Only the organiser can invite, and only they see who's waiting and the code.
+    expect((await refused(INVITE, { eventId, artistId: cats }, bob)).code).toBe("NOT_FOUND");
+    const { inviteToLineup } = await ok(INVITE, { eventId, artistId: bobs }, ann);
+    expect(inviteToLineup.lineup).toEqual([]);
+    expect(inviteToLineup.lineupWaiting).toEqual([
+      expect.objectContaining({ status: "INVITED", artist: { name: "Bob's Band" } }),
+    ]);
+    expect((await refused(INVITE, { eventId, artistId: bobs }, ann)).message).toBe(
+      "You already invited them",
+    );
+    const asBob = (await ok(EVENT, { id: eventId }, bob)).event;
+    expect(asBob).toMatchObject({ lineupWaiting: null, inviteCode: null, canManageLineup: false });
+
+    // Your own profile goes straight on.
+    const own = (await ok(INVITE, { eventId, artistId: anns }, ann)).inviteToLineup;
+    expect(own.lineup.map((s: { artist: { name: string } }) => s.artist.name)).toEqual([
+      "Ann Alone",
+    ]);
+
+    // Bob accepts and goes after Ann; Cat declines.
+    const { myArtistProfile } = await ok(MINE, {}, bob);
+    expect(myArtistProfile.invites).toHaveLength(1);
+    await ok(RESPOND, { slotId: myArtistProfile.invites[0].id, accept: true }, bob);
+    await ok(INVITE, { eventId, artistId: cats }, ann);
+    const catInvite = (await ok(MINE, {}, cat)).myArtistProfile.invites[0].id;
+    expect((await refused(RESPOND, { slotId: catInvite, accept: true }, bob)).code).toBe(
+      "NOT_FOUND",
+    );
+    await ok(RESPOND, { slotId: catInvite, accept: false }, cat);
+
+    const event = (await ok(EVENT, { id: eventId }, null)).event;
+    expect(event.lineup.map((s: { artist: { name: string } }) => s.artist.name)).toEqual([
+      "Ann Alone",
+      "Bob's Band",
+    ]);
+    expect((await ok(MINE, {}, bob)).myArtistProfile.upcomingShows).toEqual([
+      { id: eventId, title: "Queen West Punk Night" },
+    ]);
+
+    // A hidden profile drops off the lineup everyone sees.
+    const admin = await newPlayer("Admin", { admin: true });
+    await ok(HIDE, { id: bobs, hidden: true }, admin);
+    expect((await ok(EVENT, { id: eventId }, null)).event.lineup).toHaveLength(1);
+  });
+
+  it("bands ask with the invite code; the organiser approves or declines", async () => {
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    const cat = await newPlayer("Cat");
+    const eventId = await newShow(ann);
+
+    const { newEventInviteCode } = await ok(NEW_CODE, { eventId }, ann);
+    const code = newEventInviteCode.inviteCode as string;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    expect((await refused(NEW_CODE, { eventId }, bob)).code).toBe("NOT_FOUND");
+
+    // A profile comes first, and the code must be right.
+    expect((await refused(ASK, { code }, bob)).message).toBe("Make an artist profile first");
+    await newArtist(bob, "Bob's Band");
+    expect((await refused(ASK, { code: "abc" }, bob)).message).toBe(
+      "Invite codes are 6 letters and numbers",
+    );
+    expect((await refused(ASK, { code: "ZZZZZZ" }, bob)).message).toBe(
+      "No upcoming show has that code",
+    );
+    expect((await ok(BY_CODE, { code: code.toLowerCase() }, bob)).eventByInviteCode).toMatchObject({
+      id: eventId,
+      inviteCode: null,
+    });
+
+    await ok(ASK, { code: `${code.slice(0, 3)}-${code.slice(3)}` }, bob);
+    expect((await refused(ASK, { code }, bob)).message).toBe("You already asked to join");
+    expect((await ok(MINE, {}, bob)).myArtistProfile.requests).toHaveLength(1);
+
+    await newArtist(cat, "Cat Scratch");
+    await ok(ASK, { code }, cat);
+    const waiting = (await ok(EVENT, { id: eventId }, ann)).event.lineupWaiting;
+    expect(waiting.map((s: { status: string }) => s.status)).toEqual(["REQUESTED", "REQUESTED"]);
+    const [bobAsk, catAsk] = waiting;
+    expect((await refused(REVIEW, { slotId: bobAsk.id, approve: true }, bob)).code).toBe(
+      "NOT_FOUND",
+    );
+    const approved = (await ok(REVIEW, { slotId: bobAsk.id, approve: true }, ann))
+      .reviewLineupRequest;
+    expect(approved.lineup.map((s: { artist: { name: string } }) => s.artist.name)).toEqual([
+      "Bob's Band",
+    ]);
+    await ok(REVIEW, { slotId: catAsk.id, approve: false }, ann);
+    expect(await db().lineupSlot.count()).toBe(1);
+
+    // A new code replaces the old one.
+    const fresh = (await ok(NEW_CODE, { eventId }, ann)).newEventInviteCode.inviteCode;
+    expect(fresh).not.toBe(code);
+    expect((await ok(BY_CODE, { code }, cat)).eventByInviteCode).toBeNull();
+
+    // An invited band using the code is simply on.
+    const dan = await newPlayer("Dan");
+    const dans = await newArtist(dan, "Dan Dan");
+    await ok(INVITE, { eventId, artistId: dans }, ann);
+    await ok(ASK, { code: fresh }, dan);
+    expect((await ok(EVENT, { id: eventId }, null)).event.lineup).toHaveLength(2);
+
+    // Bands can leave; organisers can take them off.
+    const lineup = (await ok(EVENT, { id: eventId }, ann)).event.lineup;
+    expect((await refused(REMOVE, { slotId: lineup[0].id }, cat)).code).toBe("NOT_FOUND");
+    await ok(REMOVE, { slotId: lineup[0].id }, bob);
+    await ok(REMOVE, { slotId: lineup[1].id }, ann);
+    expect((await ok(EVENT, { id: eventId }, null)).event.lineup).toEqual([]);
+  });
+
+  it("running order, set times, and a full lineup", async () => {
+    const ann = await newPlayer("Ann");
+    const eventId = await newShow(ann);
+    const bands: string[] = [];
+    for (const name of ["One", "Two", "Three"]) {
+      const uid = await newPlayer(name);
+      bands.push(await newArtist(uid, `Band ${name}`));
+      const invites = await ok(INVITE, { eventId, artistId: bands.at(-1) }, ann);
+      expect(invites.inviteToLineup.lineupWaiting.length).toBeGreaterThan(0);
+      const slot = (await ok(MINE, {}, uid)).myArtistProfile.invites[0].id;
+      await ok(RESPOND, { slotId: slot, accept: true }, uid);
+    }
+    const names = (event: { lineup: { artist: { name: string } }[] }) =>
+      event.lineup.map((s) => s.artist.name);
+    let event = (await ok(EVENT, { id: eventId }, ann)).event;
+    expect(names(event)).toEqual(["Band One", "Band Two", "Band Three"]);
+
+    // Move Band Three earlier, then Band One later; moving past the end does nothing.
+    event = (await ok(MOVE, { slotId: event.lineup[2].id, earlier: true }, ann)).moveLineupSlot;
+    expect(names(event)).toEqual(["Band One", "Band Three", "Band Two"]);
+    event = (await ok(MOVE, { slotId: event.lineup[0].id, earlier: false }, ann)).moveLineupSlot;
+    expect(names(event)).toEqual(["Band Three", "Band One", "Band Two"]);
+    event = (await ok(MOVE, { slotId: event.lineup[2].id, earlier: false }, ann)).moveLineupSlot;
+    expect(names(event)).toEqual(["Band Three", "Band One", "Band Two"]);
+    expect(event.lineup.map((s: { position: number }) => s.position)).toEqual([0, 1, 2]);
+
+    // Set times: on the night of the show, after midnight included.
+    const [first, , last] = event.lineup;
+    event = (await ok(SET_TIME, { slotId: first.id, startTime: "21:30", minutes: 40 }, ann))
+      .setLineupSetTime;
+    expect(event.lineup[0]).toMatchObject({ setMinutes: 40 });
+    expect(
+      new Date(event.lineup[0].setStartsAt).getTime() -
+        Date.parse(
+          (await db().event.findUniqueOrThrow({ where: { id: eventId } })).startsAt.toISOString(),
+        ),
+    ).toBe(30 * 60_000);
+    event = (await ok(SET_TIME, { slotId: last.id, startTime: "01:15" }, ann)).setLineupSetTime;
+    expect(new Date(event.lineup[2].setStartsAt).getTime()).toBeGreaterThan(
+      new Date(event.lineup[0].setStartsAt).getTime(),
+    );
+    expect((await refused(SET_TIME, { slotId: last.id, startTime: "12:00" }, ann)).message).toBe(
+      "Set times should be on the night of the show",
+    );
+    expect((await refused(SET_TIME, { slotId: last.id, minutes: 2 }, ann)).message).toBe(
+      "Sets are at least 5 minutes",
+    );
+    // Only the organiser.
+    const one = (await db().artistProfile.findUniqueOrThrow({ where: { id: bands[0]! } })).userId;
+    expect((await refused(SET_TIME, { slotId: first.id, minutes: 30 }, one)).code).toBe(
+      "NOT_FOUND",
+    );
+
+    // Moving the show to another night clears the set times.
+    await ok(
+      `mutation ($id: ID!, $input: EventInput!) { updateEvent(id: $id, input: $input) { id } }`,
+      {
+        id: eventId,
+        input: {
+          venueId: "v1",
+          title: "Queen West Punk Night",
+          artistName: "Various",
+          date: addDays(showDay(), 1),
+          startTime: "21:00",
+          genre: "punk",
+          price: 10,
+        },
+      },
+      ann,
+    );
+    event = (await ok(EVENT, { id: eventId }, ann)).event;
+    expect(event.lineup.every((s: { setStartsAt: string | null }) => s.setStartsAt === null)).toBe(
+      true,
+    );
+
+    // The lineup holds LINEUP_MAX bands, counting open invites.
+    for (let i = 3; i < LINEUP_MAX; i++) {
+      const uid = await newPlayer(`Extra${i}`);
+      await ok(INVITE, { eventId, artistId: await newArtist(uid, `Extra ${i}`) }, ann);
+    }
+    const late = await newPlayer("Late");
+    expect(
+      (await refused(INVITE, { eventId, artistId: await newArtist(late, "Late") }, ann)).message,
+    ).toBe(`The lineup is full (${LINEUP_MAX} bands)`);
+  });
+
+  it("can't change a cancelled show's lineup, or a show someone else made", async () => {
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    const eventId = await newShow(ann);
+    const bobs = await newArtist(bob, "Bob's Band");
+    await ok(`mutation ($id: ID!) { cancelEvent(id: $id) { id } }`, { id: eventId }, ann);
+    expect((await refused(INVITE, { eventId, artistId: bobs }, ann)).message).toBe(
+      "This show was cancelled",
+    );
+    expect((await ok(EVENT, { id: eventId }, ann)).event.canManageLineup).toBe(false);
+
+    // Imported shows have no organiser here.
+    const imported = await db().event.create({
+      data: {
+        source: "TICKETMASTER",
+        externalId: "tm-1",
+        title: "Big Show",
+        artistName: "Big Band",
+        venueId: "v1",
+        startsAt: new Date(Date.now() + 3 * 86_400_000),
+      },
+    });
+    expect((await refused(NEW_CODE, { eventId: imported.id }, ann)).code).toBe("NOT_FOUND");
+  });
+});

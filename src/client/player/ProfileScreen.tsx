@@ -267,6 +267,36 @@ function Profile({ profile }: { profile: Profile }) {
 
         <DailyQuests />
 
+        <Link
+          href="/profile/artist"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            margin: "0 0 16px",
+            padding: "12px 16px",
+            background: "rgba(168,85,247,0.1)",
+            border: "1px solid rgba(168,85,247,0.35)",
+            borderRadius: "1rem",
+            textDecoration: "none",
+          }}
+        >
+          <span aria-hidden style={{ fontSize: "1.4rem" }}>
+            🎸
+          </span>
+          <span style={{ flex: 1 }}>
+            <span style={{ display: "block", color: "white", fontWeight: 800, fontSize: "14px" }}>
+              Artist Profile
+            </span>
+            <span style={{ display: "block", color: "rgba(255,255,255,0.55)", fontSize: "12px" }}>
+              Play in a band? Get invited to lineups.
+            </span>
+          </span>
+          <span aria-hidden style={{ color: "#c4b5fd" }}>
+            →
+          </span>
+        </Link>
+
         {/* Tabs */}
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           {(

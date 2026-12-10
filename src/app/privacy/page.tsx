@@ -106,6 +106,10 @@ export default function PrivacyPolicyPage() {
               Show friends you've connected with your character, level, trophies and the shows
               you're going to (never your check-ins or location)
             </Li>
+            <Li>
+              Show the artist profile you choose to make (artist name, genre, bio, music links and
+              the lineups you&apos;re on) to everyone, without your player name
+            </Li>
             <Li>Send notifications you've opted into</Li>
             <Li>Provide venue owners with anonymized check-in analytics</Li>
             <Li>Prevent fraud and abuse on the platform</Li>

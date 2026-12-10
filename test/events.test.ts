@@ -36,8 +36,12 @@ async function refused(source: string, variables: Record<string, unknown>, userI
   return { message: result.errors![0]!.message, code: result.errors![0]!.extensions.code };
 }
 
-const newUser = async (name: string, options?: { admin?: boolean }) =>
-  (await recordSignIn(`${name}@example.com`, "dev", options)).uid;
+/** A signed-in player who has made their character. */
+async function newUser(name: string, options?: { admin?: boolean }) {
+  const uid = (await recordSignIn(`${name}@example.com`, "dev", options)).uid;
+  await db().profile.update({ where: { userId: uid }, data: { characterCreated: true } });
+  return uid;
+}
 
 const today = () => torontoDay();
 

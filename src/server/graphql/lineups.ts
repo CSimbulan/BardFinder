@@ -1,0 +1,662 @@
+import { randomInt } from "node:crypto";
+import {
+  ARTIST_SEARCH_MAX,
+  artistProfileSchema,
+  INVITE_CODE_LOOKUPS_PER_HOUR,
+  LINEUP_INVITES_PER_DAY,
+  LINEUP_MAX,
+  LINEUP_REQUESTS_PER_DAY,
+  normaliseInviteCode,
+  setMinutesSchema,
+  setStart,
+} from "../../lib/artists";
+import { Prisma } from "../../generated/prisma/client";
+import { db } from "../db/client";
+import { hitLimit } from "../rate-limit";
+import { torontoDayRange } from "../venues/queries";
+import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
+import type { Builder } from "./builder";
+import type { Context } from "./context";
+import { badInput, notFound, parse, requireUserId } from "./errors";
+import { LISTED_EVENT, parseLinks, type addEventSchema } from "./events";
+
+// Artist profiles and show lineups. A profile is public (name, genre, bio, music links) and never
+// says which player made it. The organiser of a player-made show invites artists, or shares the
+// show's invite code so bands can ask to join; either way the band is on the lineup only once both
+// sides have said yes. Declined invites and requests are deleted.
+
+type Tx = Prisma.TransactionClient;
+type EventTypes = ReturnType<typeof addEventSchema>;
+
+const DAY_MS = 24 * 60 * 60_000;
+/** Letters and digits that can't be mistaken for each other (no 0/O, 1/I/L). */
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newInviteCode = () =>
+  Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
+
+const isUniqueViolation = (err: unknown) =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+
+/** The start of today in Toronto: shows from then on haven't happened yet. */
+const startOfToday = () => torontoDayRange().gte;
+
+/** Profiles anyone may see. */
+const SHOWN_ARTIST: Prisma.ArtistProfileWhereInput = { hidden: false };
+
+/**
+ * The signed-in player's own show whose lineup they can still change: a player-made show that
+ * isn't cancelled, hidden or over. Anything else is NOT_FOUND or says why.
+ */
+async function organisedEvent(db_: Tx | ReturnType<typeof db>, userId: string, eventId: string) {
+  const event = await db_.event.findFirst({
+    where: { id: eventId, createdById: userId, source: "USER" },
+  });
+  if (!event) throw notFound("Event");
+  if (event.status === "CANCELLED") throw badInput("This show was cancelled");
+  if (event.status === "HIDDEN") throw badInput("An admin took this show down");
+  if (event.startsAt < startOfToday()) throw badInput("This show has already happened");
+  return event;
+}
+
+/** A lineup slot on one of the signed-in player's own shows, with its show. */
+async function organisedSlot(tx: Tx, userId: string, slotId: string) {
+  const slot = await tx.lineupSlot.findFirst({
+    where: { id: slotId, event: { createdById: userId, source: "USER" } },
+  });
+  if (!slot) throw notFound("Lineup slot");
+  await organisedEvent(tx, userId, slot.eventId);
+  return slot;
+}
+
+/** Where the next band to be confirmed goes: after everyone else. */
+async function nextPosition(tx: Tx, eventId: string) {
+  const last = await tx.lineupSlot.aggregate({
+    where: { eventId, status: "CONFIRMED" },
+    _max: { position: true },
+  });
+  return (last._max.position ?? -1) + 1;
+}
+
+/** Bands on the lineup or invited: the lineup is full at LINEUP_MAX. */
+async function lineupFull(tx: Tx, eventId: string) {
+  const taken = await tx.lineupSlot.count({
+    where: { eventId, status: { in: ["CONFIRMED", "INVITED"] } },
+  });
+  return taken >= LINEUP_MAX;
+}
+
+const fullMessage = `The lineup is full (${LINEUP_MAX} bands)`;
+
+/** Locks a show's row so two changes to its lineup happen one after the other. */
+const lockEvent = (tx: Tx, eventId: string) =>
+  tx.$executeRaw`SELECT 1 FROM "Event" WHERE id = ${eventId} FOR UPDATE`;
+
+/** The organiser's or the artist's view: true when the signed-in player owns this profile. */
+const ownsArtist = (artist: { userId: string }, ctx: Context) =>
+  ctx.userId !== null && artist.userId === ctx.userId;
+
+export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes) {
+  const LineupStatus = builder.enumType("LineupStatus", {
+    values: {
+      INVITED: { description: "The organiser invited the band; they haven't answered." },
+      REQUESTED: {
+        description: "The band asked with the invite code; the organiser hasn't answered.",
+      },
+      CONFIRMED: { description: "On the lineup." },
+    } as const,
+  });
+
+  builder.prismaObject("ArtistProfile", {
+    description: "An artist or band's public page. Never says which player made it.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      name: t.exposeString("name"),
+      genre: t.exposeString("genre"),
+      bio: t.exposeString("bio", { nullable: true }),
+      links: t.field({ type: ArtistLinksRef, resolve: (a) => parseLinks(a.links) }),
+      hidden: t.exposeBoolean("hidden", {
+        description: "Taken down by an admin (only its owner and admins can still open it).",
+      }),
+      mine: t.boolean({ resolve: (a, _args, ctx) => ownsArtist(a, ctx) }),
+      upcomingShows: t.prismaField({
+        type: ["Event"],
+        description: "Listed shows from today on where they're on the lineup, earliest first.",
+        resolve: (query, artist) =>
+          db().event.findMany({
+            ...query,
+            where: {
+              ...LISTED_EVENT,
+              startsAt: { gte: startOfToday() },
+              lineup: { some: { artistId: artist.id, status: "CONFIRMED" } },
+            },
+            orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+            take: 20,
+          }),
+      }),
+      pastShows: t.prismaField({
+        type: ["Event"],
+        description: "Their last 10 shows on a lineup, latest first.",
+        resolve: (query, artist) =>
+          db().event.findMany({
+            ...query,
+            where: {
+              ...LISTED_EVENT,
+              startsAt: { lt: startOfToday() },
+              lineup: { some: { artistId: artist.id, status: "CONFIRMED" } },
+            },
+            orderBy: [{ startsAt: "desc" }, { id: "asc" }],
+            take: 10,
+          }),
+      }),
+      invites: t.prismaField({
+        type: ["LineupSlot"],
+        nullable: true,
+        description: "Its owner only: shows that invited them and wait for an answer.",
+        resolve: (query, artist, _args, ctx) =>
+          ownsArtist(artist, ctx)
+            ? db().lineupSlot.findMany({
+                ...query,
+                where: {
+                  artistId: artist.id,
+                  status: "INVITED",
+                  event: {
+                    status: { in: ["ACTIVE", "PENDING"] },
+                    startsAt: { gte: startOfToday() },
+                  },
+                },
+                orderBy: { createdAt: "asc" },
+              })
+            : null,
+      }),
+      requests: t.prismaField({
+        type: ["LineupSlot"],
+        nullable: true,
+        description: "Its owner only: shows they asked to join that haven't answered yet.",
+        resolve: (query, artist, _args, ctx) =>
+          ownsArtist(artist, ctx)
+            ? db().lineupSlot.findMany({
+                ...query,
+                where: {
+                  artistId: artist.id,
+                  status: "REQUESTED",
+                  event: {
+                    status: { in: ["ACTIVE", "PENDING"] },
+                    startsAt: { gte: startOfToday() },
+                  },
+                },
+                orderBy: { createdAt: "asc" },
+              })
+            : null,
+      }),
+    }),
+  });
+
+  builder.prismaObject("LineupSlot", {
+    description: "A band on a show's lineup, or invited, or asking to be.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      status: t.expose("status", { type: LineupStatus }),
+      position: t.exposeInt("position", { description: "Running order: lower plays first." }),
+      setStartsAt: t.expose("setStartsAt", { type: "DateTime", nullable: true }),
+      setMinutes: t.exposeInt("setMinutes", { nullable: true }),
+      artist: t.relation("artist"),
+      event: t.relation("event"),
+    }),
+  });
+
+  builder.prismaObjectFields("Event", (t) => ({
+    lineup: t.relation("lineup", {
+      description: "The confirmed bands, in running order.",
+      query: {
+        where: { status: "CONFIRMED", artist: SHOWN_ARTIST },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      },
+    }),
+    lineupWaiting: t.prismaField({
+      type: ["LineupSlot"],
+      nullable: true,
+      description: "The organiser only: bands invited, and bands asking to join.",
+      resolve: (query, event, _args, ctx) =>
+        ctx.userId !== null && event.createdById === ctx.userId
+          ? db().lineupSlot.findMany({
+              ...query,
+              where: { eventId: event.id, status: { in: ["INVITED", "REQUESTED"] } },
+              orderBy: { createdAt: "asc" },
+            })
+          : null,
+    }),
+    inviteCode: t.string({
+      nullable: true,
+      description: "The organiser only: the code bands use to ask to join the lineup.",
+      resolve: (event, _args, ctx) =>
+        ctx.userId !== null && event.createdById === ctx.userId ? event.inviteCode : null,
+    }),
+    canManageLineup: t.boolean({
+      description: "Whether the signed-in player can change this show's lineup.",
+      resolve: (event, _args, ctx) =>
+        ctx.userId !== null &&
+        event.createdById === ctx.userId &&
+        event.source === "USER" &&
+        (event.status === "ACTIVE" || event.status === "PENDING") &&
+        event.startsAt >= startOfToday(),
+    }),
+  }));
+
+  const ArtistProfileInput = builder.inputType("ArtistProfileInput", {
+    fields: (t) => ({
+      name: t.string({ required: true }),
+      genre: t.string({ required: true }),
+      bio: t.string(),
+      spotify: t.string(),
+      appleMusic: t.string(),
+      bandcamp: t.string(),
+      soundcloud: t.string(),
+      instagram: t.string(),
+      website: t.string(),
+    }),
+  });
+
+  builder.queryFields((t) => ({
+    myArtistProfile: t.prismaField({
+      type: "ArtistProfile",
+      nullable: true,
+      description: "The signed-in player's artist profile, if they made one.",
+      resolve: (query, _root, _args, ctx) =>
+        ctx.userId
+          ? db().artistProfile.findUnique({ ...query, where: { userId: ctx.userId } })
+          : null,
+    }),
+    artistProfile: t.prismaField({
+      type: "ArtistProfile",
+      nullable: true,
+      description: "An artist's page. Hidden ones only for their owner and admins.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const artist = await db().artistProfile.findUnique({ ...query, where: { id: String(id) } });
+        if (!artist) return null;
+        if (artist.hidden && !ownsArtist(artist, ctx) && !(await isAdmin(ctx))) return null;
+        return artist;
+      },
+    }),
+    artistProfilesNamed: t.prismaField({
+      type: ["ArtistProfile"],
+      description:
+        "Profiles with exactly this name (names aren't reserved, so there can be several).",
+      args: { name: t.arg.string({ required: true }) },
+      resolve: (query, _root, { name }) =>
+        db().artistProfile.findMany({
+          ...query,
+          where: { ...SHOWN_ARTIST, name: { equals: name.trim(), mode: "insensitive" } },
+          orderBy: { createdAt: "asc" },
+          take: 10,
+        }),
+    }),
+    searchArtists: t.prismaField({
+      type: ["ArtistProfile"],
+      description: `Profiles whose name contains the text (2 letters or more), at most ${ARTIST_SEARCH_MAX}.`,
+      args: { text: t.arg.string({ required: true }) },
+      resolve: (query, _root, { text }, ctx) => {
+        requireUserId(ctx);
+        const typed = text.trim();
+        if (typed.length < 2) return [];
+        return db().artistProfile.findMany({
+          ...query,
+          where: { ...SHOWN_ARTIST, name: { contains: typed, mode: "insensitive" } },
+          orderBy: { name: "asc" },
+          take: ARTIST_SEARCH_MAX,
+        });
+      },
+    }),
+    eventByInviteCode: t.prismaField({
+      type: "Event",
+      nullable: true,
+      description: "The upcoming show with this lineup invite code, or null.",
+      args: { code: t.arg.string({ required: true }) },
+      resolve: async (query, _root, { code }, ctx) => {
+        const userId = requireUserId(ctx);
+        const inviteCode = normaliseInviteCode(code);
+        if (!inviteCode) throw badInput("Invite codes are 6 letters and numbers");
+        if (await hitLimit(`invite-code:${userId}`, INVITE_CODE_LOOKUPS_PER_HOUR, 60 * 60_000)) {
+          throw badInput("That's a lot of codes. Try again in an hour.");
+        }
+        return db().event.findFirst({
+          ...query,
+          where: {
+            inviteCode,
+            status: { in: ["ACTIVE", "PENDING"] },
+            startsAt: { gte: startOfToday() },
+          },
+        });
+      },
+    }),
+    hiddenArtists: t.prismaField({
+      type: ["ArtistProfile"],
+      description: "Admins: profiles taken down, to put back.",
+      resolve: async (query, _root, _args, ctx) => {
+        await requireAdmin(ctx);
+        return db().artistProfile.findMany({
+          ...query,
+          where: { hidden: true },
+          orderBy: { updatedAt: "desc" },
+        });
+      },
+    }),
+  }));
+
+  builder.mutationFields((t) => ({
+    saveArtistProfile: t.prismaField({
+      type: "ArtistProfile",
+      description: "Make or change the signed-in player's artist profile (one each).",
+      args: { input: t.arg({ type: ArtistProfileInput, required: true }) },
+      resolve: async (query, _root, { input }, ctx) => {
+        const userId = requireUserId(ctx);
+        const profile = parse(artistProfileSchema, input);
+        const id = await asPlayer(userId, "make an artist profile", async (tx) => {
+          const saved = await tx.artistProfile.upsert({
+            where: { userId },
+            create: { userId, ...profile },
+            update: profile,
+            select: { id: true },
+          });
+          return saved.id;
+        });
+        return db().artistProfile.findUniqueOrThrow({ ...query, where: { id } });
+      },
+    }),
+    deleteArtistProfile: t.boolean({
+      description: "Delete the signed-in player's artist profile, and take it off every lineup.",
+      resolve: async (_root, _args, ctx) => {
+        const userId = requireUserId(ctx);
+        const done = await db().artistProfile.deleteMany({ where: { userId } });
+        if (done.count === 0) throw notFound("Artist profile");
+        return true;
+      },
+    }),
+    setArtistHidden: t.prismaField({
+      type: "ArtistProfile",
+      description:
+        "Admins: take a profile down (off searches, lineups and its page), or put it back.",
+      args: { id: t.arg.id({ required: true }), hidden: t.arg.boolean({ required: true }) },
+      resolve: async (query, _root, { id, hidden }, ctx) => {
+        await requireAdmin(ctx);
+        const exists = await db().artistProfile.findUnique({ where: { id: String(id) } });
+        if (!exists) throw notFound("Artist profile");
+        return db().artistProfile.update({ ...query, where: { id: String(id) }, data: { hidden } });
+      },
+    }),
+
+    newEventInviteCode: t.prismaField({
+      type: "Event",
+      description:
+        "Organisers: make the code bands use to ask to join the lineup, or replace it (the old one stops working).",
+      args: { eventId: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { eventId }, ctx) => {
+        const userId = requireUserId(ctx);
+        await organisedEvent(db(), userId, String(eventId));
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return await db().event.update({
+              ...query,
+              where: { id: String(eventId) },
+              data: { inviteCode: newInviteCode() },
+            });
+          } catch (err) {
+            if (!isUniqueViolation(err) || attempt >= 4) throw err;
+          }
+        }
+      },
+    }),
+    inviteToLineup: t.prismaField({
+      type: "Event",
+      description: `Organisers: invite an artist to the lineup (at most ${LINEUP_INVITES_PER_DAY} a day). Your own profile goes straight on.`,
+      args: { eventId: t.arg.id({ required: true }), artistId: t.arg.id({ required: true }) },
+      resolve: async (query, _root, args, ctx) => {
+        const userId = requireUserId(ctx);
+        const eventId = String(args.eventId);
+        const artistId = String(args.artistId);
+        await db().$transaction(async (tx) => {
+          await lockEvent(tx, eventId);
+          await organisedEvent(tx, userId, eventId);
+          const artist = await tx.artistProfile.findFirst({
+            where: { id: artistId, ...SHOWN_ARTIST },
+          });
+          if (!artist) throw notFound("Artist");
+          const existing = await tx.lineupSlot.findUnique({
+            where: { eventId_artistId: { eventId, artistId } },
+          });
+          if (existing?.status === "CONFIRMED") throw badInput("They're already on the lineup");
+          if (existing?.status === "INVITED") throw badInput("You already invited them");
+          if (existing) {
+            // They asked to join: inviting them says yes.
+            await tx.lineupSlot.update({
+              where: { id: existing.id },
+              data: {
+                status: "CONFIRMED",
+                position: await nextPosition(tx, eventId),
+                respondedAt: new Date(),
+              },
+            });
+            return;
+          }
+          if (await lineupFull(tx, eventId)) throw badInput(fullMessage);
+          if (artist.userId === userId) {
+            await tx.lineupSlot.create({
+              data: {
+                eventId,
+                artistId,
+                status: "CONFIRMED",
+                position: await nextPosition(tx, eventId),
+                respondedAt: new Date(),
+              },
+            });
+            return;
+          }
+          if (await hitLimit(`lineup-invite:${userId}`, LINEUP_INVITES_PER_DAY, DAY_MS)) {
+            throw badInput(limitMessage(LINEUP_INVITES_PER_DAY, "invite bands"));
+          }
+          await tx.lineupSlot.create({ data: { eventId, artistId, status: "INVITED" } });
+        });
+        return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
+      },
+    }),
+    askToJoinLineup: t.prismaField({
+      type: "Event",
+      description: `Bands: ask to join a show's lineup with its invite code (at most ${LINEUP_REQUESTS_PER_DAY} a day). The organiser approves.`,
+      args: { code: t.arg.string({ required: true }) },
+      resolve: async (query, _root, { code }, ctx) => {
+        const userId = requireUserId(ctx);
+        const inviteCode = normaliseInviteCode(code);
+        if (!inviteCode) throw badInput("Invite codes are 6 letters and numbers");
+        const eventId = await asPlayer(userId, "join lineups", async (tx) => {
+          const artist = await tx.artistProfile.findUnique({ where: { userId } });
+          if (!artist) throw badInput("Make an artist profile first");
+          if (artist.hidden) throw badInput("An admin took your artist profile down");
+          const event = await tx.event.findFirst({
+            where: {
+              inviteCode,
+              status: { in: ["ACTIVE", "PENDING"] },
+              startsAt: { gte: startOfToday() },
+            },
+          });
+          if (!event) throw badInput("No upcoming show has that code");
+          await lockEvent(tx, event.id);
+          const existing = await tx.lineupSlot.findUnique({
+            where: { eventId_artistId: { eventId: event.id, artistId: artist.id } },
+          });
+          if (existing?.status === "CONFIRMED") throw badInput("You're already on the lineup");
+          if (existing?.status === "REQUESTED") throw badInput("You already asked to join");
+          const confirm = async () =>
+            existing
+              ? tx.lineupSlot.update({
+                  where: { id: existing.id },
+                  data: {
+                    status: "CONFIRMED",
+                    position: await nextPosition(tx, event.id),
+                    respondedAt: new Date(),
+                  },
+                })
+              : tx.lineupSlot.create({
+                  data: {
+                    eventId: event.id,
+                    artistId: artist.id,
+                    status: "CONFIRMED",
+                    position: await nextPosition(tx, event.id),
+                    respondedAt: new Date(),
+                  },
+                });
+          // Invited already, or it's their own show: they're on.
+          if (existing || event.createdById === userId) {
+            if (!existing && (await lineupFull(tx, event.id))) throw badInput(fullMessage);
+            await confirm();
+            return event.id;
+          }
+          if (await lineupFull(tx, event.id)) throw badInput(fullMessage);
+          if (await hitLimit(`lineup-request:${userId}`, LINEUP_REQUESTS_PER_DAY, DAY_MS)) {
+            throw badInput(limitMessage(LINEUP_REQUESTS_PER_DAY, "ask to join lineups"));
+          }
+          await tx.lineupSlot.create({
+            data: { eventId: event.id, artistId: artist.id, status: "REQUESTED" },
+          });
+          return event.id;
+        });
+        return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
+      },
+    }),
+    respondToLineupInvite: t.boolean({
+      description: "Bands: accept or decline an invite to a show's lineup.",
+      args: { slotId: t.arg.id({ required: true }), accept: t.arg.boolean({ required: true }) },
+      resolve: async (_root, { slotId, accept }, ctx) => {
+        const userId = requireUserId(ctx);
+        await db().$transaction(async (tx) => {
+          const slot = await tx.lineupSlot.findFirst({
+            where: { id: String(slotId), status: "INVITED", artist: { userId } },
+          });
+          if (!slot) throw notFound("Invite");
+          await lockEvent(tx, slot.eventId);
+          if (!accept) {
+            await tx.lineupSlot.delete({ where: { id: slot.id } });
+            return;
+          }
+          const event = await tx.event.findUniqueOrThrow({ where: { id: slot.eventId } });
+          if (!["ACTIVE", "PENDING"].includes(event.status) || event.startsAt < startOfToday()) {
+            throw badInput("This show isn't on any more");
+          }
+          await tx.lineupSlot.update({
+            where: { id: slot.id },
+            data: {
+              status: "CONFIRMED",
+              position: await nextPosition(tx, slot.eventId),
+              respondedAt: new Date(),
+            },
+          });
+        });
+        return true;
+      },
+    }),
+    reviewLineupRequest: t.prismaField({
+      type: "Event",
+      description: "Organisers: approve or decline a band asking to join the lineup.",
+      args: { slotId: t.arg.id({ required: true }), approve: t.arg.boolean({ required: true }) },
+      resolve: async (query, _root, { slotId, approve }, ctx) => {
+        const userId = requireUserId(ctx);
+        const eventId = await db().$transaction(async (tx) => {
+          const slot = await organisedSlot(tx, userId, String(slotId));
+          if (slot.status !== "REQUESTED") throw notFound("Request");
+          await lockEvent(tx, slot.eventId);
+          if (!approve) {
+            await tx.lineupSlot.delete({ where: { id: slot.id } });
+          } else {
+            if (await lineupFull(tx, slot.eventId)) throw badInput(fullMessage);
+            await tx.lineupSlot.update({
+              where: { id: slot.id },
+              data: {
+                status: "CONFIRMED",
+                position: await nextPosition(tx, slot.eventId),
+                respondedAt: new Date(),
+              },
+            });
+          }
+          return slot.eventId;
+        });
+        return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
+      },
+    }),
+    removeFromLineup: t.boolean({
+      description:
+        "Organisers: take a band off the lineup or cancel an invite. Bands: leave a lineup or take back a request.",
+      args: { slotId: t.arg.id({ required: true }) },
+      resolve: async (_root, { slotId }, ctx) => {
+        const userId = requireUserId(ctx);
+        const slot = await db().lineupSlot.findUnique({
+          where: { id: String(slotId) },
+          include: {
+            artist: { select: { userId: true } },
+            event: { select: { createdById: true } },
+          },
+        });
+        if (!slot || (slot.artist.userId !== userId && slot.event.createdById !== userId)) {
+          throw notFound("Lineup slot");
+        }
+        await db().lineupSlot.delete({ where: { id: slot.id } });
+        return true;
+      },
+    }),
+    moveLineupSlot: t.prismaField({
+      type: "Event",
+      description: "Organisers: move a band one place earlier or later in the running order.",
+      args: { slotId: t.arg.id({ required: true }), earlier: t.arg.boolean({ required: true }) },
+      resolve: async (query, _root, { slotId, earlier }, ctx) => {
+        const userId = requireUserId(ctx);
+        const eventId = await db().$transaction(async (tx) => {
+          const slot = await organisedSlot(tx, userId, String(slotId));
+          if (slot.status !== "CONFIRMED") throw badInput("Only bands on the lineup have a place");
+          await lockEvent(tx, slot.eventId);
+          const order = await tx.lineupSlot.findMany({
+            where: { eventId: slot.eventId, status: "CONFIRMED" },
+            orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+            select: { id: true },
+          });
+          const at = order.findIndex((s) => s.id === slot.id);
+          const to = earlier ? at - 1 : at + 1;
+          if (to < 0 || to >= order.length) return slot.eventId;
+          [order[at], order[to]] = [order[to]!, order[at]!];
+          // Renumber 0..n so the order stays simple.
+          for (const [position, { id }] of order.entries()) {
+            await tx.lineupSlot.update({ where: { id }, data: { position } });
+          }
+          return slot.eventId;
+        });
+        return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
+      },
+    }),
+    setLineupSetTime: t.prismaField({
+      type: "Event",
+      description:
+        'Organisers: a band\'s set time ("HH:MM", on the night of the show) and length in minutes. Null clears either.',
+      args: {
+        slotId: t.arg.id({ required: true }),
+        startTime: t.arg.string(),
+        minutes: t.arg.int(),
+      },
+      resolve: async (query, _root, { slotId, startTime, minutes }, ctx) => {
+        const userId = requireUserId(ctx);
+        const eventId = await db().$transaction(async (tx) => {
+          const slot = await organisedSlot(tx, userId, String(slotId));
+          if (slot.status !== "CONFIRMED")
+            throw badInput("Only bands on the lineup have set times");
+          const event = await tx.event.findUniqueOrThrow({ where: { id: slot.eventId } });
+          let setStartsAt: Date | null = null;
+          if (startTime) {
+            const result = setStart(event.startsAt, startTime);
+            if ("error" in result) throw badInput(result.error);
+            setStartsAt = result.at;
+          }
+          const setMinutes = minutes == null ? null : parse(setMinutesSchema, minutes);
+          await tx.lineupSlot.update({ where: { id: slot.id }, data: { setStartsAt, setMinutes } });
+          return slot.eventId;
+        });
+        return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
+      },
+    }),
+  }));
+}

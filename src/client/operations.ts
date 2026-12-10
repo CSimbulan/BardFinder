@@ -198,6 +198,10 @@ export const EVENT_QUERY = graphql(`
         id
         playerName
       }
+      canManageLineup
+      lineup {
+        ...LineupSlotFields
+      }
     }
   }
 `);
@@ -814,5 +818,234 @@ export const SPOT_BUSKER = graphql(`
 export const END_BUSKER_PIN = graphql(`
   mutation EndBuskerPin($id: ID!) {
     endBuskerPin(id: $id)
+  }
+`);
+
+// ---- Artists and lineups ----
+
+export const ARTIST_FIELDS = graphql(`
+  fragment ArtistFields on ArtistProfile {
+    id
+    name
+    genre
+    bio
+    hidden
+    mine
+    links {
+      spotify
+      appleMusic
+      bandcamp
+      soundcloud
+      instagram
+      website
+    }
+  }
+`);
+
+export const LINEUP_SLOT_FIELDS = graphql(`
+  fragment LineupSlotFields on LineupSlot {
+    id
+    status
+    position
+    setStartsAt
+    setMinutes
+    artist {
+      id
+      name
+      genre
+    }
+  }
+`);
+
+/** A show as its lineup page needs it (the organiser sees the code and who's waiting). */
+export const LINEUP_EVENT_FIELDS = graphql(`
+  fragment LineupEventFields on Event {
+    id
+    title
+    startsAt
+    canManageLineup
+    inviteCode
+    venue {
+      id
+      name
+    }
+    lineup {
+      ...LineupSlotFields
+    }
+    lineupWaiting {
+      ...LineupSlotFields
+    }
+  }
+`);
+
+export const MY_ARTIST_PROFILE_QUERY = graphql(`
+  query MyArtistProfile {
+    myArtistProfile {
+      ...ArtistFields
+      invites {
+        id
+        event {
+          ...EventFields
+        }
+      }
+      requests {
+        id
+        event {
+          ...EventFields
+        }
+      }
+      upcomingShows {
+        ...EventFields
+      }
+    }
+  }
+`);
+
+export const ARTIST_PROFILE_QUERY = graphql(`
+  query ArtistProfile($id: ID!) {
+    artistProfile(id: $id) {
+      ...ArtistFields
+      upcomingShows {
+        ...EventFields
+      }
+      pastShows {
+        ...EventFields
+      }
+    }
+  }
+`);
+
+export const ARTIST_PROFILES_NAMED_QUERY = graphql(`
+  query ArtistProfilesNamed($name: String!) {
+    artistProfilesNamed(name: $name) {
+      id
+      name
+      genre
+    }
+  }
+`);
+
+export const SEARCH_ARTISTS_QUERY = graphql(`
+  query SearchArtists($text: String!) {
+    searchArtists(text: $text) {
+      id
+      name
+      genre
+      mine
+    }
+  }
+`);
+
+export const LINEUP_QUERY = graphql(`
+  query Lineup($id: ID!) {
+    event(id: $id) {
+      ...LineupEventFields
+    }
+    myArtistProfile {
+      id
+    }
+  }
+`);
+
+export const EVENT_BY_INVITE_CODE_QUERY = graphql(`
+  query EventByInviteCode($code: String!) {
+    eventByInviteCode(code: $code) {
+      ...EventFields
+    }
+  }
+`);
+
+export const HIDDEN_ARTISTS_QUERY = graphql(`
+  query HiddenArtists {
+    hiddenArtists {
+      id
+      name
+      genre
+    }
+  }
+`);
+
+export const SAVE_ARTIST_PROFILE = graphql(`
+  mutation SaveArtistProfile($input: ArtistProfileInput!) {
+    saveArtistProfile(input: $input) {
+      ...ArtistFields
+    }
+  }
+`);
+
+export const DELETE_ARTIST_PROFILE = graphql(`
+  mutation DeleteArtistProfile {
+    deleteArtistProfile
+  }
+`);
+
+export const SET_ARTIST_HIDDEN = graphql(`
+  mutation SetArtistHidden($id: ID!, $hidden: Boolean!) {
+    setArtistHidden(id: $id, hidden: $hidden) {
+      id
+      hidden
+    }
+  }
+`);
+
+export const NEW_EVENT_INVITE_CODE = graphql(`
+  mutation NewEventInviteCode($eventId: ID!) {
+    newEventInviteCode(eventId: $eventId) {
+      id
+      inviteCode
+    }
+  }
+`);
+
+export const INVITE_TO_LINEUP = graphql(`
+  mutation InviteToLineup($eventId: ID!, $artistId: ID!) {
+    inviteToLineup(eventId: $eventId, artistId: $artistId) {
+      ...LineupEventFields
+    }
+  }
+`);
+
+export const ASK_TO_JOIN_LINEUP = graphql(`
+  mutation AskToJoinLineup($code: String!) {
+    askToJoinLineup(code: $code) {
+      id
+      title
+    }
+  }
+`);
+
+export const RESPOND_TO_LINEUP_INVITE = graphql(`
+  mutation RespondToLineupInvite($slotId: ID!, $accept: Boolean!) {
+    respondToLineupInvite(slotId: $slotId, accept: $accept)
+  }
+`);
+
+export const REVIEW_LINEUP_REQUEST = graphql(`
+  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {
+    reviewLineupRequest(slotId: $slotId, approve: $approve) {
+      ...LineupEventFields
+    }
+  }
+`);
+
+export const REMOVE_FROM_LINEUP = graphql(`
+  mutation RemoveFromLineup($slotId: ID!) {
+    removeFromLineup(slotId: $slotId)
+  }
+`);
+
+export const MOVE_LINEUP_SLOT = graphql(`
+  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {
+    moveLineupSlot(slotId: $slotId, earlier: $earlier) {
+      ...LineupEventFields
+    }
+  }
+`);
+
+export const SET_LINEUP_SET_TIME = graphql(`
+  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {
+    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {
+      ...LineupEventFields
+    }
   }
 `);

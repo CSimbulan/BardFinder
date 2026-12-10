@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
+import { setText } from "@/client/artists/parts";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import { EVENT_QUERY, HIDE_EVENT, ME_QUERY } from "@/client/operations";
@@ -413,7 +414,91 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           )}
         </article>
 
+        {/* The running order */}
+        {event.lineup.length > 0 && (
+          <section
+            aria-labelledby="event-lineup-title"
+            style={{
+              background: "rgba(10,10,30,0.85)",
+              border: "1px solid rgba(168,85,247,0.25)",
+              borderRadius: "1.25rem",
+              padding: "1rem 1.25rem",
+              marginBottom: 14,
+            }}
+          >
+            <h2
+              id="event-lineup-title"
+              style={{
+                color: "rgba(255,255,255,0.5)",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.1em",
+                margin: "0 0 8px",
+              }}
+            >
+              🎸 LINEUP
+            </h2>
+            <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {event.lineup.map((slot, index) => (
+                <li
+                  key={slot.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    gap: 10,
+                    padding: "6px 0",
+                    borderTop: index ? "1px solid rgba(255,255,255,0.06)" : "none",
+                  }}
+                >
+                  <span style={{ color: "#c4b5fd", fontWeight: 800, fontSize: "12px", width: 16 }}>
+                    {index + 1}
+                  </span>
+                  <Link
+                    href={`/artists/${slot.artist.id}`}
+                    style={{
+                      color: "white",
+                      fontWeight: 700,
+                      fontSize: "14px",
+                      textDecoration: "none",
+                      flex: 1,
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {slot.artist.name}
+                  </Link>
+                  {setText(slot) && (
+                    <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px" }}>
+                      {setText(slot)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         {/* The creator's own controls */}
+        {event.canManageLineup && (
+          <Link
+            href={`/event/${event.id}/lineup`}
+            style={{
+              display: "block",
+              marginBottom: 8,
+              padding: "11px",
+              background: "rgba(168,85,247,0.15)",
+              border: "1px solid rgba(168,85,247,0.4)",
+              borderRadius: 999,
+              color: "#e9d5ff",
+              fontWeight: 700,
+              fontSize: "13px",
+              textDecoration: "none",
+              textAlign: "center",
+            }}
+          >
+            🎸 Manage Lineup
+          </Link>
+        )}
         {canChange && (
           <div style={{ display: "flex", gap: 8 }}>
             <Link

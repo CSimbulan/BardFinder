@@ -23,6 +23,45 @@ type ArtistLinks {
   website: String
 }
 
+"""An artist or band's public page. Never says which player made it."""
+type ArtistProfile {
+  bio: String
+  genre: String!
+
+  """Taken down by an admin (only its owner and admins can still open it)."""
+  hidden: Boolean!
+  id: ID!
+
+  """Its owner only: shows that invited them and wait for an answer."""
+  invites: [LineupSlot!]
+  links: ArtistLinks!
+  mine: Boolean!
+  name: String!
+
+  """Their last 10 shows on a lineup, latest first."""
+  pastShows: [Event!]!
+
+  """Its owner only: shows they asked to join that haven't answered yet."""
+  requests: [LineupSlot!]
+
+  """
+  Listed shows from today on where they're on the lineup, earliest first.
+  """
+  upcomingShows: [Event!]!
+}
+
+input ArtistProfileInput {
+  appleMusic: String
+  bandcamp: String
+  bio: String
+  genre: String!
+  instagram: String
+  name: String!
+  soundcloud: String
+  spotify: String
+  website: String
+}
+
 """
 A street musician on the map for a while. Who posted it is never shown.
 """
@@ -140,6 +179,9 @@ type Equipped {
 """A show at a venue."""
 type Event {
   artistName: String!
+
+  """Whether the signed-in player can change this show's lineup."""
+  canManageLineup: Boolean!
   description: String
   doorsAt: DateTime
   endsAt: DateTime
@@ -152,6 +194,9 @@ type Event {
   goingCount: Int!
   id: ID!
   imageUrl: String
+
+  """The organiser only: the code bands use to ask to join the lineup."""
+  inviteCode: String
   isFeatured: Boolean!
 
   """Whether the signed-in player is going."""
@@ -161,6 +206,12 @@ type Event {
   Whether the signed-in player created it (and so can edit or cancel it).
   """
   isMine: Boolean!
+
+  """The confirmed bands, in running order."""
+  lineup: [LineupSlot!]!
+
+  """The organiser only: bands invited, and bands asking to join."""
+  lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
   priceMaxCents: Int
 
@@ -258,6 +309,30 @@ enum ItemSlot {
   SHOES
 }
 
+"""A band on a show's lineup, or invited, or asking to be."""
+type LineupSlot {
+  artist: ArtistProfile!
+  event: Event!
+  id: ID!
+
+  """Running order: lower plays first."""
+  position: Int!
+  setMinutes: Int
+  setStartsAt: DateTime
+  status: LineupStatus!
+}
+
+enum LineupStatus {
+  """On the lineup."""
+  CONFIRMED
+
+  """The organiser invited the band; they haven't answered."""
+  INVITED
+
+  """The band asked with the invite code; the organiser hasn't answered."""
+  REQUESTED
+}
+
 """Where the player is, as their phone reports it."""
 input LocationInput {
   """Metres, as the phone reports it."""
@@ -295,6 +370,11 @@ type Mutation {
   approveEvent(id: ID!): Event!
 
   """
+  Bands: ask to join a show's lineup with its invite code (at most 10 a day). The organiser approves.
+  """
+  askToJoinLineup(code: String!): Event!
+
+  """
   Buy a store item (or claim a free one) and put it on. Fails without enough points or coins, or if it's already theirs.
   """
   buyItem(itemId: ID!): Me!
@@ -330,6 +410,11 @@ type Mutation {
   """Create a show. Needs a confirmed email; at most 5 a day."""
   createEvent(input: EventInput!): Event!
 
+  """
+  Delete the signed-in player's artist profile, and take it off every lineup.
+  """
+  deleteArtistProfile: Boolean!
+
   """Take a pin off the map: your own, or any pin if you're an admin."""
   endBuskerPin(id: ID!): Boolean!
 
@@ -345,10 +430,30 @@ type Mutation {
   hideEvent(id: ID!): Event!
 
   """
+  Organisers: invite an artist to the lineup (at most 30 a day). Your own profile goes straight on.
+  """
+  inviteToLineup(artistId: ID!, eventId: ID!): Event!
+
+  """
+  Organisers: move a band one place earlier or later in the running order.
+  """
+  moveLineupSlot(earlier: Boolean!, slotId: ID!): Event!
+
+  """
+  Organisers: make the code bands use to ask to join the lineup, or replace it (the old one stops working).
+  """
+  newEventInviteCode(eventId: ID!): Event!
+
+  """
   The venue's manager (or an admin): post a night you need an act for. At most 10 a day per venue.
   """
   postOpenSlot(input: OpenSlotInput!, venueId: ID!): OpenSlot!
   removeFriend(playerId: ID!): Boolean!
+
+  """
+  Organisers: take a band off the lineup or cancel an invite. Bands: leave a lineup or take back a request.
+  """
+  removeFromLineup(slotId: ID!): Boolean!
 
   """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
   requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
@@ -356,10 +461,16 @@ type Mutation {
   """Accept or decline a request sent to the signed-in player."""
   respondToFriendRequest(accept: Boolean!, id: ID!): Boolean!
 
+  """Bands: accept or decline an invite to a show's lineup."""
+  respondToLineupInvite(accept: Boolean!, slotId: ID!): Boolean!
+
   """
   The venue's manager (or an admin): approve or decline a Request to Play.
   """
   respondToPlayRequest(approve: Boolean!, id: ID!): PlayRequest!
+
+  """Organisers: approve or decline a band asking to join the lineup."""
+  reviewLineupRequest(approve: Boolean!, slotId: ID!): Event!
 
   """
   Admins: approve a claim (they become the venue's manager) or reject it.
@@ -386,10 +497,23 @@ type Mutation {
     note: String
   ): VenueSubmission!
 
+  """Make or change the signed-in player's artist profile (one each)."""
+  saveArtistProfile(input: ArtistProfileInput!): ArtistProfile!
+
   """
   Ask the player with this friend code to be friends. If they already asked, you're friends at once.
   """
   sendFriendRequest(code: String!): Player!
+
+  """
+  Admins: take a profile down (off searches, lineups and its page), or put it back.
+  """
+  setArtistHidden(hidden: Boolean!, id: ID!): ArtistProfile!
+
+  """
+  Organisers: a band's set time ("HH:MM", on the night of the show) and length in minutes. Null clears either.
+  """
+  setLineupSetTime(minutes: Int, slotId: ID!, startTime: String): Event!
 
   """Say you're going to a show (going: true), or not any more (false)."""
   setRsvp(eventId: ID!, going: Boolean!): Event!
@@ -575,6 +699,14 @@ type Query {
   """
   artistEvents(name: String!): [Event!]!
 
+  """An artist's page. Hidden ones only for their owner and admins."""
+  artistProfile(id: ID!): ArtistProfile
+
+  """
+  Profiles with exactly this name (names aren't reserved, so there can be several).
+  """
+  artistProfilesNamed(name: String!): [ArtistProfile!]!
+
   """Buskers on the map right now."""
   buskerPins: [BuskerPin!]!
 
@@ -582,6 +714,9 @@ type Query {
   One show. Cancelled shows are included; hidden or waiting ones only for whoever created them (and admins).
   """
   event(id: ID!): Event
+
+  """The upcoming show with this lineup invite code, or null."""
+  eventByInviteCode(code: String!): Event
 
   """Shows on Toronto days `from` to `to` (both included, at most 42 days)."""
   eventsBetween(
@@ -603,6 +738,9 @@ type Query {
   """The signed-in player's friends, by name."""
   friends: [Player!]!
 
+  """Admins: profiles taken down, to put back."""
+  hiddenArtists: [ArtistProfile!]!
+
   """Admins: venues taken off the map."""
   hiddenVenues: [Venue!]!
 
@@ -611,6 +749,9 @@ type Query {
 
   """The signed-in user, or null when signed out."""
   me: Me
+
+  """The signed-in player's artist profile, if they made one."""
+  myArtistProfile: ArtistProfile
 
   """Events the signed-in player created, any status, latest date first."""
   myCreatedEvents: [Event!]!
@@ -640,6 +781,9 @@ type Query {
 
   """Admins: upcoming shows players created, newest first."""
   recentPlayerEvents: [Event!]!
+
+  """Profiles whose name contains the text (2 letters or more), at most 10."""
+  searchArtists(text: String!): [ArtistProfile!]!
 
   """
   Requests the signed-in player sent that are still waiting, newest first.

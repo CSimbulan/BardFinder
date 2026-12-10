@@ -31,12 +31,12 @@ const isAdmin = async (userId: string | null) =>
   userId !== null &&
   (await db().user.findUnique({ where: { id: userId }, select: { role: true } }))?.role === "ADMIN";
 
-type ArtistLinks = Partial<
+export type ArtistLinks = Partial<
   Record<"spotify" | "instagram" | "website" | "bandcamp" | "soundcloud" | "appleMusic", string>
 >;
 
 /** The links JSON as the API's ArtistLinks: only http(s) links (and Instagram handles). */
-function parseLinks(value: Prisma.JsonValue): ArtistLinks {
+export function parseLinks(value: Prisma.JsonValue): ArtistLinks {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const links: ArtistLinks = {};
   for (const key of [
@@ -312,7 +312,9 @@ export function addEventSchema(builder: Builder) {
 
         return db().$transaction(async (tx) => {
           // One at a time per player, so parallel requests can't get past the daily limit.
-          if (!(await lockProfile(tx, userId))) throw badInput("Make your character first");
+          if (!(await lockProfile(tx, userId))?.characterCreated) {
+            throw badInput("Make your character first");
+          }
           const createdToday = await tx.event.count({
             where: { createdById: userId, createdAt: torontoDayRange(today) },
           });
@@ -351,9 +353,13 @@ export function addEventSchema(builder: Builder) {
       },
       resolve: async (query, _root, { id, input }, ctx) => {
         const userId = requireUserId(ctx);
-        await ownUpcomingEvent(userId, id);
+        const before = await ownUpcomingEvent(userId, id);
         const details = parse(eventInputSchema(torontoDay()), input);
         await requireVenue(details.venueId);
+        // Set times belong to the old night: the organiser sets them again.
+        if (before.startsAt.getTime() !== details.startsAt.getTime()) {
+          await db().lineupSlot.updateMany({ where: { eventId: id }, data: { setStartsAt: null } });
+        }
         return db().event.update({
           ...query,
           where: { id },
@@ -397,4 +403,6 @@ export function addEventSchema(builder: Builder) {
       },
     }),
   }));
+
+  return { ArtistLinksRef };
 }

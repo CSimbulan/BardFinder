@@ -61,6 +61,7 @@ model User {
   friendsAskedBy   Friendship[]      @relation("FriendAddressee")
   buskerPins       BuskerPin[]
   buskerSightings  BuskerSighting[]
+  artistProfile    ArtistProfile?
 }
 
 enum EmailTokenKind {
@@ -310,7 +311,11 @@ model Event {
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
-  rsvps Rsvp[]
+  /// Bands use it to ask to join the lineup (player events only; made when the organiser asks).
+  inviteCode String? @unique
+
+  rsvps  Rsvp[]
+  lineup LineupSlot[]
 
   @@unique([source, externalId])
   @@index([startsAt])
@@ -546,4 +551,52 @@ model BuskerSighting {
 
   @@id([pinId, userId])
   @@index([userId, createdAt])
+}
+
+/// A player's public artist or band page. One per player; names aren't reserved.
+model ArtistProfile {
+  id        String       @id @default(cuid())
+  userId    String       @unique
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  genre     String
+  bio       String?
+  /// { spotify, appleMusic, bandcamp, soundcloud, instagram, website }: full https links.
+  links     Json         @default("{}")
+  /// Taken down by an admin: off searches, lineups and its page.
+  hidden    Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  slots     LineupSlot[]
+
+  @@index([name])
+}
+
+enum LineupStatus {
+  /// The organiser invited the artist; they haven't answered.
+  INVITED
+  /// The artist asked with the show's invite code; the organiser hasn't answered.
+  REQUESTED
+  /// On the lineup.
+  CONFIRMED
+}
+
+/// A band on a show's lineup, or invited or asking to be. Declined ones are deleted.
+model LineupSlot {
+  id          String        @id @default(cuid())
+  eventId     String
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  artistId    String
+  artist      ArtistProfile @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  status      LineupStatus
+  /// Running order among the confirmed bands (0 plays first).
+  position    Int           @default(0)
+  setStartsAt DateTime?
+  setMinutes  Int?
+  createdAt   DateTime      @default(now())
+  respondedAt DateTime?
+
+  @@unique([eventId, artistId])
+  @@index([artistId, status])
+  @@index([eventId, status, position])
 }

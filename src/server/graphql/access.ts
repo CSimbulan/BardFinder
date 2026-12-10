@@ -42,7 +42,10 @@ export async function asPlayer<T>(userId: string, action: string, work: (tx: Tx)
   if (!user) throw notFound("Account");
   if (!user.emailVerifiedAt) throw badInput(`Confirm your email to ${action}`);
   return db().$transaction(async (tx) => {
-    if (!(await lockProfile(tx, userId))) throw badInput("Make your character first");
+    // Every account has a profile from sign-in; the character is what's needed.
+    if (!(await lockProfile(tx, userId))?.characterCreated) {
+      throw badInput("Make your character first");
+    }
     return work(tx);
   });
 }
