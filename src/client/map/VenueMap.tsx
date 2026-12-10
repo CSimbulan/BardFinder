@@ -10,6 +10,7 @@ import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { playerColor, walkSprite, type AvatarGear, type AvatarLook } from "@/client/avatar/draw";
+import { genreColor } from "@/lib/events";
 import { venueIcon, type MapVenue } from "@/lib/venues";
 
 export type LatLng = [number, number];
@@ -30,6 +31,17 @@ const ANIMATE_FROM_ZOOM = 14;
 /** The player as the map draws them. */
 export type MapPlayer = { look: AvatarLook; gear: AvatarGear; name: string };
 
+/** A busker pin as the map draws it. */
+export type MapBusker = {
+  id: string;
+  kind: "PERFORMING" | "SPOTTED";
+  name?: string | null;
+  genre: string;
+  latitude: number;
+  longitude: number;
+  sightings: number;
+};
+
 type Props = {
   venues: MapVenue[];
   /** Venues with a show today: their pins dance. */
@@ -38,6 +50,9 @@ type Props = {
   /** Drawn at their location; null shows a plain dot. */
   player: MapPlayer | null;
   onSelect: (venue: MapVenue) => void;
+  /** Street musicians on the map right now. */
+  buskers: MapBusker[];
+  onSelectBusker: (busker: MapBusker) => void;
   onBearing: (degrees: number) => void;
   controlsRef: RefObject<MapControls | null>;
 };
@@ -48,6 +63,8 @@ export default function VenueMap({
   userLocation,
   player,
   onSelect,
+  buskers,
+  onSelectBusker,
   onBearing,
   controlsRef,
 }: Props) {
@@ -65,7 +82,58 @@ export default function VenueMap({
       <AnimationGate />
       {userLocation && <PlayerMarker position={userLocation} player={player} />}
       <ClusterLayer venues={venues} liveVenueIds={liveVenueIds} onSelect={onSelect} />
+      {buskers.map((b) => (
+        <BuskerMarker key={b.id} busker={b} onSelect={onSelectBusker} />
+      ))}
     </MapContainer>
+  );
+}
+
+/**
+ * A busker pin: their genre's colour, 🎵 for a busker who went live or 👀 for a spotted one, a
+ * count when several players saw them, and the name as text (never as HTML).
+ */
+function BuskerMarker({
+  busker,
+  onSelect,
+}: {
+  busker: MapBusker;
+  onSelect: (busker: MapBusker) => void;
+}) {
+  const label = busker.kind === "PERFORMING" ? (busker.name ?? "Busker") : "Spotted busker";
+  const { genre, kind, sightings } = busker;
+  const icon = useMemo(() => {
+    const el = document.createElement("div");
+    el.className = "bf-busker";
+    el.setAttribute("aria-hidden", "true");
+    el.style.setProperty("--bf-busker-color", genreColor(genre));
+    const pulse = document.createElement("div");
+    pulse.className = "bf-busker__pulse";
+    const badge = document.createElement("div");
+    badge.className = "bf-busker__badge";
+    badge.textContent = kind === "SPOTTED" ? "👀" : "🎵";
+    if (sightings > 1) {
+      const count = document.createElement("span");
+      count.className = "bf-busker__count";
+      count.textContent = String(sightings);
+      badge.append(count);
+    }
+    const tag = document.createElement("div");
+    tag.className = "bf-busker__name";
+    tag.textContent = Array.from(label).slice(0, 12).join("");
+    el.append(pulse, badge, tag);
+    return L.divIcon({ html: el, className: "", iconSize: [64, 68], iconAnchor: [32, 68] });
+  }, [genre, kind, sightings, label]);
+
+  return (
+    <Marker
+      position={[busker.latitude, busker.longitude]}
+      icon={icon}
+      title={label}
+      alt={label}
+      zIndexOffset={500}
+      eventHandlers={{ click: () => onSelect(busker) }}
+    />
   );
 }
 

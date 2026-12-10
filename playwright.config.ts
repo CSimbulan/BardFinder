@@ -11,6 +11,9 @@ export default defineConfig({
   // The dev server compiles each page the first time it's opened, which is slow on GitHub's
   // machines (and locally while several workers compile at once), so waits get longer there.
   expect: { timeout: process.env.CI ? 20_000 : 10_000 },
+  // One dev server answers every worker: more than 4 at once (half of a 12-thread machine) slowed
+  // it past those waits. CI's runners get 2 by default.
+  workers: process.env.CI ? undefined : 4,
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   // Compiles each page once before the tests start (e2e/warm-up.ts).
   globalSetup: "./e2e/warm-up.ts",

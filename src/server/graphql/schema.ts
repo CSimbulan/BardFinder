@@ -6,6 +6,7 @@ import { createBuilder } from "./builder";
 import { addEventSchema } from "./events";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
+import { addSocialSchema } from "./social";
 import { addVenueSchema } from "./venues";
 
 /**
@@ -147,10 +148,11 @@ export function buildSchema() {
   });
 
   builder.mutationType({ description: "Every change goes through one of these." });
-  addPlayerSchema(builder);
+  const playerTypes = addPlayerSchema(builder);
   addEventSchema(builder);
   addPointsSchema(builder);
   addVenueSchema(builder);
+  addSocialSchema(builder, playerTypes);
 
   return lexicographicSortSchema(builder.toSchema());
 }

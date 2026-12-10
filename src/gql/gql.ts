@@ -28,7 +28,7 @@ type Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": typeof types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": typeof types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": typeof types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n": typeof types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": typeof types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.UpdateEventDocument,
@@ -63,6 +63,19 @@ type Documents = {
     "\n  mutation ApproveEvent($id: ID!) {\n    approveEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.ApproveEventDocument,
     "\n  mutation SetVenueHidden($venueId: ID!, $hidden: Boolean!) {\n    setVenueHidden(venueId: $venueId, hidden: $hidden) {\n      id\n      hidden\n    }\n  }\n": typeof types.SetVenueHiddenDocument,
     "\n  mutation SetVenueManager($venueId: ID!, $email: String) {\n    setVenueManager(venueId: $venueId, email: $email) {\n      id\n      hasManager\n      managedByMe\n    }\n  }\n": typeof types.SetVenueManagerDocument,
+    "\n  fragment PlayerFields on Player {\n    id\n    playerName\n    level\n    relation\n    achievements\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": typeof types.PlayerFieldsFragmentDoc,
+    "\n  query Friends {\n    friends {\n      ...PlayerFields\n      goingTo {\n        id\n        title\n        startsAt\n      }\n    }\n    friendRequests {\n      id\n      createdAt\n      from {\n        ...PlayerFields\n      }\n    }\n    sentFriendRequests {\n      id\n      createdAt\n      to {\n        ...PlayerFields\n      }\n    }\n  }\n": typeof types.FriendsDocument,
+    "\n  query PlayerByFriendCode($code: String!) {\n    playerByFriendCode(code: $code) {\n      ...PlayerFields\n    }\n  }\n": typeof types.PlayerByFriendCodeDocument,
+    "\n  query Player($id: ID!) {\n    player(id: $id) {\n      ...PlayerFields\n      goingTo {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.PlayerDocument,
+    "\n  mutation SendFriendRequest($code: String!) {\n    sendFriendRequest(code: $code) {\n      ...PlayerFields\n    }\n  }\n": typeof types.SendFriendRequestDocument,
+    "\n  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {\n    respondToFriendRequest(id: $id, accept: $accept)\n  }\n": typeof types.RespondToFriendRequestDocument,
+    "\n  mutation CancelFriendRequest($id: ID!) {\n    cancelFriendRequest(id: $id)\n  }\n": typeof types.CancelFriendRequestDocument,
+    "\n  mutation RemoveFriend($playerId: ID!) {\n    removeFriend(playerId: $playerId)\n  }\n": typeof types.RemoveFriendDocument,
+    "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n": typeof types.BuskerPinFieldsFragmentDoc,
+    "\n  query BuskerPins {\n    buskerPins {\n      ...BuskerPinFields\n    }\n  }\n": typeof types.BuskerPinsDocument,
+    "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n": typeof types.GoLiveDocument,
+    "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n": typeof types.SpotBuskerDocument,
+    "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n": typeof types.EndBuskerPinDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -79,7 +92,7 @@ const documents: Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n": types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n": types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.UpdateEventDocument,
@@ -114,6 +127,19 @@ const documents: Documents = {
     "\n  mutation ApproveEvent($id: ID!) {\n    approveEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.ApproveEventDocument,
     "\n  mutation SetVenueHidden($venueId: ID!, $hidden: Boolean!) {\n    setVenueHidden(venueId: $venueId, hidden: $hidden) {\n      id\n      hidden\n    }\n  }\n": types.SetVenueHiddenDocument,
     "\n  mutation SetVenueManager($venueId: ID!, $email: String) {\n    setVenueManager(venueId: $venueId, email: $email) {\n      id\n      hasManager\n      managedByMe\n    }\n  }\n": types.SetVenueManagerDocument,
+    "\n  fragment PlayerFields on Player {\n    id\n    playerName\n    level\n    relation\n    achievements\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.PlayerFieldsFragmentDoc,
+    "\n  query Friends {\n    friends {\n      ...PlayerFields\n      goingTo {\n        id\n        title\n        startsAt\n      }\n    }\n    friendRequests {\n      id\n      createdAt\n      from {\n        ...PlayerFields\n      }\n    }\n    sentFriendRequests {\n      id\n      createdAt\n      to {\n        ...PlayerFields\n      }\n    }\n  }\n": types.FriendsDocument,
+    "\n  query PlayerByFriendCode($code: String!) {\n    playerByFriendCode(code: $code) {\n      ...PlayerFields\n    }\n  }\n": types.PlayerByFriendCodeDocument,
+    "\n  query Player($id: ID!) {\n    player(id: $id) {\n      ...PlayerFields\n      goingTo {\n        ...EventFields\n      }\n    }\n  }\n": types.PlayerDocument,
+    "\n  mutation SendFriendRequest($code: String!) {\n    sendFriendRequest(code: $code) {\n      ...PlayerFields\n    }\n  }\n": types.SendFriendRequestDocument,
+    "\n  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {\n    respondToFriendRequest(id: $id, accept: $accept)\n  }\n": types.RespondToFriendRequestDocument,
+    "\n  mutation CancelFriendRequest($id: ID!) {\n    cancelFriendRequest(id: $id)\n  }\n": types.CancelFriendRequestDocument,
+    "\n  mutation RemoveFriend($playerId: ID!) {\n    removeFriend(playerId: $playerId)\n  }\n": types.RemoveFriendDocument,
+    "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n": types.BuskerPinFieldsFragmentDoc,
+    "\n  query BuskerPins {\n    buskerPins {\n      ...BuskerPinFields\n    }\n  }\n": types.BuskerPinsDocument,
+    "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n": types.GoLiveDocument,
+    "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n": types.SpotBuskerDocument,
+    "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n": types.EndBuskerPinDocument,
 };
 
 /**
@@ -189,7 +215,7 @@ export function graphql(source: "\n  query ArtistEvents($name: String!) {\n    a
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n    }\n  }\n"];
+export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      friendsGoing {\n        id\n        playerName\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -326,6 +352,58 @@ export function graphql(source: "\n  mutation SetVenueHidden($venueId: ID!, $hid
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetVenueManager($venueId: ID!, $email: String) {\n    setVenueManager(venueId: $venueId, email: $email) {\n      id\n      hasManager\n      managedByMe\n    }\n  }\n"): (typeof documents)["\n  mutation SetVenueManager($venueId: ID!, $email: String) {\n    setVenueManager(venueId: $venueId, email: $email) {\n      id\n      hasManager\n      managedByMe\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment PlayerFields on Player {\n    id\n    playerName\n    level\n    relation\n    achievements\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n"): (typeof documents)["\n  fragment PlayerFields on Player {\n    id\n    playerName\n    level\n    relation\n    achievements\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n      vibe\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Friends {\n    friends {\n      ...PlayerFields\n      goingTo {\n        id\n        title\n        startsAt\n      }\n    }\n    friendRequests {\n      id\n      createdAt\n      from {\n        ...PlayerFields\n      }\n    }\n    sentFriendRequests {\n      id\n      createdAt\n      to {\n        ...PlayerFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Friends {\n    friends {\n      ...PlayerFields\n      goingTo {\n        id\n        title\n        startsAt\n      }\n    }\n    friendRequests {\n      id\n      createdAt\n      from {\n        ...PlayerFields\n      }\n    }\n    sentFriendRequests {\n      id\n      createdAt\n      to {\n        ...PlayerFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PlayerByFriendCode($code: String!) {\n    playerByFriendCode(code: $code) {\n      ...PlayerFields\n    }\n  }\n"): (typeof documents)["\n  query PlayerByFriendCode($code: String!) {\n    playerByFriendCode(code: $code) {\n      ...PlayerFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Player($id: ID!) {\n    player(id: $id) {\n      ...PlayerFields\n      goingTo {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Player($id: ID!) {\n    player(id: $id) {\n      ...PlayerFields\n      goingTo {\n        ...EventFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SendFriendRequest($code: String!) {\n    sendFriendRequest(code: $code) {\n      ...PlayerFields\n    }\n  }\n"): (typeof documents)["\n  mutation SendFriendRequest($code: String!) {\n    sendFriendRequest(code: $code) {\n      ...PlayerFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {\n    respondToFriendRequest(id: $id, accept: $accept)\n  }\n"): (typeof documents)["\n  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {\n    respondToFriendRequest(id: $id, accept: $accept)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CancelFriendRequest($id: ID!) {\n    cancelFriendRequest(id: $id)\n  }\n"): (typeof documents)["\n  mutation CancelFriendRequest($id: ID!) {\n    cancelFriendRequest(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveFriend($playerId: ID!) {\n    removeFriend(playerId: $playerId)\n  }\n"): (typeof documents)["\n  mutation RemoveFriend($playerId: ID!) {\n    removeFriend(playerId: $playerId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n"): (typeof documents)["\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BuskerPins {\n    buskerPins {\n      ...BuskerPinFields\n    }\n  }\n"): (typeof documents)["\n  query BuskerPins {\n    buskerPins {\n      ...BuskerPinFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n"): (typeof documents)["\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n"): (typeof documents)["\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

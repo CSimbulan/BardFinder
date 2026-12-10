@@ -194,6 +194,10 @@ export const EVENT_QUERY = graphql(`
     event(id: $id) {
       ...EventFields
       description
+      friendsGoing {
+        id
+        playerName
+      }
     }
   }
 `);
@@ -659,5 +663,156 @@ export const SET_VENUE_MANAGER = graphql(`
       hasManager
       managedByMe
     }
+  }
+`);
+
+// ---- Friends ----
+
+/** Another player as a friend (or someone you looked up) sees them. */
+export const PLAYER_FIELDS = graphql(`
+  fragment PlayerFields on Player {
+    id
+    playerName
+    level
+    relation
+    achievements
+    character {
+      skin
+      hair
+      hairColor
+      outfit
+      vibe
+    }
+    equipped {
+      hat
+      shirt
+      pants
+      shoes
+      accessory
+    }
+  }
+`);
+
+export const FRIENDS_QUERY = graphql(`
+  query Friends {
+    friends {
+      ...PlayerFields
+      goingTo {
+        id
+        title
+        startsAt
+      }
+    }
+    friendRequests {
+      id
+      createdAt
+      from {
+        ...PlayerFields
+      }
+    }
+    sentFriendRequests {
+      id
+      createdAt
+      to {
+        ...PlayerFields
+      }
+    }
+  }
+`);
+
+export const PLAYER_BY_FRIEND_CODE = graphql(`
+  query PlayerByFriendCode($code: String!) {
+    playerByFriendCode(code: $code) {
+      ...PlayerFields
+    }
+  }
+`);
+
+export const PLAYER_QUERY = graphql(`
+  query Player($id: ID!) {
+    player(id: $id) {
+      ...PlayerFields
+      goingTo {
+        ...EventFields
+      }
+    }
+  }
+`);
+
+export const SEND_FRIEND_REQUEST = graphql(`
+  mutation SendFriendRequest($code: String!) {
+    sendFriendRequest(code: $code) {
+      ...PlayerFields
+    }
+  }
+`);
+
+export const RESPOND_TO_FRIEND_REQUEST = graphql(`
+  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {
+    respondToFriendRequest(id: $id, accept: $accept)
+  }
+`);
+
+export const CANCEL_FRIEND_REQUEST = graphql(`
+  mutation CancelFriendRequest($id: ID!) {
+    cancelFriendRequest(id: $id)
+  }
+`);
+
+export const REMOVE_FRIEND = graphql(`
+  mutation RemoveFriend($playerId: ID!) {
+    removeFriend(playerId: $playerId)
+  }
+`);
+
+// ---- Buskers ----
+
+export const BUSKER_PIN_FIELDS = graphql(`
+  fragment BuskerPinFields on BuskerPin {
+    id
+    kind
+    name
+    genre
+    description
+    tipUrl
+    latitude
+    longitude
+    expiresAt
+    sightings
+    mine
+    spottedByMe
+  }
+`);
+
+export const BUSKER_PINS_QUERY = graphql(`
+  query BuskerPins {
+    buskerPins {
+      ...BuskerPinFields
+    }
+  }
+`);
+
+export const GO_LIVE = graphql(`
+  mutation GoLive($input: PerformingPinInput!) {
+    goLive(input: $input) {
+      ...BuskerPinFields
+    }
+  }
+`);
+
+export const SPOT_BUSKER = graphql(`
+  mutation SpotBusker($input: SpottedPinInput!) {
+    spotBusker(input: $input) {
+      addedToExisting
+      pin {
+        ...BuskerPinFields
+      }
+    }
+  }
+`);
+
+export const END_BUSKER_PIN = graphql(`
+  mutation EndBuskerPin($id: ID!) {
+    endBuskerPin(id: $id)
   }
 `);

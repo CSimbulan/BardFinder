@@ -14,43 +14,19 @@ import {
   venueSubmissionSchema,
   VENUE_SUBMISSIONS_PER_DAY,
 } from "../../lib/venue-forms";
-import type { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
-import { lockProfile } from "../db/locks";
 import { validHours } from "../venues/hours";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
 import type { Context } from "./context";
+import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
 import { badInput, forbidden, notFound, parse, requireUserId } from "./errors";
 
 // Venues players add (Add Venue), claim and book (Request to Play, open slots), each venue
 // manager's dashboard, and the admin tools. Every rule is checked here; the browser only asks.
 
-type Tx = Prisma.TransactionClient;
-
 /** "YYYY-MM-DD" for a date-only column. */
 const dayText = (date: Date) => date.toISOString().slice(0, 10);
-
-/** Whether the signed-in user is an admin, looked up once per request. */
-const adminChecks = new WeakMap<Context, Promise<boolean>>();
-function isAdmin(ctx: Context): Promise<boolean> {
-  if (!ctx.userId) return Promise.resolve(false);
-  let check = adminChecks.get(ctx);
-  if (!check) {
-    const userId = ctx.userId;
-    check = db()
-      .user.findUnique({ where: { id: userId }, select: { role: true } })
-      .then((user) => user?.role === "ADMIN");
-    adminChecks.set(ctx, check);
-  }
-  return check;
-}
-
-async function requireAdmin(ctx: Context): Promise<string> {
-  const userId = requireUserId(ctx);
-  if (!(await isAdmin(ctx))) throw forbidden("Admins only");
-  return userId;
-}
 
 /** Whether the signed-in user runs this venue (its manager) or is an admin. */
 async function canManage(ctx: Context, venue: { ownerId: string | null }) {
@@ -67,26 +43,6 @@ async function requireManagedVenue(ctx: Context, venueId: string) {
   if (!venue || !(await canManage(ctx, venue))) throw notFound("Venue");
   return venue;
 }
-
-/**
- * Runs `work` for a player with a confirmed email and a character, one request at a time per
- * player (so parallel requests can't get past the daily limits).
- */
-async function asPlayer<T>(userId: string, action: string, work: (tx: Tx) => Promise<T>) {
-  const user = await db().user.findUnique({
-    where: { id: userId },
-    select: { emailVerifiedAt: true },
-  });
-  if (!user) throw notFound("Account");
-  if (!user.emailVerifiedAt) throw badInput(`Confirm your email to ${action}`);
-  return db().$transaction(async (tx) => {
-    if (!(await lockProfile(tx, userId))) throw badInput("Make your character first");
-    return work(tx);
-  });
-}
-
-const limitMessage = (max: number, what: string) =>
-  `You can ${what} ${max} times a day. Try again tomorrow.`;
 
 const playerName = async (userId: string | null) =>
   userId

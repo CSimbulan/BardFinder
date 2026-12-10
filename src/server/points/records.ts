@@ -25,7 +25,7 @@ export async function checkInDays(userId: string, today: string, client: Tx = db
 
 /** Everything a quest's progress comes from, for `today`. */
 export async function questFacts(userId: string, today: string, client: Tx = db()) {
-  const [days, todays, rsvpsToday, profile] = await Promise.all([
+  const [days, todays, rsvpsToday, profile, buskersSpottedToday] = await Promise.all([
     checkInDays(userId, today, client),
     client.checkIn.findMany({
       where: { userId, day: dayAsDate(today) },
@@ -39,6 +39,7 @@ export async function questFacts(userId: string, today: string, client: Tx = db(
       },
     }),
     client.profile.findUnique({ where: { userId }, select: { genresGrewAt: true } }),
+    client.buskerSighting.count({ where: { userId, createdAt: torontoDayRange(today) } }),
   ]);
   const todayVenues = todays.map((c) => c.venueId);
   const visitedBefore = todayVenues.length
@@ -55,6 +56,7 @@ export async function questFacts(userId: string, today: string, client: Tx = db(
     newVenuesToday: todayVenues.length - visitedBefore.length,
     rsvpsToday,
     genreAddedToday: !!grewAt && grewAt >= range.gte && grewAt < range.lt,
+    buskersSpottedToday,
   };
   return facts;
 }

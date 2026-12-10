@@ -102,7 +102,10 @@ export default function PrivacyPolicyPage() {
           <ul style={{ paddingLeft: 20 }}>
             <Li>Provide and improve the BardFinder service</Li>
             <Li>Show your character and check-in history</Li>
-            <Li>Display your activity to friends you've connected with</Li>
+            <Li>
+              Show friends you've connected with your character, level, trophies and the shows
+              you're going to (never your check-ins or location)
+            </Li>
             <Li>Send notifications you've opted into</Li>
             <Li>Provide venue owners with anonymized check-in analytics</Li>
             <Li>Prevent fraud and abuse on the platform</Li>
@@ -116,8 +119,13 @@ export default function PrivacyPolicyPage() {
             Other BardFinder users only ever see your chosen display name.
           </P>
           <P>
-            Your precise location is never stored or shared. We only record which venue you checked
-            into, not your GPS coordinates.
+            Check-ins never store your GPS coordinates: we only record which venue you checked into.
+          </P>
+          <P>
+            The one time your location is shown is a busker pin you choose to drop. It appears on
+            the map where you placed it, without your name (a busker&apos;s pin shows the stage name
+            they typed), until it expires after at most four hours. Pins are deleted 30 days after
+            they expire.
           </P>
           <P>
             We never sell, rent, or trade your personal information to advertisers or data brokers.
@@ -135,8 +143,8 @@ export default function PrivacyPolicyPage() {
 
         <Section title="6. Location Data">
           <P>
-            BardFinder only accesses your location when you actively use the map or check in at a
-            venue. We do not track your location in the background.
+            BardFinder only accesses your location when you actively use the map, check in at a
+            venue or drop a busker pin. We do not track your location in the background.
           </P>
           <P>
             You can revoke location permissions at any time through your device settings. Some

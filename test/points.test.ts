@@ -68,6 +68,21 @@ const pastCheckIn = (userId: string, venueId: string, daysAgo: number) =>
     },
   });
 
+/** The player drops a pin on a busker today (the "Spot a Busker" quest). */
+async function spotABusker(userId: string) {
+  const pin = await db().buskerPin.create({
+    data: {
+      kind: "SPOTTED",
+      postedById: userId,
+      genre: "folk",
+      latitude: 43.6561,
+      longitude: -79.3802,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    },
+  });
+  await db().buskerSighting.create({ data: { pinId: pin.id, userId } });
+}
+
 // The Horseshoe Tavern (v1): a bar with 25 points of its own.
 const HORSESHOE = { latitude: 43.6490702, longitude: -79.3958951 };
 /** Metres north of the Horseshoe. */
@@ -261,7 +276,7 @@ describe("daily quests", () => {
     );
 
     // Do everything any quest asks: check in at a new venue today after two days in a row,
-    // say you're going to two shows, and add a favourite genre.
+    // say you're going to two shows, add a favourite genre, and spot a busker.
     await pastCheckIn(ann, "v2", 1);
     await pastCheckIn(ann, "v2", 2);
     await ok(BY_CODE, { code: await codeFor("v1") }, ann);
@@ -279,6 +294,7 @@ describe("daily quests", () => {
       );
     }
     await ok(`mutation { updateProfile(favoriteGenres: ["jazz"]) { id } }`, {}, ann);
+    await spotABusker(ann);
 
     const ready = (await ok(QUESTS_QUERY, {}, ann)).me.dailyQuests;
     expect(ready.every((q: { progress: number; goal: number }) => q.progress === q.goal)).toBe(
@@ -311,6 +327,7 @@ describe("daily quests", () => {
     const shows = await db().event.findMany({ where: { startsAt: { gte: new Date() } }, take: 2 });
     for (const show of shows) await db().rsvp.create({ data: { userId: ann, eventId: show.id } });
     await db().profile.update({ where: { userId: ann }, data: { genresGrewAt: new Date() } });
+    await spotABusker(ann);
 
     const results = await Promise.all([1, 2, 3].map(() => run(CLAIM, { id: quests[0].id }, ann)));
     expect(results.filter((r) => !r.errors)).toHaveLength(1);

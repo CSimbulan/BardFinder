@@ -269,10 +269,89 @@
   }
 }
 
+/* Busker pins: a round emoji badge in the genre's colour with a name tag, and a ring that pulses
+   out (transform and opacity only, like the venue pins). */
+.bf-busker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 64px;
+  cursor: pointer;
+}
+.bf-busker__pulse {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--bf-busker-color);
+  opacity: 0;
+}
+.bf-busker__badge {
+  position: relative;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bf-busker-color) 22%, #0a0a1e);
+  border: 2px solid var(--bf-busker-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.bf-busker__count {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fbbf24;
+  color: #111827;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 18px;
+  text-align: center;
+}
+.bf-busker__name {
+  margin-top: 3px;
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(8, 8, 28, 0.92);
+  border: 1px solid var(--bf-busker-color);
+  color: white;
+  font-family: Poppins, sans-serif;
+  font-size: 8px;
+  font-weight: 800;
+}
+.bf-animate .bf-busker__pulse {
+  animation: bf-busker-pulse 2s ease-out infinite;
+}
+@keyframes bf-busker-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bf-animate .bf-pin *,
   .bf-animate .bf-cluster::after,
-  .bf-animate .bf-avatar * {
+  .bf-animate .bf-avatar *,
+  .bf-animate .bf-busker * {
     animation: none !important;
   }
 }

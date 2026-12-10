@@ -63,12 +63,14 @@ test("only admins can open a venue's printable QR code", async ({ page }) => {
   await expect(page.getByText("+25 points")).toBeVisible();
 });
 
-test("tabs that aren't rebuilt yet say so, and lead back to the map", async ({ page }) => {
+test("the Friends tab and the More menu lead to Friends; unknown pages say so", async ({
+  page,
+}) => {
   await devSignIn(page);
   const nav = page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: "Friends" }).click();
-  await expect(page.getByRole("heading", { name: "Coming Back Soon" })).toBeVisible();
-  await page.getByRole("link", { name: "Back to Map" }).click();
+  await expect(page.getByRole("heading", { name: "👥 Friends", level: 1 })).toBeVisible();
+  await nav.getByRole("link", { name: "Map" }).click();
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
 
   await nav.getByRole("button", { name: "More" }).click();
@@ -76,7 +78,7 @@ test("tabs that aren't rebuilt yet say so, and lead back to the map", async ({ p
     .getByRole("dialog", { name: "More" })
     .getByRole("link", { name: /Friends/ })
     .click();
-  await expect(page.getByRole("heading", { name: "Coming Back Soon" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "👥 Friends", level: 1 })).toBeVisible();
 
   await page.goto("/not-a-page");
   await expect(page.getByRole("heading", { name: "This page left the stage" })).toBeVisible();

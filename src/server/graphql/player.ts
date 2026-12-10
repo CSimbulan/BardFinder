@@ -259,4 +259,6 @@ export function addPlayerSchema(builder: Builder) {
       },
     }),
   }));
+
+  return { CharacterRef, EquippedRef };
 }

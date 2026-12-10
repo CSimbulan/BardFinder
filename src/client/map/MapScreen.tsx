@@ -4,11 +4,14 @@ import { useQuery } from "@apollo/client/react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gearFor } from "@/client/avatar/draw";
+import { BuskerPost } from "@/client/buskers/BuskerPost";
+import { BuskerSheet } from "@/client/buskers/BuskerSheet";
 import { mainGenre } from "@/client/events/shared";
-import { EVENTS_TODAY_QUERY, ME_QUERY } from "@/client/operations";
+import { BUSKER_PINS_QUERY, EVENTS_TODAY_QUERY, ME_QUERY } from "@/client/operations";
 import type { Fix } from "@/client/points/geolocation";
 import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
 import { useCheckIn } from "@/client/points/use-check-in";
+import { BUSKER_POLL_MS } from "@/lib/buskers";
 import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
@@ -78,6 +81,15 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const { data: meData } = useQuery(ME_QUERY);
   const { data: todayData } = useQuery(EVENTS_TODAY_QUERY);
   const { venues, failed } = useMapVenues();
+  // Buskers come and go, so they're checked every 45 s while the page is in view.
+  const { data: buskerData } = useQuery(BUSKER_PINS_QUERY, {
+    pollInterval: BUSKER_POLL_MS,
+    skipPollAttempt: () => document.hidden,
+  });
+  const buskers = useMemo(() => buskerData?.buskerPins ?? [], [buskerData]);
+  const [showBuskerPost, setShowBuskerPost] = useState(false);
+  const [buskerId, setBuskerId] = useState<string | null>(null);
+  const selectedBusker = buskers.find((b) => b.id === buskerId) ?? null;
   const profile = meData?.me?.profile;
 
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
@@ -185,6 +197,8 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             userLocation={userLocation}
             player={player}
             onSelect={setSelected}
+            buskers={buskers}
+            onSelectBusker={(b) => setBuskerId(b.id)}
             onBearing={onBearing}
             controlsRef={controls}
           />
@@ -469,8 +483,30 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </Fab>
       </div>
 
-      {/* Bottom right: check in (scan a venue's QR code, or use your location) */}
+      <BuskerPost
+        open={showBuskerPost}
+        playerName={profile?.playerName ?? ""}
+        onClose={() => setShowBuskerPost(false)}
+      />
+      <BuskerSheet
+        pin={selectedBusker}
+        isAdmin={meData?.me?.isAdmin ?? false}
+        onClose={() => setBuskerId(null)}
+      />
+
+      {/* Bottom right: buskers, and check in (scan a venue's QR code, or use your location) */}
       <div style={{ position: "absolute", bottom: 100, right: 16, zIndex: 20 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
+          <Fab
+            onClick={() => setShowBuskerPost(true)}
+            label="Live Music Nearby"
+            glow="rgba(251,191,36,0.5)"
+            background="linear-gradient(135deg,#fbbf24,#f59e0b)"
+            size={52}
+          >
+            🎵
+          </Fab>
+        </div>
         <button
           type="button"
           onClick={() => checkIn.startScan()}

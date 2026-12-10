@@ -10,11 +10,14 @@ import { forgetEventLists } from "@/client/events/shared";
 import {
   ADMIN_QUERY,
   APPROVE_EVENT,
+  BUSKER_PINS_QUERY,
+  END_BUSKER_PIN,
   HIDE_EVENT,
   REVIEW_VENUE_CLAIM,
   REVIEW_VENUE_SUBMISSION,
   SET_VENUE_HIDDEN,
 } from "@/client/operations";
+import { timeLeft } from "@/lib/buskers";
 import { showDay, showTime } from "@/lib/events";
 import { ADD_VENUE_TYPES } from "@/lib/venue-forms";
 import { typeLabel, venueIcon } from "@/lib/venues";
@@ -23,7 +26,7 @@ import { dayText, inputStyle } from "./form-ui";
 // The admin page: new venues to approve, venue claims, players' shows (waiting ones to approve,
 // recent ones to hide), and hidden venues to put back. Admins only (the route checks).
 
-type Tab = "venues" | "claims" | "shows" | "hidden";
+type Tab = "venues" | "claims" | "shows" | "hidden" | "buskers";
 
 const card = {
   background: "rgba(10,10,30,0.9)",
@@ -186,6 +189,9 @@ export function AdminScreen() {
     update: (cache) => forgetEventLists(cache),
   });
   const [setHidden] = useMutation(SET_VENUE_HIDDEN, refetch);
+  const { data: buskerData } = useQuery(BUSKER_PINS_QUERY, { fetchPolicy: "cache-and-network" });
+  const [endPin] = useMutation(END_BUSKER_PIN, { refetchQueries: [BUSKER_PINS_QUERY] });
+  const buskers = buskerData?.buskerPins ?? [];
   const { show, toast } = useToast();
   const [tab, setTab] = useState<Tab>("venues");
   const [makeManager, setMakeManager] = useState<Record<string, boolean>>({});
@@ -216,6 +222,7 @@ export function AdminScreen() {
     ["claims", `🏷️ Claims (${claims.length})`],
     ["shows", `🎤 Shows (${pendingShows.length})`],
     ["hidden", `🙈 Hidden (${hidden.length})`],
+    ["buskers", `🎵 Buskers (${buskers.length})`],
   ];
 
   return (
@@ -691,6 +698,48 @@ export function AdminScreen() {
                   }
                 >
                   Put Back
+                </button>
+              </div>
+            ))
+          ))}
+
+        {tab === "buskers" &&
+          (buskers.length === 0 ? (
+            <Empty icon="🎵">No buskers on the map right now</Empty>
+          ) : (
+            buskers.map((b) => (
+              <div
+                key={b.id}
+                style={{
+                  ...card,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: 0 }}>
+                    {b.kind === "SPOTTED" ? "👀 Spotted busker" : `🎵 ${b.name}`}
+                  </p>
+                  <p style={{ ...small, margin: 0 }}>
+                    {b.genre}
+                    {b.description ? ` · ${b.description}` : ""} · {timeLeft(b.expiresAt)}
+                  </p>
+                  {b.tipUrl && (
+                    <p style={{ ...small, margin: 0, wordBreak: "break-all" }}>💰 {b.tipUrl}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  style={{
+                    ...button("rgba(239,68,68,0.1)", "#fca5a5", "1px solid rgba(239,68,68,0.3)"),
+                    flex: "none",
+                    padding: "8px 14px",
+                  }}
+                  onClick={() => act(() => endPin({ variables: { id: b.id } }), "Pin removed")}
+                >
+                  Remove
                 </button>
               </div>
             ))

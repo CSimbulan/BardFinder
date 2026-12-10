@@ -71,6 +71,7 @@ describe("daily quests", () => {
       newVenuesToday: 0,
       rsvpsToday: 0,
       genreAddedToday: false,
+      buskersSpottedToday: 0,
     };
     const progress = (id: string, facts: Partial<QuestFacts>) =>
       questProgress(questById(id)!, { ...none, ...facts }, today);
@@ -84,6 +85,8 @@ describe("daily quests", () => {
 
     expect(progress("visit_new_venue", { newVenuesToday: 2 })).toBe(1);
     expect(progress("add_genre", { genreAddedToday: true })).toBe(1);
+    expect(progress("spot_busker", {})).toBe(0);
+    expect(progress("spot_busker", { buskersSpottedToday: 3 })).toBe(1);
 
     // The 3-day streak needs today: yesterday's run shows as progress but can't finish it.
     const run = ["2026-12-08", "2026-12-07", "2026-12-06", "2026-12-05"];

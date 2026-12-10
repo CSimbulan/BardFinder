@@ -11,12 +11,15 @@ export async function makeCharacter(page: Page, name = "E2E Bard") {
 }
 
 /** A new dev sign-in account with its character made, on the map. */
-export async function devSignIn(page: Page, { admin = false, label = "e2e" } = {}) {
+export async function devSignIn(
+  page: Page,
+  { admin = false, label = "e2e", name = "E2E Bard" } = {},
+) {
   await page.goto("/signin");
   await page.getByLabel("Dev Email").fill(`${label}-${Date.now()}@example.test`);
   if (admin) await page.getByLabel("Sign in as an admin").check();
   await page.getByRole("button", { name: "Sign In (Dev)" }).click();
-  await makeCharacter(page);
+  await makeCharacter(page, name);
 }
 
 /** From the map, More → Settings. */

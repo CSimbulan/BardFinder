@@ -23,6 +23,38 @@ type ArtistLinks {
   website: String
 }
 
+"""
+A street musician on the map for a while. Who posted it is never shown.
+"""
+type BuskerPin {
+  description: String
+  expiresAt: DateTime!
+  genre: String!
+  id: ID!
+  kind: BuskerPinKind!
+  latitude: Float!
+  longitude: Float!
+
+  """Whether the signed-in player posted it (and so can end it)."""
+  mine: Boolean!
+
+  """PERFORMING only."""
+  name: String
+
+  """Players who spotted them."""
+  sightings: Int!
+  spottedByMe: Boolean!
+  tipUrl: String
+}
+
+enum BuskerPinKind {
+  """A busker who put themselves on the map."""
+  PERFORMING
+
+  """A player who saw one."""
+  SPOTTED
+}
+
 """How a player's character looks."""
 type Character {
   """short, long, curly, mohawk, bun or bald."""
@@ -111,6 +143,9 @@ type Event {
   description: String
   doorsAt: DateTime
   endsAt: DateTime
+
+  """The signed-in player's friends who are going."""
+  friendsGoing: [Player!]!
   genres: [String!]!
 
   """How many players are going."""
@@ -196,6 +231,25 @@ enum EventStatus {
   REMOVED
 }
 
+enum FriendRelation {
+  FRIENDS
+  NONE
+
+  """They asked the signed-in player."""
+  REQUEST_RECEIVED
+
+  """The signed-in player asked; waiting for them."""
+  REQUEST_SENT
+}
+
+"""A friend request waiting for an answer."""
+type FriendRequest {
+  createdAt: DateTime!
+  from: Player!
+  id: ID!
+  to: Player!
+}
+
 enum ItemSlot {
   ACCESSORY
   HAT
@@ -248,6 +302,9 @@ type Mutation {
   """Call off your own show. People going see it's cancelled."""
   cancelEvent(id: ID!): Event!
 
+  """Take back a request the signed-in player sent."""
+  cancelFriendRequest(id: ID!): Boolean!
+
   """Check in by being within 100 m of the venue. Earns 10 points."""
   checkInByLocation(location: LocationInput!, venueId: ID!): CheckInReward!
 
@@ -273,8 +330,16 @@ type Mutation {
   """Create a show. Needs a confirmed email; at most 5 a day."""
   createEvent(input: EventInput!): Event!
 
+  """Take a pin off the map: your own, or any pin if you're an admin."""
+  endBuskerPin(id: ID!): Boolean!
+
   """Put on an item they own (replacing whatever was in its slot)."""
   equipItem(itemId: ID!): Profile!
+
+  """
+  Put yourself on the map as a busker for 1-4 hours. Ends any set you're already live with.
+  """
+  goLive(input: PerformingPinInput!): BuskerPin!
 
   """Admins: take a show down (it disappears for everyone but its creator)."""
   hideEvent(id: ID!): Event!
@@ -283,9 +348,13 @@ type Mutation {
   The venue's manager (or an admin): post a night you need an act for. At most 10 a day per venue.
   """
   postOpenSlot(input: OpenSlotInput!, venueId: ID!): OpenSlot!
+  removeFriend(playerId: ID!): Boolean!
 
   """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
   requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
+
+  """Accept or decline a request sent to the signed-in player."""
+  respondToFriendRequest(accept: Boolean!, id: ID!): Boolean!
 
   """
   The venue's manager (or an admin): approve or decline a Request to Play.
@@ -317,6 +386,11 @@ type Mutation {
     note: String
   ): VenueSubmission!
 
+  """
+  Ask the player with this friend code to be friends. If they already asked, you're friends at once.
+  """
+  sendFriendRequest(code: String!): Player!
+
   """Say you're going to a show (going: true), or not any more (false)."""
   setRsvp(eventId: ID!, going: Boolean!): Event!
 
@@ -334,6 +408,11 @@ type Mutation {
   Admins: make the account with this email the venue's manager, or remove the manager (no email).
   """
   setVenueManager(email: String, venueId: ID!): Venue!
+
+  """
+  Say you see a busker here. Within 50 m of a live pin it adds to that pin; otherwise it drops a new one for 60 minutes.
+  """
+  spotBusker(input: SpottedPinInput!): SpotResult!
 
   """
   Ask to add a venue (an admin reviews it). Needs a confirmed email; at most 3 a day.
@@ -384,6 +463,22 @@ enum OpenSlotStatus {
   OPEN
 }
 
+input PerformingPinInput {
+  """Metres, as the phone reports it."""
+  accuracy: Float!
+  description: String
+  genre: String!
+
+  """1 to 4."""
+  hours: Int!
+  latitude: Float!
+  longitude: Float!
+  name: String!
+
+  """A link on one of the tip sites, as typed."""
+  tipLink: String
+}
+
 """
 An artist asking a venue for a gig. Seen by them and the venue's manager.
 """
@@ -418,6 +513,27 @@ enum PlayRequestStatus {
   APPROVED
   DECLINED
   PENDING
+}
+
+"""
+Another player as the signed-in player sees them. Achievements and shows only for friends; never location, check-ins or balances.
+"""
+type Player {
+  """
+  The trophies they've earned (ids from src/lib/progress.ts). Friends only.
+  """
+  achievements: [String!]
+  character: Character
+  equipped: Equipped!
+
+  """
+  Upcoming shows they're going to, soonest first (at most 20). Friends only.
+  """
+  goingTo: [Event!]
+  id: ID!
+  level: Int!
+  playerName: String!
+  relation: FriendRelation!
 }
 
 """A player's public profile."""
@@ -459,6 +575,9 @@ type Query {
   """
   artistEvents(name: String!): [Event!]!
 
+  """Buskers on the map right now."""
+  buskerPins: [BuskerPin!]!
+
   """
   One show. Cancelled shows are included; hidden or waiting ones only for whoever created them (and admins).
   """
@@ -477,6 +596,12 @@ type Query {
   Shows starting today (Toronto's date) at visible venues, earliest first.
   """
   eventsToday: [Event!]!
+
+  """Requests other players sent the signed-in player, newest first."""
+  friendRequests: [FriendRequest!]!
+
+  """The signed-in player's friends, by name."""
+  friends: [Player!]!
 
   """Admins: venues taken off the map."""
   hiddenVenues: [Venue!]!
@@ -507,8 +632,19 @@ type Query {
   """Admins: submissions waiting for review, oldest first."""
   pendingVenueSubmissions: [VenueSubmission!]!
 
+  """A friend's profile. Anyone else is NOT_FOUND."""
+  player(id: ID!): Player!
+
+  """Look up a player by friend code (at most 30 lookups an hour)."""
+  playerByFriendCode(code: String!): Player
+
   """Admins: upcoming shows players created, newest first."""
   recentPlayerEvents: [Event!]!
+
+  """
+  Requests the signed-in player sent that are still waiting, newest first.
+  """
+  sentFriendRequests: [FriendRequest!]!
 
   """Shows from today on (the next 60 days), earliest first."""
   upcomingEvents: [Event!]!
@@ -542,6 +678,21 @@ input SlotApplicationInput {
   instagram: String
   message: String
   spotifyUrl: String
+}
+
+type SpotResult {
+  """True when the spot was added to a pin already nearby."""
+  addedToExisting: Boolean!
+  pin: BuskerPin!
+}
+
+input SpottedPinInput {
+  """Metres, as the phone reports it."""
+  accuracy: Float!
+  description: String
+  genre: String!
+  latitude: Float!
+  longitude: Float!
 }
 
 """A place with live music."""

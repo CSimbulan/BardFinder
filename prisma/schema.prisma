@@ -57,6 +57,10 @@ model User {
   playRequests     PlayRequest[]
   openSlots        OpenSlot[]
   slotApplications SlotApplication[]
+  friendsAsked     Friendship[]      @relation("FriendRequester")
+  friendsAskedBy   Friendship[]      @relation("FriendAddressee")
+  buskerPins       BuskerPin[]
+  buskerSightings  BuskerSighting[]
 }
 
 enum EmailTokenKind {
@@ -469,5 +473,77 @@ model SlotApplication {
   createdAt  DateTime @default(now())
 
   @@id([slotId, userId])
+  @@index([userId, createdAt])
+}
+
+// ── Friends and buskers ──
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+/// A friend request from one player to another, and once accepted, their friendship. Declining,
+/// cancelling or removing deletes the row. One row per pair, whoever asked.
+model Friendship {
+  id          String           @id @default(cuid())
+  requesterId String
+  requester   User             @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   User             @relation("FriendAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  /// The two user ids sorted and joined with ":", so a pair can't have two rows.
+  pairKey     String           @unique
+  status      FriendshipStatus @default(PENDING)
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([requesterId, status])
+  @@index([addresseeId, status])
+}
+
+enum BuskerPinKind {
+  /// A busker putting themselves on the map.
+  PERFORMING
+  /// A player who saw one.
+  SPOTTED
+}
+
+/// A street musician on the map for a few hours. Where it is is public: that's the point of it.
+/// Who posted it is never shown.
+model BuskerPin {
+  id          String           @id @default(cuid())
+  kind        BuskerPinKind
+  postedById  String
+  postedBy    User             @relation(fields: [postedById], references: [id], onDelete: Cascade)
+  /// The stage name (PERFORMING); spotted pins have none.
+  name        String?
+  genre       String
+  description String?
+  /// PERFORMING only: a link on one of the tip sites in src/lib/buskers.ts.
+  tipUrl      String?
+  latitude    Float
+  longitude   Float
+  expiresAt   DateTime
+  /// Set when the busker ends their set early or an admin removes the pin.
+  endedAt     DateTime?
+  /// The admin who removed it (not a relation: kept if that account goes).
+  removedById String?
+  createdAt   DateTime         @default(now())
+  sightings   BuskerSighting[]
+
+  @@index([expiresAt])
+  @@index([postedById, createdAt])
+}
+
+/// A player saying they saw the busker on a pin (their own spotted pin, or one nearby). Once
+/// per player per pin; it's what the Spot a Busker quest counts.
+model BuskerSighting {
+  pinId     String
+  pin       BuskerPin @relation(fields: [pinId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@id([pinId, userId])
   @@index([userId, createdAt])
 }

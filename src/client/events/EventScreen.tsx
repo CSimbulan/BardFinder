@@ -59,6 +59,14 @@ const NOTICES = {
   ],
 } as const;
 
+/** "Ann is going", "Ann and Bob are going", "Ann, Bob and 2 more friends are going". */
+function friendsText(names: string[]): string {
+  if (names.length === 1) return `${names[0]} is going`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are going`;
+  const more = names.length - 2;
+  return `${names[0]}, ${names[1]} and ${more} more ${more === 1 ? "friend" : "friends"} are going`;
+}
+
 export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   const router = useRouter();
   const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
@@ -388,6 +396,19 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               }}
             >
               {event.goingCount} {event.goingCount === 1 ? "player" : "players"} going
+            </p>
+          )}
+          {event.friendsGoing.length > 0 && (
+            <p
+              style={{
+                color: "#67e8f9",
+                fontSize: "12px",
+                fontWeight: 700,
+                margin: "6px 0 0",
+                textAlign: "center",
+              }}
+            >
+              👥 {friendsText(event.friendsGoing.map((f) => f.playerName))}
             </p>
           )}
         </article>

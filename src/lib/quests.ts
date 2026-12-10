@@ -1,8 +1,8 @@
 // Daily quests: three a day per player, picked from the quests the server can check. Shared by
 // the server (which picks them, works out progress and pays out) and the Profile page.
 //
-// From the old app's list, "Spot a Busker" comes back with buskers (phase 2); "Leave a Venue
-// Tip", "Explore a New Genre" and "Tell a Friend" are gone, as nothing records them.
+// From the old app's list, "Leave a Venue Tip", "Explore a New Genre" and "Tell a Friend" are
+// gone, as nothing records them.
 
 import { dayStreak } from "./check-ins";
 import { addDays } from "./toronto-time";
@@ -10,7 +10,12 @@ import { addDays } from "./toronto-time";
 export const QUESTS_PER_DAY = 3;
 
 export type QuestId =
-  "checkin_tonight" | "rsvp_two" | "visit_new_venue" | "checkin_3_days" | "add_genre";
+  | "checkin_tonight"
+  | "rsvp_two"
+  | "visit_new_venue"
+  | "checkin_3_days"
+  | "add_genre"
+  | "spot_busker";
 
 export type Quest = {
   id: QuestId;
@@ -30,6 +35,7 @@ export const QUESTS: readonly Quest[] = [
   { id: "visit_new_venue", icon: "🗺️", title: "New Venue", desc: "Check in at a venue you've never visited", xp: 60, goal: 1 },
   { id: "checkin_3_days", icon: "🔥", title: "3-Day Streak", desc: "Check in 3 days in a row", xp: 100, goal: 3 },
   { id: "add_genre", icon: "🎤", title: "Update Your Profile", desc: "Add a genre to your favourites", xp: 10, goal: 1 },
+  { id: "spot_busker", icon: "🎸", title: "Spot a Busker", desc: "Drop a pin on a live street musician", xp: 40, goal: 1 },
 ];
 
 export const questById = (id: string): Quest | undefined => QUESTS.find((q) => q.id === id);
@@ -79,6 +85,8 @@ export type QuestFacts = {
   rsvpsToday: number;
   /** Whether they added a favourite genre today. */
   genreAddedToday: boolean;
+  /** Buskers they spotted today (pins they dropped, or added their sighting to). */
+  buskersSpottedToday: number;
 };
 
 /** How far along a quest is today, from 0 to its goal. */
@@ -103,6 +111,9 @@ export function questProgress(quest: Quest, facts: QuestFacts, today: string): n
       break;
     case "add_genre":
       progress = facts.genreAddedToday ? 1 : 0;
+      break;
+    case "spot_busker":
+      progress = facts.buskersSpottedToday;
       break;
   }
   return Math.min(progress, quest.goal);
