@@ -98,6 +98,7 @@ type Documents = {
     "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": typeof types.RemoveFromLineupDocument,
     "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.MoveLineupSlotDocument,
     "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.SetLineupSetTimeDocument,
+    "\n  query SearchSuggestions {\n    searchSuggestions {\n      events {\n        id\n        title\n        artistName\n        startsAt\n        goingCount\n        venue {\n          id\n          name\n        }\n      }\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": typeof types.SearchSuggestionsDocument,
     "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": typeof types.SearchDocument,
 };
 const documents: Documents = {
@@ -185,6 +186,7 @@ const documents: Documents = {
     "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": types.RemoveFromLineupDocument,
     "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": types.MoveLineupSlotDocument,
     "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": types.SetLineupSetTimeDocument,
+    "\n  query SearchSuggestions {\n    searchSuggestions {\n      events {\n        id\n        title\n        artistName\n        startsAt\n        goingCount\n        venue {\n          id\n          name\n        }\n      }\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": types.SearchSuggestionsDocument,
     "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": types.SearchDocument,
 };
 
@@ -538,6 +540,10 @@ export function graphql(source: "\n  mutation MoveLineupSlot($slotId: ID!, $earl
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query SearchSuggestions {\n    searchSuggestions {\n      events {\n        id\n        title\n        artistName\n        startsAt\n        goingCount\n        venue {\n          id\n          name\n        }\n      }\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n"): (typeof documents)["\n  query SearchSuggestions {\n    searchSuggestions {\n      events {\n        id\n        title\n        artistName\n        startsAt\n        goingCount\n        venue {\n          id\n          name\n        }\n      }\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

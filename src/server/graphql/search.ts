@@ -1,15 +1,20 @@
 import { z } from "zod";
 import { EVENT_GENRES } from "../../lib/events";
+import { addDays, torontoDay } from "../../lib/toronto-time";
 import {
+  rankSuggestedShows,
   SEARCH_ARTISTS_MAX,
   SEARCH_EVENTS_MAX,
   SEARCH_TEXT_MAX,
   SEARCH_VENUES_MAX,
+  SUGGESTED_PER_KIND,
+  SUGGESTION_DAYS,
 } from "../../lib/search";
 import type { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
+import type { Context } from "./context";
 import { parse } from "./errors";
 import { LISTED_EVENT } from "./events";
 
@@ -27,6 +32,33 @@ const textSchema = z
 const genreSchema = z.enum(EVENT_GENRES, { error: "Pick a genre from the list" });
 
 const contains = (text: string) => ({ contains: text, mode: "insensitive" as const });
+
+/** Listed shows in the next SUGGESTION_DAYS days (today included). */
+function suggestionWindow(): Prisma.EventWhereInput {
+  return {
+    ...LISTED_EVENT,
+    startsAt: {
+      gte: torontoDayRange().gte,
+      lt: torontoDayRange(addDays(torontoDay(), SUGGESTION_DAYS - 1)).lt,
+    },
+  };
+}
+
+/** The signed-in player's favourite genres ([] when signed out). */
+async function favoriteGenres(ctx: Context): Promise<string[]> {
+  if (!ctx.userId) return [];
+  const profile = await db().profile.findUnique({
+    where: { userId: ctx.userId },
+    select: { favoriteGenres: true },
+  });
+  return profile?.favoriteGenres ?? [];
+}
+
+/** Rows fetched by id, put back in the order of `ids`. */
+function inOrder<T extends { id: string }>(rows: T[], ids: string[]): T[] {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
 
 /** Adds the search query to the schema being built. */
 export function addSearchSchema(builder: Builder) {
@@ -109,6 +141,98 @@ export function addSearchSchema(builder: Builder) {
       }),
     }),
   });
+
+  const SuggestionsRef = builder.objectRef<Record<string, never>>("SearchSuggestions").implement({
+    description: `What the Search page recommends before anything is typed: the next ${SUGGESTION_DAYS} days.`,
+    fields: (t) => ({
+      events: t.prismaField({
+        type: ["Event"],
+        description:
+          "Shows this week: in the player's favourite genres first, then the most people going.",
+        resolve: async (query, _root, _args, ctx) => {
+          const [candidates, liked] = await Promise.all([
+            db().event.findMany({
+              where: suggestionWindow(),
+              select: {
+                id: true,
+                genres: true,
+                startsAt: true,
+                _count: { select: { rsvps: true } },
+              },
+              orderBy: { startsAt: "asc" },
+              take: 200,
+            }),
+            favoriteGenres(ctx),
+          ]);
+          const ids = rankSuggestedShows(
+            candidates.map((e) => ({ ...e, going: e._count.rsvps })),
+            liked,
+          )
+            .slice(0, SUGGESTED_PER_KIND)
+            .map((e) => e.id);
+          return inOrder(await db().event.findMany({ ...query, where: { id: { in: ids } } }), ids);
+        },
+      }),
+      venues: t.prismaField({
+        type: ["Venue"],
+        description: "The venues with the most shows this week.",
+        resolve: async (query) => {
+          const busiest = await db().event.groupBy({
+            by: ["venueId"],
+            where: suggestionWindow(),
+            _count: { _all: true },
+            orderBy: [{ _count: { venueId: "desc" } }, { venueId: "asc" }],
+            take: SUGGESTED_PER_KIND,
+          });
+          const ids = busiest.map((row) => row.venueId);
+          return inOrder(await db().venue.findMany({ ...query, where: { id: { in: ids } } }), ids);
+        },
+      }),
+      artists: t.prismaField({
+        type: ["ArtistProfile"],
+        description:
+          "Artists on a lineup this week, in the player's favourite genres first; newest profiles fill any gap.",
+        resolve: async (query, _root, _args, ctx) => {
+          const liked = await favoriteGenres(ctx);
+          const playing = await db().artistProfile.findMany({
+            where: {
+              hidden: false,
+              slots: { some: { status: "CONFIRMED", event: suggestionWindow() } },
+            },
+            select: { id: true, genre: true },
+            orderBy: { name: "asc" },
+            take: 100,
+          });
+          const ranked = [
+            ...playing.filter((a) => liked.includes(a.genre)),
+            ...playing.filter((a) => !liked.includes(a.genre)),
+          ].map((a) => a.id);
+          if (ranked.length < SUGGESTED_PER_KIND) {
+            const newest = await db().artistProfile.findMany({
+              where: { hidden: false, id: { notIn: ranked } },
+              select: { id: true },
+              orderBy: { createdAt: "desc" },
+              take: SUGGESTED_PER_KIND - ranked.length,
+            });
+            ranked.push(...newest.map((a) => a.id));
+          }
+          const ids = ranked.slice(0, SUGGESTED_PER_KIND);
+          return inOrder(
+            await db().artistProfile.findMany({ ...query, where: { id: { in: ids } } }),
+            ids,
+          );
+        },
+      }),
+    }),
+  });
+
+  builder.queryField("searchSuggestions", (t) =>
+    t.field({
+      type: SuggestionsRef,
+      description: "Recommendations for the Search page before anything is typed.",
+      resolve: () => ({}),
+    }),
+  );
 
   builder.queryField("search", (t) =>
     t.field({

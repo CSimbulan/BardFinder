@@ -795,6 +795,9 @@ type Query {
   """Profiles whose name contains the text (2 letters or more), at most 10."""
   searchArtists(text: String!): [ArtistProfile!]!
 
+  """Recommendations for the Search page before anything is typed."""
+  searchSuggestions: SearchSuggestions!
+
   """
   Requests the signed-in player sent that are still waiting, newest first.
   """
@@ -834,6 +837,24 @@ type SearchResults {
   """
   Visible venues whose name matches the text, then those whose address does (genre doesn't apply).
   """
+  venues: [Venue!]!
+}
+
+"""
+What the Search page recommends before anything is typed: the next 7 days.
+"""
+type SearchSuggestions {
+  """
+  Artists on a lineup this week, in the player's favourite genres first; newest profiles fill any gap.
+  """
+  artists: [ArtistProfile!]!
+
+  """
+  Shows this week: in the player's favourite genres first, then the most people going.
+  """
+  events: [Event!]!
+
+  """The venues with the most shows this week."""
   venues: [Venue!]!
 }
 
