@@ -114,3 +114,14 @@ export const passwordEmailMessage = (to: string, url: string) =>
     url,
     "The link works for 1 hour. If you didn't ask for this, you can ignore this email; your account hasn't changed.",
   );
+
+/** A BardFinder notice, e.g. a show's new time, with a button to open it in the app. */
+export const noticeEmailMessage = (to: string, title: string, body: string, url: string) =>
+  linkEmail(
+    to,
+    title,
+    body,
+    "Open BardFinder",
+    url,
+    "You're getting this because of a show or request on your BardFinder account.",
+  );

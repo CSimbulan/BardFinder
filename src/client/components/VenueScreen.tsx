@@ -6,6 +6,7 @@ import { NearbyTonight, VenueTonight, VenueUpcoming } from "@/client/events/Venu
 import { isTonight } from "@/client/events/shared";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
+import { FriendAvatar } from "@/client/friends/shared";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { AdminVenueTools, VenueBooking } from "@/client/venues/VenueBooking";
 import { typeLabel, venueIcon } from "@/lib/venues";
@@ -311,6 +312,21 @@ export function VenueScreen({ id }: { id: string }) {
                 <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: 0 }}>
                   📍 {venue.address}
                 </p>
+              )}
+              {venue.owner && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    color: "rgba(255,255,255,0.6)",
+                    fontSize: "12px",
+                    margin: "4px 0 0",
+                  }}
+                >
+                  <FriendAvatar player={venue.owner} size={18} />
+                  Run by <strong style={{ color: "white" }}>{venue.owner.playerName}</strong>
+                </div>
               )}
             </div>
           </div>

@@ -4,6 +4,7 @@ import { db } from "../db/client";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { createBuilder } from "./builder";
 import { addEventSchema } from "./events";
+import { addInboxSchema } from "./inbox";
 import { addLineupSchema } from "./lineups";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
@@ -154,7 +155,8 @@ export function buildSchema() {
   const eventTypes = addEventSchema(builder);
   addPointsSchema(builder);
   addVenueSchema(builder);
-  addSocialSchema(builder, playerTypes);
+  const socialTypes = addSocialSchema(builder, playerTypes);
+  addInboxSchema(builder, socialTypes);
   addLineupSchema(builder, eventTypes);
   addSearchSchema(builder);
 

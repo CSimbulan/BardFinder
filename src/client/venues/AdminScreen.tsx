@@ -23,12 +23,13 @@ import { timeLeft } from "@/lib/buskers";
 import { showDay, showTime } from "@/lib/events";
 import { ADD_VENUE_TYPES, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { typeLabel, venueIcon } from "@/lib/venues";
+import { AdminOwners } from "./AdminOwners";
 import { dayText, inputStyle } from "./form-ui";
 
 // The admin page: new venues to approve, venue claims, players' shows (waiting ones to approve,
-// recent ones to hide), and hidden venues to put back. Admins only (the route checks).
+// recent ones to hide), who runs each venue, and hidden venues to put back. Admins only (the route checks).
 
-type Tab = "venues" | "claims" | "shows" | "hidden" | "buskers";
+type Tab = "venues" | "claims" | "shows" | "owners" | "hidden" | "buskers";
 
 const card = {
   background: "rgba(10,10,30,0.9)",
@@ -233,6 +234,7 @@ export function AdminScreen() {
     ["venues", `📍 Venues (${submissions.length})`],
     ["claims", `🏷️ Claims (${claims.length})`],
     ["shows", `🎤 Shows (${pendingShows.length})`],
+    ["owners", "🏛️ Owners"],
     ["hidden", `🙈 Hidden (${hidden.length + hiddenArtists.length})`],
     ["buskers", `🎵 Buskers (${buskers.length})`],
   ];
@@ -748,6 +750,8 @@ export function AdminScreen() {
                   </button>
                 </div>
               )))}
+
+        {tab === "owners" && <AdminOwners />}
 
         {tab === "buskers" &&
           (buskers.length === 0 ? (

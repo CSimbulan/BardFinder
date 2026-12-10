@@ -215,11 +215,15 @@ describe("venue queries", () => {
     expect((await gql<{ venue: unknown }>(VENUE, { id: "nope" })).venue).toBeNull();
   });
 
-  it("never offers the QR secret or the owner", () => {
-    const fields = Object.keys((schema.getType("Venue") as GraphQLObjectType).getFields());
-    expect(fields).not.toContain("qrToken");
-    expect(fields).not.toContain("ownerId");
-    expect(fields).not.toContain("owner");
+  it("never offers the QR secret, and shows the owner only as a player", () => {
+    const fields = (schema.getType("Venue") as GraphQLObjectType).getFields();
+    expect(Object.keys(fields)).not.toContain("qrToken");
+    expect(Object.keys(fields)).not.toContain("ownerId");
+    // The owner is their public player card (no email); sign-in details are admins only.
+    expect(String(fields.owner!.type)).toBe("Player");
+    expect(Object.keys((schema.getType("Player") as GraphQLObjectType).getFields())).not.toContain(
+      "email",
+    );
   });
 
   it("lists today's shows (Toronto's date) at visible venues, earliest first", async () => {
