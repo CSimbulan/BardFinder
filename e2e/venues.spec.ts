@@ -40,6 +40,14 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await owner.getByRole("button", { name: "📍 Submit for Review" }).click();
   await expect(owner.getByRole("heading", { name: "Submitted!" })).toBeVisible();
 
+  // The map's venue list (here in Create Event's venue picker) doesn't have it yet.
+  const findInVenueList = async () => {
+    await owner.goto("/create-event");
+    await owner.getByLabel("VENUE NAME *").fill(venueName);
+    return owner.getByRole("option", { name: new RegExp(venueName) });
+  };
+  await expect(await findInVenueList()).toHaveCount(0);
+
   // An admin approves it, making the player its manager.
   const admin = await signedIn(browser, { admin: true, label: "admin" });
   await openDrawerLink(admin, /Admin/);
@@ -52,6 +60,8 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
     .check();
   await card.last().getByRole("button", { name: "✓ Approve" }).click();
   await expect(admin.getByText(`✓ ${venueName} is on the map`)).toBeVisible();
+  // A refresh shows it straight away: the browser checks its copy of the list every time.
+  await expect(await findInVenueList()).toBeVisible();
 
   // The player now has the venue's dashboard, and posts an open slot.
   await owner.goto("/");
