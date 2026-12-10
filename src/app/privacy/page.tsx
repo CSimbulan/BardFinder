@@ -55,7 +55,7 @@ export default function PrivacyPolicyPage() {
           }}
         >
           <p style={{ color: "#d8b4fe", fontWeight: 700, fontSize: "13px", margin: "0 0 4px" }}>
-            BardFinder by MenguPixel
+            BardFinder
           </p>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
             Last updated: {LAST_UPDATED} · Compliant with PIPEDA (Canada's federal privacy law)
@@ -64,10 +64,9 @@ export default function PrivacyPolicyPage() {
 
         <Section title="1. Who We Are">
           <P>
-            BardFinder is operated by MenguPixel, a sole proprietorship based in Toronto, Ontario,
-            Canada. We are committed to protecting your privacy and handling your personal
-            information responsibly under Canada's Personal Information Protection and Electronic
-            Documents Act (PIPEDA).
+            BardFinder is based in Toronto, Ontario, Canada. We are committed to protecting your
+            privacy and handling your personal information responsibly under Canada's Personal
+            Information Protection and Electronic Documents Act (PIPEDA).
           </P>
         </Section>
 
@@ -199,7 +198,7 @@ export default function PrivacyPolicyPage() {
         <Section title="11. Contact Us">
           <P>Privacy questions or requests:</P>
           <P>
-            <strong style={{ color: "white" }}>MenguPixel — Privacy</strong>
+            <strong style={{ color: "white" }}>BardFinder — Privacy</strong>
             <br />
             Toronto, Ontario, Canada
             <br />

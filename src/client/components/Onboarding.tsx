@@ -181,7 +181,7 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
         </Link>
 
         <p style={{ color: "rgba(255,255,255,0.2)", fontSize: "11px", lineHeight: 1.6 }}>
-          No subscription · Toronto · By MenguPixel
+          Free to start · Toronto
         </p>
       </div>
     </OnboardingBackdrop>

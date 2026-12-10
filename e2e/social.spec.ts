@@ -70,7 +70,7 @@ test("a busker goes live, someone spots them, and they end their set", async ({ 
   const maria = await player(browser, "Maria Busker");
   await maria.getByRole("button", { name: "Live Music Nearby" }).click();
   const post = maria.getByRole("dialog", { name: "🎵 Live Music Nearby" });
-  await post.getByRole("button", { name: /I'm Performing/ }).click();
+  await post.getByRole("button", { name: /I'm a Busker/ }).click();
   const details = maria.getByRole("dialog", { name: "🎸 Your Performance" });
   await expect(details.getByLabel("YOUR NAME / STAGE NAME")).toHaveValue("Maria Busker");
   await details.getByRole("button", { name: "folk" }).click();
