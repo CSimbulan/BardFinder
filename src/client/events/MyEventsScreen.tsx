@@ -19,6 +19,7 @@ import {
   useRsvp,
   type ShowEvent,
 } from "./shared";
+import { GoingChips } from "./WhoIsGoing";
 
 // My Events, ported from the old app: shows you're going to, the ones you created, and past
 // shows, with "I'm Here — Scan QR to Check In" on the day of a show. My Shows has Edit and Cancel
@@ -230,25 +231,28 @@ export function MyEventsScreen() {
                     <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
                       {showDay(e.startsAt, { comma: true })} · {showTime(e.startsAt)}
                     </p>
+                    <GoingChips event={e} style={{ marginTop: 6 }} />
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleRsvp(e)}
-                    aria-label={`Remove ${e.artistName}`}
-                    style={{
-                      background: "rgba(239,68,68,0.08)",
-                      border: "1px solid rgba(239,68,68,0.2)",
-                      borderRadius: 999,
-                      padding: "4px 10px",
-                      color: "#fca5a5",
-                      fontWeight: 700,
-                      fontSize: "11px",
-                      cursor: "pointer",
-                      flexShrink: 0,
-                    }}
-                  >
-                    Remove
-                  </button>
+                  <div style={{ flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      onClick={() => toggleRsvp(e)}
+                      aria-label={`Remove ${e.artistName}`}
+                      style={{
+                        background: "rgba(239,68,68,0.08)",
+                        border: "1px solid rgba(239,68,68,0.2)",
+                        borderRadius: 999,
+                        padding: "4px 10px",
+                        color: "#fca5a5",
+                        fontWeight: 700,
+                        fontSize: "11px",
+                        cursor: "pointer",
+                        flexShrink: 0,
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
 
                 {/* QR scan: only on show day */}

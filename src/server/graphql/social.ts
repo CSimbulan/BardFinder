@@ -19,7 +19,7 @@ import {
 import { earnedAchievements } from "../../lib/progress";
 import { parseEquipped } from "../../lib/store-catalog";
 import { distanceMeters } from "../../lib/venues";
-import { Prisma } from "../../generated/prisma/client";
+import { Prisma, type Profile } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { hitLimit } from "../rate-limit";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
@@ -73,11 +73,41 @@ function relations(ctx: Context): Promise<Map<string, Relation>> {
 }
 
 /** Forget the cached relations after a change, so fields later in the response are current. */
-const forgetRelations = (ctx: Context) => relationLoads.delete(ctx);
+const forgetRelations = (ctx: Context) => {
+  relationLoads.delete(ctx);
+  friendsGoingLoads.delete(ctx);
+};
 
 async function friendIds(ctx: Context): Promise<string[]> {
   const all = await relations(ctx);
   return [...all].filter(([, relation]) => relation === "FRIENDS").map(([id]) => id);
+}
+
+/**
+ * The signed-in player's friends going to each show, by event id, sorted by name. Loaded once per
+ * request, so a list of shows (Discover, the Calendar) costs one query, not one per show.
+ */
+const friendsGoingLoads = new WeakMap<Context, Promise<Map<string, Profile[]>>>();
+function friendsGoingByEvent(ctx: Context): Promise<Map<string, Profile[]>> {
+  let load = friendsGoingLoads.get(ctx);
+  if (!load) {
+    load = friendIds(ctx).then(async (ids) => {
+      const byEvent = new Map<string, Profile[]>();
+      if (!ids.length) return byEvent;
+      const rsvps = await db().rsvp.findMany({
+        where: { userId: { in: ids }, user: { profile: { isNot: null } } },
+        select: { eventId: true, user: { select: { profile: true } } },
+        orderBy: { user: { profile: { playerName: "asc" } } },
+      });
+      for (const { eventId, user } of rsvps) {
+        if (!user.profile) continue;
+        byEvent.set(eventId, [...(byEvent.get(eventId) ?? []), user.profile]);
+      }
+      return byEvent;
+    });
+    friendsGoingLoads.set(ctx, load);
+  }
+  return load;
 }
 
 const isFriend = async (ctx: Context, userId: string) =>
@@ -209,14 +239,7 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
     friendsGoing: t.field({
       type: [Player],
       description: "The signed-in player's friends who are going.",
-      resolve: async (event, _args, ctx) => {
-        const ids = await friendIds(ctx);
-        if (!ids.length) return [];
-        return db().profile.findMany({
-          where: { userId: { in: ids }, user: { rsvps: { some: { eventId: event.id } } } },
-          orderBy: { playerName: "asc" },
-        });
-      },
+      resolve: async (event, _args, ctx) => (await friendsGoingByEvent(ctx)).get(event.id) ?? [],
     }),
   }));
 

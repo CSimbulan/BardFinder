@@ -182,6 +182,22 @@ describe("friends", () => {
       bob.id,
     );
     expect(going.event.friendsGoing).toEqual([{ playerName: "Ann" }]);
+    // Lists of shows (Discover, the Calendar) carry friends going and the count too.
+    const listed = await ok(
+      `{ upcomingEvents { id goingCount friendsGoing { playerName } } }`,
+      {},
+      bob.id,
+    );
+    expect(listed.upcomingEvents.find((e: { id: string }) => e.id === event.id)).toEqual({
+      id: event.id,
+      goingCount: 1,
+      friendsGoing: [{ playerName: "Ann" }],
+    });
+    // Ann isn't her own friend.
+    const own = await ok(`{ upcomingEvents { id friendsGoing { playerName } } }`, {}, ann.id);
+    expect(own.upcomingEvents.find((e: { id: string }) => e.id === event.id).friendsGoing).toEqual(
+      [],
+    );
     expect((await refused(SEND, { code: ann.code }, bob.id)).message).toBe(
       "You're already friends",
     );

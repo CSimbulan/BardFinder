@@ -8,6 +8,7 @@ import { genreLabel } from "@/lib/character";
 import { showDate, showLongDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { EventCardSkeleton, mainGenre, priceColor, priceText, type ShowEvent } from "./shared";
+import { GoingChips } from "./WhoIsGoing";
 
 // The Calendar, ported from the old app: a month of Toronto days with a dot per show, and the
 // chosen day's shows underneath. Days are Toronto's, whatever the viewer's time zone.
@@ -295,8 +296,9 @@ export function CalendarScreen() {
                         {genreLabel(genre)}
                       </span>
                     )}
+                    <GoingChips event={e} interactive={false} style={{ marginTop: 6 }} />
                   </div>
-                  <div style={{ textAlign: "right" }}>
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <p
                       style={{
                         color: priceColor(e),

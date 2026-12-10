@@ -22,6 +22,7 @@ import {
   useRsvp,
   type ShowEvent,
 } from "./shared";
+import { GoingChips } from "./WhoIsGoing";
 
 // Discover, ported from the old app's Discover page: search, quick filters, and sections for
 // tonight, your genres, featured and free shows. The first-visit tour is left out until the
@@ -620,19 +621,34 @@ export function EventCard({
           </p>
         </div>
 
-        {/* Right: price + going button */}
-        <div
+        {/* Right: price */}
+        <p
           style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            gap: 6,
+            color: priceColor(e),
+            fontWeight: 800,
+            fontSize: "0.95rem",
+            margin: 0,
             flexShrink: 0,
           }}
         >
-          <p style={{ color: priceColor(e), fontWeight: 800, fontSize: "0.95rem", margin: 0 }}>
-            {priceText(e)}
-          </p>
+          {priceText(e)}
+        </p>
+      </div>
+
+      {/* Who's going (friends, then everyone), beside the going button */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          marginTop: 10,
+        }}
+      >
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <GoingChips event={e} />
+        </div>
+        <div style={{ flexShrink: 0 }}>
           <button
             type="button"
             aria-pressed={going}

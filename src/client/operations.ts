@@ -136,6 +136,15 @@ export const EVENT_FIELDS = graphql(`
     source
     isGoing
     goingCount
+    friendsGoing {
+      id
+      playerName
+      level
+      favoriteGenres
+      character {
+        outfit
+      }
+    }
     isMine
     links {
       spotify
@@ -211,10 +220,6 @@ export const EVENT_QUERY = graphql(`
     event(id: $id) {
       ...EventFields
       description
-      friendsGoing {
-        id
-        playerName
-      }
       canManageLineup
       lineup {
         ...LineupSlotFields
