@@ -7,9 +7,9 @@ import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import { EventCard } from "@/client/events/DiscoverScreen";
 import { EventCardSkeleton, useRsvp } from "@/client/events/shared";
-import { SEARCH_QUERY } from "@/client/operations";
+import { SEARCH_QUERY, SEARCH_SUGGESTIONS_QUERY } from "@/client/operations";
 import { genreLabel } from "@/lib/character";
-import { EVENT_GENRES, genreColor } from "@/lib/events";
+import { EVENT_GENRES, genreColor, showDay, showTime } from "@/lib/events";
 import {
   SEARCH_ARTISTS_MAX,
   SEARCH_EVENTS_MAX,
@@ -138,6 +138,10 @@ export function SearchScreen() {
     fetchPolicy: "cache-and-network",
   });
   const results = searching ? data?.search : undefined;
+  const { data: suggested } = useQuery(SEARCH_SUGGESTIONS_QUERY, {
+    skip: searching,
+    fetchPolicy: "cache-and-network",
+  });
   const venues = results?.venues ?? [];
   const events = results?.events ?? [];
   const artists = results?.artists ?? [];
@@ -215,6 +219,10 @@ export function SearchScreen() {
             </button>
           ))}
         </div>
+
+        {!searching && suggested?.searchSuggestions && (
+          <Recommended suggestions={suggested.searchSuggestions} filter={filter} />
+        )}
 
         {/* Genre: shortcuts before searching, and the chosen one after */}
         {genre ? (
@@ -361,5 +369,154 @@ export function SearchScreen() {
         )}
       </div>
     </>
+  );
+}
+
+type Suggestions = {
+  events: {
+    id: string;
+    title: string;
+    artistName: string | null;
+    startsAt: string;
+    goingCount: number;
+    venue: { id: string; name: string };
+  }[];
+  venues: { id: string; name: string; venueType: string; address: string | null }[];
+  artists: { id: string; name: string; genre: string }[];
+};
+
+const smallRow: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 10,
+  padding: "8px 4px",
+  borderTop: "1px solid rgba(255,255,255,0.06)",
+  textDecoration: "none",
+};
+
+function SmallRow({
+  href,
+  icon,
+  title,
+  detail,
+}: {
+  href: string;
+  icon: string;
+  title: string;
+  detail: string;
+}) {
+  return (
+    <Link href={href} style={smallRow}>
+      <span aria-hidden style={{ fontSize: "1.1rem", width: 24, textAlign: "center" }}>
+        {icon}
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span
+          style={{
+            display: "block",
+            color: "white",
+            fontWeight: 700,
+            fontSize: "13px",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {title}
+        </span>
+        <span
+          style={{
+            display: "block",
+            color: "rgba(255,255,255,0.55)",
+            fontSize: "11px",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {detail}
+        </span>
+      </span>
+      <span aria-hidden style={{ color: "#22d3ee", fontSize: "13px" }}>
+        →
+      </span>
+    </Link>
+  );
+}
+
+const subTitle: CSSProperties = {
+  color: "rgba(255,255,255,0.45)",
+  fontSize: "10px",
+  fontWeight: 700,
+  letterSpacing: "0.1em",
+  margin: "10px 0 2px",
+};
+
+/** The empty page's picks for this week: shows, busy venues and artists playing. */
+function Recommended({ suggestions, filter }: { suggestions: Suggestions; filter: Filter }) {
+  const wants = (kind: Filter) => filter === "all" || filter === kind;
+  const events = wants("shows") ? suggestions.events : [];
+  const venues = wants("venues") ? suggestions.venues : [];
+  const artists = wants("artists") ? suggestions.artists : [];
+  if (!events.length && !venues.length && !artists.length) return null;
+  return (
+    <section
+      aria-labelledby="recommended-title"
+      style={{
+        background: "linear-gradient(135deg,rgba(168,85,247,0.12),rgba(34,211,238,0.08))",
+        border: "1px solid rgba(168,85,247,0.3)",
+        borderRadius: "1.25rem",
+        padding: "12px 14px 6px",
+        marginBottom: 20,
+      }}
+    >
+      <h2 id="recommended-title" style={{ ...sectionTitle, color: "#d8b4fe", margin: 0 }}>
+        ✨ RECOMMENDED THIS WEEK
+      </h2>
+      {events.length > 0 && (
+        <>
+          <h3 style={subTitle}>SHOWS</h3>
+          {events.map((e) => (
+            <SmallRow
+              key={e.id}
+              href={`/event/${e.id}`}
+              icon="🎤"
+              title={e.artistName || e.title}
+              detail={`${showDay(e.startsAt)} · ${showTime(e.startsAt)} · ${e.venue.name}${
+                e.goingCount > 0 ? ` · ${e.goingCount} going` : ""
+              }`}
+            />
+          ))}
+        </>
+      )}
+      {venues.length > 0 && (
+        <>
+          <h3 style={subTitle}>BUSY VENUES</h3>
+          {venues.map((v) => (
+            <SmallRow
+              key={v.id}
+              href={`/venue/${v.id}`}
+              icon={venueIcon(v.venueType)}
+              title={v.name}
+              detail={v.address ?? v.venueType.replace(/_/g, " ")}
+            />
+          ))}
+        </>
+      )}
+      {artists.length > 0 && (
+        <>
+          <h3 style={subTitle}>ARTISTS</h3>
+          {artists.map((a) => (
+            <SmallRow
+              key={a.id}
+              href={`/artists/${a.id}`}
+              icon="🎸"
+              title={a.name}
+              detail={genreLabel(a.genre)}
+            />
+          ))}
+        </>
+      )}
+    </section>
   );
 }

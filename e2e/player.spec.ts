@@ -37,7 +37,7 @@ test("a new account makes its character before anything else", async ({ page }) 
     await expect(tutorial.getByRole("heading", { name: next })).toBeVisible();
   }
   // The dots jump straight to a step.
-  await tutorial.getByRole("button", { name: "Step 7: It's All Free" }).click();
+  await tutorial.getByRole("button", { name: "Step 7: Free to Use" }).click();
   await expect(tutorial.getByText("7 of 7")).toBeVisible();
   await tutorial.getByRole("button", { name: "🎵 Let's Go!" }).click();
   await expect(tutorial).toBeHidden();

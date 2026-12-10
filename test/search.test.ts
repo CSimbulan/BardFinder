@@ -141,3 +141,55 @@ describe("the welcome tutorial", () => {
     expect(result.errors?.[0]?.extensions.code).toBe("UNAUTHENTICATED");
   });
 });
+
+describe("search suggestions", () => {
+  const SUGGEST = `{ searchSuggestions { events { title } venues { name } artists { name } } }`;
+
+  it("recommends this week's shows (favourite genres first), busy venues and playing artists", async () => {
+    await seedHandPickedVenues(db());
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    await db().profile.update({ where: { userId: ann }, data: { favoriteGenres: ["punk"] } });
+    const show = (title: string, extra: Record<string, unknown> = {}) =>
+      db().event.create({
+        data: {
+          source: "USER",
+          title,
+          artistName: title,
+          venueId: "v1",
+          startsAt: inDays(1),
+          genres: ["jazz"],
+          ...extra,
+        },
+      });
+    const big = await show("Big Jazz Night");
+    await show("Small Punk Show", { genres: ["punk"], venueId: "v3" });
+    await show("Next Month", { startsAt: inDays(30), venueId: "v4" });
+    await show("Called Off", { status: "CANCELLED", venueId: "v5" });
+    await db().rsvp.create({ data: { userId: bob, eventId: big.id } });
+    const band = await db().artistProfile.create({
+      data: { userId: bob, name: "Bob's Band", genre: "jazz", links: {} },
+    });
+    await db().lineupSlot.create({
+      data: { eventId: big.id, artistId: band.id, status: "CONFIRMED" },
+    });
+    await db().artistProfile.create({
+      data: { userId: ann, name: "Hidden Act", genre: "punk", links: {}, hidden: true },
+    });
+
+    const forAnn = (await run(SUGGEST, {}, ann)).data!.searchSuggestions;
+    expect(forAnn.events.map((e: { title: string }) => e.title)).toEqual([
+      "Small Punk Show",
+      "Big Jazz Night",
+    ]);
+    expect(forAnn.venues.map((v: { name: string }) => v.name)).toEqual([
+      "The Horseshoe Tavern",
+      expect.any(String),
+    ]);
+    expect(forAnn.artists.map((a: { name: string }) => a.name)).toEqual(["Bob's Band"]);
+
+    // Signed out: the biggest crowd first.
+    const anyone = (await run(SUGGEST, {}, null)).data!.searchSuggestions;
+    expect(anyone.events[0].title).toBe("Big Jazz Night");
+  });
+});

@@ -153,7 +153,7 @@ export function addPlayerSchema(builder: Builder) {
         const character = parse(characterSchema, args.character);
         const { count } = await db().profile.updateMany({
           where: { userId, characterCreated: true },
-          data: { character },
+          data: { character, lookChangedAt: new Date() },
         });
         if (count === 0) throw badInput("Make your character first.");
         return db().profile.findUniqueOrThrow({ ...query, where: { userId } });
@@ -226,6 +226,7 @@ export function addPlayerSchema(builder: Builder) {
             where: { userId },
             data: {
               equipped: equippedJson({ ...parseEquipped(profile.equipped), [item.slot]: item.id }),
+              lookChangedAt: new Date(),
             },
           });
         });
@@ -250,6 +251,7 @@ export function addPlayerSchema(builder: Builder) {
             where: { userId },
             data: {
               equipped: equippedJson({ ...parseEquipped(profile.equipped), [item.slot]: item.id }),
+              lookChangedAt: new Date(),
             },
           });
         });
@@ -270,7 +272,7 @@ export function addPlayerSchema(builder: Builder) {
           delete equipped[slot];
           await tx.profile.update({
             where: { userId },
-            data: { equipped: equippedJson(equipped) },
+            data: { equipped: equippedJson(equipped), lookChangedAt: new Date() },
           });
         });
         return db().profile.findUniqueOrThrow({ ...query, where: { userId } });

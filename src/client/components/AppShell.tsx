@@ -695,7 +695,7 @@ function RightDrawer({
               margin: "8px 0 0",
             }}
           >
-            BardFinder by MenguPixel · Toronto
+            BardFinder · Toronto
           </p>
         </div>
       </div>

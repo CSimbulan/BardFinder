@@ -322,6 +322,7 @@ export const VENUE_QUERY = graphql(`
 export const DAILY_QUEST_FIELDS = graphql(`
   fragment DailyQuestFields on DailyQuest {
     id
+    cadence
     icon
     title
     description
@@ -348,6 +349,12 @@ export const CHECK_IN_REWARD_FIELDS = graphql(`
       id
       venuesCheckedInToday
       dailyQuests {
+        ...DailyQuestFields
+      }
+      weeklyQuests {
+        ...DailyQuestFields
+      }
+      monthlyQuests {
         ...DailyQuestFields
       }
       profile {
@@ -390,6 +397,12 @@ export const DAILY_QUESTS_QUERY = graphql(`
       dailyQuests {
         ...DailyQuestFields
       }
+      weeklyQuests {
+        ...DailyQuestFields
+      }
+      monthlyQuests {
+        ...DailyQuestFields
+      }
       profile {
         id
         points
@@ -404,6 +417,12 @@ export const CLAIM_QUEST = graphql(`
     claimQuest(questId: $questId) {
       id
       dailyQuests {
+        ...DailyQuestFields
+      }
+      weeklyQuests {
+        ...DailyQuestFields
+      }
+      monthlyQuests {
         ...DailyQuestFields
       }
       profile {
@@ -1178,6 +1197,35 @@ export const SET_LINEUP_SET_TIME = graphql(`
   mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {
     setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {
       ...LineupEventFields
+    }
+  }
+`);
+
+export const SEARCH_SUGGESTIONS_QUERY = graphql(`
+  query SearchSuggestions {
+    searchSuggestions {
+      events {
+        id
+        title
+        artistName
+        startsAt
+        goingCount
+        venue {
+          id
+          name
+        }
+      }
+      venues {
+        id
+        name
+        venueType
+        address
+      }
+      artists {
+        id
+        name
+        genre
+      }
     }
   }
 `);

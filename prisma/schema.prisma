@@ -119,6 +119,8 @@ model Profile {
   favoriteGenres   String[]  @default([])
   /// When their favourite genres last grew (for the "add a genre" quest).
   genresGrewAt     DateTime?
+  /// When they last changed their look (gear or character), for the daily outfit quest.
+  lookChangedAt    DateTime?
   /// When they finished or skipped the welcome tutorial; null shows it on the map.
   tutorialSeenAt   DateTime?
   /// { notifications, location, friends_visible }

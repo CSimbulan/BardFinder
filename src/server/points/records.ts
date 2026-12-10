@@ -1,10 +1,10 @@
-// What the server has recorded about a player's day, for quests and streaks. Framework-free.
+// What the server has recorded about a player, for quests and streaks. Framework-free.
 
-import type { QuestFacts } from "../../lib/quests";
-import { addDays, dayAsDate } from "../../lib/toronto-time";
+import { periodEnd, periodStart, type Cadence, type QuestFacts } from "../../lib/quests";
+import { addDays, dayAsDate, torontoTime } from "../../lib/toronto-time";
 import type { Tx } from "../db/client";
 import { db } from "../db/client";
-import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
+import { VISIBLE_VENUE } from "../venues/queries";
 
 /** A Postgres `date` back to "YYYY-MM-DD". */
 export const dayOf = (date: Date) => date.toISOString().slice(0, 10);
@@ -23,40 +23,45 @@ export async function checkInDays(userId: string, today: string, client: Tx = db
   return rows.map((row) => dayOf(row.day));
 }
 
-/** Everything a quest's progress comes from, for `today`. */
-export async function questFacts(userId: string, today: string, client: Tx = db()) {
-  const [days, todays, rsvpsToday, profile, buskersSpottedToday] = await Promise.all([
-    checkInDays(userId, today, client),
-    client.checkIn.findMany({
-      where: { userId, day: dayAsDate(today) },
-      select: { venueId: true },
-    }),
+/** Everything a quest's progress comes from, over the `cadence` period `today` is in. */
+export async function questFacts(
+  userId: string,
+  cadence: Cadence,
+  today: string,
+  client: Tx = db(),
+): Promise<QuestFacts> {
+  const first = periodStart(cadence, today);
+  const next = periodEnd(cadence, today);
+  const days = { gte: dayAsDate(first), lt: dayAsDate(next) };
+  const moments = { gte: torontoTime(first, "00:00"), lt: torontoTime(next, "00:00") };
+  const within = (at: Date | null | undefined) => !!at && at >= moments.gte && at < moments.lt;
+
+  const [checkIns, rsvps, profile, buskersSpotted] = await Promise.all([
+    client.checkIn.findMany({ where: { userId, day: days }, select: { venueId: true, day: true } }),
     client.rsvp.count({
-      where: {
-        userId,
-        createdAt: torontoDayRange(today),
-        event: { status: "ACTIVE", venue: VISIBLE_VENUE },
-      },
+      where: { userId, createdAt: moments, event: { status: "ACTIVE", venue: VISIBLE_VENUE } },
     }),
-    client.profile.findUnique({ where: { userId }, select: { genresGrewAt: true } }),
-    client.buskerSighting.count({ where: { userId, createdAt: torontoDayRange(today) } }),
+    client.profile.findUnique({
+      where: { userId },
+      select: { genresGrewAt: true, lookChangedAt: true },
+    }),
+    client.buskerSighting.count({ where: { userId, createdAt: moments } }),
   ]);
-  const todayVenues = todays.map((c) => c.venueId);
-  const visitedBefore = todayVenues.length
+  const venues = [...new Set(checkIns.map((c) => c.venueId))];
+  const visitedBefore = venues.length
     ? await client.checkIn.findMany({
-        where: { userId, venueId: { in: todayVenues }, day: { lt: dayAsDate(today) } },
+        where: { userId, venueId: { in: venues }, day: { lt: dayAsDate(first) } },
         select: { venueId: true },
         distinct: ["venueId"],
       })
     : [];
-  const grewAt = profile?.genresGrewAt;
-  const range = torontoDayRange(today);
-  const facts: QuestFacts = {
-    checkInDays: days,
-    newVenuesToday: todayVenues.length - visitedBefore.length,
-    rsvpsToday,
-    genreAddedToday: !!grewAt && grewAt >= range.gte && grewAt < range.lt,
-    buskersSpottedToday,
+  return {
+    checkIns: checkIns.length,
+    checkInDays: [...new Set(checkIns.map((c) => dayOf(c.day)))],
+    newVenues: venues.length - visitedBefore.length,
+    rsvps,
+    buskersSpotted,
+    genreAdded: within(profile?.genresGrewAt),
+    lookChanged: within(profile?.lookChangedAt),
   };
-  return facts;
 }
