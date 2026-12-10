@@ -11,6 +11,7 @@ import { addDays, torontoDay } from "@/lib/toronto-time";
 import {
   artistPath,
   EventCardSkeleton,
+  GoingLine,
   isTonight,
   mainGenre,
   priceColor,
@@ -587,6 +588,9 @@ function EventCard({
               </>
             )}
           </p>
+
+          {/* Friends going, then everyone going */}
+          <GoingLine event={e} />
         </div>
 
         {/* Right: price + going button */}
