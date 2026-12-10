@@ -159,6 +159,14 @@ export const mainGenre = (event: Pick<ShowEvent, "genres">) => event.genres[0];
 /** The artist page's address for a name. */
 export const artistPath = (name: string) => `/artist/${encodeURIComponent(name)}`;
 
+/** Whether a player's show has a band to name yet (its artist is its title until then). */
+export const hasHeadliner = (show: { title: string; artistName: string }) =>
+  show.artistName !== show.title;
+
+/** Where a show's name links: its headliner's page, or the show itself before it has one. */
+export const headlinerPath = (show: { id: string; title: string; artistName: string }) =>
+  hasHeadliner(show) ? artistPath(show.artistName) : `/event/${show.id}`;
+
 /** Where "Get Tickets" goes: the show's ticket link, else the venue's website. */
 export const ticketLink = (event: Pick<ShowEvent, "ticketUrl" | "venue">) =>
   event.ticketUrl || event.venue.website || null;

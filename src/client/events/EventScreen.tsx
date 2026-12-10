@@ -25,6 +25,7 @@ import { CancelEventDialog } from "./CancelEventDialog";
 import {
   artistPath,
   forgetEventLists,
+  hasHeadliner,
   isTonight,
   mainGenre,
   priceColor,
@@ -298,17 +299,19 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               >
                 {event.title}
               </h1>
-              <Link
-                href={artistPath(event.artistName)}
-                style={{
-                  color: "#22d3ee",
-                  fontWeight: 700,
-                  fontSize: "14px",
-                  textDecoration: "none",
-                }}
-              >
-                🎤 {event.artistName}
-              </Link>
+              {hasHeadliner(event) && (
+                <Link
+                  href={artistPath(event.artistName)}
+                  style={{
+                    color: "#22d3ee",
+                    fontWeight: 700,
+                    fontSize: "14px",
+                    textDecoration: "none",
+                  }}
+                >
+                  🎤 {event.artistName}
+                </Link>
+              )}
               {genre && (
                 <div style={{ marginTop: 6 }}>
                   <span

@@ -11,7 +11,7 @@ import { showDate, showDay, showIsOn, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
 import {
-  artistPath,
+  headlinerPath,
   EventCardSkeleton,
   isTonight,
   RefreshingIndicator,
@@ -211,7 +211,7 @@ export function MyEventsScreen() {
                       <span style={badge("linear-gradient(135deg,#fbbf24,#f59e0b)")}>TONIGHT</span>
                     )}
                     <Link
-                      href={artistPath(e.artistName)}
+                      href={headlinerPath(e)}
                       style={{ textDecoration: "none", display: "block" }}
                     >
                       <h3

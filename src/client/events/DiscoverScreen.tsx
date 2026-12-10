@@ -9,7 +9,7 @@ import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, genreColor, showDay, showTime } from "@/lib/events";
 import { addDays, torontoDay } from "@/lib/toronto-time";
 import {
-  artistPath,
+  headlinerPath,
   EventCardSkeleton,
   isTonight,
   mainGenre,
@@ -558,10 +558,7 @@ export function EventCard({
           </div>
 
           {/* Artist name */}
-          <Link
-            href={artistPath(e.artistName)}
-            style={{ textDecoration: "none", display: "block" }}
-          >
+          <Link href={headlinerPath(e)} style={{ textDecoration: "none", display: "block" }}>
             <h3
               style={{
                 fontFamily: "Poppins,sans-serif",
