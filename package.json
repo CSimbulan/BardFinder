@@ -75,11 +75,5 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true,
-    "prisma@7.10.1": true,
-    "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
-    "@prisma/engines@7.10.1": true
   }
 }

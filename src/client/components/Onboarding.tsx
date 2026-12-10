@@ -27,7 +27,7 @@ const FEATURES = [
   {
     icon: "🎭",
     title: "Your Character",
-    desc: "Build a pixel character, pick your fave genres, unlock gear and emotes",
+    desc: "Build a pixel character, pick your music vibe, unlock gear and emotes",
   },
 ];
 

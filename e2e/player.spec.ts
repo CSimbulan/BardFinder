@@ -21,12 +21,10 @@ test("a new account makes its character before anything else", async ({ page }) 
   await name.fill("Night Owl");
   await page.getByRole("button", { name: "Next →" }).click();
 
-  // A look, then genres (at least one), then in.
+  // A typed genre, then in.
   await page.getByRole("button", { name: "Mohawk" }).click();
-  await page.getByRole("button", { name: "Next →" }).click();
-  await expect(page.getByRole("heading", { name: "Pick Your Genres" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Enter BardFinder/ })).toBeDisabled();
-  await page.getByRole("button", { name: /shoegaze/i }).click();
+  await page.getByRole("button", { name: /Other/ }).click();
+  await page.getByRole("textbox", { name: "Your Genre" }).fill("Shoegaze");
   await page.getByRole("button", { name: /Enter BardFinder/ }).click();
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
 

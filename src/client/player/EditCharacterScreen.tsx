@@ -12,7 +12,7 @@ import { EQUIP_ITEM, ME_QUERY, UNEQUIP_ITEM, UPDATE_CHARACTER } from "@/client/o
 import { soundEquip } from "@/client/sounds";
 import type { MeQuery } from "@/gql/graphql";
 import { STORE_ITEMS, type Slot, type StoreItem } from "@/lib/store-catalog";
-import { CustomiseLook, draftFrom, draftToCharacter } from "./CustomiseLook";
+import { CustomiseLook, draftFrom, draftToCharacter, lookReady } from "./CustomiseLook";
 
 // Edit Character, carried over from the old app: the character on a stage, the five equipment
 // slots under it, and tabs for changing the look (saved with Save) or the clothes (each change
@@ -60,7 +60,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
   const [unequipItem] = useMutation(UNEQUIP_ITEM);
 
   const gear = gearFor(profile.equipped);
-  const canSave = true;
+  const canSave = lookReady(draft);
 
   const back = () => router.push("/profile");
 

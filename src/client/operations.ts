@@ -19,6 +19,7 @@ export const PROFILE_FIELDS = graphql(`
       hair
       hairColor
       outfit
+      vibe
     }
     equipped {
       hat
@@ -47,16 +48,8 @@ export const ME_QUERY = graphql(`
 `);
 
 export const CREATE_CHARACTER = graphql(`
-  mutation CreateCharacter(
-    $playerName: String!
-    $character: CharacterInput!
-    $favoriteGenres: [String!]!
-  ) {
-    createCharacter(
-      playerName: $playerName
-      character: $character
-      favoriteGenres: $favoriteGenres
-    ) {
+  mutation CreateCharacter($playerName: String!, $character: CharacterInput!) {
+    createCharacter(playerName: $playerName, character: $character) {
       ...ProfileFields
     }
   }
@@ -687,12 +680,12 @@ export const PLAYER_FIELDS = graphql(`
     level
     relation
     achievements
-    favoriteGenres
     character {
       skin
       hair
       hairColor
       outfit
+      vibe
     }
     equipped {
       hat

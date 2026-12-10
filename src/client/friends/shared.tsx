@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { genreInfo } from "@/lib/character";
+import { VIBES } from "@/lib/character";
 import type { PlayerFieldsFragment } from "@/gql/graphql";
 
 // Pieces the Friends page and a friend's profile share.
 
 export type FriendPlayer = PlayerFieldsFragment;
 
-/** The old Friends page's round avatar: their first favourite genre's emoji on their outfit colour. */
+/** The old Friends page's round avatar: their vibe's emoji on their outfit colour. */
 export function FriendAvatar({ player, size = 48 }: { player: FriendPlayer; size?: number }) {
-  const genre = genreInfo(player.favoriteGenres[0] ?? "");
+  const vibe = VIBES.find((v) => v.id === player.character?.vibe);
   const color = player.character?.outfit ?? "#1e40af";
   return (
     <div
@@ -29,7 +29,7 @@ export function FriendAvatar({ player, size = 48 }: { player: FriendPlayer; size
         boxShadow: `0 0 12px ${color}40`,
       }}
     >
-      {genre?.emoji ?? "🎵"}
+      {vibe?.emoji ?? "🎵"}
     </div>
   );
 }

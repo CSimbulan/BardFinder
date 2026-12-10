@@ -27,57 +27,45 @@ export const HAIR_STYLES = [
 // prettier-ignore
 export const OUTFIT_COLORS = ["#1a1a2e", "#16213e", "#0f3460", "#533483", "#e94560", "#f5a623", "#22d3ee", "#2ecc71", "#e74c3c", "#ffffff"] as const;
 
-/**
- * Genres a player can pick as favourites (when making their character and on their profile).
- * Discover filters shows by them, so it's a fixed list: a genre that's missing gets added here.
- */
+/** Music vibes to pick from. "other" isn't a vibe: it opens a box to type your own. */
 // prettier-ignore
-export const GENRES = [
-  { id: "rock", emoji: "🎸", color: "#ef4444" },
-  { id: "pop", emoji: "✨", color: "#f472b6" },
-  { id: "jazz", emoji: "🎷", color: "#f59e0b" },
-  { id: "blues", emoji: "🎺", color: "#3b82f6" },
-  { id: "country", emoji: "🤠", color: "#d97706" },
-  { id: "electronic", emoji: "🎧", color: "#a855f7" },
-  { id: "hip_hop", emoji: "🎤", color: "#f97316" },
-  { id: "reggae", emoji: "🌿", color: "#22c55e" },
-  { id: "folk", emoji: "🪕", color: "#84cc16" },
-  { id: "classical", emoji: "🎼", color: "#e879f9" },
-  { id: "indie", emoji: "🎻", color: "#22d3ee" },
-  { id: "punk", emoji: "🤘", color: "#ec4899" },
-  { id: "metal", emoji: "🔥", color: "#6b7280" },
-  { id: "r&b", emoji: "💜", color: "#8b5cf6" },
-  { id: "alternative", emoji: "🌀", color: "#14b8a6" },
-  { id: "indie_rock", emoji: "📻", color: "#06b6d4" },
-  { id: "dream_pop", emoji: "☁️", color: "#c084fc" },
-  { id: "shoegaze", emoji: "👟", color: "#6366f1" },
-  { id: "ambient", emoji: "🌙", color: "#64748b" },
-  { id: "house", emoji: "🏠", color: "#eab308" },
-  { id: "techno", emoji: "🤖", color: "#0ea5e9" },
-  { id: "lo_fi", emoji: "📼", color: "#a78bfa" },
-  { id: "afrobeats", emoji: "🥁", color: "#f59e0b" },
-  { id: "soul", emoji: "💫", color: "#fb923c" },
-  { id: "funk", emoji: "🕺", color: "#d946ef" },
-  { id: "trap", emoji: "🔊", color: "#ef4444" },
-  { id: "math_rock", emoji: "🧮", color: "#0ea5e9" },
-  { id: "prog_metal", emoji: "⚡", color: "#475569" },
+export const VIBES = [
+  { id: "rock", label: "Rock", emoji: "🎸", color: "#ef4444" },
+  { id: "jazz", label: "Jazz", emoji: "🎷", color: "#f59e0b" },
+  { id: "electronic", label: "Electronic", emoji: "🎧", color: "#a855f7" },
+  { id: "indie", label: "Indie", emoji: "🎻", color: "#22d3ee" },
+  { id: "punk", label: "Punk", emoji: "🤘", color: "#ec4899" },
+  { id: "folk", label: "Folk", emoji: "🪕", color: "#84cc16" },
+  { id: "hip_hop", label: "Hip Hop", emoji: "🎤", color: "#f97316" },
+  { id: "blues", label: "Blues", emoji: "🎺", color: "#3b82f6" },
+  { id: "reggae", label: "Reggae", emoji: "🌿", color: "#22c55e" },
+  { id: "metal", label: "Metal", emoji: "🔥", color: "#6b7280" },
+  { id: "classical", label: "Classical", emoji: "🎼", color: "#e879f9" },
+  { id: "country", label: "Country", emoji: "🤠", color: "#d97706" },
+  { id: "dream_pop", label: "Dream Pop", emoji: "☁️", color: "#c084fc" },
+  { id: "prog_metal", label: "Prog Metal", emoji: "⚡", color: "#475569" },
+  { id: "math_rock", label: "Math Rock", emoji: "🧮", color: "#0ea5e9" },
+  { id: "shoegaze", label: "Shoegaze", emoji: "👟", color: "#6366f1" },
+  { id: "other", label: "Other...", emoji: "✏️", color: "#64748b" },
 ] as const;
 
-export type GenreId = (typeof GENRES)[number]["id"];
-
-/** The genre ids, for validation. */
-export const FAVORITE_GENRES = GENRES.map((g) => g.id) as [GenreId, ...GenreId[]];
-
-/** A genre's emoji and colour, or undefined for an id that isn't in the list. */
-export const genreInfo = (id: string) => GENRES.find((g) => g.id === id);
+/** Genres a player can list as favourites on their profile. */
+// prettier-ignore
+export const FAVORITE_GENRES = [
+  "rock", "pop", "jazz", "blues", "country", "electronic", "hip_hop", "reggae", "folk", "classical",
+  "indie", "punk", "metal", "r&b", "alternative", "indie_rock", "dream_pop", "shoegaze", "ambient",
+  "house", "techno", "lo_fi", "afrobeats", "soul", "funk", "trap",
+] as const;
 
 /** "hip_hop" → "hip hop" (shown capitalised by CSS). */
 export const genreLabel = (id: string) => id.replace(/_/g, " ");
 
 export const PLAYER_NAME_MAX = 24;
+export const CUSTOM_VIBE_MAX = 30;
 export const DEFAULT_PLAYER_NAME = "Music Explorer";
 
 export const NAME_NOT_ALLOWED = "Please choose an appropriate name!";
+export const GENRE_NOT_ALLOWED = "That genre name isn't allowed!";
 
 /** No control characters (new lines, tabs, invisible formatting). */
 const PRINTABLE = /^[^\p{Cc}\p{Cf}]*$/u;
@@ -91,6 +79,28 @@ export const playerNameSchema = z
   .regex(PRINTABLE, "Names can't contain special characters")
   .refine((name) => !containsBadWord(name), NAME_NOT_ALLOWED);
 
+/** A genre typed into "Other...", stored lower-cased like the old app did. */
+export const customVibeSchema = z
+  .string()
+  .trim()
+  .min(1, "Type your genre")
+  .max(CUSTOM_VIBE_MAX, `Genres are at most ${CUSTOM_VIBE_MAX} characters`)
+  .regex(PRINTABLE, "Genres can't contain special characters")
+  .refine((genre) => !containsBadWord(genre), GENRE_NOT_ALLOWED)
+  .transform((genre) => genre.toLowerCase());
+
+const PICKED_VIBES = VIBES.map((v) => v.id).filter((id) => id !== "other");
+
+/** A vibe from the list, or the player's own genre (with the typed-genre rules' messages). */
+const vibeSchema = z.string().transform((vibe, ctx) => {
+  if ((PICKED_VIBES as string[]).includes(vibe)) return vibe;
+  // "other" is the button that opens the box, not a genre.
+  const custom = vibe.trim().toLowerCase() === "other" ? null : customVibeSchema.safeParse(vibe);
+  if (custom?.success) return custom.data;
+  ctx.addIssue({ code: "custom", message: custom?.error.issues[0]?.message ?? "Pick a vibe" });
+  return z.NEVER;
+});
+
 export const characterSchema = z.object({
   skin: z.enum(SKIN_TONES, "Pick a skin tone from the list"),
   hair: z.enum(
@@ -99,6 +109,7 @@ export const characterSchema = z.object({
   ),
   hairColor: z.enum(HAIR_COLORS, "Pick a hair colour from the list"),
   outfit: z.enum(OUTFIT_COLORS, "Pick an outfit colour from the list"),
+  vibe: vibeSchema,
 });
 
 export type Character = z.output<typeof characterSchema>;
@@ -108,6 +119,7 @@ export const DEFAULT_CHARACTER: Character = {
   hair: "short",
   hairColor: HAIR_COLORS[0],
   outfit: OUTFIT_COLORS[0],
+  vibe: "rock",
 };
 
 /** A stored character, or null if there isn't a valid one. */
@@ -120,9 +132,3 @@ export const favoriteGenresSchema = z
   .array(z.enum(FAVORITE_GENRES, "Pick genres from the list"))
   .max(FAVORITE_GENRES.length)
   .transform((genres) => [...new Set(genres)]);
-
-/** A new player's genres: at least one, so Discover has something to go on. */
-export const newPlayerGenresSchema = favoriteGenresSchema.refine(
-  (genres) => genres.length > 0,
-  "Pick at least one genre",
-);
