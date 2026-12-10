@@ -1,13 +1,20 @@
 "use client";
 
-import { useQuery } from "@apollo/client/react";
+import { getApolloContext, useQuery } from "@apollo/client/react";
 import Link from "next/link";
+import { useContext } from "react";
 import { INBOX_UNREAD_QUERY } from "@/client/operations";
 
 // The Inbox button everyone has: on the map and in page headers, with how many things are new or
 // waiting for an answer. The count comes from the query the app shell polls.
 
+/** Nothing on pages outside the app (the legal pages), which have no API client. */
 export function InboxBell({ size = 40 }: { size?: number }) {
+  const { client } = useContext(getApolloContext());
+  return client ? <Bell size={size} /> : null;
+}
+
+function Bell({ size }: { size: number }) {
   const { data } = useQuery(INBOX_UNREAD_QUERY, { fetchPolicy: "cache-first" });
   const unread = data?.inboxUnread ?? 0;
   return (
