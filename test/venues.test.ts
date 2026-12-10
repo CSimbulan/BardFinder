@@ -139,7 +139,7 @@ describe("the map's venue list (GET /api/venues)", () => {
     await db().venue.update({ where: { id: "osm-node-30" }, data: { hidden: true } });
 
     const res = await getVenues();
-    expect(res.headers.get("Cache-Control")).toContain("s-maxage=3600");
+    expect(res.headers.get("Content-Type")).toBe("application/json");
     const body = (await res.json()) as { attribution: string; venues: MapVenueEntry[] };
     expect(body.attribution).toBe("© OpenStreetMap contributors");
     const ids = body.venues.map((v) => v.id);
@@ -162,6 +162,33 @@ describe("the map's venue list (GET /api/venues)", () => {
       t: "pub",
       pts: 10,
     });
+  });
+
+  it("answers 304 while the list is unchanged, and a new tag once a venue changes", async () => {
+    await syncVenues(db(), [HORSESHOE, NEW_PUB]);
+    const first = await getVenues(new Request("http://test/api/venues"));
+    // Browsers check every time; the CDN keeps a copy for a minute.
+    expect(first.headers.get("Cache-Control")).toBe("public, no-cache");
+    expect(first.headers.get("CDN-Cache-Control")).toBe(
+      "public, s-maxage=60, stale-while-revalidate=60",
+    );
+    const etag = first.headers.get("ETag")!;
+    expect(etag).toMatch(/^"[\w-]+"$/);
+
+    const ask = (tags: string) =>
+      getVenues(new Request("http://test/api/venues", { headers: { "If-None-Match": tags } }));
+    const same = await ask(etag);
+    expect(same.status).toBe(304);
+    expect(await same.text()).toBe("");
+    expect((await ask(`"other", W/${etag}`)).status).toBe(304);
+
+    // An admin hides a venue: the old tag no longer matches, and the list comes back in full.
+    await db().venue.update({ where: { id: "osm-node-20" }, data: { hidden: true } });
+    const changed = await ask(etag);
+    expect(changed.status).toBe(200);
+    expect(changed.headers.get("ETag")).not.toBe(etag);
+    const body = (await changed.json()) as { venues: MapVenueEntry[] };
+    expect(body.venues.map((v) => v.id)).not.toContain("osm-node-20");
   });
 });
 

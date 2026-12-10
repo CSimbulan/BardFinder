@@ -76,6 +76,9 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await page.getByLabel("TICKET PRICE").fill("0");
   await page.getByRole("button", { name: "Save Changes" }).click();
   await expect(page.getByText("Changes saved ✓")).toBeVisible();
+  // The page then drops ?saved from the address; wait for that, or in Firefox it can cancel the
+  // next page load (NS_BINDING_ABORTED).
+  await expect(page).toHaveURL(/\/event\/[^/?]+$/);
   await expect(page.getByRole("heading", { level: 1, name: "E2E Jazz Jam 2" })).toBeVisible();
   await expect(page.getByText("Free", { exact: true })).toBeVisible();
 
