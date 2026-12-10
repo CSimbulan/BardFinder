@@ -116,6 +116,8 @@ model Profile {
   favoriteGenres   String[]  @default([])
   /// When their favourite genres last grew (for the "add a genre" quest).
   genresGrewAt     DateTime?
+  /// When they finished or skipped the welcome tutorial; null shows it on the map.
+  tutorialSeenAt   DateTime?
   /// { notifications, location, friends_visible }
   settings         Json      @default("{}")
   /// Balances; CHECK constraints keep them at 0 or more. Changed only with a PointEntry.

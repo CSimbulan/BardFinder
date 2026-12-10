@@ -9,6 +9,7 @@ export const PROFILE_FIELDS = graphql(`
     playerName
     friendCode
     characterCreated
+    tutorialSeen
     level
     points
     coins
@@ -58,6 +59,15 @@ export const CREATE_CHARACTER = graphql(`
       favoriteGenres: $favoriteGenres
     ) {
       ...ProfileFields
+    }
+  }
+`);
+
+export const FINISH_TUTORIAL = graphql(`
+  mutation FinishTutorial {
+    finishTutorial {
+      id
+      tutorialSeen
     }
   }
 `);
@@ -1053,6 +1063,27 @@ export const SET_LINEUP_SET_TIME = graphql(`
   mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {
     setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {
       ...LineupEventFields
+    }
+  }
+`);
+
+export const SEARCH_QUERY = graphql(`
+  query Search($text: String, $genre: String) {
+    search(text: $text, genre: $genre) {
+      venues {
+        id
+        name
+        venueType
+        address
+      }
+      events {
+        ...EventFields
+      }
+      artists {
+        id
+        name
+        genre
+      }
     }
   }
 `);

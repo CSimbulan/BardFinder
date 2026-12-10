@@ -317,6 +317,13 @@
     }
   }
 
+  /* The offline pill drops in like a toast, and wraps rather than run off a phone screen. */
+  .bf-offline-banner {
+    animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+  }
+
   /* ── Dialogs (the native <dialog>, in the app's dark glass) ── */
   .bf-dialog {
     /* Centred, as browsers draw dialogs (Tailwind's reset sets every margin to 0). */

@@ -1,13 +1,20 @@
 "use client";
 
-import { useQuery } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gearFor } from "@/client/avatar/draw";
 import { BuskerPost } from "@/client/buskers/BuskerPost";
 import { BuskerSheet } from "@/client/buskers/BuskerSheet";
+import { Tutorial } from "@/client/components/Tutorial";
 import { mainGenre } from "@/client/events/shared";
-import { BUSKER_PINS_QUERY, EVENTS_TODAY_QUERY, ME_QUERY } from "@/client/operations";
+import {
+  BUSKER_PINS_QUERY,
+  EVENTS_TODAY_QUERY,
+  FINISH_TUTORIAL,
+  ME_QUERY,
+} from "@/client/operations";
 import type { Fix } from "@/client/points/geolocation";
 import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
 import { useCheckIn } from "@/client/points/use-check-in";
@@ -91,6 +98,10 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const [buskerId, setBuskerId] = useState<string | null>(null);
   const selectedBusker = buskers.find((b) => b.id === buskerId) ?? null;
   const profile = meData?.me?.profile;
+  const router = useRouter();
+  // The welcome tutorial, until they finish or skip it once (the account remembers).
+  const [finishTutorial] = useMutation(FINISH_TUTORIAL);
+  const [tutorialDone, setTutorialDone] = useState(false);
 
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
   // The same position with its accuracy, for the "You're nearby" card.
@@ -481,7 +492,19 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         >
           <span style={{ fontSize: 20 }}>📍</span>
         </Fab>
+        <Fab onClick={() => router.push("/search")} label="Search" glow="rgba(34,211,238,0.3)">
+          <span style={{ fontSize: 20 }}>🔍</span>
+        </Fab>
       </div>
+
+      <Tutorial
+        open={profile?.tutorialSeen === false && !tutorialDone}
+        onDone={() => {
+          setTutorialDone(true);
+          // If saving fails it shows again next time, which is harmless.
+          finishTutorial().catch(() => {});
+        }}
+      />
 
       <BuskerPost
         open={showBuskerPost}

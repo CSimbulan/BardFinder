@@ -4,10 +4,12 @@ import { useQuery } from "@apollo/client/react";
 import {
   ChevronRight,
   FileText,
+  GraduationCap,
   Info,
   KeyRound,
   LogOut,
   Shield,
+  Smartphone,
   Trash2,
   Users,
   type LucideIcon,
@@ -18,7 +20,9 @@ import { deleteAccountAction, signOutAction } from "@/app/auth-actions";
 import { ChangePasswordForm } from "@/client/components/auth-forms";
 import { Field, Notice } from "@/client/components/auth-ui";
 import { PageHeader } from "@/client/components/PageHeader";
+import { Tutorial } from "@/client/components/Tutorial";
 import { ME_QUERY } from "@/client/operations";
+import { promptInstall, useInstallState, type InstallState } from "@/client/pwa";
 
 // Settings, carried over from the old app. The Preferences toggles are left out until they do
 // something. Change Password moved here from the placeholder home page, and Delete Account
@@ -85,7 +89,7 @@ function RowContent({
           {label}
         </p>
         {sublabel && (
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>{sublabel}</p>
+          <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "11px", margin: 0 }}>{sublabel}</p>
         )}
       </div>
       {chevron && <ChevronRight size={16} color="rgba(255,255,255,0.25)" aria-hidden="true" />}
@@ -113,6 +117,62 @@ function SectionTitle({ children }: { children: ReactNode }) {
     >
       {children}
     </h2>
+  );
+}
+
+/** What the Install App row says, by where installing stands on this device. */
+const INSTALL_NOTE: Record<InstallState, string> = {
+  installed: "You're using the installed app",
+  prompt: "Add BardFinder to your home screen",
+  ios: "In Safari, tap Share, then Add to Home Screen",
+  manual: "In your browser's menu, choose Install or Add to Home Screen",
+};
+
+/** Install the app on this device, and the welcome tutorial again. */
+function AppSection() {
+  const install = useInstallState();
+  const [tutorial, setTutorial] = useState(false);
+  const installRow = (
+    <RowContent
+      icon={Smartphone}
+      label={install === "installed" ? "App Installed" : "Install App"}
+      sublabel={INSTALL_NOTE[install]}
+      color="#22c55e"
+      chevron={install === "prompt"}
+    />
+  );
+  return (
+    <div style={card}>
+      <SectionTitle>APP</SectionTitle>
+      {install === "prompt" ? (
+        <button
+          type="button"
+          onClick={() => void promptInstall()}
+          style={{ ...rowStyle, cursor: "pointer" }}
+          {...hover}
+        >
+          {installRow}
+        </button>
+      ) : (
+        <div style={rowStyle} data-testid="install-app">
+          {installRow}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setTutorial(true)}
+        style={{ ...rowStyle, cursor: "pointer" }}
+        {...hover}
+      >
+        <RowContent
+          icon={GraduationCap}
+          label="Show Tutorial"
+          sublabel="A quick tour of what you can do"
+          color="#fbbf24"
+        />
+      </button>
+      <Tutorial open={tutorial} onDone={() => setTutorial(false)} />
+    </div>
   );
 }
 
@@ -210,6 +270,8 @@ export function SettingsScreen({
             </div>
           </div>
         </div>
+
+        <AppSection />
 
         {/* Legal */}
         <div style={card}>

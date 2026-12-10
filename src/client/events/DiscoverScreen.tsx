@@ -94,25 +94,56 @@ export function DiscoverScreen() {
       {refreshing && <RefreshingIndicator />}
 
       {/* Header */}
-      <div style={{ marginBottom: 16 }}>
-        <h1
+      <div
+        style={{
+          marginBottom: 16,
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
+        <div>
+          <h1
+            style={{
+              fontFamily: "Poppins,sans-serif",
+              fontWeight: 900,
+              color: "white",
+              fontSize: "1.9rem",
+              margin: "0 0 2px",
+            }}
+          >
+            {isSearching ? "🔍 Results" : "🎵 Discover"}
+          </h1>
+          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "13px", margin: 0 }}>
+            {loading
+              ? " "
+              : isSearching
+                ? `${filtered.length} show${filtered.length !== 1 ? "s" : ""} found`
+                : `${todayEvents.length} live tonight in Toronto`}
+          </p>
+        </div>
+        <Link
+          href="/search"
+          aria-label="Search venues, shows and artists"
+          title="Search Everything"
           style={{
-            fontFamily: "Poppins,sans-serif",
-            fontWeight: 900,
-            color: "white",
-            fontSize: "1.9rem",
-            margin: "0 0 2px",
+            width: 44,
+            height: 44,
+            borderRadius: "50%",
+            flexShrink: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(15,15,40,0.9)",
+            border: "2px solid rgba(34,211,238,0.35)",
+            boxShadow: "0 4px 16px rgba(34,211,238,0.2)",
+            fontSize: "1.1rem",
+            textDecoration: "none",
           }}
         >
-          {isSearching ? "🔍 Results" : "🎵 Discover"}
-        </h1>
-        <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "13px", margin: 0 }}>
-          {loading
-            ? " "
-            : isSearching
-              ? `${filtered.length} show${filtered.length !== 1 ? "s" : ""} found`
-              : `${todayEvents.length} live tonight in Toronto`}
-        </p>
+          🔍
+        </Link>
       </div>
 
       {/* Search bar */}
@@ -418,7 +449,7 @@ function Section({
   );
 }
 
-function EventCard({
+export function EventCard({
   event: e,
   today,
   onToggleGoing,
