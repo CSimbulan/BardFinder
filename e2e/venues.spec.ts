@@ -54,8 +54,15 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await expect(admin.getByText(`✓ ${venueName} is on the map`)).toBeVisible();
 
   // The player now has the venue's dashboard, and posts an open slot.
+  // Venues you run are folded into the More menu's My Venues group.
   await owner.goto("/");
-  await openDrawerLink(owner, venueName);
+  await owner
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("button", { name: "More" })
+    .click();
+  const more = owner.getByRole("dialog", { name: "More" });
+  await more.getByRole("button", { name: /My Venues \(1\)/ }).click();
+  await more.getByRole("link", { name: venueName }).click();
   await expect(owner.getByText("Venue Manager")).toBeVisible();
   const dashboard = owner.url();
   const venuePath = new URL(dashboard).pathname.replace(/\/dashboard$/, "");
