@@ -28,7 +28,24 @@ test("a new account makes its character before anything else", async ({ page }) 
   await expect(page.getByRole("button", { name: /Enter BardFinder/ })).toBeDisabled();
   await page.getByRole("button", { name: /shoegaze/i }).click();
   await page.getByRole("button", { name: /Enter BardFinder/ }).click();
+
+  // The welcome tutorial, once: through every step to the end.
+  const tutorial = page.getByRole("dialog");
+  await expect(tutorial.getByRole("heading", { name: "Find Live Music Tonight" })).toBeVisible();
+  for (const next of ["Check In & Earn Points", "Your Character", "Buskers"]) {
+    await tutorial.getByRole("button", { name: "Next →" }).click();
+    await expect(tutorial.getByRole("heading", { name: next })).toBeVisible();
+  }
+  // The dots jump straight to a step.
+  await tutorial.getByRole("button", { name: "Step 7: It's All Free" }).click();
+  await expect(tutorial.getByText("7 of 7")).toBeVisible();
+  await tutorial.getByRole("button", { name: "🎵 Let's Go!" }).click();
+  await expect(tutorial).toBeHidden();
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  // The account remembers: it doesn't come back.
+  await page.reload();
+  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
 
   // The profile shows them; the wizard can't be done twice.
   await page.goto("/profile");

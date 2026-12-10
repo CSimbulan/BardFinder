@@ -418,6 +418,11 @@ type Mutation {
   equipItem(itemId: ID!): Profile!
 
   """
+  Mark the welcome tutorial as seen (finished or skipped), so it doesn't show again.
+  """
+  finishTutorial: Profile!
+
+  """
   Put yourself on the map as a busker for 1-4 hours. Ends any set you're already live with.
   """
   goLive(input: PerformingPinInput!): BuskerPin!
@@ -682,6 +687,9 @@ type Profile {
   playerName: String!
   points: Int!
 
+  """Whether they've finished or skipped the welcome tutorial."""
+  tutorialSeen: Boolean!
+
   """
   Weeks in a row with a check-in (this week, or last week while this has none).
   """
@@ -779,6 +787,11 @@ type Query {
   """Admins: upcoming shows players created, newest first."""
   recentPlayerEvents: [Event!]!
 
+  """
+  Search venues, upcoming shows and artists. Text shorter than 2 characters is ignored; with neither text nor genre, nothing matches.
+  """
+  search(genre: String, text: String): SearchResults!
+
   """Profiles whose name contains the text (2 letters or more), at most 10."""
   searchArtists(text: String!): [ArtistProfile!]!
 
@@ -802,6 +815,26 @@ enum ReviewStatus {
   """Waiting for an admin."""
   PENDING
   REJECTED
+}
+
+"""
+What matched a search. Text matches names (and addresses, show titles); a genre matches shows and artists.
+"""
+type SearchResults {
+  """
+  Artist profiles (not hidden) whose name matches the text, in the genre if one is given.
+  """
+  artists: [ArtistProfile!]!
+
+  """
+  Listed shows from today on whose title, artist or venue matches, earliest first.
+  """
+  events: [Event!]!
+
+  """
+  Visible venues whose name matches the text, then those whose address does (genre doesn't apply).
+  """
+  venues: [Venue!]!
 }
 
 """An artist applying for an open slot. Seen by the venue's manager."""

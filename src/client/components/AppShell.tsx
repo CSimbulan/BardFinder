@@ -22,6 +22,13 @@ const NAV = [
 
 const ACTIONS = [
   { icon: "👥", label: "Friends", path: "/friends", color: "#22d3ee", desc: "See who's going out" },
+  {
+    icon: "🔍",
+    label: "Search",
+    path: "/search",
+    color: "#22d3ee",
+    desc: "Venues, shows and artists",
+  },
   { icon: "🛍️", label: "Store", path: "/store", color: "#a855f7", desc: "Spend your points" },
   {
     icon: "🎸",

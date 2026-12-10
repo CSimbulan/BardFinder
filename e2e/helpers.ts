@@ -9,6 +9,14 @@ export async function makeCharacter(page: Page, name = "E2E Bard") {
   await page.getByRole("button", { name: "Next →" }).click();
   await page.getByRole("button", { name: /jazz/i }).click();
   await page.getByRole("button", { name: /Enter BardFinder/ }).click();
+  await skipTutorial(page);
+}
+
+/** A new player's first visit to the map opens the welcome tutorial: skip it. */
+export async function skipTutorial(page: Page) {
+  const tutorial = page.getByRole("dialog", { name: "Find Live Music Tonight" });
+  await tutorial.getByRole("button", { name: "Skip" }).click();
+  await expect(tutorial).toBeHidden();
   await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
 }
 

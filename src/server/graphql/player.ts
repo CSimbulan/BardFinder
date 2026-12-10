@@ -82,6 +82,10 @@ export function addPlayerSchema(builder: Builder) {
     }),
     equipped: t.field({ type: EquippedRef, resolve: (profile) => parseEquipped(profile.equipped) }),
     favoriteGenres: t.exposeStringList("favoriteGenres"),
+    tutorialSeen: t.boolean({
+      description: "Whether they've finished or skipped the welcome tutorial.",
+      resolve: (profile) => profile.tutorialSeenAt !== null,
+    }),
     checkInCount: t.int({
       description: 'Check-ins so far ("shows attended"): levels and trophies come from this.',
       resolve: (profile) => db().checkIn.count({ where: { userId: profile.userId } }),
@@ -121,6 +125,21 @@ export function addPlayerSchema(builder: Builder) {
           if (!exists) throw notFound("Profile");
           throw badInput("Your character is already made. Change it from your profile.");
         }
+        return db().profile.findUniqueOrThrow({ ...query, where: { userId } });
+      },
+    }),
+
+    finishTutorial: t.prismaField({
+      type: "Profile",
+      description:
+        "Mark the welcome tutorial as seen (finished or skipped), so it doesn't show again.",
+      resolve: async (query, _root, _args, ctx) => {
+        const userId = requireUserId(ctx);
+        const { count } = await db().profile.updateMany({
+          where: { userId },
+          data: { tutorialSeenAt: new Date() },
+        });
+        if (count === 0) throw notFound("Profile");
         return db().profile.findUniqueOrThrow({ ...query, where: { userId } });
       },
     }),

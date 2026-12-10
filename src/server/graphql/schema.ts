@@ -7,6 +7,7 @@ import { addEventSchema } from "./events";
 import { addLineupSchema } from "./lineups";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
+import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
 import { addVenueSchema } from "./venues";
 
@@ -155,6 +156,7 @@ export function buildSchema() {
   addVenueSchema(builder);
   addSocialSchema(builder, playerTypes);
   addLineupSchema(builder, eventTypes);
+  addSearchSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

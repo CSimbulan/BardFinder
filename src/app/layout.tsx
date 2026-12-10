@@ -8,6 +8,8 @@ import "@fontsource/poppins/700.css";
 import "@fontsource/poppins/800.css";
 import "@fontsource/poppins/900.css";
 import "./globals.css";
+import { OfflineBanner } from "@/client/components/OfflineBanner";
+import { PwaSetup } from "@/client/components/PwaSetup";
 
 export const metadata: Metadata = {
   title: "BardFinder Toronto",
@@ -27,7 +29,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <OfflineBanner />
+        <PwaSetup />
+      </body>
     </html>
   );
 }

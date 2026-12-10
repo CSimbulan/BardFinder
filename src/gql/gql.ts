@@ -14,9 +14,10 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": typeof types.ProfileFieldsFragmentDoc,
+    "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": typeof types.ProfileFieldsFragmentDoc,
     "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.MeDocument,
     "\n  mutation CreateCharacter(\n    $playerName: String!\n    $character: CharacterInput!\n    $favoriteGenres: [String!]!\n  ) {\n    createCharacter(\n      playerName: $playerName\n      character: $character\n      favoriteGenres: $favoriteGenres\n    ) {\n      ...ProfileFields\n    }\n  }\n": typeof types.CreateCharacterDocument,
+    "\n  mutation FinishTutorial {\n    finishTutorial {\n      id\n      tutorialSeen\n    }\n  }\n": typeof types.FinishTutorialDocument,
     "\n  mutation UpdateCharacter($character: CharacterInput!) {\n    updateCharacter(character: $character) {\n      ...ProfileFields\n    }\n  }\n": typeof types.UpdateCharacterDocument,
     "\n  mutation UpdateProfile($playerName: String, $favoriteGenres: [String!]) {\n    updateProfile(playerName: $playerName, favoriteGenres: $favoriteGenres) {\n      ...ProfileFields\n    }\n  }\n": typeof types.UpdateProfileDocument,
     "\n  mutation BuyItem($itemId: ID!) {\n    buyItem(itemId: $itemId) {\n      id\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.BuyItemDocument,
@@ -97,11 +98,13 @@ type Documents = {
     "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": typeof types.RemoveFromLineupDocument,
     "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.MoveLineupSlotDocument,
     "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.SetLineupSetTimeDocument,
+    "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": typeof types.SearchDocument,
 };
 const documents: Documents = {
-    "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
+    "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
     "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.MeDocument,
     "\n  mutation CreateCharacter(\n    $playerName: String!\n    $character: CharacterInput!\n    $favoriteGenres: [String!]!\n  ) {\n    createCharacter(\n      playerName: $playerName\n      character: $character\n      favoriteGenres: $favoriteGenres\n    ) {\n      ...ProfileFields\n    }\n  }\n": types.CreateCharacterDocument,
+    "\n  mutation FinishTutorial {\n    finishTutorial {\n      id\n      tutorialSeen\n    }\n  }\n": types.FinishTutorialDocument,
     "\n  mutation UpdateCharacter($character: CharacterInput!) {\n    updateCharacter(character: $character) {\n      ...ProfileFields\n    }\n  }\n": types.UpdateCharacterDocument,
     "\n  mutation UpdateProfile($playerName: String, $favoriteGenres: [String!]) {\n    updateProfile(playerName: $playerName, favoriteGenres: $favoriteGenres) {\n      ...ProfileFields\n    }\n  }\n": types.UpdateProfileDocument,
     "\n  mutation BuyItem($itemId: ID!) {\n    buyItem(itemId: $itemId) {\n      id\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.BuyItemDocument,
@@ -182,6 +185,7 @@ const documents: Documents = {
     "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": types.RemoveFromLineupDocument,
     "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": types.MoveLineupSlotDocument,
     "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": types.SetLineupSetTimeDocument,
+    "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": types.SearchDocument,
 };
 
 /**
@@ -201,7 +205,7 @@ export function graphql(source: string): unknown;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n"): (typeof documents)["\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n"];
+export function graphql(source: "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n"): (typeof documents)["\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    checkInCount\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -210,6 +214,10 @@ export function graphql(source: "\n  query Me {\n    me {\n      id\n      email
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateCharacter(\n    $playerName: String!\n    $character: CharacterInput!\n    $favoriteGenres: [String!]!\n  ) {\n    createCharacter(\n      playerName: $playerName\n      character: $character\n      favoriteGenres: $favoriteGenres\n    ) {\n      ...ProfileFields\n    }\n  }\n"): (typeof documents)["\n  mutation CreateCharacter(\n    $playerName: String!\n    $character: CharacterInput!\n    $favoriteGenres: [String!]!\n  ) {\n    createCharacter(\n      playerName: $playerName\n      character: $character\n      favoriteGenres: $favoriteGenres\n    ) {\n      ...ProfileFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation FinishTutorial {\n    finishTutorial {\n      id\n      tutorialSeen\n    }\n  }\n"): (typeof documents)["\n  mutation FinishTutorial {\n    finishTutorial {\n      id\n      tutorialSeen\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -530,6 +538,10 @@ export function graphql(source: "\n  mutation MoveLineupSlot($slotId: ID!, $earl
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n"): (typeof documents)["\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
