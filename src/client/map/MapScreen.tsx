@@ -15,8 +15,6 @@ import {
   FINISH_TUTORIAL,
   ME_QUERY,
 } from "@/client/operations";
-import type { Fix } from "@/client/points/geolocation";
-import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { BUSKER_POLL_MS } from "@/lib/buskers";
 import { genreLabel } from "@/lib/character";
@@ -27,7 +25,7 @@ import { useMapVenues } from "./use-map-venues";
 import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
 
 // The map page, carried over from the old app's Map.jsx, with the genre filter, "Live Now" and
-// check-ins (the CHECK IN button, the sheet's Check In and the "You're nearby" card). The busker
+// check-ins (the CHECK IN button and the sheet's Check In, both by QR code). The busker
 // button comes back with buskers. Panels over the map are solid
 // instead of blurred (blur is slow in Firefox without a graphics card), slightly more opaque.
 
@@ -104,8 +102,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const [tutorialDone, setTutorialDone] = useState(false);
 
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
-  // The same position with its accuracy, for the "You're nearby" card.
-  const [fix, setFix] = useState<Fix | null>(null);
   const [bearing, setBearing] = useState(0);
   const [isOverview, setIsOverview] = useState(false);
   const [selected, setSelected] = useState<MapVenue | null>(null);
@@ -113,18 +109,13 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [showEvents, setShowEvents] = useState(false);
   const controls = useRef<MapControls | null>(null);
-  const checkIn = useCheckIn({ venues });
+  const checkIn = useCheckIn();
 
   // Where the player is, for the dot and the locate button. Only kept in this page, never sent.
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
       (p) => {
         setUserLocation([p.coords.latitude, p.coords.longitude]);
-        setFix({
-          latitude: p.coords.latitude,
-          longitude: p.coords.longitude,
-          accuracy: p.coords.accuracy,
-        });
       },
       () => {},
     );
@@ -191,12 +182,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           }}
         />
       )}
-      <NearbyCheckIn
-        fix={fix}
-        venues={venues}
-        onCheckIn={checkIn.checkInHere}
-        hidden={selected !== null}
-      />
       {checkIn.ui}
 
       {/* Full screen map */}

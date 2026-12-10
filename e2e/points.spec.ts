@@ -1,93 +1,89 @@
 import { expect, test, type Page } from "@playwright/test";
 import { devSignIn } from "./helpers";
 
-// Check-ins by location, the reward screen and daily quests. The browser's location is faked;
-// QR scanning needs a real camera, so the API tests (test/points.test.ts) cover the QR codes.
+// Check-ins and daily quests. Check-ins are by the venue's QR code only, while a show is on there;
+// scanning needs a real camera, so the API tests (test/points.test.ts) cover the codes and the
+// rules. Here: the button shows up once a show is on, and the scanner has no location fallback.
 
-// The Horseshoe Tavern (v1), and the Cameron House (v20), about 145 m away from it.
-const HORSESHOE = { latitude: 43.6490702, longitude: -79.3958951 };
-const CAMERON_HOUSE = { latitude: 43.648621, longitude: -79.397584 };
+/** Toronto's date ("YYYY-MM-DD") and clock ("HH:MM") `minutesFromNow` from now. */
+function torontoNow(minutesFromNow = 0) {
+  const at = new Date(Date.now() + minutesFromNow * 60_000);
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto" }).format(at);
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Toronto",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+  return { date, clock };
+}
 
-/** The reward screen after a check-in at the venue. */
-const reward = (page: Page, venue: string) => page.getByRole("dialog", { name: venue });
+/** Creates a free show at the venue, on from this minute for two hours, as the signed-in player. */
+async function showOnNow(page: Page, venueId: string, title: string) {
+  const start = torontoNow();
+  const input = {
+    venueId,
+    title,
+    artistName: title,
+    date: start.date,
+    startTime: start.clock,
+    // Earlier than the start means after midnight.
+    endTime: torontoNow(120).clock,
+    genre: "rock",
+    admission: "FREE",
+    price: 0,
+  };
+  const result = await page.evaluate(
+    async (variables) => {
+      const response = await fetch("/api/graphql", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          query: "mutation ($input: EventInput!) { createEvent(input: $input) { id } }",
+          variables,
+        }),
+      });
+      return response.json();
+    },
+    { input },
+  );
+  expect(result.errors).toBeUndefined();
+}
 
-test.describe("standing at the Horseshoe", () => {
-  test.use({ geolocation: HORSESHOE, permissions: ["geolocation"] });
+test("today's quests can be claimed", async ({ page }) => {
+  await devSignIn(page);
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Profile" })
+    .click();
+  const quests = page.getByRole("region", { name: "Quests" });
+  await expect(quests.getByRole("listitem")).toHaveCount(3);
 
-  test("the map offers a check-in nearby, and today's quests can be claimed", async ({ page }) => {
-    await devSignIn(page);
-    await expect(page.getByText("⭐ 0")).toBeVisible();
+  // Claim whatever is ready on the Daily tab (Drop By always is).
+  const complete = quests.getByRole("button", { name: /^Complete / });
+  await expect(complete.first()).toBeVisible();
+  const ready = await complete.count();
+  for (let i = 0; i < ready; i++) {
+    await complete.first().click();
+    await expect(complete).toHaveCount(ready - i - 1);
+  }
+  // The rest still show their progress.
+  await expect(quests.getByLabel(/ of \d done$/)).toHaveCount(3 - ready);
 
-    const nearby = page.getByRole("region", { name: "You're near The Horseshoe Tavern" });
-    await nearby.getByRole("button", { name: "✓ Check In Here" }).click();
-
-    const screen = reward(page, "The Horseshoe Tavern");
-    await expect(screen.getByText("+10", { exact: true })).toBeVisible();
-    await expect(screen.getByText(/Show #1 attended/)).toBeVisible();
-    await screen.getByRole("button", { name: "Let's go! 🎸" }).click();
-    await expect(screen).toBeHidden();
-    // The card doesn't come back for a venue you've checked in at today.
-    await expect(nearby).toBeHidden();
-    await expect(page.getByText("⭐ 10")).toBeVisible();
-
-    // Profile: three daily quests, and the 1-week streak.
-    await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Profile" })
-      .click();
-    const quests = page.getByRole("region", { name: "Quests" });
-    await expect(quests.getByRole("listitem")).toHaveCount(3);
-    const streak = page.getByText("week streak", { exact: true }).locator("..");
-    await expect(streak).toContainText(/1\s*week streak/);
-
-    // Claim whatever is ready on the Daily tab (Drop By always is).
-    const complete = quests.getByRole("button", { name: /^Complete / });
-    const ready = await complete.count();
-    for (let i = 0; i < ready; i++) {
-      await complete.first().click();
-      await expect(complete).toHaveCount(ready - i - 1);
-    }
-    // The rest still show their progress.
-    await expect(quests.getByLabel(/ of \d done$/)).toHaveCount(3 - ready);
-  });
+  // Weekly quests are for going out.
+  await quests.getByRole("tab", { name: /Weekly/ }).click();
+  await expect(quests.getByRole("listitem")).toHaveCount(3);
 });
 
-test.describe("on a venue's page", () => {
-  test.use({ geolocation: CAMERON_HOUSE, permissions: ["geolocation"] });
-
-  test("the scanner checks in by location, within 100 m and once a day", async ({
-    page,
-    context,
-  }) => {
-    await devSignIn(page);
-    await page.goto("/venue/v1");
-    await page.getByRole("button", { name: /I'm Here — Check In/ }).click();
-    const scanner = page.getByRole("dialog", { name: "Scan Venue QR Code" });
-    const useLocation = scanner.getByRole("button", { name: "📍 Use My Location Instead" });
-
-    // Too far away.
-    await useLocation.click();
-    await expect(
-      scanner.getByText(/You're about \d+ m from The Horseshoe Tavern\. Get within 100 m/),
-    ).toBeVisible();
-
-    // Walk over and try again.
-    await context.setGeolocation(HORSESHOE);
-    await useLocation.click();
-    const screen = reward(page, "The Horseshoe Tavern");
-    await expect(screen.getByText("+10", { exact: true })).toBeVisible();
-    await screen.getByRole("button", { name: "Let's go! 🎸" }).click();
-    await expect(page.getByText("You've been here 1 time")).toBeVisible();
-
-    // A second check-in the same day is refused.
-    await page.getByRole("button", { name: /I'm Here — Check In/ }).click();
-    await useLocation.click();
-    await expect(
-      scanner.getByText(
-        "You already checked in at The Horseshoe Tavern today. Come back tomorrow!",
-      ),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(scanner).toBeHidden();
-  });
+test("a venue offers a QR check-in while a show is on", async ({ page }) => {
+  await devSignIn(page);
+  // The Cameron House (v20).
+  await showOnNow(page, "v20", "E2E Late Set");
+  await page.goto("/venue/v20");
+  await page.getByRole("button", { name: /I'm Here — Check In/ }).click();
+  const scanner = page.getByRole("dialog", { name: "Scan Venue QR Code" });
+  await expect(scanner.getByText(/check in while the show is on/)).toBeVisible();
+  await expect(scanner.getByRole("button", { name: /Use My Location/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(scanner).toBeHidden();
 });

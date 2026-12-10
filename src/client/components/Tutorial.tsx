@@ -38,7 +38,7 @@ export const TUTORIAL_STEPS: Step[] = [
     emoji: "📷",
     title: "Check In & Earn Points",
     desc: "At a show, scan the venue's BardFinder QR code at the door. It works on the honour system: check in when you're really there. You earn points, level up and get coins.",
-    tip: "Check-ins open when the show starts, one per venue a day",
+    tip: "Check-ins open when doors open and close when the show ends, one per venue a day",
     color: "#a855f7",
     button: "#7e22ce",
     can: [

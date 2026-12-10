@@ -12,6 +12,7 @@ import {
 } from "../../lib/artists";
 import { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
+import { managesEvent } from "../events/access";
 import { hitLimit } from "../rate-limit";
 import { torontoDayRange } from "../venues/queries";
 import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
@@ -43,27 +44,34 @@ const startOfToday = () => torontoDayRange().gte;
 /** Profiles anyone may see. */
 const SHOWN_ARTIST: Prisma.ArtistProfileWhereInput = { hidden: false };
 
+/** Why a show's lineup can't change any more, or null while it can. */
+function lineupClosed(event: { status: string; startsAt: Date }) {
+  if (event.status === "CANCELLED") return "This show was cancelled";
+  if (event.status === "HIDDEN") return "An admin took this show down";
+  if (event.startsAt < startOfToday()) return "This show has already happened";
+  return null;
+}
+
 /**
- * The signed-in player's own show whose lineup they can still change: a player-made show that
- * isn't cancelled, hidden or over. Anything else is NOT_FOUND or says why.
+ * A show whose lineup the signed-in player runs (its creator, whoever runs the venue, or an admin)
+ * and can still change: player-made, not cancelled, hidden or over. Anything else is NOT_FOUND or
+ * says why.
  */
 async function organisedEvent(db_: Tx | ReturnType<typeof db>, userId: string, eventId: string) {
-  const event = await db_.event.findFirst({
-    where: { id: eventId, createdById: userId, source: "USER" },
-  });
-  if (!event) throw notFound("Event");
-  if (event.status === "CANCELLED") throw badInput("This show was cancelled");
-  if (event.status === "HIDDEN") throw badInput("An admin took this show down");
-  if (event.startsAt < startOfToday()) throw badInput("This show has already happened");
+  const event = await db_.event.findFirst({ where: { id: eventId, source: "USER" } });
+  if (!event || !(await managesEvent(db_, userId, event))) throw notFound("Event");
+  const closed = lineupClosed(event);
+  if (closed) throw badInput(closed);
   return event;
 }
 
-/** A lineup slot on one of the signed-in player's own shows, with its show. */
+/** A lineup slot on a show the signed-in player runs. */
 async function organisedSlot(tx: Tx, userId: string, slotId: string) {
-  const slot = await tx.lineupSlot.findFirst({
-    where: { id: slotId, event: { createdById: userId, source: "USER" } },
+  const slot = await tx.lineupSlot.findUnique({
+    where: { id: slotId },
+    include: { event: { select: { id: true, createdById: true, venueId: true } } },
   });
-  if (!slot) throw notFound("Lineup slot");
+  if (!slot || !(await managesEvent(tx, userId, slot.event))) throw notFound("Lineup slot");
   await organisedEvent(tx, userId, slot.eventId);
   return slot;
 }
@@ -215,9 +223,9 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
     lineupWaiting: t.prismaField({
       type: ["LineupSlot"],
       nullable: true,
-      description: "The organiser only: bands invited, and bands asking to join.",
-      resolve: (query, event, _args, ctx) =>
-        ctx.userId !== null && event.createdById === ctx.userId
+      description: "Whoever runs the show only: bands invited, and bands asking to join.",
+      resolve: async (query, event, _args, ctx) =>
+        (await managesEvent(db(), ctx.userId, event))
           ? db().lineupSlot.findMany({
               ...query,
               where: { eventId: event.id, status: { in: ["INVITED", "REQUESTED"] } },
@@ -227,18 +235,17 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
     }),
     inviteCode: t.string({
       nullable: true,
-      description: "The organiser only: the code bands use to ask to join the lineup.",
-      resolve: (event, _args, ctx) =>
-        ctx.userId !== null && event.createdById === ctx.userId ? event.inviteCode : null,
+      description: "Whoever runs the show only: the code bands use to ask to join the lineup.",
+      resolve: async (event, _args, ctx) =>
+        (await managesEvent(db(), ctx.userId, event)) ? event.inviteCode : null,
     }),
     canManageLineup: t.boolean({
-      description: "Whether the signed-in player can change this show's lineup.",
-      resolve: (event, _args, ctx) =>
-        ctx.userId !== null &&
-        event.createdById === ctx.userId &&
+      description:
+        "Whether the signed-in player can change this show's lineup (its creator, whoever runs the venue, or an admin).",
+      resolve: async (event, _args, ctx) =>
         event.source === "USER" &&
-        (event.status === "ACTIVE" || event.status === "PENDING") &&
-        event.startsAt >= startOfToday(),
+        lineupClosed(event) === null &&
+        (await managesEvent(db(), ctx.userId, event)),
     }),
   }));
 
@@ -591,12 +598,19 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           where: { id: String(slotId) },
           include: {
             artist: { select: { userId: true } },
-            event: { select: { createdById: true } },
+            event: {
+              select: { id: true, createdById: true, venueId: true, status: true, startsAt: true },
+            },
           },
         });
-        if (!slot || (slot.artist.userId !== userId && slot.event.createdById !== userId)) {
+        if (
+          !slot ||
+          (slot.artist.userId !== userId && !(await managesEvent(db(), userId, slot.event)))
+        ) {
           throw notFound("Lineup slot");
         }
+        const closed = lineupClosed(slot.event);
+        if (closed) throw badInput(closed);
         await db().lineupSlot.delete({ where: { id: slot.id } });
         return true;
       },
@@ -632,7 +646,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
     setLineupSetTime: t.prismaField({
       type: "Event",
       description:
-        'Organisers: a band\'s set time ("HH:MM", on the night of the show) and length in minutes. Null clears either.',
+        'Organisers: a band\'s set time ("HH:MM", between doors and the end of the show) and length in minutes. Null clears either.',
       args: {
         slotId: t.arg.id({ required: true }),
         startTime: t.arg.string(),
@@ -645,13 +659,13 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           if (slot.status !== "CONFIRMED")
             throw badInput("Only bands on the lineup have set times");
           const event = await tx.event.findUniqueOrThrow({ where: { id: slot.eventId } });
+          const setMinutes = minutes == null ? null : parse(setMinutesSchema, minutes);
           let setStartsAt: Date | null = null;
           if (startTime) {
-            const result = setStart(event.startsAt, startTime);
+            const result = setStart(event, startTime, setMinutes);
             if ("error" in result) throw badInput(result.error);
             setStartsAt = result.at;
           }
-          const setMinutes = minutes == null ? null : parse(setMinutesSchema, minutes);
           await tx.lineupSlot.update({ where: { id: slot.id }, data: { setStartsAt, setMinutes } });
           return slot.eventId;
         });

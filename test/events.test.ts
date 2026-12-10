@@ -55,6 +55,7 @@ const form = (changes: Record<string, unknown> = {}) => ({
   doorsTime: "20:00",
   endTime: "01:00",
   genre: "punk",
+  admission: "PAID",
   price: 12.5,
   ticketUrl: "https://tickets.example.com/punk-night",
   description: "Three bands, one night.",
@@ -73,6 +74,20 @@ const RSVP = `mutation ($id: ID!, $going: Boolean!) {
   setRsvp(eventId: $id, going: $going) { id isGoing goingCount }
 }`;
 const EVENT = `query ($id: ID!) { event(id: $id) { id status isMine } }`;
+const CAN_EDIT = `query ($id: ID!) { event(id: $id) { id canEdit } }`;
+const UNPUBLISH = `mutation ($id: ID!) { unpublishEvent(id: $id) { id status } }`;
+const PUBLISH = `mutation ($id: ID!) { publishEvent(id: $id) { id status } }`;
+const RESTORE = `mutation ($id: ID!) { restoreEvent(id: $id) { id status } }`;
+
+/** Each player's inbox titles, newest first. */
+const inboxOf = async (userId: string) =>
+  (
+    await db().notification.findMany({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { title: true },
+    })
+  ).map((n) => n.title);
 const UPCOMING = `{ upcomingEvents { id } }`;
 const MINE = `{ myCreatedEvents { id status } }`;
 const GOING = `{ myRsvpEvents { id status } }`;
@@ -147,16 +162,26 @@ describe("creating an event", () => {
     [{ date: addDays(torontoDay(), 400) }, "Pick a date within a year"],
     [{ date: "2026-02-30" }, "Pick a date"],
     [{ startTime: "9pm" }, "Pick a start time"],
+    [{ endTime: "" }, "Pick an end time"],
+    [{ endTime: null }, "Pick an end time"],
     [{ doorsTime: "22:00" }, "Doors should open before the show starts"],
     [{ title: "   " }, "Give the event a name"],
     [{ artistName: "" }, "Say who's playing"],
     [{ title: "Shit Show" }, "Please keep it friendly"],
     [{ genre: "polka" }, "Pick a genre from the list"],
     [{ price: -5 }, "The price can't be negative"],
+    [{ price: 0 }, "Enter the ticket price, or make the show free"],
+    [{ ticketUrl: "" }, "Paid shows need a ticket link"],
     [{ ticketUrl: "javascript:alert(1)" }, "Ticket links start with https://"],
     [{ venueId: "nowhere" }, "Pick a venue from the list"],
   ])("refuses %o", async (changes, message) => {
     const ann = await newUser("ann");
+    const result = await run(CREATE, { input: form(changes) }, ann);
+    // A missing end time is caught by GraphQL itself (it's required).
+    if ("endTime" in changes && changes.endTime === null) {
+      expect(result.errors?.[0]?.message).toMatch(/endTime/);
+      return;
+    }
     expect(await refused(CREATE, { input: form(changes) }, ann)).toEqual({
       message,
       code: "BAD_USER_INPUT",
@@ -171,20 +196,19 @@ describe("creating an event", () => {
     );
   });
 
-  it("allows empty optional fields and free shows", async () => {
+  it("allows empty optional fields, and makes free shows $0", async () => {
     const ann = await newUser("ann");
     const input = form({
       doorsTime: "",
-      endTime: null,
       ticketUrl: "",
       description: "  ",
-      price: 0,
+      admission: "FREE",
+      price: 35,
       date: today(),
     });
     const { createEvent } = await ok(CREATE, { input }, ann);
     expect(createEvent).toMatchObject({
       doorsAt: null,
-      endsAt: null,
       ticketUrl: null,
       description: null,
       priceMinCents: 0,
@@ -221,7 +245,10 @@ describe("editing and cancelling", () => {
     });
     const { updateEvent } = await ok(
       UPDATE,
-      { id: event.id, input: form({ title: "Punk Night 2", venueId: "v2", price: 0 }) },
+      {
+        id: event.id,
+        input: form({ title: "Punk Night 2", venueId: "v2", admission: "FREE", price: 0 }),
+      },
       ann,
     );
     expect(updateEvent).toMatchObject({
@@ -275,6 +302,138 @@ describe("editing and cancelling", () => {
     expect((await ok(MINE, {}, ann)).myCreatedEvents).toEqual([{ id: event.id, status: "HIDDEN" }]);
     expect((await refused(UPDATE, { id: event.id, input: form() }, ann)).message).toBe(
       "An admin took this show down",
+    );
+  });
+
+  it("lets admins put a hidden show back", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("admin", { admin: true });
+    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    await ok(HIDE, { id: event.id }, admin);
+
+    const HIDDEN_LIST = `{ adminHiddenEvents { id } }`;
+    expect(ids((await ok(HIDDEN_LIST, {}, admin)).adminHiddenEvents)).toEqual([event.id]);
+    expect(await refused(HIDDEN_LIST, {}, ann)).toMatchObject({ code: "FORBIDDEN" });
+    expect(await refused(RESTORE, { id: event.id }, ann)).toMatchObject({ code: "FORBIDDEN" });
+
+    expect((await ok(RESTORE, { id: event.id }, admin)).restoreEvent.status).toBe("ACTIVE");
+    expect(ids((await ok(UPCOMING, {}, ann)).upcomingEvents)).toEqual([event.id]);
+    expect((await ok(HIDDEN_LIST, {}, admin)).adminHiddenEvents).toEqual([]);
+    expect((await refused(RESTORE, { id: event.id }, admin)).message).toBe(
+      "This show isn't hidden",
+    );
+  });
+
+  it("lets whoever runs the venue, and admins, edit a show too", async () => {
+    const ann = await newUser("ann");
+    const owner = await newUser("owner");
+    const bob = await newUser("bob");
+    const admin = await newUser("admin", { admin: true });
+    await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
+    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+
+    const canEdit = async (who: string) =>
+      (await ok(CAN_EDIT, { id: event.id }, who)).event.canEdit;
+    expect(await canEdit(ann)).toBe(true);
+    expect(await canEdit(owner)).toBe(true);
+    expect(await canEdit(admin)).toBe(true);
+    expect(await canEdit(bob)).toBe(false);
+
+    const renamed = await ok(
+      UPDATE,
+      { id: event.id, input: form({ title: "By the Owner" }) },
+      owner,
+    );
+    expect(renamed.updateEvent.title).toBe("By the Owner");
+    await ok(UPDATE, { id: event.id, input: form({ title: "By an Admin" }) }, admin);
+    expect(await refused(UPDATE, { id: event.id, input: form() }, bob)).toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("tells people going and the bands when the time changes, and keeps sets that still fit", async () => {
+    const ann = await newUser("ann");
+    const bob = await newUser("bob");
+    const band = await newUser("band");
+    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    await ok(RSVP, { id: event.id, going: true }, bob);
+    const artist = await db().artistProfile.create({
+      data: { userId: band, name: "The Rest Stops", genre: "punk" },
+    });
+    const day = addDays(today(), 1);
+    const early = await db().lineupSlot.create({
+      data: {
+        eventId: event.id,
+        artistId: artist.id,
+        status: "CONFIRMED",
+        setStartsAt: torontoTime(day, "21:00"),
+        setMinutes: 45,
+      },
+    });
+    const otherBand = await newUser("other");
+    const other = await db().artistProfile.create({
+      data: { userId: otherBand, name: "Late Ones", genre: "punk" },
+    });
+    const late = await db().lineupSlot.create({
+      data: {
+        eventId: event.id,
+        artistId: other.id,
+        status: "CONFIRMED",
+        setStartsAt: torontoTime(addDays(day, 1), "00:15"),
+        setMinutes: 30,
+      },
+    });
+
+    // Only the title changes: nobody is told.
+    await ok(UPDATE, { id: event.id, input: form({ title: "New Name" }) }, ann);
+    expect(await inboxOf(bob)).toEqual([]);
+
+    // It now ends at 11 pm: the late set no longer fits and is cleared; the 9 pm one stays.
+    await ok(UPDATE, { id: event.id, input: form({ title: "New Name", endTime: "23:00" }) }, ann);
+    expect(await inboxOf(bob)).toEqual(["New Name has changed"]);
+    expect(await inboxOf(band)).toEqual(["New Name has changed"]);
+    expect(await inboxOf(otherBand)).toEqual(["New Name has changed"]);
+    expect(await inboxOf(ann)).toEqual([]);
+    const sets = await db().lineupSlot.findMany({ where: { eventId: event.id } });
+    expect(sets.find((s) => s.id === early.id)?.setStartsAt).not.toBeNull();
+    expect(sets.find((s) => s.id === late.id)?.setStartsAt).toBeNull();
+
+    await ok(CANCEL, { id: event.id }, ann);
+    expect((await inboxOf(bob))[0]).toBe("New Name is cancelled");
+  });
+
+  it("unpublishes a show to change it, with people going seeing it on hold", async () => {
+    const ann = await newUser("ann");
+    const bob = await newUser("bob");
+    const cat = await newUser("cat");
+    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    await ok(RSVP, { id: event.id, going: true }, bob);
+
+    expect(await refused(UNPUBLISH, { id: event.id }, cat)).toMatchObject({ code: "NOT_FOUND" });
+    expect((await ok(UNPUBLISH, { id: event.id }, ann)).unpublishEvent.status).toBe("DRAFT");
+    expect(await inboxOf(bob)).toEqual(["Queen West Punk Night is on hold"]);
+
+    // Off the lists, and only people going (and Ann) can open it.
+    expect((await ok(UPCOMING, {}, cat)).upcomingEvents).toEqual([]);
+    expect((await ok(EVENT, { id: event.id }, cat)).event).toBeNull();
+    expect((await ok(EVENT, { id: event.id }, bob)).event.status).toBe("DRAFT");
+    expect((await ok(GOING, {}, bob)).myRsvpEvents).toEqual([{ id: event.id, status: "DRAFT" }]);
+    expect(await refused(RSVP, { id: event.id, going: true }, cat)).toMatchObject({
+      code: "NOT_FOUND",
+    });
+
+    // Still editable, without telling anyone while it's unpublished.
+    await ok(UPDATE, { id: event.id, input: form({ startTime: "21:30" }) }, ann);
+    expect(await inboxOf(bob)).toHaveLength(1);
+    expect((await refused(UNPUBLISH, { id: event.id }, ann)).message).toBe(
+      "This show is already unpublished",
+    );
+
+    expect((await ok(PUBLISH, { id: event.id }, ann)).publishEvent.status).toBe("ACTIVE");
+    expect((await inboxOf(bob))[0]).toBe("Queen West Punk Night is back on");
+    expect(ids((await ok(UPCOMING, {}, cat)).upcomingEvents)).toEqual([event.id]);
+    expect((await refused(PUBLISH, { id: event.id }, ann)).message).toBe(
+      "This show is already published",
     );
   });
 });

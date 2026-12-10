@@ -11,6 +11,7 @@ import { CREATE_EVENT, EVENT_QUERY, UPDATE_EVENT } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
 import { genreLabel } from "@/lib/character";
 import {
+  admissionOf,
   EVENT_ARTIST_MAX,
   EVENT_DESCRIPTION_MAX,
   EVENT_GENRES,
@@ -19,6 +20,7 @@ import {
   eventInputError,
   showDate,
   torontoClock,
+  type Admission,
   type EventInput,
 } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
@@ -37,6 +39,7 @@ type Form = {
   startTime: string;
   doorsTime: string;
   endTime: string;
+  admission: Admission;
   price: string;
   genre: string;
   ticketUrl: string;
@@ -51,8 +54,9 @@ const emptyForm = (): Form => ({
   date: torontoDay(),
   startTime: "20:00",
   doorsTime: "19:00",
-  endTime: "00:00",
-  price: "0",
+  endTime: "23:00",
+  admission: "FREE",
+  price: "",
   genre: "indie",
   ticketUrl: "",
   description: "",
@@ -65,9 +69,10 @@ const toInput = (form: Form): EventInput => ({
   date: form.date,
   startTime: form.startTime,
   doorsTime: form.doorsTime || null,
-  endTime: form.endTime || null,
+  endTime: form.endTime,
   genre: form.genre,
-  price: form.price.trim() === "" ? Number.NaN : Number(form.price),
+  admission: form.admission,
+  price: form.admission === "FREE" ? 0 : form.price.trim() === "" ? Number.NaN : Number(form.price),
   ticketUrl: form.ticketUrl || null,
   description: form.description || null,
 });
@@ -275,7 +280,7 @@ export function EditEventScreen({ id }: { id: string }) {
   let body: ReactNode;
   if (loading) {
     body = <div className="skeleton" style={{ height: 420, borderRadius: "1.25rem" }} />;
-  } else if (!event || !event.isMine) {
+  } else if (!event || !event.canEdit) {
     body = <Message>Event not found.</Message>;
   } else if (event.status === "CANCELLED" || event.status === "HIDDEN") {
     body = <Message>This show can&apos;t be changed any more.</Message>;
@@ -291,7 +296,8 @@ export function EditEventScreen({ id }: { id: string }) {
       startTime: torontoClock(event.startsAt),
       doorsTime: event.doorsAt ? torontoClock(event.doorsAt) : "",
       endTime: event.endsAt ? torontoClock(event.endsAt) : "",
-      price: event.priceMinCents === null ? "" : String(event.priceMinCents / 100),
+      admission: admissionOf(event.priceMinCents),
+      price: event.priceMinCents ? String(event.priceMinCents / 100) : "",
       genre: event.genres[0] ?? "indie",
       ticketUrl: event.ticketUrl ?? "",
       description: event.description ?? "",
@@ -367,6 +373,7 @@ function EventForm({
   const { venues } = useMapVenues();
 
   const set = (changes: Partial<Form>) => setForm((f) => ({ ...f, ...changes }));
+  const paid = form.admission === "PAID";
 
   const venueQuery = venueSearch.trim().toLowerCase();
   const venueMatches = venueQuery
@@ -563,7 +570,32 @@ function EventForm({
               onChange={(e) => set({ date: e.target.value })}
             />
           </Field>
-          <Field id="event-price" label="TICKET PRICE">
+          <Field id="event-admission" label="ADMISSION *">
+            <select
+              id="event-admission"
+              style={inputStyle}
+              value={form.admission}
+              onChange={(e) => set({ admission: e.target.value as Admission })}
+            >
+              <option value="FREE" style={{ background: "#0a0a1e" }}>
+                Free
+              </option>
+              <option value="PAID" style={{ background: "#0a0a1e" }}>
+                Paid
+              </option>
+            </select>
+          </Field>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+            gap: 12,
+            opacity: paid ? 1 : 0.45,
+          }}
+        >
+          <Field id="event-price" label={paid ? "TICKET PRICE *" : "TICKET PRICE"}>
             <input
               id="event-price"
               type="number"
@@ -571,9 +603,23 @@ function EventForm({
               min={0}
               step="0.01"
               style={inputStyle}
-              placeholder="0 for free"
-              value={form.price}
+              placeholder={paid ? "$" : "Free"}
+              disabled={!paid}
+              value={paid ? form.price : ""}
               onChange={(e) => set({ price: e.target.value })}
+            />
+          </Field>
+          <Field id="event-tickets" label={paid ? "TICKET LINK *" : "TICKET LINK"}>
+            <input
+              id="event-tickets"
+              type="url"
+              inputMode="url"
+              style={inputStyle}
+              placeholder="https://"
+              maxLength={EVENT_URL_MAX}
+              disabled={!paid}
+              value={paid ? form.ticketUrl : ""}
+              onChange={(e) => set({ ticketUrl: e.target.value })}
             />
           </Field>
         </div>
@@ -600,7 +646,7 @@ function EventForm({
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <Field id="event-end" label="END TIME">
+          <Field id="event-end" label="SHOW ENDS *">
             <input
               id="event-end"
               type="time"
@@ -624,19 +670,6 @@ function EventForm({
             </select>
           </Field>
         </div>
-
-        <Field id="event-tickets" label="TICKET LINK">
-          <input
-            id="event-tickets"
-            type="url"
-            inputMode="url"
-            style={inputStyle}
-            placeholder="https://"
-            maxLength={EVENT_URL_MAX}
-            value={form.ticketUrl}
-            onChange={(e) => set({ ticketUrl: e.target.value })}
-          />
-        </Field>
 
         <Field id="event-description" label="DESCRIPTION">
           <textarea

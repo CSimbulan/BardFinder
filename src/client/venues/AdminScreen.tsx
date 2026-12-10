@@ -11,7 +11,9 @@ import {
   ADMIN_QUERY,
   APPROVE_EVENT,
   BUSKER_PINS_QUERY,
+  ADMIN_HIDDEN_EVENTS_QUERY,
   HIDDEN_ARTISTS_QUERY,
+  RESTORE_EVENT,
   SET_ARTIST_HIDDEN,
   END_BUSKER_PIN,
   HIDE_EVENT,
@@ -193,7 +195,7 @@ export function AdminScreen() {
     update: (cache) => forgetEventLists(cache),
   });
   const [hideEvent] = useMutation(HIDE_EVENT, {
-    ...refetch,
+    refetchQueries: [ADMIN_QUERY, ADMIN_HIDDEN_EVENTS_QUERY],
     update: (cache) => forgetEventLists(cache),
   });
   const [setHidden] = useMutation(SET_VENUE_HIDDEN, refetch);
@@ -204,6 +206,14 @@ export function AdminScreen() {
     refetchQueries: [HIDDEN_ARTISTS_QUERY],
   });
   const hiddenArtists = artistData?.hiddenArtists ?? [];
+  const { data: hiddenShowData } = useQuery(ADMIN_HIDDEN_EVENTS_QUERY, {
+    fetchPolicy: "cache-and-network",
+  });
+  const [restoreEvent] = useMutation(RESTORE_EVENT, {
+    refetchQueries: [ADMIN_HIDDEN_EVENTS_QUERY],
+    update: (cache) => forgetEventLists(cache),
+  });
+  const hiddenShows = hiddenShowData?.adminHiddenEvents ?? [];
   const buskers = buskerData?.buskerPins ?? [];
   const { show, toast } = useToast();
   const [tab, setTab] = useState<Tab>("venues");
@@ -235,7 +245,7 @@ export function AdminScreen() {
     ["claims", `🏷️ Claims (${claims.length})`],
     ["shows", `🎤 Shows (${pendingShows.length})`],
     ["owners", "🏛️ Owners"],
-    ["hidden", `🙈 Hidden (${hidden.length + hiddenArtists.length})`],
+    ["hidden", `🙈 Hidden (${hidden.length + hiddenArtists.length + hiddenShows.length})`],
     ["buskers", `🎵 Buskers (${buskers.length})`],
   ];
 
@@ -676,6 +686,41 @@ export function AdminScreen() {
         )}
 
         {tab === "hidden" &&
+          hiddenShows.map((e) => (
+            <div
+              key={e.id}
+              style={{
+                ...card,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 10,
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <Link
+                  href={`/event/${e.id}`}
+                  style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                >
+                  🎤 {e.title}
+                </Link>
+                <p style={{ ...small, margin: 0 }}>
+                  Show · {e.artistName} · {e.venue.name} · {when(e.startsAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="bf-button bf-button-primary"
+                style={{ fontSize: "12px", padding: "8px 14px", whiteSpace: "nowrap" }}
+                onClick={() =>
+                  act(() => restoreEvent({ variables: { id: e.id } }), `${e.title} is back`)
+                }
+              >
+                Put Back
+              </button>
+            </div>
+          ))}
+        {tab === "hidden" &&
           hiddenArtists.map((a) => (
             <div
               key={a.id}
@@ -714,7 +759,8 @@ export function AdminScreen() {
         {tab === "hidden" &&
           data &&
           (hidden.length === 0
-            ? hiddenArtists.length === 0 && <Empty icon="🙈">Nothing hidden</Empty>
+            ? hiddenArtists.length === 0 &&
+              hiddenShows.length === 0 && <Empty icon="🙈">Nothing hidden</Empty>
             : hidden.map((v) => (
                 <div
                   key={v.id}

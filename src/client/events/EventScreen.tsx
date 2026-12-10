@@ -8,7 +8,14 @@ import { errorMessage } from "@/client/apollo/errors";
 import { setText } from "@/client/artists/parts";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
-import { EVENT_QUERY, HIDE_EVENT, ME_QUERY } from "@/client/operations";
+import {
+  EVENT_QUERY,
+  HIDE_EVENT,
+  ME_QUERY,
+  PUBLISH_EVENT,
+  RESTORE_EVENT,
+  UNPUBLISH_EVENT,
+} from "@/client/operations";
 import { genreLabel } from "@/lib/character";
 import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
@@ -26,8 +33,9 @@ import {
 } from "./shared";
 
 // One show's page: what the old app showed on a venue's TONIGHT card, plus the description, for
-// any date. It's where Create Event leads, and where the creator can edit or cancel the show
-// (admins can take it down).
+// any date. It's where Create Event leads, and where whoever runs the show (its creator, the
+// venue's manager or an admin) can edit, unpublish or cancel it. Admins can take it down and put
+// it back.
 
 const card: CSSProperties = {
   background: "rgba(10,10,30,0.9)",
@@ -47,6 +55,19 @@ const NOTICES = {
   ],
   PENDING: [
     "Waiting for an admin to approve it. Only you can see it for now.",
+    "rgba(251,191,36,0.12)",
+    "rgba(251,191,36,0.35)",
+    "#fde68a",
+  ],
+  // Whoever runs the show sees the first; people going see the second.
+  DRAFT: [
+    "Unpublished: it's off the listings while you change it. People going see it's on hold.",
+    "rgba(251,191,36,0.12)",
+    "rgba(251,191,36,0.35)",
+    "#fde68a",
+  ],
+  ON_HOLD: [
+    "On hold: the organiser took this show off the listings for now. We'll tell you when it's back.",
     "rgba(251,191,36,0.12)",
     "rgba(251,191,36,0.35)",
     "#fde68a",
@@ -76,6 +97,15 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   const toggleRsvp = useRsvp((message) => show(message, "red"));
   const [cancelling, setCancelling] = useState(false);
   const [hideEvent, { loading: hiding }] = useMutation(HIDE_EVENT, {
+    update: (cache) => forgetEventLists(cache),
+  });
+  const [unpublishEvent, { loading: unpublishing }] = useMutation(UNPUBLISH_EVENT, {
+    update: (cache) => forgetEventLists(cache),
+  });
+  const [publishEvent, { loading: publishing }] = useMutation(PUBLISH_EVENT, {
+    update: (cache) => forgetEventLists(cache),
+  });
+  const [restoreEvent, { loading: restoring }] = useMutation(RESTORE_EVENT, {
     update: (cache) => forgetEventLists(cache),
   });
   const hideDialog = useRef<HTMLDialogElement>(null);
@@ -112,8 +142,21 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   const tickets = ticketLink(event);
   const upcoming = showDate(event.startsAt) >= today;
   const active = event.status === "ACTIVE";
-  const canChange = event.isMine && upcoming && (active || event.status === "PENDING");
-  const notice = event.status === "ACTIVE" ? null : NOTICES[event.status];
+  const canChange = event.canEdit;
+  const notice =
+    event.status === "ACTIVE"
+      ? null
+      : NOTICES[event.status === "DRAFT" && !canChange ? "ON_HOLD" : event.status];
+
+  /** Runs a status change and says how it went. */
+  const change = async (run: () => Promise<unknown>, done: string) => {
+    try {
+      await run();
+      show(done, "green");
+    } catch (err) {
+      show(errorMessage(err), "red");
+    }
+  };
 
   const hide = async () => {
     try {
@@ -535,6 +578,63 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               Cancel Show
             </button>
           </div>
+        )}
+        {canChange && (
+          <button
+            type="button"
+            disabled={unpublishing || publishing}
+            onClick={() =>
+              event.status === "DRAFT"
+                ? change(
+                    () => publishEvent({ variables: { id } }),
+                    "Published ✓ People going were told",
+                  )
+                : change(
+                    () => unpublishEvent({ variables: { id } }),
+                    "Unpublished. People going see it's on hold",
+                  )
+            }
+            style={{
+              marginTop: 10,
+              width: "100%",
+              padding: "11px",
+              background:
+                event.status === "DRAFT"
+                  ? "linear-gradient(135deg,#22c55e,#16a34a)"
+                  : "rgba(251,191,36,0.08)",
+              border: event.status === "DRAFT" ? "none" : "1px solid rgba(251,191,36,0.3)",
+              borderRadius: 999,
+              color: event.status === "DRAFT" ? "white" : "#fde68a",
+              fontWeight: 700,
+              fontSize: "13px",
+              cursor: "pointer",
+            }}
+          >
+            {event.status === "DRAFT" ? "📣 Publish Show" : "⏸️ Unpublish to Change"}
+          </button>
+        )}
+
+        {/* Admins: put a show that was taken down back */}
+        {meData?.me?.isAdmin && event.status === "HIDDEN" && (
+          <button
+            type="button"
+            disabled={restoring}
+            onClick={() => change(() => restoreEvent({ variables: { id } }), "Show put back ✓")}
+            style={{
+              marginTop: 10,
+              width: "100%",
+              padding: "11px",
+              background: "rgba(34,197,94,0.1)",
+              border: "1px solid rgba(34,197,94,0.35)",
+              borderRadius: 999,
+              color: "#86efac",
+              fontWeight: 700,
+              fontSize: "13px",
+              cursor: "pointer",
+            }}
+          >
+            🛡️ Put Back
+          </button>
         )}
 
         {/* Admins: take a show down */}

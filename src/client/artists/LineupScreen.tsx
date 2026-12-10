@@ -21,7 +21,7 @@ import { soundBuy, soundError } from "@/client/sounds";
 import { cardStyle, inputStyle } from "@/client/venues/form-ui";
 import { setText } from "./parts";
 import type { LineupSlotFieldsFragment } from "@/gql/graphql";
-import { LINEUP_MAX, SET_MINUTES_MAX, SET_MINUTES_MIN } from "@/lib/artists";
+import { LINEUP_MAX, SET_MINUTES_MAX, SET_MINUTES_MIN, setWindowText } from "@/lib/artists";
 import { genreLabel } from "@/lib/character";
 import { showDay, showTime, torontoClock } from "@/lib/events";
 
@@ -89,10 +89,13 @@ function ArtistName({ slot }: { slot: Slot }) {
 /** The set time form under a band on the lineup. */
 function SetTimeForm({
   slot,
+  window,
   onSave,
   onClose,
 }: {
   slot: Slot;
+  /** "Sets run between 7:00 PM and 11:00 PM" */
+  window: string;
   onSave: (startTime: string | null, minutes: number | null) => Promise<boolean>;
   onClose: () => void;
 }) {
@@ -148,6 +151,9 @@ function SetTimeForm({
           Cancel
         </button>
       </div>
+      <p style={{ width: "100%", margin: 0, color: "rgba(255,255,255,0.45)", fontSize: "11px" }}>
+        {window}
+      </p>
     </form>
   );
 }
@@ -518,6 +524,11 @@ export function LineupScreen({ id }: { id: string }) {
                 {editingTime === slot.id && (
                   <SetTimeForm
                     slot={slot}
+                    window={setWindowText({
+                      startsAt: new Date(event.startsAt),
+                      doorsAt: event.doorsAt ? new Date(event.doorsAt) : null,
+                      endsAt: event.endsAt ? new Date(event.endsAt) : null,
+                    })}
                     onClose={() => setEditingTime(null)}
                     onSave={(startTime, minutes) =>
                       act(

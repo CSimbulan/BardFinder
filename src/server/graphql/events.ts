@@ -1,8 +1,11 @@
 import { addDays, torontoDay } from "../../lib/toronto-time";
-import { eventInputSchema, EVENTS_PER_DAY } from "../../lib/events";
-import type { Prisma } from "../../generated/prisma/client";
+import { setFits } from "../../lib/artists";
+import { ADMISSIONS, eventInputSchema, EVENTS_PER_DAY } from "../../lib/events";
+import type { Event, Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
+import { managesEvent, showAudience, showTimesText } from "../events/access";
+import { notify } from "../notify";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
 import { badInput, forbidden, notFound, parse, requireUserId } from "./errors";
@@ -68,7 +71,18 @@ export function addEventSchema(builder: Builder) {
       HIDDEN: { description: "Taken down by an admin." },
       PENDING: { description: "Waiting for an admin (only when approval is turned on)." },
       REMOVED: { description: "An imported show its source stopped listing." },
+      DRAFT: {
+        description:
+          "Taken off the listings by whoever runs it, to change. People going see it on hold.",
+      },
     } as const,
+  });
+
+  const Admission = builder.enumType("Admission", {
+    values: Object.fromEntries(ADMISSIONS.map((a) => [a, { value: a }])) as Record<
+      (typeof ADMISSIONS)[number],
+      { value: (typeof ADMISSIONS)[number] }
+    >,
   });
 
   const EventSource = builder.enumType("EventSource", {
@@ -116,8 +130,14 @@ export function addEventSchema(builder: Builder) {
       resolve: (event) => event.rsvps.length > 0,
     }),
     isMine: t.boolean({
-      description: "Whether the signed-in player created it (and so can edit or cancel it).",
+      description: "Whether the signed-in player created it.",
       resolve: (event, _args, ctx) => ctx.userId !== null && event.createdById === ctx.userId,
+    }),
+    canEdit: t.boolean({
+      description:
+        "Whether the signed-in player can edit, cancel or unpublish it: its creator, whoever runs the venue, or an admin.",
+      resolve: async (event, _args, ctx) =>
+        changeable(event) && (await managesEvent(db(), ctx.userId, event)),
     }),
   }));
 
@@ -143,9 +163,10 @@ export function addEventSchema(builder: Builder) {
       date: t.string({ required: true, description: "YYYY-MM-DD" }),
       startTime: t.string({ required: true, description: "HH:MM, 24-hour" }),
       doorsTime: t.string({ description: "HH:MM, 24-hour" }),
-      endTime: t.string({ description: "HH:MM, 24-hour" }),
+      endTime: t.string({ required: true, description: "HH:MM, 24-hour" }),
       genre: t.string({ required: true }),
-      price: t.float({ required: true, description: "In dollars; 0 is free." }),
+      admission: t.field({ type: Admission, required: true }),
+      price: t.float({ required: true, description: "In dollars; ignored for free shows." }),
       ticketUrl: t.string(),
       description: t.string(),
     }),
@@ -207,28 +228,34 @@ export function addEventSchema(builder: Builder) {
       type: "Event",
       nullable: true,
       description:
-        "One show. Cancelled shows are included; hidden or waiting ones only for whoever created them (and admins).",
+        "One show. Cancelled shows are included; on-hold ones for people going; hidden or waiting ones only for whoever runs them (and admins).",
       args: { id: t.arg.id({ required: true }) },
       resolve: async (query, _root, { id }, ctx) => {
         const event = await db().event.findUnique({ ...query, where: { id } });
         if (!event) return null;
-        if (ctx.userId !== null && event.createdById === ctx.userId) return event;
-        if (event.status === "ACTIVE" || event.status === "CANCELLED") {
+        if (await managesEvent(db(), ctx.userId, event)) return event;
+        const shown = event.status === "ACTIVE" || event.status === "CANCELLED";
+        const onHoldForYou =
+          event.status === "DRAFT" &&
+          ctx.userId !== null &&
+          (await db().rsvp.count({ where: { eventId: id, userId: ctx.userId } })) > 0;
+        if (shown || onHoldForYou) {
           const venue = { id: event.venueId, ...VISIBLE_VENUE };
           if ((await db().venue.count({ where: venue })) > 0) return event;
         }
-        return (await isAdmin(ctx.userId)) ? event : null;
+        return null;
       },
     }),
     myRsvpEvents: t.prismaField({
       type: ["Event"],
-      description: "Shows the signed-in player is going to (cancelled ones too), earliest first.",
+      description:
+        "Shows the signed-in player is going to (cancelled and on-hold ones too), earliest first.",
       resolve: (query, _root, _args, ctx) =>
         db().event.findMany({
           ...query,
           where: {
             rsvps: { some: { userId: requireUserId(ctx) } },
-            status: { in: ["ACTIVE", "CANCELLED"] },
+            status: { in: ["ACTIVE", "CANCELLED", "DRAFT"] },
           },
           orderBy: [{ startsAt: "asc" }, { id: "asc" }],
           take: 200,
@@ -245,6 +272,19 @@ export function addEventSchema(builder: Builder) {
           take: 200,
         }),
     }),
+    adminHiddenEvents: t.prismaField({
+      type: ["Event"],
+      description: "Admins: shows taken down, latest date first (at most 100).",
+      resolve: async (query, _root, _args, ctx) => {
+        if (!(await isAdmin(requireUserId(ctx)))) throw forbidden("Only admins can see this");
+        return db().event.findMany({
+          ...query,
+          where: { status: "HIDDEN" },
+          orderBy: [{ startsAt: "desc" }, { id: "asc" }],
+          take: 100,
+        });
+      },
+    }),
   }));
 
   /** The visible venue, or a BAD_USER_INPUT error. */
@@ -256,14 +296,36 @@ export function addEventSchema(builder: Builder) {
     if (!venue) throw badInput("Pick a venue from the list");
   }
 
-  /** The signed-in player's own event that hasn't happened yet, or an error. */
-  async function ownUpcomingEvent(userId: string, id: string) {
-    const event = await db().event.findFirst({ where: { id, createdById: userId } });
-    if (!event) throw notFound("Event");
+  /** Whether a show can still be changed: player-made, not called off or taken down, not over. */
+  function changeable(event: Event) {
+    return (
+      event.source === "USER" &&
+      ["ACTIVE", "PENDING", "DRAFT"].includes(event.status) &&
+      event.startsAt >= startOfToday()
+    );
+  }
+
+  /** A show the signed-in player runs (see managesEvent) that can still change, or an error. */
+  async function manageableEvent(userId: string, id: string) {
+    const event = await db().event.findUnique({ where: { id } });
+    if (!event || !(await managesEvent(db(), userId, event))) throw notFound("Event");
+    if (event.source !== "USER") throw badInput("Imported shows can't be changed here");
     if (event.status === "CANCELLED") throw badInput("This show was cancelled");
     if (event.status === "HIDDEN") throw badInput("An admin took this show down");
     if (event.startsAt < startOfToday()) throw badInput("This show has already happened");
     return event;
+  }
+
+  /** Tells people going and the bands playing, by inbox and email. */
+  async function tellAudience(
+    event: Event,
+    userId: string,
+    kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "EVENT_ON_HOLD",
+    title: string,
+    body: string,
+  ) {
+    const ids = await showAudience(db(), event.id, userId);
+    await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
   }
 
   builder.mutationFields((t) => ({
@@ -346,21 +408,38 @@ export function addEventSchema(builder: Builder) {
 
     updateEvent: t.prismaField({
       type: "Event",
-      description: "Change your own show's details (until the day it happens).",
+      description:
+        "Change a show you run (until the day it happens). If the time or place changes, people going and the bands playing are told.",
       args: {
         id: t.arg.id({ required: true }),
         input: t.arg({ type: EventInput, required: true }),
       },
       resolve: async (query, _root, { id, input }, ctx) => {
         const userId = requireUserId(ctx);
-        const before = await ownUpcomingEvent(userId, id);
+        const before = await manageableEvent(userId, id);
         const details = parse(eventInputSchema(torontoDay()), input);
         await requireVenue(details.venueId);
-        // Set times belong to the old night: the organiser sets them again.
-        if (before.startsAt.getTime() !== details.startsAt.getTime()) {
-          await db().lineupSlot.updateMany({ where: { eventId: id }, data: { setStartsAt: null } });
+        const same = (a: Date | null, b: Date | null) =>
+          (a?.getTime() ?? null) === (b?.getTime() ?? null);
+        const timesChanged =
+          !same(before.startsAt, details.startsAt) ||
+          !same(before.doorsAt, details.doorsAt) ||
+          !same(before.endsAt, details.endsAt);
+        // Sets that no longer fit inside the show are cleared for the organiser to set again.
+        if (timesChanged) {
+          const sets = await db().lineupSlot.findMany({
+            where: { eventId: id, setStartsAt: { not: null } },
+            select: { id: true, setStartsAt: true, setMinutes: true },
+          });
+          const outside = sets.filter((s) => !setFits(details, s.setStartsAt!, s.setMinutes));
+          if (outside.length) {
+            await db().lineupSlot.updateMany({
+              where: { id: { in: outside.map((s) => s.id) } },
+              data: { setStartsAt: null },
+            });
+          }
         }
-        return db().event.update({
+        const after = await db().event.update({
           ...query,
           where: { id },
           data: {
@@ -377,17 +456,94 @@ export function addEventSchema(builder: Builder) {
             ticketUrl: details.ticketUrl,
           },
         });
+        const moved = before.venueId !== details.venueId;
+        if ((timesChanged || moved) && after.status !== "DRAFT") {
+          const venue = await db().venue.findUniqueOrThrow({
+            where: { id: after.venueId },
+            select: { name: true },
+          });
+          await tellAudience(
+            after,
+            userId,
+            "EVENT_CHANGED",
+            `${after.title} has changed`,
+            `Now ${showTimesText(after)} at ${venue.name}.`,
+          );
+        }
+        return db().event.findUniqueOrThrow({ ...query, where: { id } });
       },
     }),
 
     cancelEvent: t.prismaField({
       type: "Event",
-      description: "Call off your own show. People going see it's cancelled.",
+      description:
+        "Call off a show you run. People going see it's cancelled, and they and the bands are told.",
       args: { id: t.arg.id({ required: true }) },
       resolve: async (query, _root, { id }, ctx) => {
         const userId = requireUserId(ctx);
-        await ownUpcomingEvent(userId, id);
-        return db().event.update({ ...query, where: { id }, data: { status: "CANCELLED" } });
+        const event = await manageableEvent(userId, id);
+        const done = await db().event.update({
+          ...query,
+          where: { id },
+          data: { status: "CANCELLED" },
+        });
+        await tellAudience(
+          event,
+          userId,
+          "EVENT_CANCELLED",
+          `${event.title} is cancelled`,
+          `The show on ${showTimesText(event)} has been called off.`,
+        );
+        return done;
+      },
+    }),
+
+    unpublishEvent: t.prismaField({
+      type: "Event",
+      description:
+        "Take a show you run off the listings to change it (it stays editable). People going see it on hold.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const userId = requireUserId(ctx);
+        const event = await manageableEvent(userId, id);
+        if (event.status === "DRAFT") throw badInput("This show is already unpublished");
+        const done = await db().event.update({
+          ...query,
+          where: { id },
+          data: { status: "DRAFT" },
+        });
+        await tellAudience(
+          event,
+          userId,
+          "EVENT_ON_HOLD",
+          `${event.title} is on hold`,
+          "The organiser took it off the listings for now. We'll tell you when it's back.",
+        );
+        return done;
+      },
+    }),
+
+    publishEvent: t.prismaField({
+      type: "Event",
+      description: "Put an unpublished show back on the listings. People going are told.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const userId = requireUserId(ctx);
+        const event = await manageableEvent(userId, id);
+        if (event.status !== "DRAFT") throw badInput("This show is already published");
+        const done = await db().event.update({
+          ...query,
+          where: { id },
+          data: { status: USER_EVENTS_NEED_APPROVAL ? "PENDING" : "ACTIVE" },
+        });
+        await tellAudience(
+          event,
+          userId,
+          "EVENT_CHANGED",
+          `${event.title} is back on`,
+          `It's on ${showTimesText(event)}.`,
+        );
+        return done;
       },
     }),
 
@@ -400,6 +556,19 @@ export function addEventSchema(builder: Builder) {
         const exists = await db().event.findUnique({ where: { id }, select: { id: true } });
         if (!exists) throw notFound("Event");
         return db().event.update({ ...query, where: { id }, data: { status: "HIDDEN" } });
+      },
+    }),
+
+    restoreEvent: t.prismaField({
+      type: "Event",
+      description: "Admins: put a show that was taken down back on the listings.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        if (!(await isAdmin(requireUserId(ctx)))) throw forbidden("Only admins can restore events");
+        const event = await db().event.findUnique({ where: { id }, select: { status: true } });
+        if (!event) throw notFound("Event");
+        if (event.status !== "HIDDEN") throw badInput("This show isn't hidden");
+        return db().event.update({ ...query, where: { id }, data: { status: "ACTIVE" } });
       },
     }),
   }));

@@ -4,14 +4,12 @@ import jsQR from "jsqr";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-// The camera screen for scanning a venue's QR code, carried over from the old map. New: a
-// "Use My Location Instead" button for venues without a printed code yet, and the server's answer
-// shown here (with Try Again) instead of silently closing.
+// The camera screen for scanning a venue's QR code, carried over from the old map. New: the
+// server's answer shown here (with Try Again) instead of silently closing.
 
 export function QRScanner({
   onScan,
   onClose,
-  onUseLocation,
   busy,
   error,
   onRetry,
@@ -19,7 +17,6 @@ export function QRScanner({
   /** Called once with the text of the first QR code seen. */
   onScan: (text: string) => void;
   onClose: () => void;
-  onUseLocation?: () => void;
   /** Checking in: the buttons wait. */
   busy: boolean;
   /** Why the last try failed; scanning pauses until Try Again. */
@@ -267,31 +264,8 @@ export function QRScanner({
             marginTop: 12,
           }}
         >
-          Point your camera at the venue&apos;s QR code to check in and earn points
+          Point your camera at the venue&apos;s QR code to check in while the show is on
         </p>
-
-        {onUseLocation && (
-          <button
-            type="button"
-            onClick={onUseLocation}
-            disabled={busy}
-            style={{
-              width: "100%",
-              marginTop: 8,
-              padding: "12px",
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(34,211,238,0.3)",
-              borderRadius: "1rem",
-              color: "#22d3ee",
-              fontWeight: 700,
-              fontSize: "13px",
-              cursor: busy ? "default" : "pointer",
-              opacity: busy ? 0.6 : 1,
-            }}
-          >
-            📍 Use My Location Instead
-          </button>
-        )}
       </div>
       <canvas ref={canvasRef} style={{ display: "none" }} />
     </div>

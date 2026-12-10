@@ -103,6 +103,8 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   await order.first().getByRole("button", { name: "🕐 Set Time" }).click();
   await order.first().getByLabel("SET TIME").fill("21:30");
   await order.first().getByLabel("MINUTES").fill("30");
+  // Sets have to fit between doors (7 pm) and the end (11 pm).
+  await expect(order.first()).toContainText("Sets run between 7:00 PM and 11:00 PM");
   await order.first().getByRole("button", { name: "Save" }).click();
   await expect(order.first()).toContainText("9:30 PM · 30 min");
 
