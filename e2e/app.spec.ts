@@ -59,21 +59,31 @@ test("settings explain installing the app and replay the tutorial", async ({ pag
   }
 });
 
-test("offline: a banner says so, and pages that can't load show the offline page", async ({
+test("offline: a banner says when the connection drops and comes back", async ({
   page,
   context,
 }) => {
   await devSignIn(page);
-  // The service worker saves the offline page once it's installed.
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-
   await context.setOffline(true);
   await expect(page.getByText("You're offline. Some features won't work.")).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText("Back online!")).toBeVisible();
   await expect(page.getByText("Back online!")).toBeHidden({ timeout: 10_000 });
+});
+
+test("offline: pages that can't load show the offline page", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // Playwright only runs page loads through service workers in Chromium; in its Firefox,
+  // offline loads skip the worker, so this can't be tested there.
+  test.skip(browserName !== "chromium", "Playwright supports service workers in Chromium only");
+  await devSignIn(page);
+  // The service worker saves the offline page once it's installed.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
 
   await context.setOffline(true);
   await page.goto("/discover").catch(() => {});
