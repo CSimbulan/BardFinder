@@ -8,16 +8,19 @@ import { WalkingAvatar } from "@/client/avatar/WalkingAvatar";
 import { CREATE_CHARACTER } from "@/client/operations";
 import { NAME_NOT_ALLOWED, PLAYER_NAME_MAX } from "@/lib/character";
 import { containsBadWord } from "@/lib/name-filter";
-import { CustomiseLook, draftFrom, draftToCharacter, lookReady } from "./CustomiseLook";
+import { CustomiseLook, draftFrom, draftToCharacter } from "./CustomiseLook";
+import { GenrePicker } from "./GenrePicker";
 
-// The first-time wizard every new account goes through before the app (Name Your Bard, then
-// Customize Your Look), carried over from the old app's CreationWizard. The server sends anyone
-// without a character here, and refuses a second one.
+// The first-time wizard every new account goes through before the app (Name Your Bard,
+// Customize Your Look, then Pick Your Genres), carried over from the old app's CreationWizard.
+// The server sends anyone without a character here, and refuses a second one.
 
 const STEPS = [
   { title: "Name Your Bard", emoji: "✍️" },
   { title: "Customize Your Look", emoji: "🎨" },
+  { title: "Pick Your Genres", emoji: "🎶" },
 ];
+const LAST_STEP = STEPS.length - 1;
 
 const nextButton: CSSProperties = {
   flex: 2,
@@ -38,12 +41,13 @@ export function CharacterWizard() {
   const [step, setStep] = useState(0);
   const [displayName, setDisplayName] = useState("");
   const [draft, setDraft] = useState(() => draftFrom(null));
+  const [genres, setGenres] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [createCharacter, { loading: saving }] = useMutation(CREATE_CHARACTER);
 
   const nameError = containsBadWord(displayName) ? NAME_NOT_ALLOWED : "";
   const canProceed = displayName.trim().length > 0 && !nameError;
-  const canSave = canProceed && lookReady(draft);
+  const canSave = canProceed && genres.length > 0;
 
   const next = (e: FormEvent) => {
     e.preventDefault();
@@ -55,7 +59,11 @@ export function CharacterWizard() {
     setError(null);
     try {
       await createCharacter({
-        variables: { playerName: displayName.trim(), character: draftToCharacter(draft) },
+        variables: {
+          playerName: displayName.trim(),
+          character: draftToCharacter(draft),
+          favoriteGenres: genres,
+        },
       });
       router.replace("/");
     } catch (err) {
@@ -209,6 +217,23 @@ export function CharacterWizard() {
           </div>
         )}
 
+        {step === 2 && (
+          <div className="glow-card" style={{ padding: "1.25rem" }}>
+            <p
+              style={{
+                color: "rgba(255,255,255,0.5)",
+                fontSize: "13px",
+                margin: "0 0 14px",
+                lineHeight: 1.6,
+              }}
+            >
+              Pick as many as you like. Discover shows these first, and you can change them on your
+              profile.
+            </p>
+            <GenrePicker selected={genres} onChange={setGenres} />
+          </div>
+        )}
+
         {error && (
           <p
             role="alert"
@@ -222,7 +247,7 @@ export function CharacterWizard() {
           {step > 0 && (
             <button
               type="button"
-              onClick={() => setStep(0)}
+              onClick={() => setStep(step - 1)}
               style={{
                 flex: 1,
                 padding: "13px",
@@ -245,6 +270,10 @@ export function CharacterWizard() {
               disabled={!canProceed}
               style={{ ...nextButton, opacity: canProceed ? 1 : 0.4 }}
             >
+              Next →
+            </button>
+          ) : step < LAST_STEP ? (
+            <button type="button" onClick={() => setStep(step + 1)} style={nextButton}>
               Next →
             </button>
           ) : (

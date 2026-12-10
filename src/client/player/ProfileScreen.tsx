@@ -11,7 +11,8 @@ import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPDATE_PROFILE } from "@/client/operations";
 import { DailyQuests, StreakBadge } from "@/client/points/DailyQuests";
 import type { MeQuery } from "@/gql/graphql";
-import { FAVORITE_GENRES, genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
+import { genreInfo, genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
+import { GenrePicker } from "./GenrePicker";
 import { ACHIEVEMENTS, SHOWS_PER_LEVEL } from "@/lib/progress";
 import { SLOTS, storeItem } from "@/lib/store-catalog";
 
@@ -84,11 +85,6 @@ function Profile({ profile }: { profile: Profile }) {
       show(errorMessage(err), "red");
     }
   };
-  const toggleGenre = (g: string) =>
-    setForm((f) => ({
-      ...f,
-      genres: f.genres.includes(g) ? f.genres.filter((x) => x !== g) : [...f.genres, g],
-    }));
 
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 700, margin: "0 auto" }}>
@@ -238,19 +234,6 @@ function Profile({ profile }: { profile: Profile }) {
               </div>
             </div>
           </div>
-          {profile.character?.vibe && (
-            <span
-              className="pill pill-cyan"
-              style={{
-                textTransform: "capitalize",
-                display: "inline-block",
-                marginBottom: 8,
-                marginRight: 6,
-              }}
-            >
-              {genreLabel(profile.character.vibe)}
-            </span>
-          )}
           <StreakBadge />
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div className="xp-bar" style={{ flex: 1 }}>
@@ -323,38 +306,24 @@ function Profile({ profile }: { profile: Profile }) {
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
               <Music size={15} color="#22d3ee" aria-hidden="true" />
               <h2 style={cardHeading}>Fave Genres</h2>
+              {!editing && profile.favoriteGenres.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Edit genres"
+                  title="Edit genres"
+                  onClick={startEditing}
+                  style={{ ...roundIconButton, marginLeft: "auto" }}
+                >
+                  <Edit3 size={13} />
+                </button>
+              )}
             </div>
             {editing ? (
               <div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {FAVORITE_GENRES.map((g) => {
-                    const on = form.genres.includes(g);
-                    return (
-                      <button
-                        key={g}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => toggleGenre(g)}
-                        style={{
-                          borderRadius: 999,
-                          padding: "4px 11px",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          border: "1px solid",
-                          cursor: "pointer",
-                          textTransform: "capitalize",
-                          background: on
-                            ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-                            : "rgba(255,255,255,0.05)",
-                          color: on ? "white" : "rgba(255,255,255,0.5)",
-                          borderColor: on ? "#22d3ee" : "rgba(255,255,255,0.1)",
-                        }}
-                      >
-                        {genreLabel(g)}
-                      </button>
-                    );
-                  })}
-                </div>
+                <GenrePicker
+                  selected={form.genres}
+                  onChange={(genres) => setForm((f) => ({ ...f, genres }))}
+                />
                 <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                   <button
                     type="button"
@@ -395,7 +364,7 @@ function Profile({ profile }: { profile: Profile }) {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {profile.favoriteGenres.map((g) => (
                   <span key={g} className="pill pill-cyan" style={{ textTransform: "capitalize" }}>
-                    {genreLabel(g)}
+                    <span aria-hidden="true">{genreInfo(g)?.emoji}</span> {genreLabel(g)}
                   </span>
                 ))}
                 {profile.favoriteGenres.length === 0 && (

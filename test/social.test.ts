@@ -192,6 +192,7 @@ describe("friends", () => {
       "achievements",
       "character",
       "equipped",
+      "favoriteGenres",
       "goingTo",
       "id",
       "level",
