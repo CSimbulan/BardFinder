@@ -1072,6 +1072,35 @@ export const SET_LINEUP_SET_TIME = graphql(`
   }
 `);
 
+export const SEARCH_SUGGESTIONS_QUERY = graphql(`
+  query SearchSuggestions {
+    searchSuggestions {
+      events {
+        id
+        title
+        artistName
+        startsAt
+        goingCount
+        venue {
+          id
+          name
+        }
+      }
+      venues {
+        id
+        name
+        venueType
+        address
+      }
+      artists {
+        id
+        name
+        genre
+      }
+    }
+  }
+`);
+
 export const SEARCH_QUERY = graphql(`
   query Search($text: String, $genre: String) {
     search(text: $text, genre: $genre) {
