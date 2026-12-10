@@ -75,12 +75,17 @@ export const TUTORIAL_STEPS: Step[] = [
   },
   {
     emoji: "⚡",
-    title: "Daily Quests & Streaks",
-    desc: "Three new quests every day, with points for finishing them. Go out week after week to keep your streak going.",
-    tip: "Quests reset at midnight",
+    title: "Quests & Streaks",
+    desc: "Quick quests every day, and bigger ones each week and month for going out to shows. Go out week after week to keep your streak going.",
+    tip: "Daily quests reset at midnight, weekly ones on Sunday",
     color: "#22c55e",
     button: "#15803d",
-    can: ["3 daily quests with point rewards", "Weekly streaks", "Trophies to collect"],
+    can: [
+      "Daily quests: drop by, change your outfit, plan a night out",
+      "Weekly and monthly quests for going to shows",
+      "Weekly streaks",
+      "Trophies to collect",
+    ],
   },
   {
     emoji: "🎸",

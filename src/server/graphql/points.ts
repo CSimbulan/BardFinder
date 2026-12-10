@@ -9,7 +9,14 @@ import {
 } from "../../lib/check-ins";
 import { parseCheckInCode } from "../../lib/check-in-code";
 import { levelFor } from "../../lib/progress";
-import { dailyQuests, questById, questProgress, type Quest } from "../../lib/quests";
+import {
+  periodStart,
+  pickQuests,
+  questById,
+  questProgress,
+  type Cadence,
+  type Quest,
+} from "../../lib/quests";
 import { dayAsDate, torontoDay } from "../../lib/toronto-time";
 import { distanceMeters, venuePoints } from "../../lib/venues";
 import { Prisma, type CheckInMethod, type Venue } from "../../generated/prisma/client";
@@ -130,19 +137,19 @@ async function recordCheckIn(
   }
 }
 
-/** Today's quests with their progress, for the Profile page and claimQuest. */
-async function questsFor(userId: string, today: string): Promise<DailyQuest[]> {
-  const picks = dailyQuests(userId, today);
+/** This period's quests with their progress, for the Profile page and claimQuest. */
+async function questsFor(userId: string, cadence: Cadence, today: string): Promise<DailyQuest[]> {
+  const picks = pickQuests(cadence, userId, today);
   const [facts, done] = await Promise.all([
-    questFacts(userId, today),
+    questFacts(userId, cadence, today),
     db().questCompletion.findMany({
-      where: { userId, day: dayAsDate(today) },
+      where: { userId, day: dayAsDate(periodStart(cadence, today)) },
       select: { questId: true },
     }),
   ]);
   return picks.map((quest) => ({
     ...quest,
-    progress: questProgress(quest, facts, today),
+    progress: questProgress(quest, facts),
     completed: done.some((d) => d.questId === quest.id),
   }));
 }
@@ -186,16 +193,17 @@ export function addPointsSchema(builder: Builder) {
   });
 
   const DailyQuestRef = builder.objectRef<DailyQuest>("DailyQuest").implement({
-    description: "One of today's three quests.",
+    description: "One of the player's quests for today, this week or this month.",
     fields: (t) => ({
       id: t.exposeID("id"),
+      cadence: t.exposeString("cadence", { description: "DAILY, WEEKLY or MONTHLY." }),
       icon: t.exposeString("icon"),
       title: t.exposeString("title"),
       description: t.exposeString("desc"),
       xp: t.exposeInt("xp", { description: "Points it pays." }),
       goal: t.exposeInt("goal"),
       progress: t.exposeInt("progress", { description: "From 0 to goal." }),
-      completed: t.exposeBoolean("completed", { description: "Claimed today." }),
+      completed: t.exposeBoolean("completed", { description: "Claimed this period." }),
     }),
   });
 
@@ -221,7 +229,17 @@ export function addPointsSchema(builder: Builder) {
     dailyQuests: t.field({
       type: [DailyQuestRef],
       description: "Today's quests (Toronto's date) and how far along each is.",
-      resolve: (user) => questsFor(user.id, torontoDay()),
+      resolve: (user) => questsFor(user.id, "DAILY", torontoDay()),
+    }),
+    weeklyQuests: t.field({
+      type: [DailyQuestRef],
+      description: "This week's quests (Sunday to Saturday, Toronto) and how far along each is.",
+      resolve: (user) => questsFor(user.id, "WEEKLY", torontoDay()),
+    }),
+    monthlyQuests: t.field({
+      type: [DailyQuestRef],
+      description: "This month's quests (Toronto) and how far along each is.",
+      resolve: (user) => questsFor(user.id, "MONTHLY", torontoDay()),
     }),
     venuesCheckedInToday: t.idList({
       description: "Venues they've checked in at today (Toronto's date).",
@@ -287,30 +305,35 @@ export function addPointsSchema(builder: Builder) {
 
     claimQuest: t.prismaField({
       type: "User",
-      description: "Collect a finished quest's points (once a day each).",
+      description:
+        "Collect a finished quest's points (once per day, week or month, as the quest says).",
       args: { questId: t.arg.id({ required: true }) },
       resolve: async (query, _root, { questId }, ctx) => {
         const userId = requireUserId(ctx);
         const today = torontoDay();
         const quest = questById(String(questId));
-        if (!quest || !dailyQuests(userId, today).some((q) => q.id === quest.id)) {
-          throw badInput("That isn't one of today's quests");
+        if (!quest || !pickQuests(quest.cadence, userId, today).some((q) => q.id === quest.id)) {
+          throw badInput("That isn't one of your quests right now");
         }
-        const done = badInput("You already completed this quest today");
+        const period = { DAILY: "today", WEEKLY: "this week", MONTHLY: "this month" }[
+          quest.cadence
+        ];
+        const day = dayAsDate(periodStart(quest.cadence, today));
+        const done = badInput(`You already completed this quest ${period}`);
         try {
           await db().$transaction(async (tx) => {
             const profile = await lockProfile(tx, userId);
             if (!profile) throw notFound("Profile");
             const claimed = await tx.questCompletion.count({
-              where: { userId, questId: quest.id, day: dayAsDate(today) },
+              where: { userId, questId: quest.id, day },
             });
             if (claimed) throw done;
-            const facts = await questFacts(userId, today, tx);
-            if (questProgress(quest, facts, today) < quest.goal) {
+            const facts = await questFacts(userId, quest.cadence, today, tx);
+            if (questProgress(quest, facts) < quest.goal) {
               throw badInput(`Not done yet: ${quest.desc.toLowerCase()}`);
             }
             const completion = await tx.questCompletion.create({
-              data: { userId, questId: quest.id, day: dayAsDate(today), points: quest.xp },
+              data: { userId, questId: quest.id, day, points: quest.xp },
             });
             await tx.pointEntry.create({
               data: {

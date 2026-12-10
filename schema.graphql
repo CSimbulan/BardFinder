@@ -143,9 +143,12 @@ type CheckInReward {
   venueName: String!
 }
 
-"""One of today's three quests."""
+"""One of the player's quests for today, this week or this month."""
 type DailyQuest {
-  """Claimed today."""
+  """DAILY, WEEKLY or MONTHLY."""
+  cadence: String!
+
+  """Claimed this period."""
   completed: Boolean!
   description: String!
   goal: Int!
@@ -346,6 +349,9 @@ type Me {
   id: ID!
   isAdmin: Boolean!
 
+  """This month's quests (Toronto) and how far along each is."""
+  monthlyQuests: [DailyQuest!]!
+
   """Ids of the store items they own."""
   ownedItemIds: [String!]!
   profile: Profile
@@ -355,6 +361,11 @@ type Me {
 
   """Venues they've checked in at today (Toronto's date)."""
   venuesCheckedInToday: [ID!]!
+
+  """
+  This week's quests (Sunday to Saturday, Toronto) and how far along each is.
+  """
+  weeklyQuests: [DailyQuest!]!
 }
 
 """Every change goes through one of these."""
@@ -389,7 +400,9 @@ type Mutation {
   """
   checkInWithCode(code: String!): CheckInReward!
 
-  """Collect a finished quest's points (once a day each)."""
+  """
+  Collect a finished quest's points (once per day, week or month, as the quest says).
+  """
   claimQuest(questId: ID!): Me!
 
   """Ask to manage a venue (an admin checks it). At most 3 a day."""

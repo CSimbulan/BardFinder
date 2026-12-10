@@ -6,19 +6,43 @@ import { errorMessage } from "@/client/apollo/errors";
 import { CLAIM_QUEST, DAILY_QUESTS_QUERY } from "@/client/operations";
 import { soundError, soundTrophy, soundXP } from "@/client/sounds";
 import { streakFlame } from "@/lib/check-ins";
-import { addDays, torontoDay, torontoTime } from "@/lib/toronto-time";
+import { periodEnd, type Cadence } from "@/lib/quests";
+import { torontoDay, torontoTime } from "@/lib/toronto-time";
 
-// The Profile page's Daily Quests card and streak badge, carried over from the old app's
-// DailyQuests.jsx and StreakSystem.jsx. The server picks the quests and checks them: each shows
-// its progress, and Complete appears once it's done. Quests reset at midnight in Toronto.
+// The Profile page's Quests card and streak badge, carried over from the old app's
+// DailyQuests.jsx and StreakSystem.jsx. Light quests every day, and going-out quests each week
+// and month, in tabs. The server picks the quests and checks them: each shows its progress, and
+// Complete appears once it's done. Periods end at midnight in Toronto.
 
-/** "5h 12m" until the next Toronto midnight. */
-function untilReset(now: Date) {
-  const midnight = torontoTime(addDays(torontoDay(now), 1), "00:00");
-  const diff = Math.max(0, midnight.getTime() - now.getTime());
-  const h = Math.floor(diff / 3_600_000);
+const TABS: { cadence: Cadence; label: string; doneTitle: string; doneNext: string }[] = [
+  {
+    cadence: "DAILY",
+    label: "Daily",
+    doneTitle: "All done for today!",
+    doneNext: "Come back tomorrow for new quests",
+  },
+  {
+    cadence: "WEEKLY",
+    label: "Weekly",
+    doneTitle: "All done this week!",
+    doneNext: "New quests on Sunday",
+  },
+  {
+    cadence: "MONTHLY",
+    label: "Monthly",
+    doneTitle: "All done this month!",
+    doneNext: "New quests on the 1st",
+  },
+];
+
+/** "5h 12m" (or "3d 4h") until the period ends. */
+export function untilReset(cadence: Cadence, now: Date) {
+  const end = torontoTime(periodEnd(cadence, torontoDay(now)), "00:00");
+  const diff = Math.max(0, end.getTime() - now.getTime());
+  const d = Math.floor(diff / 86_400_000);
+  const h = Math.floor((diff % 86_400_000) / 3_600_000);
   const m = Math.floor((diff % 3_600_000) / 60_000);
-  return `${h}h ${m}m`;
+  return d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
 }
 
 export function DailyQuests() {
@@ -28,15 +52,25 @@ export function DailyQuests() {
   const [claiming, setClaiming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [tab, setTab] = useState<Cadence>("DAILY");
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const quests = data?.me?.dailyQuests;
-  if (!quests) return null;
+  const me = data?.me;
+  if (!me) return null;
+  const lists: Record<Cadence, typeof me.dailyQuests> = {
+    DAILY: me.dailyQuests,
+    WEEKLY: me.weeklyQuests,
+    MONTHLY: me.monthlyQuests,
+  };
+  const quests = lists[tab];
+  const current = TABS.find((t) => t.cadence === tab)!;
   const allDone = quests.every((q) => q.completed);
+  const readyIn = (cadence: Cadence) =>
+    lists[cadence].filter((q) => !q.completed && q.progress >= q.goal).length;
 
   const complete = async (id: string) => {
     if (claiming) return;
@@ -45,7 +79,14 @@ export function DailyQuests() {
     try {
       const { data: result } = await claim({ variables: { questId: id } });
       soundXP();
-      if (result?.claimQuest.dailyQuests.every((q) => q.completed)) soundTrophy();
+      const after = result?.claimQuest;
+      const list =
+        tab === "DAILY"
+          ? after?.dailyQuests
+          : tab === "WEEKLY"
+            ? after?.weeklyQuests
+            : after?.monthlyQuests;
+      if (list?.every((q) => q.completed)) soundTrophy();
     } catch (err) {
       setError(errorMessage(err));
       soundError();
@@ -88,7 +129,7 @@ export function DailyQuests() {
               fontSize: "1rem",
             }}
           >
-            Daily Quests
+            Quests
           </h2>
         </div>
         <div
@@ -100,9 +141,58 @@ export function DailyQuests() {
           }}
         >
           <span style={{ color: "#fbbf24", fontSize: "10px", fontWeight: 700 }}>
-            Resets in {untilReset(now)}
+            Resets in {untilReset(tab, now)}
           </span>
         </div>
+      </div>
+
+      <div
+        role="tablist"
+        aria-label="Quest period"
+        style={{ display: "flex", gap: 6, marginBottom: 12 }}
+      >
+        {TABS.map((t) => {
+          const on = t.cadence === tab;
+          const ready = readyIn(t.cadence);
+          return (
+            <button
+              key={t.cadence}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTab(t.cadence)}
+              style={{
+                flex: 1,
+                padding: "6px 4px",
+                borderRadius: 999,
+                fontSize: "12px",
+                fontWeight: 700,
+                fontFamily: "inherit",
+                cursor: "pointer",
+                border: `1px solid ${on ? "#fbbf24" : "rgba(255,255,255,0.12)"}`,
+                background: on ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.03)",
+                color: on ? "#fbbf24" : "rgba(255,255,255,0.6)",
+              }}
+            >
+              {t.label}
+              {ready > 0 && (
+                <span
+                  aria-label={`, ${ready} ready`}
+                  style={{
+                    marginLeft: 6,
+                    background: "#f59e0b",
+                    color: "white",
+                    borderRadius: 999,
+                    padding: "0 6px",
+                    fontSize: "10px",
+                  }}
+                >
+                  {ready}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {allDone ? (
@@ -118,10 +208,10 @@ export function DailyQuests() {
               fontFamily: "Poppins,sans-serif",
             }}
           >
-            All done for today!
+            {current.doneTitle}
           </p>
           <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
-            Come back tomorrow for new quests
+            {current.doneNext}
           </p>
         </div>
       ) : (

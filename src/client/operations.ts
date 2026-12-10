@@ -321,6 +321,7 @@ export const VENUE_QUERY = graphql(`
 export const DAILY_QUEST_FIELDS = graphql(`
   fragment DailyQuestFields on DailyQuest {
     id
+    cadence
     icon
     title
     description
@@ -347,6 +348,12 @@ export const CHECK_IN_REWARD_FIELDS = graphql(`
       id
       venuesCheckedInToday
       dailyQuests {
+        ...DailyQuestFields
+      }
+      weeklyQuests {
+        ...DailyQuestFields
+      }
+      monthlyQuests {
         ...DailyQuestFields
       }
       profile {
@@ -389,6 +396,12 @@ export const DAILY_QUESTS_QUERY = graphql(`
       dailyQuests {
         ...DailyQuestFields
       }
+      weeklyQuests {
+        ...DailyQuestFields
+      }
+      monthlyQuests {
+        ...DailyQuestFields
+      }
       profile {
         id
         points
@@ -403,6 +416,12 @@ export const CLAIM_QUEST = graphql(`
     claimQuest(questId: $questId) {
       id
       dailyQuests {
+        ...DailyQuestFields
+      }
+      weeklyQuests {
+        ...DailyQuestFields
+      }
+      monthlyQuests {
         ...DailyQuestFields
       }
       profile {

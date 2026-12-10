@@ -30,17 +30,17 @@ test.describe("standing at the Horseshoe", () => {
     await expect(nearby).toBeHidden();
     await expect(page.getByText("⭐ 10")).toBeVisible();
 
-    // Profile: three quests for today, and the 1-week streak.
+    // Profile: three daily quests, and the 1-week streak.
     await page
       .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Profile" })
       .click();
-    const quests = page.getByRole("region", { name: "Daily Quests" });
+    const quests = page.getByRole("region", { name: "Quests" });
     await expect(quests.getByRole("listitem")).toHaveCount(3);
     const streak = page.getByText("week streak", { exact: true }).locator("..");
     await expect(streak).toContainText(/1\s*week streak/);
 
-    // Claim whatever the check-in finished (Check In Tonight and New Venue, when picked).
+    // Claim whatever is ready on the Daily tab (Drop By always is).
     const complete = quests.getByRole("button", { name: /^Complete / });
     const ready = await complete.count();
     for (let i = 0; i < ready; i++) {

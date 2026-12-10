@@ -1,7 +1,7 @@
 import { graphql, type ExecutionResult } from "graphql";
 import { beforeEach, describe, expect, it } from "vitest";
 import { checkInCode } from "../src/lib/check-in-code";
-import { QUESTS } from "../src/lib/quests";
+import { periodStart } from "../src/lib/quests";
 import { addDays, dayAsDate, torontoDay } from "../src/lib/toronto-time";
 import { recordSignIn } from "../src/server/auth/accounts";
 import { db } from "../src/server/db/client";
@@ -97,7 +97,8 @@ const BY_CODE = `mutation ($code: String!) { checkInWithCode(code: $code) { ${RE
 const BY_LOCATION = `mutation ($venueId: ID!, $location: LocationInput!) {
   checkInByLocation(venueId: $venueId, location: $location) { ${REWARD} }
 }`;
-const QUESTS_QUERY = `{ me { dailyQuests { id title xp goal progress completed } profile { points weekStreak } } }`;
+const QUEST_FIELDS = `id cadence title xp goal progress completed`;
+const QUESTS_QUERY = `{ me { dailyQuests { ${QUEST_FIELDS} } weeklyQuests { ${QUEST_FIELDS} } monthlyQuests { ${QUEST_FIELDS} } profile { points weekStreak } } }`;
 const CLAIM = `mutation ($id: ID!) {
   claimQuest(questId: $id) { dailyQuests { id progress completed } profile { points } }
 }`;
@@ -253,94 +254,115 @@ describe("levels and coins", () => {
   });
 });
 
-describe("daily quests", () => {
-  it("picks three, and pays each once it's done", async () => {
+type QuestRow = {
+  id: string;
+  cadence: string;
+  xp: number;
+  goal: number;
+  progress: number;
+  completed: boolean;
+};
+
+describe("quests", () => {
+  it("gives light daily quests and pays each once a day", async () => {
     const ann = await newPlayer("ann");
     const { me } = await ok(QUESTS_QUERY, {}, ann);
-    expect(me.dailyQuests).toHaveLength(3);
-    expect(
-      me.dailyQuests.every(
-        (q: { progress: number; completed: boolean }) => q.progress === 0 && !q.completed,
-      ),
-    ).toBe(true);
+    expect(me.dailyQuests.map((q: QuestRow) => [q.id, q.progress])).toEqual([
+      ["daily_open", 1], // opening the app is enough
+      ["daily_outfit", 0],
+      ["daily_rsvp", 0],
+    ]);
+    expect(me.weeklyQuests).toHaveLength(3);
+    expect(me.monthlyQuests).toHaveLength(3);
+    expect((await refused(CLAIM, { id: "daily_outfit" }, ann)).message).toMatch(/^Not done yet: /);
 
-    // Not done yet.
-    const first = me.dailyQuests[0];
-    const early = await refused(CLAIM, { id: first.id }, ann);
-    expect(early.message).toMatch(/^Not done yet: /);
-
-    // Not one of today's.
-    const other = QUESTS.find((q) => !me.dailyQuests.some((d: { id: string }) => d.id === q.id))!;
-    expect((await refused(CLAIM, { id: other.id }, ann)).message).toBe(
-      "That isn't one of today's quests",
-    );
-
-    // Do everything any quest asks: check in at a new venue today after two days in a row,
-    // say you're going to two shows, add a favourite genre, and spot a busker.
-    await pastCheckIn(ann, "v2", 1);
-    await pastCheckIn(ann, "v2", 2);
-    await ok(BY_CODE, { code: await codeFor("v1") }, ann);
+    // Change the look and say you're going to a show.
+    await ok(`mutation { unequipItem(slot: HAT) { id } }`, {}, ann);
     await seedSampleEvents(db());
-    const shows = await db().event.findMany({
-      where: { startsAt: { gte: new Date() } },
-      take: 2,
+    const show = await db().event.findFirstOrThrow({
+      where: { startsAt: { gte: new Date() }, status: "ACTIVE" },
       orderBy: { startsAt: "asc" },
     });
-    for (const show of shows) {
-      await ok(
-        `mutation ($id: ID!) { setRsvp(eventId: $id, going: true) { id } }`,
-        { id: show.id },
-        ann,
-      );
-    }
-    await ok(`mutation { updateProfile(favoriteGenres: ["jazz"]) { id } }`, {}, ann);
-    await spotABusker(ann);
-
-    const ready = (await ok(QUESTS_QUERY, {}, ann)).me.dailyQuests;
-    expect(ready.every((q: { progress: number; goal: number }) => q.progress === q.goal)).toBe(
-      true,
+    await ok(
+      `mutation ($id: ID!) { setRsvp(eventId: $id, going: true) { id } }`,
+      { id: show.id },
+      ann,
     );
 
-    let points = 25; // the check-in
-    for (const quest of ready) {
+    let points = 0;
+    for (const quest of (await ok(QUESTS_QUERY, {}, ann)).me.dailyQuests as QuestRow[]) {
+      expect(quest.progress).toBe(quest.goal);
       const { claimQuest } = await ok(CLAIM, { id: quest.id }, ann);
       points += quest.xp;
       expect(claimQuest.profile.points).toBe(points);
-      expect(claimQuest.dailyQuests.find((q: { id: string }) => q.id === quest.id).completed).toBe(
-        true,
-      );
     }
-    expect((await refused(CLAIM, { id: first.id }, ann)).message).toBe(
+    expect((await refused(CLAIM, { id: "daily_open" }, ann)).message).toBe(
       "You already completed this quest today",
     );
     expect(await db().pointEntry.count({ where: { userId: ann, reason: "QUEST" } })).toBe(3);
   });
 
+  it("pays weekly quests once a week, for going out", async () => {
+    const ann = await newPlayer("ann");
+    // Everything a weekly quest can ask, today: two check-ins at new venues, three shows,
+    // a busker and a new favourite genre (only "two nights out" needs another day).
+    await ok(BY_CODE, { code: await codeFor("v1") }, ann);
+    await ok(BY_CODE, { code: await codeFor("v2") }, ann);
+    await seedSampleEvents(db());
+    const shows = await db().event.findMany({
+      where: { startsAt: { gte: new Date() }, status: "ACTIVE" },
+      take: 3,
+    });
+    for (const show of shows) await db().rsvp.create({ data: { userId: ann, eventId: show.id } });
+    await spotABusker(ann);
+    await ok(`mutation { updateProfile(favoriteGenres: ["jazz"]) { id } }`, {}, ann);
+
+    const weekly = (await ok(QUESTS_QUERY, {}, ann)).me.weeklyQuests as QuestRow[];
+    expect(weekly.every((q) => q.cadence === "WEEKLY")).toBe(true);
+    const ready = weekly.find((q) => q.progress === q.goal)!;
+    await ok(CLAIM, { id: ready.id }, ann);
+    const saved = await db().questCompletion.findFirstOrThrow({ where: { userId: ann } });
+    expect(saved.day).toEqual(dayAsDate(periodStart("WEEKLY", torontoDay())));
+    expect((await refused(CLAIM, { id: ready.id }, ann)).message).toBe(
+      "You already completed this quest this week",
+    );
+
+    // A quest that isn't in this week's pick can't be claimed.
+    const notPicked = [
+      "week_two_shows",
+      "week_two_nights",
+      "week_new_venue",
+      "week_rsvp_three",
+      "week_busker",
+      "week_genre",
+    ].find((id) => !weekly.some((q) => q.id === id))!;
+    expect((await refused(CLAIM, { id: notPicked }, ann)).message).toBe(
+      "That isn't one of your quests right now",
+    );
+  });
+
   it("pays a quest once when claimed twice at once", async () => {
     const ann = await newPlayer("ann");
-    const quests = (await ok(QUESTS_QUERY, {}, ann)).me.dailyQuests;
-    // Make every quest done (as above, in short).
-    await pastCheckIn(ann, "v2", 1);
-    await pastCheckIn(ann, "v2", 2);
-    await ok(BY_CODE, { code: await codeFor("v1") }, ann);
-    await seedSampleEvents(db());
-    const shows = await db().event.findMany({ where: { startsAt: { gte: new Date() } }, take: 2 });
-    for (const show of shows) await db().rsvp.create({ data: { userId: ann, eventId: show.id } });
-    await db().profile.update({ where: { userId: ann }, data: { genresGrewAt: new Date() } });
-    await spotABusker(ann);
-
-    const results = await Promise.all([1, 2, 3].map(() => run(CLAIM, { id: quests[0].id }, ann)));
+    const results = await Promise.all([1, 2, 3].map(() => run(CLAIM, { id: "daily_open" }, ann)));
     expect(results.filter((r) => !r.errors)).toHaveLength(1);
     expect(await db().pointEntry.count({ where: { userId: ann, reason: "QUEST" } })).toBe(1);
   });
 
   it("counts only venues never visited before as new", async () => {
     const ann = await newPlayer("ann");
-    await pastCheckIn(ann, "v1", 3);
+    await pastCheckIn(ann, "v1", 40);
     await ok(BY_CODE, { code: await codeFor("v1") }, ann);
-    expect((await questFacts(ann, torontoDay())).newVenuesToday).toBe(0);
+    expect((await questFacts(ann, "DAILY", torontoDay())).newVenues).toBe(0);
     await ok(BY_CODE, { code: await codeFor("v2") }, ann);
-    expect((await questFacts(ann, torontoDay())).newVenuesToday).toBe(1);
+    expect((await questFacts(ann, "DAILY", torontoDay())).newVenues).toBe(1);
+    expect((await questFacts(ann, "MONTHLY", torontoDay())).checkIns).toBe(2);
+  });
+
+  it("counts a look change for the outfit quest", async () => {
+    const ann = await newPlayer("ann");
+    expect((await questFacts(ann, "DAILY", torontoDay())).lookChanged).toBe(false);
+    await ok(`mutation { unequipItem(slot: SHOES) { id } }`, {}, ann);
+    expect((await questFacts(ann, "DAILY", torontoDay())).lookChanged).toBe(true);
   });
 });
 

@@ -382,8 +382,8 @@ describe("buskers", () => {
     ).toBe("That's you! You're already live here.");
 
     // The Spot a Busker quest counts today's spots.
-    const facts = await questFacts(ann.id, torontoDay());
-    expect(facts.buskersSpottedToday).toBe(2);
+    const facts = await questFacts(ann.id, "DAILY", torontoDay());
+    expect(facts.buskersSpotted).toBe(2);
   });
 
   it("limits spots, drops expired pins and lets admins remove any pin", async () => {
