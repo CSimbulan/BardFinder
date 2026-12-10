@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import {
+  BARE_OUTFIT,
   DEFAULT_CHARACTER,
   HAIR_COLORS,
   HAIR_STYLES,
@@ -9,8 +10,8 @@ import {
   SKIN_TONES,
 } from "@/lib/character";
 
-// The look picker shared by the first-time wizard and Edit Character: skin, hair and outfit
-// colour. Carried over from the old app's CustomiseLook (favourite genres have their own picker).
+// The look picker shared by the first-time wizard and Edit Character: skin, hair and the base
+// outfit's colour (bare skin by default; greyed out while store clothes cover it). Carried over from the old app's CustomiseLook (favourite genres have their own picker).
 
 /** The look being edited (plain strings; the server checks them on save). */
 export type LookDraft = Record<"skin" | "hair" | "hairColor" | "outfit", string>;
@@ -52,12 +53,20 @@ function ColorRow({
   selected,
   onSelect,
   name,
+  swatch = (c) => c,
+  labelOf,
+  disabled = false,
 }: {
   colors: readonly string[];
   selected: string;
   onSelect: (color: string) => void;
   /** For screen readers: "Skin Tone 1", "Skin Tone 2"... */
   name: string;
+  /** The colour shown for a value (the bare outfit shows the skin tone). */
+  swatch?: (value: string) => string;
+  /** A name for a value, instead of "<name> <n>". */
+  labelOf?: (value: string, index: number) => string | null;
+  disabled?: boolean;
 }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -65,16 +74,17 @@ function ColorRow({
         <button
           key={c}
           type="button"
-          aria-label={`${name} ${i + 1}`}
+          aria-label={labelOf?.(c, i) ?? `${name} ${i + 1}`}
           aria-pressed={selected === c}
+          disabled={disabled}
           onClick={() => onSelect(c)}
           style={{
             width: 30,
             height: 30,
             borderRadius: "50%",
-            background: c,
+            background: swatch(c),
+            cursor: disabled ? "not-allowed" : "pointer",
             border: selected === c ? "3px solid white" : "2px solid rgba(255,255,255,0.15)",
-            cursor: "pointer",
             boxShadow: selected === c ? "0 0 0 2px rgba(34,211,238,0.6)" : "none",
             transform: selected === c ? "scale(1.2)" : "scale(1)",
             transition: "all 0.15s",
@@ -88,10 +98,14 @@ function ColorRow({
 export function CustomiseLook({
   draft,
   onChange,
+  coveredBy = [],
 }: {
   draft: LookDraft;
   onChange: (draft: LookDraft) => void;
+  /** Store clothes they're wearing (top and bottoms), which keep their own colours. */
+  coveredBy?: string[];
 }) {
+  const covered = coveredBy.length > 0;
   const set = (changes: Partial<LookDraft>) => onChange({ ...draft, ...changes });
 
   return (
@@ -149,12 +163,22 @@ export function CustomiseLook({
       )}
 
       <Section label="Outfit Color">
-        <ColorRow
-          name="Outfit Color"
-          colors={OUTFIT_COLORS}
-          selected={draft.outfit}
-          onSelect={(outfit) => set({ outfit })}
-        />
+        <div style={{ opacity: covered ? 0.35 : 1, filter: covered ? "grayscale(1)" : undefined }}>
+          <ColorRow
+            name="Outfit Color"
+            colors={OUTFIT_COLORS}
+            selected={draft.outfit}
+            onSelect={(outfit) => set({ outfit })}
+            swatch={(c) => (c === BARE_OUTFIT ? draft.skin : c)}
+            labelOf={(c) => (c === BARE_OUTFIT ? "Bare (skin tone)" : null)}
+            disabled={covered}
+          />
+        </div>
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", margin: "8px 0 0" }}>
+          {covered
+            ? `Your ${coveredBy.join(" and ")} keep${coveredBy.length === 1 ? "s" : ""} ${coveredBy.length === 1 ? "its" : "their"} own colour. Take ${coveredBy.length === 1 ? "it" : "them"} off to colour your base outfit.`
+            : "Your bard's base outfit, under any clothes from the store. The first is bare."}
+        </p>
       </Section>
     </div>
   );

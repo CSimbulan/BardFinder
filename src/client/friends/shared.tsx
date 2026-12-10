@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { genreInfo } from "@/lib/character";
+import { BARE_OUTFIT } from "@/lib/character";
 import type { PlayerFieldsFragment } from "@/gql/graphql";
 
 // Pieces the Friends page and a friend's profile share.
@@ -17,7 +18,9 @@ export function FriendAvatar({
   size?: number;
 }) {
   const genre = genreInfo(player.favoriteGenres[0] ?? "");
-  const color = player.character?.outfit ?? "#1e40af";
+  // A bare bard has no outfit colour to show: a plain slate instead.
+  const outfit = player.character?.outfit;
+  const color = !outfit || outfit === BARE_OUTFIT ? "#334155" : outfit;
   return (
     <div
       aria-hidden
