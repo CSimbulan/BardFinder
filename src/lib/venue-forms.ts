@@ -344,3 +344,6 @@ export function firstProblem(schema: z.ZodType, value: unknown): string | null {
   const result = schema.safeParse(value);
   return result.success ? null : (result.error.issues[0]?.message ?? "Check the form");
 }
+
+/** How often the venue dashboard and admin page check for new requests while they're in view. */
+export const REQUESTS_POLL_MS = 30_000;

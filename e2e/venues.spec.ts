@@ -86,9 +86,9 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await apply.getByRole("button", { name: "Done" }).click();
   await expect(band.getByText("✓ Applied")).toBeVisible();
 
-  // The manager sees both and approves the request; the band sees it approved.
-  await owner.reload();
-  await owner.getByRole("tab", { name: "🎸 Requests (1)" }).click();
+  // The manager's open dashboard picks up the request by itself (it checks every 30 s), then
+  // approves it; the band sees it approved.
+  await owner.getByRole("tab", { name: "🎸 Requests (1)" }).click({ timeout: 40_000 });
   await expect(owner.getByText("@reststops").first()).toBeVisible();
   await owner.getByRole("button", { name: "✓ Approve" }).click();
   await expect(owner.getByText("✓ The Rest Stops approved!")).toBeVisible();

@@ -24,7 +24,7 @@ import {
   type DayRow,
 } from "@/lib/opening-hours";
 import { torontoDay } from "@/lib/toronto-time";
-import { firstProblem, openSlotSchema } from "@/lib/venue-forms";
+import { firstProblem, openSlotSchema, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { dayText, ErrorNote, inputStyle } from "./form-ui";
 
 // The venue dashboard, ported from the old app's: Requests to Play to approve or decline, the
@@ -336,7 +336,13 @@ function HoursEditor({
 }
 
 export function VenueDashboard({ id }: { id: string }) {
-  const { data, loading } = useQuery(VENUE_DASHBOARD_QUERY, { variables: { id } });
+  // Bands send requests at any time: fetch fresh on every visit, then every 30 s while in view.
+  const { data, loading } = useQuery(VENUE_DASHBOARD_QUERY, {
+    variables: { id },
+    fetchPolicy: "cache-and-network",
+    pollInterval: REQUESTS_POLL_MS,
+    skipPollAttempt: () => document.hidden,
+  });
   const [respond] = useMutation(RESPOND_TO_PLAY_REQUEST);
   const [postSlot, { loading: posting }] = useMutation(POST_OPEN_SLOT, {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],

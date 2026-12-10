@@ -21,7 +21,7 @@ import {
 } from "@/client/operations";
 import { timeLeft } from "@/lib/buskers";
 import { showDay, showTime } from "@/lib/events";
-import { ADD_VENUE_TYPES } from "@/lib/venue-forms";
+import { ADD_VENUE_TYPES, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { typeLabel, venueIcon } from "@/lib/venues";
 import { dayText, inputStyle } from "./form-ui";
 
@@ -178,7 +178,12 @@ const button = (bg: string, color = "white", border = "none") =>
   }) as const;
 
 export function AdminScreen() {
-  const { data, loading } = useQuery(ADMIN_QUERY, { fetchPolicy: "cache-and-network" });
+  // New submissions and claims show up within 30 s while the page is in view.
+  const { data, loading } = useQuery(ADMIN_QUERY, {
+    fetchPolicy: "cache-and-network",
+    pollInterval: REQUESTS_POLL_MS,
+    skipPollAttempt: () => document.hidden,
+  });
   const refetch = { refetchQueries: [ADMIN_QUERY] };
   const [reviewSubmission] = useMutation(REVIEW_VENUE_SUBMISSION, refetch);
   const [reviewClaim] = useMutation(REVIEW_VENUE_CLAIM, refetch);
