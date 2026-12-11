@@ -210,8 +210,9 @@ function drawIsland(map: maplibregl.Map) {
 type PlanetLook = "ringed" | "cube" | "donut" | "spiky" | "striped" | "cheese" | "drop" | "face";
 
 /**
- * Made-up planets floating round BardFinder's square, for fun. Fractions are of the area; all to
- * the sides and the lower corners, since the map tilts and the north side sits up by the horizon.
+ * Made-up planets floating round BardFinder's square, for fun. Fractions are of the area; laid out on
+ * the thirds of the space either side (big ones on the crossings, small ones filling the gaps), and
+ * kept off the north side, which sits up by the horizon when the map tilts.
  */
 const PLANETS: {
   name: string;
@@ -227,20 +228,20 @@ const PLANETS: {
     look: "ringed",
     a: "#eea6bd",
     b: "#b9a6e3",
-    x: 1.15,
-    y: -0.12,
+    x: 1.33,
+    y: 0,
     size: 1.1,
   },
-  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: -0.2, y: -0.1, size: 0.8 },
-  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 1.3, y: 0.5, size: 0.9 },
-  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: -0.3, y: 0.55, size: 0.9 },
+  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: -0.17, y: -0.25, size: 0.9 },
+  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 1.42, y: 0.3, size: 0.7 },
+  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: -0.45, y: 0.12, size: 0.8 },
   {
     name: "Lo-Fi Minor",
     look: "striped",
     a: "#9cc6e6",
     b: "#a6d9b9",
-    x: -0.25,
-    y: 0.15,
+    x: -0.33,
+    y: 0.5,
     size: 1.3,
   },
   {
@@ -248,12 +249,12 @@ const PLANETS: {
     look: "cheese",
     a: "#f2d184",
     b: "#d9a84a",
-    x: 1.25,
-    y: 0.15,
-    size: 0.9,
+    x: 1.17,
+    y: 0.62,
+    size: 1,
   },
-  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 1.1, y: -0.35, size: 1 },
-  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: -0.1, y: -0.35, size: 0.6 },
+  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 1.2, y: -0.38, size: 0.6 },
+  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: -0.12, y: 0.78, size: 0.5 },
 ];
 
 const PLANET_PINS = new WeakMap<maplibregl.Map, maplibregl.Marker[]>();
