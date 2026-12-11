@@ -1,72 +1,122 @@
 "use client";
 
 import { useQuery } from "@apollo/client/react";
-import { Calendar, Compass, Map, MoreHorizontal, User, Users, X } from "lucide-react";
+import {
+  Backpack,
+  Building2,
+  Calendar,
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Compass,
+  Guitar,
+  Inbox,
+  Map,
+  MapPinPlus,
+  MoreHorizontal,
+  Pencil,
+  ScanLine,
+  Search,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  SlidersHorizontal,
+  Trophy,
+  User,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { INBOX_UNREAD_QUERY, MANAGED_VENUES_QUERY, ME_QUERY } from "@/client/operations";
 import { INBOX_POLL_MS } from "@/lib/inbox";
 
-// The signed-in app's frame: the bottom nav (with the big Map button in the middle) and the More
-// drawer, carried over from the old app's Layout and RightDrawer. One change for Firefox: the nav
-// no longer blurs the map behind it (blur is slow without a graphics card), so its background is
-// a little more solid instead.
+// The signed-in app's frame in the H style: a cream bottom nav with ink line icons, the round Map
+// button raised in the middle, and the More drawer.
 
+// As in the H design: Map, Crew, the raised SCAN (check in) in the middle, Bag and My Bard.
 const NAV = [
-  { label: "Discover", icon: Compass, path: "/discover" },
-  { label: "Events", icon: Calendar, path: "/my-events" },
-  { label: "Map", icon: Map, path: "/", center: true },
-  { label: "Friends", icon: Users, path: "/friends" },
-  { label: "Profile", icon: User, path: "/profile" },
+  { label: "Map", icon: Map, path: "/" },
+  { label: "Crew", icon: Users, path: "/friends" },
+  { label: "Scan", icon: ScanLine, path: "/?scan=1", center: true },
+  { label: "Bag", icon: Backpack, path: "/edit-character" },
+  { label: "My Bard", icon: User, path: "/profile" },
 ];
 
-type Action = { icon: string; label: string; path: string; color: string; desc: string };
+type Action = { icon: LucideIcon; label: string; path: string; color: string; desc: string };
 
+// Each action's icon sits on one of the H pastels.
 const ACTIONS: Action[] = [
-  { icon: "👥", label: "Friends", path: "/friends", color: "#22d3ee", desc: "See who's going out" },
   {
-    icon: "🔍",
+    icon: Compass,
+    label: "Discover",
+    path: "/discover",
+    color: "#f2d184",
+    desc: "Tonight's shows as a list",
+  },
+  {
+    icon: Users,
+    label: "Friends",
+    path: "/friends",
+    color: "#9cc6e6",
+    desc: "See who's going out",
+  },
+  {
+    icon: Search,
     label: "Search",
     path: "/search",
-    color: "#22d3ee",
+    color: "#9cc6e6",
     desc: "Venues, shows and artists",
   },
-  { icon: "🛍️", label: "Store", path: "/store", color: "#a855f7", desc: "Spend your points" },
   {
-    icon: "🎸",
+    icon: ShoppingBag,
+    label: "Store",
+    path: "/store",
+    color: "#b9a6e3",
+    desc: "Spend your points",
+  },
+  {
+    icon: Guitar,
     label: "Artist Profile",
     path: "/profile/artist",
-    color: "#c084fc",
+    color: "#b9a6e3",
     desc: "Your band page and lineups",
   },
   {
-    icon: "📅",
+    icon: CalendarDays,
     label: "My Events",
     path: "/my-events",
-    color: "#f59e0b",
+    color: "#efb187",
     desc: "Shows you're attending",
   },
   {
-    icon: "📍",
+    icon: MapPinPlus,
     label: "Add Venue",
     path: "/add-venue",
-    color: "#22c55e",
+    color: "#a6d9b9",
     desc: "Submit a Toronto venue",
   },
   {
-    icon: "🏆",
+    icon: Trophy,
     label: "Trophies",
     path: "/achievements",
-    color: "#fbbf24",
+    color: "#f2d184",
     desc: "Your badges and milestones",
   },
-  { icon: "📅", label: "Calendar", path: "/calendar", color: "#ec4899", desc: "Browse by date" },
   {
-    icon: "⚙️",
+    icon: Calendar,
+    label: "Calendar",
+    path: "/calendar",
+    color: "#eea6bd",
+    desc: "Browse by date",
+  },
+  {
+    icon: Settings,
     label: "Settings",
     path: "/settings",
-    color: "#64748b",
+    color: "#fbf4e3",
     desc: "Preferences and account",
   },
 ];
@@ -82,240 +132,64 @@ export function AppShell({ children }: { children: ReactNode }) {
   const unread = inbox?.inboxUnread ?? 0;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0a0a1e" }}>
+    <div style={{ minHeight: "100vh", background: "#f2e8d3" }}>
       <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} unread={unread} />
 
-      <main style={{ paddingBottom: 88 }}>{children}</main>
+      <main style={{ paddingBottom: 96 }}>{children}</main>
 
-      <nav
-        aria-label="Main"
-        style={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 100,
-          pointerEvents: "none",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "linear-gradient(180deg,transparent 0%,rgba(8,8,24,0.92) 30%,rgba(8,8,24,0.98) 100%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: "10%",
-            right: "10%",
-            height: 1,
-            background: "linear-gradient(90deg,transparent,rgba(34,211,238,0.3),transparent)",
-          }}
-        />
-
-        <div
-          style={{
-            position: "relative",
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "space-around",
-            padding: "0 2px 16px",
-            maxWidth: 560,
-            margin: "0 auto",
-          }}
-        >
+      <nav aria-label="Main" className="h-nav">
+        <div className="h-nav__inner">
           {NAV.map(({ label, icon: Icon, path, center }) => {
-            const active = pathname === path || (path === "/" && pathname === "/map");
-
+            const active = !center && (pathname === path || (path === "/" && pathname === "/map"));
             if (center)
               return (
                 <Link
                   key={path}
                   href={path}
                   aria-current={active ? "page" : undefined}
-                  style={{
-                    pointerEvents: "all",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    marginBottom: 12,
-                    textDecoration: "none",
+                  className="h-center"
+                  onClick={(e) => {
+                    // Already on the map: open the scanner there instead of reloading it.
+                    if (pathname === "/" || pathname === "/map") {
+                      e.preventDefault();
+                      window.dispatchEvent(new Event("bf-scan"));
+                    }
                   }}
                 >
-                  <div
-                    style={{
-                      width: 58,
-                      height: 58,
-                      borderRadius: "50%",
-                      background: active
-                        ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-                        : "linear-gradient(135deg,#1e3a8a,#1e40af)",
-                      border: `3px solid ${active ? "rgba(34,211,238,0.6)" : "rgba(255,255,255,0.15)"}`,
-                      boxShadow: active
-                        ? "0 0 0 6px rgba(34,211,238,0.15),0 8px 32px rgba(34,211,238,0.5)"
-                        : "0 0 0 4px rgba(255,255,255,0.05),0 8px 24px rgba(0,0,0,0.5)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      transition: "all 0.3s cubic-bezier(0.22,1,0.36,1)",
-                      transform: active ? "scale(1.08)" : "scale(1)",
-                    }}
-                  >
-                    <Icon size={24} color="white" />
-                  </div>
-                  <span
-                    style={{
-                      fontSize: "9px",
-                      fontWeight: 700,
-                      color: active ? "#22d3ee" : "rgba(255,255,255,0.4)",
-                      marginTop: 4,
-                      letterSpacing: "0.06em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {label}
-                  </span>
+                  <Icon size={26} strokeWidth={2.4} aria-hidden />
+                  {label}
                 </Link>
               );
-
             return (
               <Link
                 key={path}
                 href={path}
                 aria-current={active ? "page" : undefined}
-                style={{
-                  pointerEvents: "all",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 3,
-                  padding: "8px 8px",
-                  borderRadius: "1rem",
-                  textDecoration: "none",
-                  transition: "all 0.2s",
-                  marginBottom: 4,
-                  position: "relative",
-                }}
+                className="h-tab"
               >
-                {active && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: -2,
-                      width: 4,
-                      height: 4,
-                      borderRadius: "50%",
-                      background: "#22d3ee",
-                      boxShadow: "0 0 6px rgba(34,211,238,0.8)",
-                    }}
-                  />
-                )}
-                <div
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: "12px",
-                    background: active ? "rgba(34,211,238,0.15)" : "transparent",
-                    border: `1px solid ${active ? "rgba(34,211,238,0.4)" : "transparent"}`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    transition: "all 0.2s",
-                    transform: active ? "translateY(-2px)" : "none",
-                  }}
-                >
-                  <Icon size={18} color={active ? "#22d3ee" : "rgba(255,255,255,0.4)"} />
-                </div>
-                <span
-                  style={{
-                    fontSize: "9px",
-                    fontWeight: 700,
-                    color: active ? "#22d3ee" : "rgba(255,255,255,0.35)",
-                    letterSpacing: "0.05em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {label}
+                <span className="h-tab__ic">
+                  <Icon size={22} strokeWidth={2.2} aria-hidden />
                 </span>
+                {label}
               </Link>
             );
           })}
-
-          {/* More button: opens the drawer */}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
             aria-label={unread > 0 ? `More, ${unread} new in your Inbox` : "More"}
-            style={{
-              pointerEvents: "all",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 3,
-              padding: "8px 8px",
-              borderRadius: "1rem",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              transition: "all 0.2s",
-              marginBottom: 4,
-            }}
+            className="h-tab"
           >
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: "12px",
-                background: drawerOpen ? "rgba(168,85,247,0.15)" : "transparent",
-                border: `1px solid ${drawerOpen ? "rgba(168,85,247,0.4)" : "transparent"}`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                transition: "all 0.2s",
-                position: "relative",
-              }}
-            >
+            <span className="h-tab__ic">
               {unread > 0 && (
-                <span
-                  aria-hidden
-                  style={{
-                    position: "absolute",
-                    top: 2,
-                    right: 2,
-                    minWidth: 16,
-                    height: 16,
-                    padding: "0 4px",
-                    borderRadius: 999,
-                    background: "#ef4444",
-                    color: "white",
-                    fontSize: "10px",
-                    fontWeight: 800,
-                    lineHeight: "16px",
-                    textAlign: "center",
-                    boxSizing: "border-box",
-                  }}
-                >
+                <span aria-hidden className="h-badge">
                   {unread > 9 ? "9+" : unread}
                 </span>
               )}
-              <MoreHorizontal size={18} color={drawerOpen ? "#d8b4fe" : "rgba(255,255,255,0.4)"} />
-            </div>
-            <span
-              style={{
-                fontSize: "9px",
-                fontWeight: 700,
-                color: drawerOpen ? "#d8b4fe" : "rgba(255,255,255,0.35)",
-                letterSpacing: "0.05em",
-                textTransform: "uppercase",
-              }}
-            >
-              More
+              <MoreHorizontal size={22} strokeWidth={2.2} aria-hidden />
             </span>
+            More
           </button>
         </div>
       </nav>
@@ -341,20 +215,20 @@ function RightDrawer({
   // are folded into one My Venues group below.
   const actions: Action[] = [
     {
-      icon: "📬",
+      icon: Inbox,
       label: unread > 0 ? `Inbox (${unread})` : "Inbox",
       path: "/inbox",
-      color: "#f472b6",
+      color: "#eea6bd",
       desc: unread > 0 ? "Requests and updates waiting" : "Requests and updates",
     },
     ...ACTIONS,
     ...(data?.me?.isAdmin
       ? [
           {
-            icon: "🛡️",
+            icon: ShieldCheck,
             label: "Admin",
             path: "/admin",
-            color: "#a855f7",
+            color: "#b9a6e3",
             desc: "Review and moderate",
           },
         ]
@@ -378,22 +252,19 @@ function RightDrawer({
 
   return (
     <>
-      {/* Backdrop */}
       <div
         onClick={onClose}
         style={{
           position: "fixed",
           inset: 0,
           zIndex: 200,
-          background: "rgba(5,5,20,0.7)",
-          backdropFilter: "blur(4px)",
+          background: "rgba(36,28,43,0.45)",
           opacity: open ? 1 : 0,
           pointerEvents: open ? "all" : "none",
           transition: "opacity 0.25s",
         }}
       />
 
-      {/* Drawer */}
       <div
         role="dialog"
         aria-label="More"
@@ -404,11 +275,10 @@ function RightDrawer({
           top: 0,
           right: 0,
           bottom: 0,
-          width: 280,
+          width: 290,
           zIndex: 201,
-          background: "rgba(8,8,24,0.98)",
-          borderLeft: "1px solid rgba(255,255,255,0.08)",
-          boxShadow: "-8px 0 40px rgba(0,0,0,0.6)",
+          background: "#f2e8d3",
+          borderLeft: "3px solid #241c2b",
           transform: open ? "translateX(0)" : "translateX(100%)",
           transition: "transform 0.3s cubic-bezier(0.22,1,0.36,1)",
           display: "flex",
@@ -416,209 +286,117 @@ function RightDrawer({
           overflowY: "auto",
         }}
       >
-        {/* Top glow */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 2,
-            background: "linear-gradient(90deg,transparent,#22d3ee,transparent)",
-          }}
-        />
-
-        {/* Header */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            padding: "16px 16px 12px",
-            borderBottom: "1px solid rgba(255,255,255,0.06)",
+            gap: 10,
+            padding: "16px 14px 14px",
+            background: "#fbf4e3",
+            borderBottom: "2.5px solid #241c2b",
           }}
         >
-          <div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <p
+              className="h-disp"
               style={{
-                fontFamily: "Poppins,sans-serif",
-                fontWeight: 900,
-                color: "white",
-                fontSize: "15px",
+                fontSize: 17,
                 margin: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
               }}
             >
               {profile?.playerName || "Explorer"}
             </p>
-            <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
-              Level {profile?.level ?? 1} · {profile?.points ?? 0} pts
+            <p className="h-lbl" style={{ margin: "2px 0 0", letterSpacing: "0.08em" }}>
+              LV {profile?.level ?? 1} · {profile?.points ?? 0} PTS
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
+            className="h-stk"
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: "50%",
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              width: 40,
+              height: 40,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
+              padding: 0,
             }}
           >
-            <X size={14} color="rgba(255,255,255,0.5)" />
+            <X size={18} strokeWidth={2.4} aria-hidden />
           </button>
         </div>
 
-        {/* Quick actions */}
-        <div style={{ padding: "12px 12px 8px" }}>
-          <p
-            style={{
-              color: "rgba(255,255,255,0.3)",
-              fontSize: "10px",
-              fontWeight: 700,
-              letterSpacing: "0.12em",
-              margin: "0 0 10px",
-              paddingLeft: 4,
-            }}
-          >
-            QUICK ACCESS
+        <div style={{ padding: "14px 12px 8px" }}>
+          <p className="h-lbl" style={{ margin: "0 0 10px 4px" }}>
+            Quick access
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {actions.map((a) => (
-              <Link key={a.path} href={a.path} onClick={onClose} style={{ textDecoration: "none" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "11px 12px",
-                    background: "rgba(255,255,255,0.03)",
-                    border: "1px solid rgba(255,255,255,0.06)",
-                    borderRadius: "1rem",
-                    transition: "all 0.15s",
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = `${a.color}12`)}
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.background = "rgba(255,255,255,0.03)")
-                  }
-                >
-                  <div
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: "10px",
-                      background: `${a.color}18`,
-                      border: `1px solid ${a.color}30`,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "1.1rem",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {a.icon}
-                  </div>
-                  <div>
-                    <p
-                      style={{
-                        color: "white",
-                        fontWeight: 700,
-                        fontSize: "13px",
-                        margin: "0 0 1px",
-                        fontFamily: "Poppins,sans-serif",
-                      }}
-                    >
-                      {a.label}
-                    </p>
-                    <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
-                      {a.desc}
-                    </p>
-                  </div>
-                </div>
-              </Link>
+              <DrawerRow key={a.path} href={a.path} onClick={onClose} action={a} />
             ))}
           </div>
           {myVenues.length > 0 && (
-            <div style={{ marginTop: 6 }}>
+            <div style={{ marginTop: 8 }}>
               <button
                 type="button"
                 onClick={() => setVenuesOpen((v) => !v)}
                 aria-expanded={venuesOpen}
+                className="h-stk"
                 style={{
+                  ...ROW,
                   width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "11px 12px",
-                  background: "rgba(255,255,255,0.03)",
-                  border: "1px solid rgba(255,255,255,0.06)",
-                  borderRadius: "1rem",
                   cursor: "pointer",
                   textAlign: "left",
                   fontFamily: "inherit",
                 }}
               >
-                <div
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: "10px",
-                    background: "#22d3ee18",
-                    border: "1px solid #22d3ee30",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "1.1rem",
-                    flexShrink: 0,
-                  }}
-                >
-                  🏛️
-                </div>
-                <div style={{ flex: 1 }}>
-                  <p
-                    style={{
-                      color: "white",
-                      fontWeight: 700,
-                      fontSize: "13px",
-                      margin: "0 0 1px",
-                      fontFamily: "Poppins,sans-serif",
-                    }}
-                  >
-                    My Venues ({myVenues.length})
-                  </p>
-                  <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
-                    Dashboards for the venues you run
-                  </p>
-                </div>
-                <span aria-hidden style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px" }}>
-                  {venuesOpen ? "▲" : "▼"}
+                <span style={{ ...ICON_BOX, background: "#a6d9b9" }}>
+                  <Building2 size={19} strokeWidth={2.2} aria-hidden />
                 </span>
+                <span style={{ flex: 1 }}>
+                  <span style={ROW_TITLE}>My Venues ({myVenues.length})</span>
+                  <span style={ROW_DESC}>Dashboards for the venues you run</span>
+                </span>
+                {venuesOpen ? (
+                  <ChevronUp size={18} aria-hidden />
+                ) : (
+                  <ChevronDown size={18} aria-hidden />
+                )}
               </button>
               {venuesOpen && (
-                <ul style={{ listStyle: "none", margin: "6px 0 0", padding: "0 0 0 14px" }}>
+                <ul
+                  style={{
+                    listStyle: "none",
+                    margin: "8px 0 0",
+                    padding: "0 0 0 14px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                  }}
+                >
                   {myVenues.map((v) => (
-                    <li key={v.id} style={{ marginBottom: 4 }}>
+                    <li key={v.id}>
                       <Link
                         href={`/venue/${v.id}/dashboard`}
                         onClick={onClose}
+                        className="h-stk"
                         style={{
-                          display: "block",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
                           padding: "9px 12px",
-                          borderRadius: "0.8rem",
-                          background: "rgba(34,211,238,0.06)",
-                          border: "1px solid rgba(34,211,238,0.15)",
-                          color: "white",
-                          fontSize: "13px",
-                          fontWeight: 600,
+                          fontSize: 13,
+                          fontWeight: 700,
                           textDecoration: "none",
                         }}
                       >
-                        🎛️ {v.name}
+                        <SlidersHorizontal size={16} aria-hidden /> {v.name}
                       </Link>
                     </li>
                   ))}
@@ -628,45 +406,29 @@ function RightDrawer({
           )}
         </div>
 
-        {/* Edit character */}
         <div style={{ padding: "8px 12px 16px" }}>
           <Link
             href="/edit-character"
             onClick={onClose}
-            style={{
-              width: "100%",
-              padding: "13px",
-              background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
-              borderRadius: "1rem",
-              color: "white",
-              fontWeight: 800,
-              fontSize: "13px",
-              fontFamily: "Poppins,sans-serif",
-              boxShadow: "0 4px 16px rgba(34,211,238,0.3)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              textDecoration: "none",
-              boxSizing: "border-box",
-            }}
+            className="h-btn"
+            style={{ width: "100%" }}
           >
-            ✏️ Edit Character
+            <Pencil size={17} strokeWidth={2.4} aria-hidden /> Edit Character
           </Link>
         </div>
 
         {/* The old "Support BardFinder" card linked to the paid supporter card on the profile; both
             come back when paying works. */}
 
-        {/* Bottom links */}
         <div
           style={{
             marginTop: "auto",
             padding: "12px 16px 32px",
-            borderTop: "1px solid rgba(255,255,255,0.06)",
+            borderTop: "2.5px solid #241c2b",
+            background: "#fbf4e3",
           }}
         >
-          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+          <div style={{ display: "flex", gap: 14, justifyContent: "center" }}>
             {[
               ["Terms", "/terms"],
               ["Privacy", "/privacy"],
@@ -676,29 +438,61 @@ function RightDrawer({
                 key={path}
                 href={path!}
                 onClick={onClose}
-                style={{
-                  color: "rgba(255,255,255,0.25)",
-                  fontSize: "11px",
-                  textDecoration: "none",
-                  fontWeight: 600,
-                }}
+                style={{ color: "#241c2b", fontSize: 11, fontWeight: 700 }}
               >
                 {label}
               </Link>
             ))}
           </div>
-          <p
-            style={{
-              color: "rgba(255,255,255,0.15)",
-              fontSize: "10px",
-              textAlign: "center",
-              margin: "8px 0 0",
-            }}
-          >
+          <p className="h-lbl" style={{ textAlign: "center", margin: "8px 0 0", fontSize: 10 }}>
             BardFinder · Toronto
           </p>
         </div>
       </div>
     </>
+  );
+}
+
+const ROW = {
+  display: "flex",
+  alignItems: "center",
+  gap: 12,
+  padding: "9px 10px",
+  textDecoration: "none",
+} as const;
+const ICON_BOX = {
+  width: 38,
+  height: 38,
+  borderRadius: 10,
+  border: "2px solid #241c2b",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+  color: "#241c2b",
+} as const;
+const ROW_TITLE = { display: "block", color: "#241c2b", fontWeight: 700, fontSize: 13 } as const;
+const ROW_DESC = { display: "block", color: "#5d5163", fontSize: 11 } as const;
+
+function DrawerRow({
+  href,
+  onClick,
+  action,
+}: {
+  href: string;
+  onClick: () => void;
+  action: Action;
+}) {
+  const Icon = action.icon;
+  return (
+    <Link href={href} onClick={onClick} className="h-stk" style={ROW}>
+      <span style={{ ...ICON_BOX, background: action.color }}>
+        <Icon size={19} strokeWidth={2.2} aria-hidden />
+      </span>
+      <span>
+        <span style={ROW_TITLE}>{action.label}</span>
+        <span style={ROW_DESC}>{action.desc}</span>
+      </span>
+    </Link>
   );
 }

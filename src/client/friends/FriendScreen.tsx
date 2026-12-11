@@ -43,18 +43,18 @@ export function FriendScreen({ id }: { id: string }) {
             style={{
               width: 40,
               height: 40,
-              border: "4px solid rgba(34,211,238,0.3)",
-              borderTop: "4px solid #22d3ee",
+              border: "4px solid rgba(156,198,230,0.3)",
+              borderTop: "4px solid #9cc6e6",
               borderRadius: "50%",
               animation: "spin 1s linear infinite",
             }}
           />
         ) : (
           <div style={{ textAlign: "center" }}>
-            <p style={{ color: "rgba(255,255,255,0.6)" }}>
+            <p style={{ color: "#241c2b" }}>
               {error ? "You can only see your friends' profiles." : "Player not found."}
             </p>
-            <Link href="/friends" style={{ color: "#22d3ee", fontWeight: 700 }}>
+            <Link href="/friends" style={{ color: "#2f6584", fontWeight: 700 }}>
               Back to Friends
             </Link>
           </div>
@@ -99,8 +99,8 @@ export function FriendScreen({ id }: { id: string }) {
               key={a.type}
               title={a.desc}
               style={{
-                background: has ? `${a.color}15` : "rgba(255,255,255,0.03)",
-                border: `1px solid ${has ? `${a.color}50` : "rgba(255,255,255,0.06)"}`,
+                background: has ? `${a.color}15` : "#5d5163",
+                border: `1px solid ${has ? `${a.color}50` : "#5d5163"}`,
                 borderRadius: "1rem",
                 padding: "10px 6px",
                 textAlign: "center",
@@ -113,7 +113,7 @@ export function FriendScreen({ id }: { id: string }) {
               >
                 {a.icon}
               </div>
-              <p style={{ color: "white", fontSize: "11px", fontWeight: 700, margin: "4px 0 0" }}>
+              <p style={{ color: "#241c2b", fontSize: "11px", fontWeight: 700, margin: "4px 0 0" }}>
                 {a.title}
               </p>
               <p className="sr-only">{has ? "Earned" : "Not earned yet"}</p>
@@ -124,7 +124,7 @@ export function FriendScreen({ id }: { id: string }) {
 
       <h2 className="section-title">GOING TO</h2>
       {shows.length === 0 ? (
-        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", margin: "0 0 20px" }}>
+        <p style={{ color: "#5d5163", fontSize: "13px", margin: "0 0 20px" }}>
           {friend.playerName} isn&apos;t going to any upcoming shows yet.
         </p>
       ) : (
@@ -148,15 +148,15 @@ export function FriendScreen({ id }: { id: string }) {
                   <p style={{ color, fontWeight: 900, fontSize: "11px", margin: 0 }}>
                     {showDay(e.startsAt)}
                   </p>
-                  <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "11px", margin: 0 }}>
+                  <p style={{ color: "#241c2b", fontSize: "11px", margin: 0 }}>
                     {showTime(e.startsAt)}
                   </p>
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: 0 }}>
+                  <p style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: 0 }}>
                     {e.title}
                   </p>
-                  <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: 0 }}>
+                  <p style={{ color: "#241c2b", fontSize: "12px", margin: 0 }}>
                     {e.artistName} · {e.venue.name}
                   </p>
                 </div>

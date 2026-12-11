@@ -19,7 +19,7 @@ type Done = { kind: Kind; merged: boolean };
 
 const fieldLabel = {
   display: "block",
-  color: "rgba(255,255,255,0.55)",
+  color: "#241c2b",
   fontSize: "10px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -105,7 +105,7 @@ export function BuskerPost({
     }
   };
 
-  const chip = (on: boolean, c = "#22d3ee") =>
+  const chip = (on: boolean, c = "#9cc6e6") =>
     ({
       padding: "5px 12px",
       borderRadius: 999,
@@ -114,9 +114,9 @@ export function BuskerPost({
       border: "1px solid",
       cursor: "pointer",
       // White text on a tint of the colour: some genre colours (folk's grey) are too dark to read.
-      background: on ? `${c}40` : "rgba(255,255,255,0.04)",
-      color: on ? "white" : "rgba(255,255,255,0.6)",
-      borderColor: on ? c : "rgba(255,255,255,0.12)",
+      background: on ? `${c}40` : "rgba(36,28,43,0.04)",
+      color: on ? "#241c2b" : "#241c2b",
+      borderColor: on ? c : "rgba(36,28,43,0.12)",
     }) as const;
 
   return (
@@ -127,7 +127,7 @@ export function BuskerPost({
           width: 40,
           height: 4,
           borderRadius: 999,
-          background: "rgba(255,255,255,0.15)",
+          background: "rgba(36,28,43,0.15)",
           margin: "0 auto 20px",
         }}
       />
@@ -140,7 +140,7 @@ export function BuskerPost({
           <h2
             id="busker-post-title"
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
               fontSize: "1.4rem",
               margin: "0 0 8px",
@@ -154,7 +154,7 @@ export function BuskerPost({
           </h2>
           <p
             style={{
-              color: "rgba(255,255,255,0.6)",
+              color: "#241c2b",
               fontSize: "13px",
               lineHeight: 1.6,
               margin: "0 0 20px",
@@ -179,7 +179,7 @@ export function BuskerPost({
           <h2
             id="busker-post-title"
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
               fontSize: "1.3rem",
               margin: "0 0 6px",
@@ -190,7 +190,7 @@ export function BuskerPost({
           </h2>
           <p
             style={{
-              color: "rgba(255,255,255,0.55)",
+              color: "#241c2b",
               fontSize: "13px",
               textAlign: "center",
               margin: "0 0 24px",
@@ -228,8 +228,8 @@ export function BuskerPost({
                   alignItems: "center",
                   gap: 14,
                   padding: "16px",
-                  background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.1)",
+                  background: "rgba(36,28,43,0.04)",
+                  border: "1px solid rgba(36,28,43,0.1)",
                   borderRadius: "1.25rem",
                   cursor: "pointer",
                   textAlign: "left",
@@ -241,8 +241,8 @@ export function BuskerPost({
                     width: 48,
                     height: 48,
                     borderRadius: "50%",
-                    background: "rgba(34,211,238,0.1)",
-                    border: "1px solid rgba(34,211,238,0.2)",
+                    background: "rgba(156,198,230,0.1)",
+                    border: "1px solid rgba(156,198,230,0.2)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -256,18 +256,16 @@ export function BuskerPost({
                   <span
                     style={{
                       display: "block",
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 800,
-                      color: "white",
+                      color: "#241c2b",
                       margin: "0 0 3px",
                       fontSize: "14px",
                     }}
                   >
                     {opt.title}
                   </span>
-                  <span
-                    style={{ display: "block", color: "rgba(255,255,255,0.55)", fontSize: "12px" }}
-                  >
+                  <span style={{ display: "block", color: "#241c2b", fontSize: "12px" }}>
                     {opt.desc}
                   </span>
                 </span>
@@ -290,11 +288,11 @@ export function BuskerPost({
               type="button"
               onClick={() => setStep(0)}
               style={{
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.1)",
+                background: "rgba(36,28,43,0.06)",
+                border: "1px solid rgba(36,28,43,0.1)",
                 borderRadius: 999,
                 padding: "5px 12px",
-                color: "rgba(255,255,255,0.6)",
+                color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "12px",
                 cursor: "pointer",
@@ -305,7 +303,7 @@ export function BuskerPost({
             <h2
               id="busker-post-title"
               style={{
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
                 fontSize: "1.1rem",
                 margin: 0,
@@ -388,7 +386,7 @@ export function BuskerPost({
                   />
                   <p
                     id="busker-tip-help"
-                    style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px", margin: "6px 0 0" }}
+                    style={{ color: "#5d5163", fontSize: "11px", margin: "6px 0 0" }}
                   >
                     {TIP_SITES.map((s) => s.name).join(", ")}
                   </p>
@@ -420,7 +418,7 @@ export function BuskerPost({
             {kind === "SPOTTED" && (
               <p
                 style={{
-                  color: "rgba(255,255,255,0.55)",
+                  color: "#241c2b",
                   fontSize: "12px",
                   margin: 0,
                   lineHeight: 1.5,
@@ -439,15 +437,15 @@ export function BuskerPost({
             style={{
               width: "100%",
               padding: "14px",
-              background: "linear-gradient(135deg,#0891b2,#2563eb)",
+              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
               border: "none",
               borderRadius: "1rem",
-              color: "white",
+              color: "#241c2b",
               fontWeight: 800,
               fontSize: "14px",
               cursor: "pointer",
-              fontFamily: "Poppins,sans-serif",
-              boxShadow: "0 8px 24px rgba(34,211,238,0.3)",
+              fontFamily: "'Space Mono', monospace",
+              boxShadow: "0 8px 24px rgba(156,198,230,0.3)",
               opacity: posting ? 0.7 : 1,
             }}
           >

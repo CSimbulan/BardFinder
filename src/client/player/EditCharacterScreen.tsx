@@ -34,16 +34,16 @@ type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 export function EditCharacterScreen() {
   const { data } = useQuery(ME_QUERY);
   const me = data?.me;
-  if (!me?.profile) return <div style={{ minHeight: "100vh", background: "#0a0a1e" }} />;
+  if (!me?.profile) return <div style={{ minHeight: "100vh", background: "#fbf4e3" }} />;
   return <EditCharacter profile={me.profile} owned={me.ownedItemIds} />;
 }
 
 const headerButton: CSSProperties = {
-  background: "rgba(255,255,255,0.06)",
-  border: "1px solid rgba(255,255,255,0.1)",
+  background: "rgba(36,28,43,0.06)",
+  border: "1px solid rgba(36,28,43,0.1)",
   borderRadius: 999,
   padding: "6px 14px",
-  color: "rgba(255,255,255,0.6)",
+  color: "#241c2b",
   fontWeight: 700,
   fontSize: "13px",
   cursor: "pointer",
@@ -99,7 +99,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
   const storageInfo = SLOT_INFO.find((s) => s.key === storage)!;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0a0a1e", paddingBottom: "2rem" }}>
+    <div style={{ minHeight: "100vh", background: "#fbf4e3", paddingBottom: "2rem" }}>
       {toast}
 
       {/* Header */}
@@ -109,8 +109,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
           alignItems: "center",
           justifyContent: "space-between",
           padding: "14px 1rem",
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-          background: "rgba(10,10,30,0.95)",
+          borderBottom: "1px solid rgba(36,28,43,0.06)",
+          background: "rgba(251,244,227,0.95)",
           position: "sticky",
           top: 0,
           zIndex: 50,
@@ -121,9 +121,9 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
         </button>
         <h1
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.1rem",
             margin: 0,
           }}
@@ -135,11 +135,11 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
           onClick={save}
           disabled={saving || !canSave}
           style={{
-            background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
             border: "none",
             borderRadius: 999,
             padding: "6px 16px",
-            color: "white",
+            color: "#241c2b",
             fontWeight: 800,
             fontSize: "13px",
             cursor: "pointer",
@@ -165,7 +165,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
             style={{
               position: "relative",
               background:
-                "radial-gradient(ellipse at 50% 70%, rgba(34,211,238,0.08) 0%, rgba(10,10,30,0) 70%)",
+                "radial-gradient(ellipse at 50% 70%, rgba(156,198,230,0.08) 0%, rgba(251,244,227,0) 70%)",
               width: "100%",
               display: "flex",
               justifyContent: "center",
@@ -180,7 +180,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                 width: 80,
                 height: 10,
                 borderRadius: "50%",
-                background: "rgba(0,0,0,0.4)",
+                background: "rgba(251,244,227,0.4)",
                 filter: "blur(6px)",
               }}
             />
@@ -190,11 +190,11 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
             onClick={() => setDraft(draftFrom(profile.character))}
             style={{
               marginTop: 6,
-              background: "rgba(255,255,255,0.05)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              background: "rgba(36,28,43,0.05)",
+              border: "1px solid rgba(36,28,43,0.1)",
               borderRadius: 999,
               padding: "4px 14px",
-              color: "rgba(255,255,255,0.4)",
+              color: "#5d5163",
               fontWeight: 700,
               fontSize: "11px",
               cursor: "pointer",
@@ -207,8 +207,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
         {/* Equipment slots */}
         <div
           style={{
-            background: "rgba(8,8,24,0.9)",
-            border: "1px solid rgba(34,211,238,0.15)",
+            background: "rgba(251,244,227,0.9)",
+            border: "1px solid rgba(156,198,230,0.15)",
             borderRadius: "1.25rem",
             padding: "12px 14px",
             marginBottom: 12,
@@ -216,7 +216,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
         >
           <p
             style={{
-              color: "rgba(255,255,255,0.3)",
+              color: "#5d5163",
               fontSize: "9px",
               fontWeight: 700,
               letterSpacing: "0.15em",
@@ -246,9 +246,9 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                     background: item
                       ? `${item.color}22`
                       : active
-                        ? "rgba(34,211,238,0.1)"
-                        : "rgba(255,255,255,0.03)",
-                    border: `2px solid ${item ? `${item.color}80` : active ? "rgba(34,211,238,0.5)" : "rgba(255,255,255,0.1)"}`,
+                        ? "rgba(156,198,230,0.1)"
+                        : "rgba(36,28,43,0.03)",
+                    border: `2px solid ${item ? `${item.color}80` : active ? "rgba(156,198,230,0.5)" : "#5d5163"}`,
                     borderRadius: "0.75rem",
                     display: "flex",
                     flexDirection: "column",
@@ -271,9 +271,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                       <span aria-hidden="true" style={{ fontSize: "1.1rem", opacity: 0.2 }}>
                         {s.icon}
                       </span>
-                      <span
-                        style={{ fontSize: "7px", color: "rgba(255,255,255,0.2)", fontWeight: 700 }}
-                      >
+                      <span style={{ fontSize: "7px", color: "#5d5163", fontWeight: 700 }}>
                         {s.label}
                       </span>
                     </>
@@ -292,7 +290,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                   style={{
                     fontSize: "7px",
                     color:
-                      storage === s.key && tab === "clothes" ? "#22d3ee" : "rgba(255,255,255,0.2)",
+                      storage === s.key && tab === "clothes" ? "#2f6584" : "rgba(36,28,43,0.2)",
                     fontWeight: 700,
                     letterSpacing: "0.05em",
                   }}
@@ -326,10 +324,10 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                 border: "1px solid",
                 cursor: "pointer",
                 background:
-                  tab === t ? "linear-gradient(135deg,#22d3ee,#3b82f6)" : "rgba(10,10,30,0.7)",
-                color: tab === t ? "white" : "rgba(255,255,255,0.5)",
-                borderColor: tab === t ? "#22d3ee" : "rgba(255,255,255,0.1)",
-                fontFamily: "Poppins,sans-serif",
+                  tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.7)",
+                color: tab === t ? "#241c2b" : "#5d5163",
+                borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
+                fontFamily: "'Space Mono', monospace",
               }}
             >
               {label}
@@ -352,8 +350,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
         {tab === "clothes" && (
           <div
             style={{
-              background: "rgba(8,8,24,0.95)",
-              border: "1px solid rgba(34,211,238,0.2)",
+              background: "rgba(251,244,227,0.95)",
+              border: "1px solid rgba(156,198,230,0.2)",
               borderRadius: "1.25rem",
               overflow: "hidden",
             }}
@@ -362,8 +360,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
             <div
               style={{
                 display: "flex",
-                borderBottom: "1px solid rgba(255,255,255,0.06)",
-                background: "rgba(0,0,0,0.3)",
+                borderBottom: "1px solid rgba(36,28,43,0.06)",
+                background: "rgba(251,244,227,0.3)",
               }}
             >
               {SLOT_INFO.map((s) => {
@@ -380,9 +378,9 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                     style={{
                       flex: 1,
                       padding: "10px 4px",
-                      background: on ? "rgba(34,211,238,0.12)" : "transparent",
+                      background: on ? "rgba(156,198,230,0.12)" : "transparent",
                       border: "none",
-                      borderBottom: on ? "2px solid #22d3ee" : "2px solid transparent",
+                      borderBottom: on ? "2px solid #9cc6e6" : "2px solid transparent",
                       cursor: "pointer",
                       display: "flex",
                       flexDirection: "column",
@@ -398,7 +396,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                       style={{
                         fontSize: "8px",
                         fontWeight: 700,
-                        color: on ? "#22d3ee" : "rgba(255,255,255,0.3)",
+                        color: on ? "#2f6584" : "#5d5163",
                         letterSpacing: "0.05em",
                       }}
                     >
@@ -410,10 +408,10 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                           width: 14,
                           height: 14,
                           borderRadius: "50%",
-                          background: "rgba(34,211,238,0.2)",
+                          background: "rgba(156,198,230,0.2)",
                           fontSize: "8px",
                           fontWeight: 800,
-                          color: "#22d3ee",
+                          color: "#2f6584",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -437,7 +435,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                   style={{
                     textAlign: "center",
                     padding: "1.5rem",
-                    color: "rgba(255,255,255,0.25)",
+                    color: "#5d5163",
                     fontSize: "12px",
                   }}
                 >
@@ -467,8 +465,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                             height: 72,
                             background: on
                               ? `linear-gradient(135deg,${item.color}30,${item.color}10)`
-                              : "rgba(255,255,255,0.03)",
-                            border: `2px solid ${on ? item.color : "rgba(255,255,255,0.08)"}`,
+                              : "rgba(36,28,43,0.03)",
+                            border: `2px solid ${on ? item.color : "#5d5163"}`,
                             borderRadius: "0.875rem",
                             display: "flex",
                             flexDirection: "column",
@@ -483,9 +481,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                         >
                           {on && <div style={dotStyle(7)} />}
                           <ItemIcon id={item.id} color={item.color} size={38} />
-                          <span style={itemName(on ? item.color : "rgba(255,255,255,0.4)")}>
-                            {item.name}
-                          </span>
+                          <span style={itemName(on ? item.color : "#5d5163")}>{item.name}</span>
                         </button>
                       );
                     })}
@@ -501,8 +497,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                         key={item.id}
                         style={{
                           height: 72,
-                          background: "rgba(255,255,255,0.02)",
-                          border: "1px dashed rgba(255,255,255,0.06)",
+                          background: "rgba(36,28,43,0.02)",
+                          border: "1px dashed rgba(36,28,43,0.06)",
                           borderRadius: "0.875rem",
                           display: "flex",
                           flexDirection: "column",
@@ -515,7 +511,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                         <div style={{ filter: "grayscale(1)" }}>
                           <ItemIcon id={item.id} color={item.color} size={34} />
                         </div>
-                        <span style={itemName("rgba(255,255,255,0.3)")}>{item.name}</span>
+                        <span style={itemName("rgba(36,28,43,0.3)")}>{item.name}</span>
                       </div>
                     ))}
                   </div>
@@ -563,6 +559,6 @@ const dotStyle = (size: number): CSSProperties => ({
   width: size,
   height: size,
   borderRadius: "50%",
-  background: "#22d3ee",
-  boxShadow: `0 0 ${size - 2}px #22d3ee`,
+  background: "#9cc6e6",
+  boxShadow: `0 0 ${size - 2}px #9cc6e6`,
 });

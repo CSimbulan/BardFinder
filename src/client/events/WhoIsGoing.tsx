@@ -38,7 +38,7 @@ function Faces({ friends }: { friends: FriendGoing[] }) {
           style={{
             marginLeft: i ? -6 : 0,
             borderRadius: "50%",
-            boxShadow: "0 0 0 1.5px #0a0a1e",
+            boxShadow: "0 0 0 1.5px #fbf4e3",
             display: "inline-flex",
             position: "relative",
             zIndex: MAX_FACES - i,
@@ -73,9 +73,9 @@ export function GoingChips({
     ...chip,
     maxWidth: 150,
     paddingLeft: 4,
-    background: "rgba(34,211,238,0.12)",
-    border: "1px solid rgba(34,211,238,0.35)",
-    color: "#67e8f9",
+    background: "rgba(156,198,230,0.12)",
+    border: "1px solid rgba(156,198,230,0.35)",
+    color: "#2f6584",
     cursor: interactive ? "pointer" : "inherit",
     fontFamily: "inherit",
     fontSize: "10px",
@@ -122,9 +122,9 @@ export function GoingChips({
           aria-label={crowd.full}
           style={{
             ...chip,
-            background: "rgba(255,255,255,0.05)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            color: "rgba(255,255,255,0.55)",
+            background: "rgba(36,28,43,0.05)",
+            border: "1px solid rgba(36,28,43,0.1)",
+            color: "#241c2b",
           }}
         >
           <span aria-hidden>🔥</span>
@@ -172,7 +172,7 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
         position: "fixed",
         inset: 0,
         zIndex: 1000,
-        background: "rgba(0,0,0,0.6)",
+        background: "rgba(251,244,227,0.6)",
         display: "flex",
         alignItems: "flex-end",
         justifyContent: "center",
@@ -189,8 +189,8 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
           maxHeight: "70vh",
           display: "flex",
           flexDirection: "column",
-          background: "#0d0d24",
-          border: "1px solid rgba(34,211,238,0.2)",
+          background: "#fbf4e3",
+          border: "1px solid rgba(156,198,230,0.2)",
           borderBottom: "none",
           borderRadius: "1.25rem 1.25rem 0 0",
           padding: "10px 16px calc(16px + env(safe-area-inset-bottom))",
@@ -202,7 +202,7 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
             width: 36,
             height: 4,
             borderRadius: 2,
-            background: "rgba(255,255,255,0.2)",
+            background: "rgba(36,28,43,0.2)",
             margin: "0 auto 12px",
           }}
         />
@@ -211,10 +211,10 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
             style={{
               flex: 1,
               margin: 0,
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontSize: "1rem",
               fontWeight: 800,
-              color: "white",
+              color: "#241c2b",
             }}
           >
             👥 {title}
@@ -225,12 +225,12 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
             onClick={onClose}
             aria-label="Close"
             style={{
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.1)",
+              background: "rgba(36,28,43,0.06)",
+              border: "1px solid rgba(36,28,43,0.1)",
               borderRadius: 999,
               width: 28,
               height: 28,
-              color: "rgba(255,255,255,0.6)",
+              color: "#241c2b",
               cursor: "pointer",
             }}
           >
@@ -241,7 +241,7 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
           style={{
             margin: "0 0 12px",
             fontSize: "12px",
-            color: "rgba(255,255,255,0.4)",
+            color: "#5d5163",
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
@@ -272,8 +272,8 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
                   gap: 10,
                   padding: "8px 10px",
                   borderRadius: "0.9rem",
-                  background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.06)",
+                  background: "rgba(36,28,43,0.04)",
+                  border: "1px solid rgba(36,28,43,0.06)",
                   textDecoration: "none",
                 }}
               >
@@ -282,7 +282,7 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
                   style={{
                     flex: 1,
                     minWidth: 0,
-                    color: "white",
+                    color: "#241c2b",
                     fontWeight: 700,
                     fontSize: "14px",
                     overflow: "hidden",
@@ -292,10 +292,10 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
                 >
                   {f.playerName}
                 </span>
-                <span style={{ color: "#fbbf24", fontSize: "11px", fontWeight: 700 }}>
+                <span style={{ color: "#8a6410", fontSize: "11px", fontWeight: 700 }}>
                   Lv {f.level}
                 </span>
-                <span aria-hidden style={{ color: "rgba(255,255,255,0.3)" }}>
+                <span aria-hidden style={{ color: "#5d5163" }}>
                   ›
                 </span>
               </Link>

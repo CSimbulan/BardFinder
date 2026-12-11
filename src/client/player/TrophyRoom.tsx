@@ -17,12 +17,12 @@ function badgeArt(type: string, color: string, on: boolean): ReactNode {
         <>
           <path
             d="M32 14 C32 14 24 22 24 30 C24 38 28 42 32 44 C36 42 40 38 40 30 C40 22 32 14 32 14Z"
-            fill="white"
+            fill="#241c2b"
             opacity={o(0.9, 0.2)}
           />
           <path
             d="M32 26 C32 26 28 30 28 34 C28 38 30 40 32 42 C34 40 36 38 36 34 C36 30 32 26 32 26Z"
-            fill={on ? color : "rgba(255,255,255,0.1)"}
+            fill={on ? color : "#5d5163"}
             opacity={o(0.8, 0.3)}
           />
         </>
@@ -30,24 +30,24 @@ function badgeArt(type: string, color: string, on: boolean): ReactNode {
     case "headliner": // microphone
       return (
         <>
-          <rect x="27" y="14" width="10" height="18" rx="5" fill="white" opacity={o(0.9, 0.2)} />
+          <rect x="27" y="14" width="10" height="18" rx="5" fill="#241c2b" opacity={o(0.9, 0.2)} />
           <path
             d="M22 28 C22 34 26 38 32 38 C38 38 42 34 42 28"
-            stroke="white"
+            stroke="#241c2b"
             strokeWidth="2.5"
             fill="none"
             strokeLinecap="round"
             opacity={o(0.9, 0.2)}
           />
-          <rect x="30" y="38" width="4" height="8" rx="2" fill="white" opacity={o(0.9, 0.2)} />
-          <rect x="24" y="46" width="16" height="3" rx="1.5" fill="white" opacity={o(0.9, 0.2)} />
+          <rect x="30" y="38" width="4" height="8" rx="2" fill="#241c2b" opacity={o(0.9, 0.2)} />
+          <rect x="24" y="46" width="16" height="3" rx="1.5" fill="#241c2b" opacity={o(0.9, 0.2)} />
         </>
       );
     case "superfan": // star
       return (
         <polygon
           points="32,14 36,26 49,26 39,34 43,47 32,39 21,47 25,34 15,26 28,26"
-          fill="white"
+          fill="#241c2b"
           opacity={o(0.9, 0.2)}
         />
       );
@@ -56,12 +56,12 @@ function badgeArt(type: string, color: string, on: boolean): ReactNode {
         <>
           <path
             d="M22 14 L22 34 C22 40 27 44 32 44 C37 44 42 40 42 34 L42 14 Z"
-            fill="white"
+            fill="#241c2b"
             opacity={o(0.9, 0.2)}
           />
           <path
             d="M22 18 C18 18 16 22 16 26 C16 30 18 34 22 34"
-            stroke="white"
+            stroke="#241c2b"
             strokeWidth="2.5"
             fill="none"
             strokeLinecap="round"
@@ -69,59 +69,41 @@ function badgeArt(type: string, color: string, on: boolean): ReactNode {
           />
           <path
             d="M42 18 C46 18 48 22 48 26 C48 30 46 34 42 34"
-            stroke="white"
+            stroke="#241c2b"
             strokeWidth="2.5"
             fill="none"
             strokeLinecap="round"
             opacity={o(0.7, 0.15)}
           />
-          <rect x="29" y="44" width="6" height="6" rx="1" fill="white" opacity={o(0.9, 0.2)} />
-          <rect x="22" y="50" width="20" height="3" rx="1.5" fill="white" opacity={o(0.9, 0.2)} />
+          <rect x="29" y="44" width="6" height="6" rx="1" fill="#241c2b" opacity={o(0.9, 0.2)} />
+          <rect x="22" y="50" width="20" height="3" rx="1.5" fill="#241c2b" opacity={o(0.9, 0.2)} />
         </>
       );
     case "music_maven": // crown
       return (
         <>
-          {on && (
-            <circle
-              cx="32"
-              cy="32"
-              r="28"
-              fill="none"
-              stroke="rgba(255,255,255,0.15)"
-              strokeWidth="1"
-            />
-          )}
+          {on && <circle cx="32" cy="32" r="28" fill="none" stroke="#5d5163" strokeWidth="1" />}
           <path
             d="M14 40 L20 22 L32 34 L44 22 L50 40 Z"
-            fill="white"
+            fill="#241c2b"
             opacity={o(0.9, 0.2)}
             filter={on ? "url(#crown-glow)" : undefined}
           />
-          <circle cx="20" cy="22" r="3" fill="white" opacity={o(1, 0.2)} />
-          <circle cx="32" cy="34" r="3" fill="white" opacity={o(1, 0.2)} />
-          <circle cx="44" cy="22" r="3" fill="white" opacity={o(1, 0.2)} />
-          <rect x="14" y="40" width="36" height="5" rx="2" fill="white" opacity={o(0.9, 0.2)} />
+          <circle cx="20" cy="22" r="3" fill="#241c2b" opacity={o(1, 0.2)} />
+          <circle cx="32" cy="34" r="3" fill="#241c2b" opacity={o(1, 0.2)} />
+          <circle cx="44" cy="22" r="3" fill="#241c2b" opacity={o(1, 0.2)} />
+          <rect x="14" y="40" width="36" height="5" rx="2" fill="#241c2b" opacity={o(0.9, 0.2)} />
         </>
       );
     default: // first_show: a music note
       return (
         <>
-          {on && (
-            <circle
-              cx="32"
-              cy="32"
-              r="30"
-              fill="none"
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="1"
-            />
-          )}
-          <rect x="30" y="16" width="3" height="22" rx="1.5" fill="white" opacity={o(1, 0.3)} />
-          <rect x="30" y="16" width="12" height="3" rx="1.5" fill="white" opacity={o(1, 0.3)} />
-          <ellipse cx="28" cy="37" rx="6" ry="4" fill="white" opacity={o(1, 0.3)} />
-          <rect x="39" y="21" width="3" height="3" rx="1.5" fill="white" opacity={o(1, 0.3)} />
-          <ellipse cx="41" cy="40" rx="5" ry="3.5" fill="white" opacity={o(1, 0.3)} />
+          {on && <circle cx="32" cy="32" r="30" fill="none" stroke="#5d5163" strokeWidth="1" />}
+          <rect x="30" y="16" width="3" height="22" rx="1.5" fill="#241c2b" opacity={o(1, 0.3)} />
+          <rect x="30" y="16" width="12" height="3" rx="1.5" fill="#241c2b" opacity={o(1, 0.3)} />
+          <ellipse cx="28" cy="37" rx="6" ry="4" fill="#241c2b" opacity={o(1, 0.3)} />
+          <rect x="39" y="21" width="3" height="3" rx="1.5" fill="#241c2b" opacity={o(1, 0.3)} />
+          <ellipse cx="41" cy="40" rx="5" ry="3.5" fill="#241c2b" opacity={o(1, 0.3)} />
         </>
       );
   }
@@ -155,18 +137,13 @@ function TrophyBadge({
           </filter>
         )}
       </defs>
-      <circle
-        cx="32"
-        cy="32"
-        r="30"
-        fill={unlocked ? `url(#g-${type})` : "rgba(255,255,255,0.05)"}
-      />
+      <circle cx="32" cy="32" r="30" fill={unlocked ? `url(#g-${type})` : "#5d5163"} />
       <circle
         cx="32"
         cy="32"
         r="30"
         fill="none"
-        stroke={unlocked ? color : "rgba(255,255,255,0.1)"}
+        stroke={unlocked ? color : "#5d5163"}
         strokeWidth="2"
       />
       {badgeArt(type, color, unlocked)}
@@ -189,16 +166,16 @@ export function TrophyRoom() {
             <svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">
               <defs>
                 <radialGradient id="trophy-grad" cx="50%" cy="30%">
-                  <stop offset="0%" stopColor="#fbbf24" />
-                  <stop offset="100%" stopColor="#f59e0b" />
+                  <stop offset="0%" stopColor="#f2d184" />
+                  <stop offset="100%" stopColor="#efb187" />
                 </radialGradient>
               </defs>
               <circle
                 cx="40"
                 cy="40"
                 r="38"
-                fill="rgba(251,191,36,0.1)"
-                stroke="rgba(251,191,36,0.3)"
+                fill="rgba(138,100,16,0.1)"
+                stroke="rgba(138,100,16,0.3)"
                 strokeWidth="2"
               />
               <path
@@ -207,38 +184,38 @@ export function TrophyRoom() {
               />
               <path
                 d="M24 24 C18 24 14 29 14 35 C14 41 18 46 24 46"
-                stroke="#fbbf24"
+                stroke="#8a6410"
                 strokeWidth="3"
                 fill="none"
                 strokeLinecap="round"
               />
               <path
                 d="M56 24 C62 24 66 29 66 35 C66 41 62 46 56 46"
-                stroke="#fbbf24"
+                stroke="#8a6410"
                 strokeWidth="3"
                 fill="none"
                 strokeLinecap="round"
               />
-              <rect x="36" y="58" width="8" height="9" rx="2" fill="#fbbf24" />
-              <rect x="26" y="67" width="28" height="5" rx="2.5" fill="#fbbf24" />
+              <rect x="36" y="58" width="8" height="9" rx="2" fill="#8a6410" />
+              <rect x="26" y="67" width="28" height="5" rx="2.5" fill="#8a6410" />
               <polygon
                 points="40,26 42,33 49,33 44,37 46,44 40,40 34,44 36,37 31,33 38,33"
-                fill="rgba(255,255,255,0.6)"
+                fill="#241c2b"
               />
             </svg>
           </div>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "2rem",
               margin: "0 0 4px",
             }}
           >
             Trophy Room
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px", margin: "0 0 16px" }}>
+          <p style={{ color: "#5d5163", fontSize: "13px", margin: "0 0 16px" }}>
             {earned.length} of {ACHIEVEMENTS.length} unlocked
           </p>
           <div style={{ maxWidth: 280, margin: "0 auto" }}>
@@ -266,15 +243,13 @@ export function TrophyRoom() {
                 key={a.type}
                 style={{
                   background: unlocked
-                    ? `linear-gradient(145deg, ${a.color}18 0%, rgba(10,10,30,0.95) 100%)`
-                    : "rgba(10,10,30,0.7)",
-                  border: `1px solid ${unlocked ? `${a.color}50` : "rgba(255,255,255,0.06)"}`,
+                    ? `linear-gradient(145deg, ${a.color}18 0%, rgba(251,244,227,0.95) 100%)`
+                    : "rgba(251,244,227,0.7)",
+                  border: `1px solid ${unlocked ? `${a.color}50` : "#5d5163"}`,
                   borderRadius: "1.5rem",
                   padding: "1.5rem 1rem",
                   textAlign: "center",
-                  boxShadow: unlocked
-                    ? `0 8px 32px ${a.color}20, inset 0 1px 0 rgba(255,255,255,0.05)`
-                    : "none",
+                  boxShadow: unlocked ? `0 8px 32px ${a.color}20, inset 0 1px 0 #5d5163` : "none",
                   transition: "all 0.3s",
                   position: "relative",
                   overflow: "hidden",
@@ -302,9 +277,9 @@ export function TrophyRoom() {
                 </div>
                 <h2
                   style={{
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 800,
-                    color: unlocked ? "white" : "rgba(255,255,255,0.3)",
+                    color: unlocked ? "#241c2b" : "#5d5163",
                     margin: "0 0 4px",
                     fontSize: "0.95rem",
                   }}
@@ -314,7 +289,7 @@ export function TrophyRoom() {
                 <p
                   style={{
                     fontSize: "11px",
-                    color: "rgba(255,255,255,0.3)",
+                    color: "#5d5163",
                     margin: "0 0 12px",
                     lineHeight: 1.4,
                   }}
@@ -346,7 +321,7 @@ export function TrophyRoom() {
                         }}
                       />
                     </div>
-                    <p style={{ fontSize: "10px", color: "rgba(255,255,255,0.25)", margin: 0 }}>
+                    <p style={{ fontSize: "10px", color: "#5d5163", margin: 0 }}>
                       {attended} / {a.req} shows
                     </p>
                   </div>

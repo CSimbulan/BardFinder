@@ -100,8 +100,8 @@ export function RefreshingIndicator() {
         style={{
           width: 16,
           height: 16,
-          border: "2px solid rgba(34,211,238,0.3)",
-          borderTop: "2px solid #22d3ee",
+          border: "2px solid rgba(156,198,230,0.3)",
+          borderTop: "2px solid #9cc6e6",
           borderRadius: "50%",
           animation: "spin 0.8s linear infinite",
         }}
@@ -120,8 +120,8 @@ export function EventCardSkeleton() {
     <div
       aria-hidden
       style={{
-        background: "rgba(10,10,30,0.85)",
-        border: "1px solid rgba(255,255,255,0.06)",
+        background: "rgba(251,244,227,0.85)",
+        border: "1px solid rgba(36,28,43,0.06)",
         borderRadius: "1.25rem",
         padding: "1rem",
         marginBottom: 10,
@@ -151,7 +151,7 @@ export function priceText(event: Pick<ShowEvent, "priceMinCents">, free = "🆓"
 
 /** Green for free shows, gold for paid ones. */
 export const priceColor = (event: Pick<ShowEvent, "priceMinCents">) =>
-  isFree(event.priceMinCents) ? "#86efac" : "#fbbf24";
+  isFree(event.priceMinCents) ? "#a6d9b9" : "#f2d184";
 
 /** The show's main genre ("hip_hop"), or undefined. */
 export const mainGenre = (event: Pick<ShowEvent, "genres">) => event.genres[0];

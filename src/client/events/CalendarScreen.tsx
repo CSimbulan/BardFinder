@@ -63,12 +63,12 @@ export function CalendarScreen() {
   const listLoading = selectedInMonth ? loading : dayLoading;
 
   const navButton = {
-    background: "rgba(255,255,255,0.05)",
-    border: "1px solid rgba(255,255,255,0.1)",
+    background: "rgba(36,28,43,0.05)",
+    border: "1px solid rgba(36,28,43,0.1)",
     borderRadius: "50%",
     width: 36,
     height: 36,
-    color: "white",
+    color: "#241c2b",
     cursor: "pointer",
     fontSize: "1rem",
   } as const;
@@ -78,24 +78,22 @@ export function CalendarScreen() {
       <div style={{ textAlign: "center", marginBottom: 20 }}>
         <h1
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.8rem",
           }}
         >
           📅 Calendar
         </h1>
-        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>
-          Toronto live music schedule
-        </p>
+        <p style={{ color: "#5d5163", fontSize: "13px" }}>Toronto live music schedule</p>
       </div>
 
       {/* Month navigation */}
       <div
         style={{
-          background: "rgba(10,10,30,0.85)",
-          border: "1px solid rgba(34,211,238,0.2)",
+          background: "rgba(251,244,227,0.85)",
+          border: "1px solid rgba(156,198,230,0.2)",
           borderRadius: "1.25rem",
           padding: "1.25rem",
           marginBottom: 16,
@@ -119,7 +117,12 @@ export function CalendarScreen() {
           </button>
           <h2
             aria-live="polite"
-            style={{ color: "white", fontFamily: "Poppins,sans-serif", fontWeight: 800, margin: 0 }}
+            style={{
+              color: "#241c2b",
+              fontFamily: "'Space Mono', monospace",
+              fontWeight: 800,
+              margin: 0,
+            }}
           >
             {monthTitle.format(noonOf(first))}
           </h2>
@@ -148,7 +151,7 @@ export function CalendarScreen() {
               key={d}
               style={{
                 textAlign: "center",
-                color: "rgba(255,255,255,0.3)",
+                color: "#5d5163",
                 fontSize: "11px",
                 fontWeight: 700,
                 padding: "4px",
@@ -181,12 +184,12 @@ export function CalendarScreen() {
                   padding: "6px 2px",
                   borderRadius: "0.5rem",
                   border: selected
-                    ? "2px solid #22d3ee"
+                    ? "2px solid #9cc6e6"
                     : isToday
-                      ? "2px solid rgba(251,191,36,0.5)"
+                      ? "2px solid rgba(242,209,132,0.5)"
                       : "2px solid transparent",
-                  background: selected ? "rgba(34,211,238,0.2)" : "transparent",
-                  color: isToday ? "#fbbf24" : "white",
+                  background: selected ? "rgba(156,198,230,0.2)" : "transparent",
+                  color: isToday ? "#8a6410" : "#241c2b",
                   fontWeight: isToday || selected ? 800 : 400,
                   fontSize: "13px",
                   cursor: "pointer",
@@ -199,7 +202,7 @@ export function CalendarScreen() {
                     {events.slice(0, 3).map((e) => (
                       <div
                         key={e.id}
-                        style={{ width: 4, height: 4, borderRadius: "50%", background: "#22d3ee" }}
+                        style={{ width: 4, height: 4, borderRadius: "50%", background: "#9cc6e6" }}
                       />
                     ))}
                   </div>
@@ -214,7 +217,7 @@ export function CalendarScreen() {
       <div>
         <h2
           style={{
-            color: "rgba(255,255,255,0.5)",
+            color: "#5d5163",
             fontSize: "11px",
             fontWeight: 700,
             letterSpacing: "0.1em",
@@ -231,15 +234,15 @@ export function CalendarScreen() {
         ) : selectedEvents.length === 0 ? (
           <div
             style={{
-              background: "rgba(10,10,30,0.85)",
-              border: "1px solid rgba(255,255,255,0.06)",
+              background: "rgba(251,244,227,0.85)",
+              border: "1px solid rgba(36,28,43,0.06)",
               borderRadius: "1.25rem",
               padding: "2rem",
               textAlign: "center",
             }}
           >
-            <p style={{ color: "rgba(255,255,255,0.3)", fontWeight: 700 }}>No shows this day</p>
-            <p style={{ color: "rgba(255,255,255,0.2)", fontSize: "13px" }}>
+            <p style={{ color: "#5d5163", fontWeight: 700 }}>No shows this day</p>
+            <p style={{ color: "#5d5163", fontSize: "13px" }}>
               Check another date or browse Discover
             </p>
           </div>
@@ -250,8 +253,8 @@ export function CalendarScreen() {
               <Link key={e.id} href={`/venue/${e.venue.id}`} style={{ textDecoration: "none" }}>
                 <div
                   style={{
-                    background: "rgba(10,10,30,0.85)",
-                    border: "1px solid rgba(34,211,238,0.15)",
+                    background: "rgba(251,244,227,0.85)",
+                    border: "1px solid rgba(156,198,230,0.15)",
                     borderRadius: "1rem",
                     padding: "12px 14px",
                     marginBottom: 8,
@@ -263,17 +266,17 @@ export function CalendarScreen() {
                   <div>
                     <p
                       style={{
-                        color: "white",
+                        color: "#241c2b",
                         fontWeight: 700,
                         margin: "0 0 2px",
-                        fontFamily: "Poppins,sans-serif",
+                        fontFamily: "'Space Mono', monospace",
                       }}
                     >
                       {e.artistName}
                     </p>
                     <p
                       style={{
-                        color: "rgba(255,255,255,0.4)",
+                        color: "#5d5163",
                         margin: "0 0 3px",
                         fontSize: "12px",
                       }}
@@ -283,12 +286,12 @@ export function CalendarScreen() {
                     {genre && (
                       <span
                         style={{
-                          background: "rgba(34,211,238,0.1)",
-                          border: "1px solid rgba(34,211,238,0.2)",
+                          background: "rgba(156,198,230,0.1)",
+                          border: "1px solid rgba(156,198,230,0.2)",
                           borderRadius: 999,
                           padding: "1px 8px",
                           fontSize: "10px",
-                          color: "#22d3ee",
+                          color: "#2f6584",
                           fontWeight: 700,
                           textTransform: "capitalize",
                         }}
@@ -309,7 +312,7 @@ export function CalendarScreen() {
                     >
                       {priceText(e, "🆓 Free")}
                     </p>
-                    <span style={{ color: "#22d3ee", fontSize: "12px" }}>→</span>
+                    <span style={{ color: "#2f6584", fontSize: "12px" }}>→</span>
                   </div>
                 </div>
               </Link>

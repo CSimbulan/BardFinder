@@ -30,10 +30,10 @@ export function PageHeader({
         position: "sticky",
         top: 0,
         zIndex: 50,
-        background: "rgba(10,10,30,0.92)",
+        background: "rgba(251,244,227,0.92)",
         backdropFilter: "blur(16px)",
         WebkitBackdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
+        borderBottom: "1px solid rgba(36,28,43,0.06)",
       }}
     >
       {/* Back button */}
@@ -46,11 +46,11 @@ export function PageHeader({
           display: "flex",
           alignItems: "center",
           gap: 6,
-          background: "rgba(255,255,255,0.07)",
-          border: "1px solid rgba(255,255,255,0.12)",
+          background: "rgba(36,28,43,0.07)",
+          border: "1px solid rgba(36,28,43,0.12)",
           borderRadius: 999,
           padding: "7px 14px",
-          color: "rgba(255,255,255,0.7)",
+          color: "#241c2b",
           fontWeight: 700,
           fontSize: "13px",
           cursor: "pointer",
@@ -64,9 +64,9 @@ export function PageHeader({
       <div style={{ textAlign: "center", flex: 1 }}>
         <h1
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.1rem",
             margin: 0,
             lineHeight: 1.2,
@@ -74,9 +74,7 @@ export function PageHeader({
         >
           {title}
         </h1>
-        {subtitle && (
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>{subtitle}</p>
-        )}
+        {subtitle && <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>{subtitle}</p>}
       </div>
 
       {/* Right slot */}

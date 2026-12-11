@@ -42,14 +42,14 @@ const pillButton = (active: boolean): CSSProperties => ({
   fontSize: "11px",
   border: "1px solid",
   cursor: "pointer",
-  background: active ? "linear-gradient(135deg,#22d3ee,#3b82f6)" : "rgba(10,10,30,0.6)",
-  color: active ? "white" : "rgba(255,255,255,0.5)",
-  borderColor: active ? "#22d3ee" : "rgba(255,255,255,0.1)",
+  background: active ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+  color: active ? "#241c2b" : "#5d5163",
+  borderColor: active ? "#9cc6e6" : "rgba(36,28,43,0.1)",
 });
 
 const roundIconButton: CSSProperties = {
-  background: "rgba(255,255,255,0.08)",
-  border: "1px solid rgba(255,255,255,0.12)",
+  background: "rgba(36,28,43,0.08)",
+  border: "1px solid rgba(36,28,43,0.12)",
   borderRadius: "50%",
   width: 28,
   height: 28,
@@ -57,7 +57,7 @@ const roundIconButton: CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  color: "white",
+  color: "#241c2b",
 };
 
 function Profile({ profile }: { profile: Profile }) {
@@ -105,14 +105,14 @@ function Profile({ profile }: { profile: Profile }) {
               top: 12,
               left: 12,
               zIndex: 20,
-              background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+              background: "linear-gradient(135deg,#f2d184,#efb187)",
               borderRadius: 999,
               padding: "5px 14px",
               fontWeight: 900,
               fontSize: "13px",
-              color: "white",
-              boxShadow: "0 4px 14px rgba(251,191,36,0.45)",
-              fontFamily: "Poppins,sans-serif",
+              color: "#241c2b",
+              boxShadow: "0 4px 14px rgba(242,209,132,0.45)",
+              fontFamily: "'Space Mono', monospace",
             }}
           >
             Lvl {level}
@@ -124,11 +124,11 @@ function Profile({ profile }: { profile: Profile }) {
               top: 12,
               right: 12,
               zIndex: 20,
-              background: "rgba(8,8,28,0.9)",
-              border: "1px solid rgba(34,211,238,0.6)",
+              background: "rgba(251,244,227,0.9)",
+              border: "1px solid rgba(156,198,230,0.6)",
               borderRadius: 999,
               padding: "8px 16px",
-              color: "#22d3ee",
+              color: "#2f6584",
               fontWeight: 700,
               fontSize: "12px",
               cursor: "pointer",
@@ -145,8 +145,8 @@ function Profile({ profile }: { profile: Profile }) {
         {/* Stats */}
         <div
           style={{
-            background: "rgba(10,10,30,0.9)",
-            border: "1px solid rgba(34,211,238,0.18)",
+            background: "rgba(251,244,227,0.9)",
+            border: "1px solid rgba(156,198,230,0.18)",
             borderRadius: "1.25rem",
             padding: "14px 16px",
             marginBottom: 14,
@@ -172,12 +172,12 @@ function Profile({ profile }: { profile: Profile }) {
                   style={{
                     fontSize: "1.1rem",
                     fontWeight: 800,
-                    border: "2px solid #22d3ee",
+                    border: "2px solid #9cc6e6",
                     borderRadius: 8,
                     padding: "3px 10px",
-                    fontFamily: "Poppins,sans-serif",
-                    background: "rgba(255,255,255,0.08)",
-                    color: "white",
+                    fontFamily: "'Space Mono', monospace",
+                    background: "rgba(36,28,43,0.08)",
+                    color: "#241c2b",
                     outline: "none",
                     width: 190,
                   }}
@@ -185,10 +185,10 @@ function Profile({ profile }: { profile: Profile }) {
               ) : (
                 <h1
                   style={{
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 900,
                     fontSize: "1.2rem",
-                    color: "white",
+                    color: "#241c2b",
                     margin: 0,
                   }}
                 >
@@ -213,9 +213,9 @@ function Profile({ profile }: { profile: Profile }) {
                   onClick={() => setEditing(false)}
                   style={{
                     ...roundIconButton,
-                    background: "rgba(239,68,68,0.15)",
-                    border: "1px solid rgba(239,68,68,0.3)",
-                    color: "#fca5a5",
+                    background: "rgba(242,178,166,0.15)",
+                    border: "1px solid rgba(242,178,166,0.3)",
+                    color: "#a83a2a",
                     fontSize: 13,
                   }}
                 >
@@ -224,11 +224,11 @@ function Profile({ profile }: { profile: Profile }) {
               )}
             </div>
             <div style={{ display: "flex", gap: 8 }}>
-              <div style={balancePill("linear-gradient(135deg,#fbbf24,#f59e0b)")}>
+              <div style={balancePill("linear-gradient(135deg,#f2d184,#efb187)")}>
                 <span aria-hidden="true">⭐</span> {profile.points.toLocaleString()}
                 <span className="sr-only"> points</span>
               </div>
-              <div style={balancePill("linear-gradient(135deg,#a855f7,#7c3aed)")}>
+              <div style={balancePill("linear-gradient(135deg,#b9a6e3,#b9a6e3)")}>
                 <span aria-hidden="true">💎</span> {profile.coins.toLocaleString()}
                 <span className="sr-only"> coins</span>
               </div>
@@ -239,11 +239,11 @@ function Profile({ profile }: { profile: Profile }) {
             <div className="xp-bar" style={{ flex: 1 }}>
               <div className="xp-bar-fill" style={{ width: `${progress}%` }} />
             </div>
-            <span style={{ color: "rgba(255,255,255,0.3)", fontSize: "10px", flexShrink: 0 }}>
+            <span style={{ color: "#5d5163", fontSize: "10px", flexShrink: 0 }}>
               {SHOWS_PER_LEVEL - (shows % SHOWS_PER_LEVEL)} shows to Lvl {level + 1}
             </span>
           </div>
-          <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "11px", margin: "4px 0 0" }}>
+          <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>
             {shows} shows attended
           </p>
         </div>
@@ -258,8 +258,8 @@ function Profile({ profile }: { profile: Profile }) {
             gap: 12,
             margin: "0 0 16px",
             padding: "12px 16px",
-            background: "rgba(168,85,247,0.1)",
-            border: "1px solid rgba(168,85,247,0.35)",
+            background: "rgba(185,166,227,0.1)",
+            border: "1px solid rgba(185,166,227,0.35)",
             borderRadius: "1rem",
             textDecoration: "none",
           }}
@@ -268,14 +268,14 @@ function Profile({ profile }: { profile: Profile }) {
             🎸
           </span>
           <span style={{ flex: 1 }}>
-            <span style={{ display: "block", color: "white", fontWeight: 800, fontSize: "14px" }}>
+            <span style={{ display: "block", color: "#241c2b", fontWeight: 800, fontSize: "14px" }}>
               Artist Profile
             </span>
-            <span style={{ display: "block", color: "rgba(255,255,255,0.55)", fontSize: "12px" }}>
+            <span style={{ display: "block", color: "#241c2b", fontSize: "12px" }}>
               Play in a band? Get invited to lineups.
             </span>
           </span>
-          <span aria-hidden style={{ color: "#c4b5fd" }}>
+          <span aria-hidden style={{ color: "#5a4a94" }}>
             →
           </span>
         </Link>
@@ -304,7 +304,7 @@ function Profile({ profile }: { profile: Profile }) {
         {tab === "info" && (
           <div className="game-card" style={{ padding: "1.25rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <Music size={15} color="#22d3ee" aria-hidden="true" />
+              <Music size={15} color="#2f6584" aria-hidden="true" />
               <h2 style={cardHeading}>Fave Genres</h2>
               {!editing && profile.favoriteGenres.length > 0 && (
                 <button
@@ -331,11 +331,11 @@ function Profile({ profile }: { profile: Profile }) {
                     disabled={saving}
                     style={{
                       flex: 1,
-                      background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                      background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
                       border: "none",
                       borderRadius: 999,
                       padding: "9px",
-                      color: "white",
+                      color: "#241c2b",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -347,11 +347,11 @@ function Profile({ profile }: { profile: Profile }) {
                     onClick={() => setEditing(false)}
                     style={{
                       flex: 1,
-                      background: "rgba(255,255,255,0.06)",
-                      border: "1px solid rgba(255,255,255,0.1)",
+                      background: "rgba(36,28,43,0.06)",
+                      border: "1px solid rgba(36,28,43,0.1)",
                       borderRadius: 999,
                       padding: "9px",
-                      color: "rgba(255,255,255,0.5)",
+                      color: "#5d5163",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -373,10 +373,10 @@ function Profile({ profile }: { profile: Profile }) {
                     onClick={startEditing}
                     style={{
                       background: "none",
-                      border: "1px dashed rgba(255,255,255,0.15)",
+                      border: "1px dashed rgba(36,28,43,0.15)",
                       borderRadius: 999,
                       padding: "4px 14px",
-                      color: "rgba(255,255,255,0.25)",
+                      color: "#5d5163",
                       fontSize: "12px",
                       cursor: "pointer",
                     }}
@@ -403,10 +403,10 @@ function Profile({ profile }: { profile: Profile }) {
               <Link
                 href="/store"
                 style={{
-                  background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                  background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
                   borderRadius: 999,
                   padding: "5px 12px",
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 700,
                   fontSize: "11px",
                   display: "flex",
@@ -429,13 +429,13 @@ function Profile({ profile }: { profile: Profile }) {
                     justifyContent: "space-between",
                     alignItems: "center",
                     padding: "9px 0",
-                    borderBottom: "1px solid rgba(255,255,255,0.05)",
+                    borderBottom: "1px solid rgba(36,28,43,0.05)",
                   }}
                 >
                   <span
                     style={{
                       fontSize: "12px",
-                      color: "rgba(255,255,255,0.4)",
+                      color: "#5d5163",
                       fontWeight: 600,
                       textTransform: "capitalize",
                     }}
@@ -450,10 +450,10 @@ function Profile({ profile }: { profile: Profile }) {
                           height: 12,
                           borderRadius: 3,
                           background: item.color,
-                          border: "1px solid rgba(255,255,255,0.2)",
+                          border: "1px solid rgba(36,28,43,0.2)",
                         }}
                       />
-                      <span style={{ fontSize: "12px", fontWeight: 700, color: "white" }}>
+                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#241c2b" }}>
                         {item.name}
                       </span>
                     </div>
@@ -461,7 +461,7 @@ function Profile({ profile }: { profile: Profile }) {
                     <span
                       style={{
                         fontSize: "11px",
-                        color: "rgba(255,255,255,0.2)",
+                        color: "#5d5163",
                         fontStyle: "italic",
                       }}
                     >
@@ -479,10 +479,10 @@ function Profile({ profile }: { profile: Profile }) {
                 width: "100%",
                 marginTop: 12,
                 padding: "10px",
-                background: "rgba(34,211,238,0.1)",
-                border: "1px solid rgba(34,211,238,0.3)",
+                background: "rgba(156,198,230,0.1)",
+                border: "1px solid rgba(156,198,230,0.3)",
                 borderRadius: "0.875rem",
-                color: "#22d3ee",
+                color: "#2f6584",
                 fontWeight: 700,
                 fontSize: "12px",
                 textDecoration: "none",
@@ -503,7 +503,7 @@ function Profile({ profile }: { profile: Profile }) {
                   style={{ width: `${(earned.length / ACHIEVEMENTS.length) * 100}%` }}
                 />
               </div>
-              <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", fontWeight: 700 }}>
+              <span style={{ color: "#5d5163", fontSize: "12px", fontWeight: 700 }}>
                 {earned.length}/{ACHIEVEMENTS.length}
               </span>
             </div>
@@ -514,8 +514,8 @@ function Profile({ profile }: { profile: Profile }) {
                   <div
                     key={a.type}
                     style={{
-                      background: unlocked ? `${a.color}12` : "rgba(10,10,30,0.7)",
-                      border: `1px solid ${unlocked ? `${a.color}40` : "rgba(255,255,255,0.05)"}`,
+                      background: unlocked ? `${a.color}12` : "rgba(251,244,227,0.7)",
+                      border: `1px solid ${unlocked ? `${a.color}40` : "#5d5163"}`,
                       borderRadius: "1rem",
                       padding: "14px 10px",
                       textAlign: "center",
@@ -531,7 +531,7 @@ function Profile({ profile }: { profile: Profile }) {
                         margin: "0 auto 8px",
                         background: unlocked
                           ? `linear-gradient(135deg,${a.color},${a.color}88)`
-                          : "rgba(255,255,255,0.05)",
+                          : "rgba(36,28,43,0.05)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -542,18 +542,16 @@ function Profile({ profile }: { profile: Profile }) {
                     </div>
                     <p
                       style={{
-                        color: "white",
+                        color: "#241c2b",
                         fontWeight: 700,
                         margin: "0 0 2px",
                         fontSize: "11px",
-                        fontFamily: "Poppins,sans-serif",
+                        fontFamily: "'Space Mono', monospace",
                       }}
                     >
                       {a.title}
                     </p>
-                    <p style={{ color: "rgba(255,255,255,0.3)", margin: 0, fontSize: "9px" }}>
-                      {a.req} shows
-                    </p>
+                    <p style={{ color: "#5d5163", margin: 0, fontSize: "9px" }}>{a.req} shows</p>
                     {unlocked && (
                       <div
                         style={{ marginTop: 4, fontSize: "10px", color: a.color, fontWeight: 700 }}
@@ -573,8 +571,8 @@ function Profile({ profile }: { profile: Profile }) {
 }
 
 const cardHeading: CSSProperties = {
-  color: "white",
-  fontFamily: "Poppins,sans-serif",
+  color: "#241c2b",
+  fontFamily: "'Space Mono', monospace",
   fontWeight: 800,
   margin: 0,
   fontSize: "0.95rem",
@@ -585,6 +583,6 @@ const balancePill = (background: string): CSSProperties => ({
   borderRadius: 999,
   padding: "5px 14px",
   fontWeight: 800,
-  color: "white",
+  color: "#241c2b",
   fontSize: "13px",
 });

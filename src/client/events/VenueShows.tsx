@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { genreLabel } from "@/lib/character";
 import { genreColor, showDay, showTime } from "@/lib/events";
-import { distanceMeters, venueIcon } from "@/lib/venues";
+import { distanceMeters } from "@/lib/venues";
+import { VenueGlyph } from "@/client/components/VenueGlyph";
 import {
   artistPath,
   mainGenre,
@@ -20,14 +21,14 @@ import {
 // left out until venues have real age limits.
 
 const sectionCard = {
-  background: "rgba(10,10,30,0.9)",
+  background: "rgba(251,244,227,0.9)",
   borderRadius: "1.25rem",
   padding: "1.25rem",
   marginBottom: 14,
 } as const;
 
 const sectionTitle = {
-  color: "rgba(255,255,255,0.35)",
+  color: "#5d5163",
   fontSize: "10px",
   fontWeight: 700,
   letterSpacing: "0.15em",
@@ -37,7 +38,7 @@ function StatPill({
   icon,
   label,
   value,
-  color = "#22d3ee",
+  color = "#2f6584",
 }: {
   icon: string;
   label: string;
@@ -62,7 +63,7 @@ function StatPill({
       </span>
       <span
         style={{
-          color: "rgba(255,255,255,0.4)",
+          color: "#5d5163",
           fontSize: "9px",
           fontWeight: 700,
           letterSpacing: "0.1em",
@@ -72,10 +73,10 @@ function StatPill({
       </span>
       <span
         style={{
-          color: "white",
+          color: "#241c2b",
           fontWeight: 800,
           fontSize: "13px",
-          fontFamily: "Poppins,sans-serif",
+          fontFamily: "'Space Mono', monospace",
         }}
       >
         {value}
@@ -88,7 +89,7 @@ function StatPill({
 export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?: ReactNode }) {
   if (events.length === 0) return null;
   return (
-    <section style={{ ...sectionCard, border: "1px solid rgba(34,211,238,0.2)" }}>
+    <section style={{ ...sectionCard, border: "1px solid rgba(156,198,230,0.2)" }}>
       <h2 style={{ ...sectionTitle, margin: "0 0 14px" }}>TONIGHT</h2>
       {events.map((e) => {
         const genre = mainGenre(e);
@@ -108,9 +109,9 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                 <Link href={artistPath(e.artistName)} style={{ textDecoration: "none" }}>
                   <h3
                     style={{
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 900,
-                      color: "white",
+                      color: "#241c2b",
                       fontSize: "1.2rem",
                       margin: "0 0 4px",
                     }}
@@ -142,7 +143,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                     fontWeight: 900,
                     fontSize: "1.1rem",
                     margin: "0 0 2px",
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                   }}
                 >
                   {priceText(e, "Free")}
@@ -154,7 +155,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                     rel="noreferrer"
                     style={{
                       fontSize: "10px",
-                      color: "#22d3ee",
+                      color: "#2f6584",
                       fontWeight: 700,
                       textDecoration: "none",
                     }}
@@ -168,8 +169,8 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
             {/* Show details grid */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
               <StatPill icon="🚪" label="DOORS" value={e.doorsAt ? showTime(e.doorsAt) : "TBA"} />
-              <StatPill icon="🎵" label="SHOW" value={showTime(e.startsAt)} color="#a855f7" />
-              <StatPill icon="🎟️" label="COVER" value={priceText(e, "Free")} color="#fbbf24" />
+              <StatPill icon="🎵" label="SHOW" value={showTime(e.startsAt)} color="#5a4a94" />
+              <StatPill icon="🎟️" label="COVER" value={priceText(e, "Free")} color="#8a6410" />
             </div>
 
             {/* Spotify / social links */}
@@ -241,11 +242,9 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
   const [all, setAll] = useState(false);
   if (events.length === 0) {
     return (
-      <section style={{ ...sectionCard, border: "1px solid rgba(255,255,255,0.07)" }}>
+      <section style={{ ...sectionCard, border: "1px solid rgba(36,28,43,0.07)" }}>
         <h2 style={{ ...sectionTitle, margin: "0 0 8px" }}>FUTURE SHOWS</h2>
-        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
-          Nothing booked here yet.
-        </p>
+        <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>Nothing booked here yet.</p>
       </section>
     );
   }
@@ -253,7 +252,7 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
   return (
     <section
       aria-label="Future shows"
-      style={{ ...sectionCard, border: "1px solid rgba(255,255,255,0.07)" }}
+      style={{ ...sectionCard, border: "1px solid rgba(36,28,43,0.07)" }}
     >
       <h2 style={{ ...sectionTitle, margin: "0 0 12px" }}>FUTURE SHOWS ({events.length})</h2>
       {shown.map((e) => (
@@ -265,14 +264,14 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
             alignItems: "center",
             gap: 10,
             padding: "9px 0",
-            borderBottom: "1px solid rgba(255,255,255,0.04)",
+            borderBottom: "1px solid rgba(36,28,43,0.04)",
           }}
         >
           <Link href={`/event/${e.id}`} style={{ textDecoration: "none", minWidth: 0 }}>
-            <p style={{ color: "white", fontWeight: 700, margin: "0 0 2px", fontSize: "13px" }}>
+            <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 2px", fontSize: "13px" }}>
               {e.title}
             </p>
-            <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
+            <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>
               {showDay(e.startsAt)} · {showTime(e.startsAt)}
               {e.artistName !== e.title ? ` · 🎤 ${e.artistName}` : ""}
             </p>
@@ -290,7 +289,7 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
             marginTop: 10,
             background: "none",
             border: "none",
-            color: "#67e8f9",
+            color: "#2f6584",
             fontWeight: 700,
             fontSize: "12px",
             cursor: "pointer",
@@ -337,19 +336,19 @@ export function NearbyTonight({
             <div
               style={{
                 width: 160,
-                background: "rgba(10,10,30,0.9)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                background: "rgba(251,244,227,0.9)",
+                border: "1px solid rgba(36,28,43,0.08)",
                 borderRadius: "1rem",
                 padding: "12px",
                 transition: "all 0.2s",
               }}
             >
               <div aria-hidden style={{ fontSize: "1.4rem", marginBottom: 6 }}>
-                {venueIcon(show.venue.venueType)}
+                <VenueGlyph type={show.venue.venueType} />
               </div>
               <p
                 style={{
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 700,
                   fontSize: "12px",
                   margin: "0 0 2px",
@@ -362,7 +361,7 @@ export function NearbyTonight({
               </p>
               <p
                 style={{
-                  color: "#22d3ee",
+                  color: "#2f6584",
                   fontSize: "11px",
                   margin: "0 0 4px",
                   overflow: "hidden",
@@ -372,7 +371,7 @@ export function NearbyTonight({
               >
                 {show.artistName}
               </p>
-              <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "10px", margin: 0 }}>
+              <p style={{ color: "#5d5163", fontSize: "10px", margin: 0 }}>
                 {showTime(show.startsAt)}
               </p>
             </div>

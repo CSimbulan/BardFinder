@@ -17,7 +17,7 @@ import {
   SEARCH_VENUES_MAX,
 } from "@/lib/search";
 import { torontoDay } from "@/lib/toronto-time";
-import { venueIcon } from "@/lib/venues";
+import { VenueGlyph } from "@/client/components/VenueGlyph";
 
 // Search, carried over from the old app's Search page (which read sample data and wasn't linked
 // from anywhere): one search across venues, upcoming shows and artist profiles, with the genre
@@ -35,7 +35,7 @@ const FILTERS: [Filter, string][] = [
 const TYPING_PAUSE_MS = 250;
 
 const sectionTitle: CSSProperties = {
-  color: "rgba(255,255,255,0.5)",
+  color: "#5d5163",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -43,8 +43,8 @@ const sectionTitle: CSSProperties = {
 };
 
 const resultRow: CSSProperties = {
-  background: "rgba(10,10,30,0.85)",
-  border: "1px solid rgba(34,211,238,0.15)",
+  background: "rgba(251,244,227,0.85)",
+  border: "1px solid rgba(156,198,230,0.15)",
   borderRadius: "1rem",
   padding: "12px 14px",
   marginBottom: 8,
@@ -62,9 +62,9 @@ const pill = (on: boolean): CSSProperties => ({
   border: "1px solid",
   cursor: "pointer",
   whiteSpace: "nowrap",
-  background: on ? "#0e7490" : "rgba(10,10,30,0.7)",
-  color: on ? "white" : "rgba(255,255,255,0.65)",
-  borderColor: on ? "#22d3ee" : "rgba(255,255,255,0.15)",
+  background: on ? "#9cc6e6" : "rgba(251,244,227,0.7)",
+  color: on ? "#241c2b" : "#241c2b",
+  borderColor: on ? "#9cc6e6" : "rgba(36,28,43,0.15)",
 });
 
 function Section({
@@ -87,7 +87,7 @@ function Section({
       </h2>
       {children}
       {count >= max && (
-        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: "4px 0 0" }}>
+        <p style={{ color: "#5d5163", fontSize: "12px", margin: "4px 0 0" }}>
           Showing the first {max}. Add more words to narrow it down.
         </p>
       )}
@@ -188,14 +188,14 @@ export function SearchScreen() {
               width: "100%",
               padding: "13px 14px 13px 42px",
               borderRadius: "1rem",
-              border: "1px solid rgba(34,211,238,0.3)",
-              background: "#1e293b",
-              color: "white",
+              border: "1px solid rgba(156,198,230,0.3)",
+              background: "#fbf4e3",
+              color: "#241c2b",
               colorScheme: "dark",
               fontSize: "15px",
               outline: "none",
               boxSizing: "border-box",
-              boxShadow: "0 4px 16px rgba(0,0,0,0.3)",
+              boxShadow: "0 4px 16px rgba(251,244,227,0.3)",
             }}
           />
         </div>
@@ -227,7 +227,7 @@ export function SearchScreen() {
         {/* Genre: shortcuts before searching, and the chosen one after */}
         {genre ? (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-            <span style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px" }}>Genre:</span>
+            <span style={{ color: "#241c2b", fontSize: "12px" }}>Genre:</span>
             <button
               type="button"
               onClick={() => setGenre(null)}
@@ -271,15 +271,13 @@ export function SearchScreen() {
           </div>
         )}
         {error && !results && (
-          <p role="alert" style={{ color: "#fca5a5", fontSize: "13px" }}>
+          <p role="alert" style={{ color: "#a83a2a", fontSize: "13px" }}>
             Search isn&apos;t working right now. Try again in a moment.
           </p>
         )}
 
         {nothing && (
-          <div
-            style={{ textAlign: "center", padding: "3rem 1rem", color: "rgba(255,255,255,0.5)" }}
-          >
+          <div style={{ textAlign: "center", padding: "3rem 1rem", color: "#5d5163" }}>
             <div aria-hidden style={{ fontSize: "3rem", marginBottom: 8 }}>
               🎵
             </div>
@@ -294,18 +292,23 @@ export function SearchScreen() {
           <Section id="venues-title" title="VENUES" count={venues.length} max={SEARCH_VENUES_MAX}>
             {venues.map((v) => (
               <Link key={v.id} href={`/venue/${v.id}`} style={resultRow}>
-                <Initial background="linear-gradient(135deg,#8b5cf6,#ec4899)">
-                  {venueIcon(v.venueType)}
+                <Initial background="linear-gradient(135deg,#b9a6e3,#eea6bd)">
+                  <VenueGlyph type={v.venueType} />
                 </Initial>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p
-                    style={{ color: "white", fontWeight: 700, margin: "0 0 2px", fontSize: "14px" }}
+                    style={{
+                      color: "#241c2b",
+                      fontWeight: 700,
+                      margin: "0 0 2px",
+                      fontSize: "14px",
+                    }}
                   >
                     {v.name}
                   </p>
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.55)",
+                      color: "#241c2b",
                       margin: 0,
                       fontSize: "12px",
                       textTransform: "capitalize",
@@ -315,7 +318,7 @@ export function SearchScreen() {
                     {v.address ? ` · ${v.address}` : ""}
                   </p>
                 </div>
-                <span aria-hidden style={{ color: "#22d3ee", fontSize: "14px" }}>
+                <span aria-hidden style={{ color: "#2f6584", fontSize: "14px" }}>
                   →
                 </span>
               </Link>
@@ -342,16 +345,21 @@ export function SearchScreen() {
           >
             {artists.map((a) => (
               <Link key={a.id} href={`/artists/${a.id}`} style={resultRow}>
-                <Initial background="linear-gradient(135deg,#a855f7,#ec4899)">🎤</Initial>
+                <Initial background="linear-gradient(135deg,#b9a6e3,#eea6bd)">🎤</Initial>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p
-                    style={{ color: "white", fontWeight: 700, margin: "0 0 2px", fontSize: "14px" }}
+                    style={{
+                      color: "#241c2b",
+                      fontWeight: 700,
+                      margin: "0 0 2px",
+                      fontSize: "14px",
+                    }}
                   >
                     {a.name}
                   </p>
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.55)",
+                      color: "#241c2b",
                       margin: 0,
                       fontSize: "12px",
                       textTransform: "capitalize",
@@ -360,7 +368,7 @@ export function SearchScreen() {
                     {genreLabel(a.genre)}
                   </p>
                 </div>
-                <span aria-hidden style={{ color: "#22d3ee", fontSize: "14px" }}>
+                <span aria-hidden style={{ color: "#2f6584", fontSize: "14px" }}>
                   →
                 </span>
               </Link>
@@ -390,7 +398,7 @@ const smallRow: CSSProperties = {
   alignItems: "center",
   gap: 10,
   padding: "8px 4px",
-  borderTop: "1px solid rgba(255,255,255,0.06)",
+  borderTop: "1px solid rgba(36,28,43,0.06)",
   textDecoration: "none",
 };
 
@@ -401,7 +409,7 @@ function SmallRow({
   detail,
 }: {
   href: string;
-  icon: string;
+  icon: React.ReactNode;
   title: string;
   detail: string;
 }) {
@@ -414,7 +422,7 @@ function SmallRow({
         <span
           style={{
             display: "block",
-            color: "white",
+            color: "#241c2b",
             fontWeight: 700,
             fontSize: "13px",
             overflow: "hidden",
@@ -427,7 +435,7 @@ function SmallRow({
         <span
           style={{
             display: "block",
-            color: "rgba(255,255,255,0.55)",
+            color: "#241c2b",
             fontSize: "11px",
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -437,7 +445,7 @@ function SmallRow({
           {detail}
         </span>
       </span>
-      <span aria-hidden style={{ color: "#22d3ee", fontSize: "13px" }}>
+      <span aria-hidden style={{ color: "#2f6584", fontSize: "13px" }}>
         →
       </span>
     </Link>
@@ -445,7 +453,7 @@ function SmallRow({
 }
 
 const subTitle: CSSProperties = {
-  color: "rgba(255,255,255,0.45)",
+  color: "#5d5163",
   fontSize: "10px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -463,14 +471,14 @@ function Recommended({ suggestions, filter }: { suggestions: Suggestions; filter
     <section
       aria-labelledby="recommended-title"
       style={{
-        background: "linear-gradient(135deg,rgba(168,85,247,0.12),rgba(34,211,238,0.08))",
-        border: "1px solid rgba(168,85,247,0.3)",
+        background: "linear-gradient(135deg,rgba(185,166,227,0.12),rgba(156,198,230,0.08))",
+        border: "1px solid rgba(185,166,227,0.3)",
         borderRadius: "1.25rem",
         padding: "12px 14px 6px",
         marginBottom: 20,
       }}
     >
-      <h2 id="recommended-title" style={{ ...sectionTitle, color: "#d8b4fe", margin: 0 }}>
+      <h2 id="recommended-title" style={{ ...sectionTitle, color: "#5a4a94", margin: 0 }}>
         ✨ RECOMMENDED THIS WEEK
       </h2>
       {events.length > 0 && (
@@ -496,7 +504,7 @@ function Recommended({ suggestions, filter }: { suggestions: Suggestions; filter
             <SmallRow
               key={v.id}
               href={`/venue/${v.id}`}
-              icon={venueIcon(v.venueType)}
+              icon={<VenueGlyph type={v.venueType} />}
               title={v.name}
               detail={v.address ?? v.venueType.replace(/_/g, " ")}
             />

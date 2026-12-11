@@ -28,14 +28,14 @@ import { GoingChips } from "./WhoIsGoing";
 type Tab = "going" | "managing" | "past";
 
 const card: CSSProperties = {
-  background: "rgba(10,10,30,0.85)",
-  border: "1px solid rgba(34,211,238,0.12)",
+  background: "rgba(251,244,227,0.85)",
+  border: "1px solid rgba(156,198,230,0.12)",
   borderRadius: "1.25rem",
   padding: "1rem",
   marginBottom: 10,
 };
 
-const badge = (background: string, color = "white", border?: string): CSSProperties => ({
+const badge = (background: string, color = "#241c2b", border?: string): CSSProperties => ({
   background,
   border: border ? `1px solid ${border}` : undefined,
   borderRadius: 999,
@@ -48,8 +48,8 @@ const badge = (background: string, color = "white", border?: string): CSSPropert
   marginRight: 4,
 });
 
-const CANCELLED_BADGE = badge("rgba(239,68,68,0.15)", "#fca5a5", "rgba(239,68,68,0.4)");
-const ON_HOLD_BADGE = badge("rgba(251,191,36,0.12)", "#fde68a", "rgba(251,191,36,0.35)");
+const CANCELLED_BADGE = badge("rgba(242,178,166,0.15)", "#f2b2a6", "rgba(242,178,166,0.4)");
+const ON_HOLD_BADGE = badge("rgba(242,209,132,0.12)", "#f2d184", "rgba(242,209,132,0.35)");
 
 /** Whether a show is on right now (doors to end), when check-ins are open. */
 const onNow = (e: { startsAt: string; doorsAt?: string | null; endsAt?: string | null }) =>
@@ -102,16 +102,16 @@ export function MyEventsScreen() {
       <div style={{ textAlign: "center", marginBottom: 20 }}>
         <h1
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "2rem",
             margin: "0 0 4px",
           }}
         >
           🎵 My Events
         </h1>
-        <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "11px" }}>Pull down to refresh</p>
+        <p style={{ color: "#5d5163", fontSize: "11px" }}>Pull down to refresh</p>
       </div>
 
       {/* Tabs */}
@@ -132,9 +132,9 @@ export function MyEventsScreen() {
               border: "1px solid",
               cursor: "pointer",
               background:
-                tab === t ? "linear-gradient(135deg,#22d3ee,#3b82f6)" : "rgba(10,10,30,0.6)",
-              color: tab === t ? "white" : "rgba(255,255,255,0.5)",
-              borderColor: tab === t ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+              color: tab === t ? "#241c2b" : "#5d5163",
+              borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
             }}
           >
             {loading ? label.replace(/\(\d+\)/, "") : label}
@@ -153,7 +153,7 @@ export function MyEventsScreen() {
             </div>
             <p
               style={{
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontWeight: 700,
                 fontSize: "1rem",
                 marginBottom: 6,
@@ -161,18 +161,18 @@ export function MyEventsScreen() {
             >
               No upcoming shows
             </p>
-            <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "13px", marginBottom: 20 }}>
+            <p style={{ color: "#5d5163", fontSize: "13px", marginBottom: 20 }}>
               Tap &quot;I&apos;m Going&quot; on any show to save it here
             </p>
             <button
               type="button"
               onClick={() => router.push("/discover")}
               style={{
-                background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
                 border: "none",
                 borderRadius: 999,
                 padding: "11px 22px",
-                color: "white",
+                color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "13px",
                 cursor: "pointer",
@@ -191,8 +191,8 @@ export function MyEventsScreen() {
                 key={e.id}
                 style={{
                   ...card,
-                  border: `1px solid ${cancelled ? "rgba(239,68,68,0.25)" : tonight ? "rgba(251,191,36,0.3)" : "rgba(34,211,238,0.12)"}`,
-                  boxShadow: tonight && !cancelled ? "0 4px 20px rgba(251,191,36,0.1)" : "none",
+                  border: `1px solid ${cancelled ? "rgba(242,178,166,0.25)" : tonight ? "rgba(242,209,132,0.3)" : "rgba(156,198,230,0.12)"}`,
+                  boxShadow: tonight && !cancelled ? "0 4px 20px rgba(242,209,132,0.1)" : "none",
                 }}
               >
                 <div
@@ -208,7 +208,7 @@ export function MyEventsScreen() {
                     {cancelled && <span style={CANCELLED_BADGE}>CANCELLED</span>}
                     {onHold && <span style={ON_HOLD_BADGE}>ON HOLD</span>}
                     {tonight && !cancelled && !onHold && (
-                      <span style={badge("linear-gradient(135deg,#fbbf24,#f59e0b)")}>TONIGHT</span>
+                      <span style={badge("linear-gradient(135deg,#f2d184,#efb187)")}>TONIGHT</span>
                     )}
                     <Link
                       href={headlinerPath(e)}
@@ -216,9 +216,9 @@ export function MyEventsScreen() {
                     >
                       <h3
                         style={{
-                          fontFamily: "Poppins,sans-serif",
+                          fontFamily: "'Space Mono', monospace",
                           fontWeight: 800,
-                          color: "white",
+                          color: "#241c2b",
                           fontSize: "1rem",
                           margin: "0 0 3px",
                           textDecoration: cancelled ? "line-through" : undefined,
@@ -230,7 +230,7 @@ export function MyEventsScreen() {
                     <Link href={`/venue/${e.venue.id}`} style={{ textDecoration: "none" }}>
                       <p
                         style={{
-                          color: "#22d3ee",
+                          color: "#2f6584",
                           fontSize: "12px",
                           margin: "0 0 2px",
                           fontWeight: 600,
@@ -239,7 +239,7 @@ export function MyEventsScreen() {
                         {e.venue.name}
                       </p>
                     </Link>
-                    <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
+                    <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>
                       {showDay(e.startsAt, { comma: true })} · {showTime(e.startsAt)}
                     </p>
                     <GoingChips event={e} style={{ marginTop: 6 }} />
@@ -250,11 +250,11 @@ export function MyEventsScreen() {
                       onClick={() => toggleRsvp(e)}
                       aria-label={`Remove ${e.artistName}`}
                       style={{
-                        background: "rgba(239,68,68,0.08)",
-                        border: "1px solid rgba(239,68,68,0.2)",
+                        background: "rgba(242,178,166,0.08)",
+                        border: "1px solid rgba(242,178,166,0.2)",
                         borderRadius: 999,
                         padding: "4px 10px",
-                        color: "#fca5a5",
+                        color: "#a83a2a",
                         fontWeight: 700,
                         fontSize: "11px",
                         cursor: "pointer",
@@ -276,10 +276,10 @@ export function MyEventsScreen() {
                       width: "100%",
                       marginTop: 10,
                       padding: "11px",
-                      background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                      background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
                       border: "none",
                       borderRadius: 999,
-                      color: "white",
+                      color: "#241c2b",
                       fontWeight: 800,
                       fontSize: "13px",
                       cursor: "pointer",
@@ -287,7 +287,7 @@ export function MyEventsScreen() {
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
-                      boxShadow: "0 4px 20px rgba(168,85,247,0.4)",
+                      boxShadow: "0 4px 20px rgba(185,166,227,0.4)",
                     }}
                   >
                     📷 I&apos;m Here — Scan QR to Check In
@@ -307,16 +307,16 @@ export function MyEventsScreen() {
             style={{
               width: "100%",
               padding: "13px",
-              background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
               border: "none",
               borderRadius: 999,
-              color: "white",
+              color: "#241c2b",
               fontWeight: 800,
               fontSize: "14px",
               cursor: "pointer",
               marginBottom: 14,
-              fontFamily: "Poppins,sans-serif",
-              boxShadow: "0 4px 16px rgba(34,211,238,0.3)",
+              fontFamily: "'Space Mono', monospace",
+              boxShadow: "0 4px 16px rgba(156,198,230,0.3)",
             }}
           >
             + Create New Event
@@ -326,10 +326,8 @@ export function MyEventsScreen() {
           ) : myEvents.length === 0 ? (
             <div style={{ textAlign: "center", padding: "3rem" }}>
               <div style={{ fontSize: "3rem", marginBottom: 12 }}>🎤</div>
-              <p style={{ color: "rgba(255,255,255,0.4)", fontWeight: 700 }}>No events yet</p>
-              <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "13px" }}>
-                Create your first event above!
-              </p>
+              <p style={{ color: "#5d5163", fontWeight: 700 }}>No events yet</p>
+              <p style={{ color: "#5d5163", fontSize: "13px" }}>Create your first event above!</p>
             </div>
           ) : (
             myEvents.map((ev) => {
@@ -351,8 +349,8 @@ export function MyEventsScreen() {
                       <Link href={`/event/${ev.id}`} style={{ textDecoration: "none" }}>
                         <h3
                           style={{
-                            color: "white",
-                            fontFamily: "Poppins,sans-serif",
+                            color: "#241c2b",
+                            fontFamily: "'Space Mono', monospace",
                             fontWeight: 800,
                             margin: "0 0 3px",
                           }}
@@ -360,7 +358,7 @@ export function MyEventsScreen() {
                           {ev.title}
                         </h3>
                       </Link>
-                      <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+                      <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                         {ev.venue.name} · {showDay(ev.startsAt, { comma: true })} ·{" "}
                         {showTime(ev.startsAt)}
                       </p>
@@ -374,10 +372,10 @@ export function MyEventsScreen() {
                         style={{
                           flex: 1,
                           padding: "9px",
-                          background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                          background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
                           border: "none",
                           borderRadius: 999,
-                          color: "white",
+                          color: "#241c2b",
                           fontWeight: 700,
                           fontSize: "12px",
                           textDecoration: "none",
@@ -392,10 +390,10 @@ export function MyEventsScreen() {
                         style={{
                           flex: 1,
                           padding: "9px",
-                          background: "rgba(255,255,255,0.05)",
-                          border: "1px solid rgba(255,255,255,0.1)",
+                          background: "rgba(36,28,43,0.05)",
+                          border: "1px solid rgba(36,28,43,0.1)",
                           borderRadius: 999,
-                          color: "rgba(255,255,255,0.6)",
+                          color: "#241c2b",
                           fontWeight: 700,
                           fontSize: "12px",
                           cursor: "pointer",
@@ -419,7 +417,7 @@ export function MyEventsScreen() {
         ) : pastRSVPs.length === 0 ? (
           <div style={{ textAlign: "center", padding: "3rem" }}>
             <div style={{ fontSize: "3rem", marginBottom: 12 }}>📅</div>
-            <p style={{ color: "rgba(255,255,255,0.4)", fontWeight: 700 }}>No past shows yet</p>
+            <p style={{ color: "#5d5163", fontWeight: 700 }}>No past shows yet</p>
           </div>
         ) : (
           pastRSVPs.map((e) => (
@@ -427,8 +425,8 @@ export function MyEventsScreen() {
               <div style={{ ...card, opacity: 0.6 }}>
                 <h3
                   style={{
-                    color: "white",
-                    fontFamily: "Poppins,sans-serif",
+                    color: "#241c2b",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 800,
                     margin: "0 0 2px",
                     fontSize: "0.95rem",
@@ -436,7 +434,7 @@ export function MyEventsScreen() {
                 >
                   {e.artistName}
                 </h3>
-                <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+                <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                   {e.venue.name} · {showDay(e.startsAt, { comma: true })}
                   {e.status === "CANCELLED" ? " · Cancelled" : ""}
                 </p>

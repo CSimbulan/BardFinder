@@ -36,7 +36,7 @@ import { ArtistHeader } from "./parts";
 // organisers, ask to join a show with its invite code, and see the shows you're playing.
 
 const smallTitle: CSSProperties = {
-  color: "rgba(255,255,255,0.5)",
+  color: "#5d5163",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -84,7 +84,7 @@ function ShowLine({ event }: { event: EventFieldsFragment }) {
     <Link href={`/event/${event.id}`} style={{ textDecoration: "none", minWidth: 0, flex: 1 }}>
       <p
         style={{
-          color: "white",
+          color: "#241c2b",
           fontWeight: 700,
           fontSize: "14px",
           margin: "0 0 2px",
@@ -93,7 +93,7 @@ function ShowLine({ event }: { event: EventFieldsFragment }) {
       >
         {event.title}
       </p>
-      <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: 0 }}>
+      <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
         {showDay(event.startsAt, { comma: true })} · {showTime(event.startsAt)} · {event.venue.name}
       </p>
     </Link>
@@ -105,7 +105,7 @@ const rowStyle: CSSProperties = {
   alignItems: "center",
   gap: 10,
   padding: "12px 0",
-  borderTop: "1px solid rgba(255,255,255,0.06)",
+  borderTop: "1px solid rgba(36,28,43,0.06)",
   flexWrap: "wrap",
 };
 
@@ -156,8 +156,8 @@ function ArtistForm({
     >
       <h2
         style={{
-          color: "white",
-          fontFamily: "Poppins,sans-serif",
+          color: "#241c2b",
+          fontFamily: "'Space Mono', monospace",
           fontWeight: 800,
           fontSize: "1.1rem",
           margin: "0 0 16px",
@@ -166,7 +166,7 @@ function ArtistForm({
         {artist ? "✏️ Edit Artist Profile" : "🎸 Make Your Artist Profile"}
       </h2>
       {!artist && (
-        <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "13px", margin: "0 0 16px" }}>
+        <p style={{ color: "#241c2b", fontSize: "13px", margin: "0 0 16px" }}>
           Your artist or band page. Organisers can find you and invite you to their lineups, and
           anyone can see it. Your player name isn&apos;t shown on it.
         </p>
@@ -290,7 +290,7 @@ function JoinByCode({ onAsked }: { onAsked: (title: string) => void }) {
       <h2 id="join-title" style={smallTitle}>
         JOIN A SHOW BY CODE
       </h2>
-      <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 10px" }}>
+      <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 10px" }}>
         Got an invite code from an organiser? Enter it to ask to join their lineup.
       </p>
       <form
@@ -325,7 +325,7 @@ function JoinByCode({ onAsked }: { onAsked: (title: string) => void }) {
         </button>
       </form>
       {error && (
-        <p role="alert" style={{ color: "#fca5a5", fontSize: "12px", margin: "8px 0 0" }}>
+        <p role="alert" style={{ color: "#a83a2a", fontSize: "12px", margin: "8px 0 0" }}>
           {error}
         </p>
       )}
@@ -336,7 +336,7 @@ function JoinByCode({ onAsked }: { onAsked: (title: string) => void }) {
             type="button"
             disabled={asking}
             onClick={join}
-            style={pill("linear-gradient(135deg,#0891b2,#2563eb)", "white")}
+            style={pill("linear-gradient(135deg,#9cc6e6,#b9a6e3)", "#241c2b")}
           >
             Ask to Join
           </button>
@@ -406,18 +406,14 @@ export function MyArtistScreen() {
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <Link
                   href={`/artists/${artist.id}`}
-                  style={{ ...pill("rgba(34,211,238,0.12)", "#67e8f9"), textDecoration: "none" }}
+                  style={{ ...pill("rgba(156,198,230,0.12)", "#9cc6e6"), textDecoration: "none" }}
                 >
                   View My Page →
                 </Link>
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  style={pill(
-                    "rgba(255,255,255,0.06)",
-                    "white",
-                    "1px solid rgba(255,255,255,0.15)",
-                  )}
+                  style={pill("rgba(36,28,43,0.06)", "#241c2b", "1px solid rgba(36,28,43,0.15)")}
                 >
                   ✏️ Edit Profile
                 </button>
@@ -442,7 +438,7 @@ export function MyArtistScreen() {
                             `You're on the lineup for ${invite.event.title}! 🎸`,
                           )
                         }
-                        style={pill("#15803d", "white")}
+                        style={pill("#a6d9b9", "#241c2b")}
                       >
                         Accept
                       </button>
@@ -455,9 +451,9 @@ export function MyArtistScreen() {
                           )
                         }
                         style={pill(
-                          "rgba(255,255,255,0.06)",
-                          "rgba(255,255,255,0.75)",
-                          "1px solid rgba(255,255,255,0.15)",
+                          "rgba(36,28,43,0.06)",
+                          "rgba(36,28,43,0.75)",
+                          "1px solid rgba(36,28,43,0.15)",
                         )}
                       >
                         Decline
@@ -490,9 +486,9 @@ export function MyArtistScreen() {
                         )
                       }
                       style={pill(
-                        "rgba(255,255,255,0.06)",
-                        "rgba(255,255,255,0.75)",
-                        "1px solid rgba(255,255,255,0.15)",
+                        "rgba(36,28,43,0.06)",
+                        "rgba(36,28,43,0.75)",
+                        "1px solid rgba(36,28,43,0.15)",
                       )}
                     >
                       Take Back
@@ -508,7 +504,7 @@ export function MyArtistScreen() {
                 🎤 MY SHOWS ({artist.upcomingShows.length})
               </h2>
               {artist.upcomingShows.length === 0 ? (
-                <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", margin: 0 }}>
+                <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
                   No shows yet. Accept an invite or ask to join with a code. Organising your own?
                   Add yourself from its lineup page.
                 </p>
@@ -529,7 +525,7 @@ export function MyArtistScreen() {
                 margin: "10px auto 0",
                 background: "none",
                 border: "none",
-                color: "#fca5a5",
+                color: "#a83a2a",
                 fontWeight: 700,
                 fontSize: "12px",
                 cursor: "pointer",
@@ -543,7 +539,7 @@ export function MyArtistScreen() {
                 <h2
                   id="delete-artist-title"
                   style={{
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 900,
                     fontSize: "1.2rem",
                     margin: 0,
@@ -551,7 +547,7 @@ export function MyArtistScreen() {
                 >
                   Delete Your Artist Profile?
                 </h2>
-                <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", margin: 0 }}>
+                <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>
                   {artist.name} comes off every lineup, and its invites and requests are dropped.
                   This can&apos;t be undone.
                 </p>

@@ -101,8 +101,8 @@ export function DailyQuests() {
     <section
       aria-labelledby="daily-quests-title"
       style={{
-        background: "rgba(10,10,30,0.9)",
-        border: "1px solid rgba(251,191,36,0.2)",
+        background: "rgba(251,244,227,0.9)",
+        border: "1px solid rgba(242,209,132,0.2)",
         borderRadius: "1.25rem",
         padding: "1.25rem",
         marginBottom: 14,
@@ -124,9 +124,9 @@ export function DailyQuests() {
           <h2
             id="daily-quests-title"
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               margin: 0,
               fontSize: "1rem",
             }}
@@ -136,13 +136,13 @@ export function DailyQuests() {
         </div>
         <div
           style={{
-            background: "rgba(251,191,36,0.1)",
-            border: "1px solid rgba(251,191,36,0.2)",
+            background: "rgba(242,209,132,0.1)",
+            border: "1px solid rgba(242,209,132,0.2)",
             borderRadius: 999,
             padding: "3px 10px",
           }}
         >
-          <span style={{ color: "#fbbf24", fontSize: "10px", fontWeight: 700 }}>
+          <span style={{ color: "#8a6410", fontSize: "10px", fontWeight: 700 }}>
             Resets in {untilReset(tab, now)}
           </span>
         </div>
@@ -171,9 +171,9 @@ export function DailyQuests() {
                 fontWeight: 700,
                 fontFamily: "inherit",
                 cursor: "pointer",
-                border: `1px solid ${on ? "#fbbf24" : "rgba(255,255,255,0.12)"}`,
-                background: on ? "rgba(251,191,36,0.18)" : "rgba(255,255,255,0.03)",
-                color: on ? "#fbbf24" : "rgba(255,255,255,0.6)",
+                border: `1px solid ${on ? "#f2d184" : "rgba(36,28,43,0.12)"}`,
+                background: on ? "rgba(242,209,132,0.18)" : "rgba(36,28,43,0.03)",
+                color: on ? "#8a6410" : "#241c2b",
               }}
             >
               {t.label}
@@ -182,8 +182,8 @@ export function DailyQuests() {
                   aria-label={`, ${ready} ready`}
                   style={{
                     marginLeft: 6,
-                    background: "#f59e0b",
-                    color: "white",
+                    background: "#efb187",
+                    color: "#241c2b",
                     borderRadius: 999,
                     padding: "0 6px",
                     fontSize: "10px",
@@ -204,17 +204,15 @@ export function DailyQuests() {
           </div>
           <p
             style={{
-              color: "#fbbf24",
+              color: "#8a6410",
               fontWeight: 800,
               margin: "0 0 4px",
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
             }}
           >
             {current.doneTitle}
           </p>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
-            {current.doneNext}
-          </p>
+          <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>{current.doneNext}</p>
         </div>
       )}
       <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0 }}>
@@ -230,8 +228,8 @@ export function DailyQuests() {
                 alignItems: "center",
                 gap: 12,
                 padding: "10px 12px",
-                background: done ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.03)",
-                border: `1px solid ${done ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.06)"}`,
+                background: done ? "rgba(36,28,43,0.02)" : "rgba(36,28,43,0.03)",
+                border: `1px solid ${done ? "rgba(36,28,43,0.05)" : "rgba(36,28,43,0.06)"}`,
                 borderRadius: "0.875rem",
                 transition: "all 0.3s",
                 // Greyed out until it resets.
@@ -245,14 +243,14 @@ export function DailyQuests() {
                   width: 40,
                   height: 40,
                   borderRadius: "10px",
-                  background: "rgba(255,255,255,0.05)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  background: "rgba(36,28,43,0.05)",
+                  border: "1px solid rgba(36,28,43,0.08)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: "1.1rem",
                   flexShrink: 0,
-                  color: "rgba(255,255,255,0.7)",
+                  color: "#241c2b",
                 }}
               >
                 {done ? "✓" : q.icon}
@@ -260,7 +258,7 @@ export function DailyQuests() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p
                   style={{
-                    color: done ? "rgba(255,255,255,0.6)" : "white",
+                    color: done ? "#241c2b" : "#241c2b",
                     fontWeight: 700,
                     margin: "0 0 2px",
                     fontSize: "13px",
@@ -270,9 +268,7 @@ export function DailyQuests() {
                   {q.title}
                   {done && <span className="sr-only"> (completed)</span>}
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
-                  {q.description}
-                </p>
+                <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>{q.description}</p>
               </div>
               <div
                 style={{
@@ -283,13 +279,11 @@ export function DailyQuests() {
                   flexShrink: 0,
                 }}
               >
-                <span style={{ color: "#fbbf24", fontWeight: 800, fontSize: "12px" }}>
+                <span style={{ color: "#8a6410", fontWeight: 800, fontSize: "12px" }}>
                   +{q.xp} XP
                 </span>
                 {done && (
-                  <span
-                    style={{ color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 700 }}
-                  >
+                  <span style={{ color: "#5d5163", fontSize: "10px", fontWeight: 700 }}>
                     Back in {resetsIn}
                   </span>
                 )}
@@ -300,11 +294,11 @@ export function DailyQuests() {
                     disabled={claiming !== null}
                     aria-label={`Complete ${q.title}`}
                     style={{
-                      background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                      background: "linear-gradient(135deg,#f2d184,#efb187)",
                       border: "none",
                       borderRadius: 999,
                       padding: "3px 10px",
-                      color: "white",
+                      color: "#241c2b",
                       fontWeight: 700,
                       fontSize: "10px",
                       cursor: "pointer",
@@ -317,7 +311,7 @@ export function DailyQuests() {
                 {!done && !ready && (
                   <span
                     aria-label={`${q.progress} of ${q.goal} done`}
-                    style={{ color: "rgba(255,255,255,0.35)", fontSize: "10px", fontWeight: 700 }}
+                    style={{ color: "#5d5163", fontSize: "10px", fontWeight: 700 }}
                   >
                     {q.progress}/{q.goal}
                   </span>
@@ -330,7 +324,7 @@ export function DailyQuests() {
       {error && (
         <p
           role="alert"
-          style={{ color: "#fca5a5", fontSize: "12px", fontWeight: 600, margin: "10px 0 0" }}
+          style={{ color: "#a83a2a", fontSize: "12px", fontWeight: 600, margin: "10px 0 0" }}
         >
           {error}
         </p>
@@ -353,9 +347,9 @@ export function StreakBadge() {
         marginBottom: 8,
         background:
           streak >= 4
-            ? "linear-gradient(135deg,rgba(239,68,68,0.2),rgba(251,191,36,0.15))"
-            : "rgba(255,255,255,0.06)",
-        border: `1px solid ${streak >= 4 ? "rgba(239,68,68,0.4)" : "rgba(255,255,255,0.1)"}`,
+            ? "linear-gradient(135deg,rgba(242,178,166,0.2),rgba(242,209,132,0.15))"
+            : "rgba(36,28,43,0.06)",
+        border: `1px solid ${streak >= 4 ? "rgba(242,178,166,0.4)" : "rgba(36,28,43,0.1)"}`,
         borderRadius: 999,
         padding: "4px 12px",
       }}
@@ -365,15 +359,15 @@ export function StreakBadge() {
       </span>
       <span
         style={{
-          fontFamily: "Poppins,sans-serif",
+          fontFamily: "'Space Mono', monospace",
           fontWeight: 800,
-          color: "white",
+          color: "#241c2b",
           fontSize: "13px",
         }}
       >
         {streak}
       </span>
-      <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", fontWeight: 600 }}>
+      <span style={{ color: "#5d5163", fontSize: "11px", fontWeight: 600 }}>
         week{streak !== 1 ? "s" : ""} streak
       </span>
     </div>

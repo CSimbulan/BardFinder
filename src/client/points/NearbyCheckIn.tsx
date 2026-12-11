@@ -68,11 +68,11 @@ export function NearbyCheckIn({
         maxWidth: 480,
         margin: "0 auto",
         zIndex: 50,
-        background: "rgba(8,8,24,0.97)",
-        border: "1px solid rgba(34,211,238,0.4)",
+        background: "rgba(251,244,227,0.97)",
+        border: "1px solid rgba(156,198,230,0.4)",
         borderRadius: "1.5rem",
         padding: "16px",
-        boxShadow: "0 8px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(34,211,238,0.1)",
+        boxShadow: "0 8px 40px rgba(251,244,227,0.7), 0 0 0 1px rgba(156,198,230,0.1)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -82,7 +82,7 @@ export function NearbyCheckIn({
             width: 48,
             height: 48,
             borderRadius: "50%",
-            background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -95,7 +95,7 @@ export function NearbyCheckIn({
         <div style={{ flex: 1, minWidth: 0 }}>
           <p
             style={{
-              color: "rgba(255,255,255,0.5)",
+              color: "#5d5163",
               fontSize: "10px",
               fontWeight: 700,
               letterSpacing: "0.1em",
@@ -106,16 +106,16 @@ export function NearbyCheckIn({
           </p>
           <p
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "15px",
               margin: "0 0 2px",
             }}
           >
             {nearby.name}
           </p>
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
+          <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>
             Tap to check in · +{GPS_POINTS} pts
           </p>
         </div>
@@ -123,7 +123,7 @@ export function NearbyCheckIn({
       {error && (
         <p
           role="alert"
-          style={{ color: "#fca5a5", fontSize: "12px", fontWeight: 600, margin: "10px 0 0" }}
+          style={{ color: "#a83a2a", fontSize: "12px", fontWeight: 600, margin: "10px 0 0" }}
         >
           {error}
         </p>
@@ -136,15 +136,15 @@ export function NearbyCheckIn({
           style={{
             flex: 2,
             padding: "11px",
-            background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
             border: "none",
             borderRadius: "1rem",
-            color: "white",
+            color: "#241c2b",
             fontWeight: 800,
             fontSize: "13px",
             cursor: "pointer",
-            fontFamily: "Poppins,sans-serif",
-            boxShadow: "0 4px 16px rgba(34,211,238,0.3)",
+            fontFamily: "'Space Mono', monospace",
+            boxShadow: "0 4px 16px rgba(156,198,230,0.3)",
             opacity: checking ? 0.7 : 1,
           }}
         >
@@ -156,10 +156,10 @@ export function NearbyCheckIn({
           style={{
             flex: 1,
             padding: "11px",
-            background: "rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "rgba(36,28,43,0.06)",
+            border: "1px solid rgba(36,28,43,0.1)",
             borderRadius: "1rem",
-            color: "rgba(255,255,255,0.5)",
+            color: "#5d5163",
             fontWeight: 700,
             fontSize: "13px",
             cursor: "pointer",

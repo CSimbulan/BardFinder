@@ -58,21 +58,21 @@ export function CancelEventDialog({
         <h2
           id="cancel-event-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.2rem",
             margin: 0,
           }}
         >
           Cancel This Show?
         </h2>
-        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
+        <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
           {event?.title} comes off Discover, the map and the calendar. People going see that
           it&apos;s cancelled. This can&apos;t be undone.
         </p>
         {error && (
-          <p role="alert" style={{ color: "#fca5a5", fontSize: "13px", margin: 0 }}>
+          <p role="alert" style={{ color: "#a83a2a", fontSize: "13px", margin: 0 }}>
             {error}
           </p>
         )}

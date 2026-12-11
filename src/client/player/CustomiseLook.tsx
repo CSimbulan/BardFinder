@@ -34,7 +34,7 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
     <div role="group" aria-label={label} style={{ marginBottom: 18 }}>
       <p
         style={{
-          color: "rgba(255,255,255,0.4)",
+          color: "#5d5163",
           fontSize: "10px",
           fontWeight: 700,
           letterSpacing: "0.15em",
@@ -84,8 +84,8 @@ function ColorRow({
             borderRadius: "50%",
             background: swatch(c),
             cursor: disabled ? "not-allowed" : "pointer",
-            border: selected === c ? "3px solid white" : "2px solid rgba(255,255,255,0.15)",
-            boxShadow: selected === c ? "0 0 0 2px rgba(34,211,238,0.6)" : "none",
+            border: selected === c ? "3px solid #241c2b" : "2px solid rgba(36,28,43,0.15)",
+            boxShadow: selected === c ? "0 0 0 2px rgba(156,198,230,0.6)" : "none",
             transform: selected === c ? "scale(1.2)" : "scale(1)",
             transition: "all 0.15s",
           }}
@@ -137,10 +137,10 @@ export function CustomiseLook({
                   border: "1px solid",
                   cursor: "pointer",
                   background: on
-                    ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-                    : "rgba(255,255,255,0.05)",
-                  color: on ? "white" : "rgba(255,255,255,0.5)",
-                  borderColor: on ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                    ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)"
+                    : "rgba(36,28,43,0.05)",
+                  color: on ? "#241c2b" : "#5d5163",
+                  borderColor: on ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                   transition: "all 0.15s",
                 }}
               >
@@ -174,7 +174,7 @@ export function CustomiseLook({
             disabled={covered}
           />
         </div>
-        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", margin: "8px 0 0" }}>
+        <p style={{ color: "#5d5163", fontSize: "11px", margin: "8px 0 0" }}>
           {covered
             ? `Your ${coveredBy.join(" and ")} keep${coveredBy.length === 1 ? "s" : ""} ${coveredBy.length === 1 ? "its" : "their"} own colour. Take ${coveredBy.length === 1 ? "it" : "them"} off to colour your base outfit.`
             : "Your bard's base outfit, under any clothes from the store. The first is bare."}

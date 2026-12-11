@@ -102,43 +102,43 @@ export function StoreScreen() {
     if (buying === item.id)
       return {
         label: "...",
-        bg: "rgba(255,255,255,0.1)",
-        color: "white",
-        border: "rgba(255,255,255,0.1)",
+        bg: "rgba(36,28,43,0.1)",
+        color: "#241c2b",
+        border: "rgba(36,28,43,0.1)",
       };
     if (isEquipped(item))
       return {
         label: "✓ Equipped",
-        bg: "rgba(100,116,139,0.15)",
-        color: "rgba(255,255,255,0.3)",
-        border: "rgba(255,255,255,0.1)",
+        bg: "rgba(93,81,99,0.15)",
+        color: "#5d5163",
+        border: "rgba(36,28,43,0.1)",
       };
     if (owned.includes(item.id))
       return {
         label: "OWNED",
-        bg: "rgba(100,116,139,0.12)",
-        color: "rgba(255,255,255,0.25)",
-        border: "rgba(255,255,255,0.08)",
+        bg: "rgba(93,81,99,0.12)",
+        color: "#5d5163",
+        border: "rgba(36,28,43,0.08)",
       };
     if (item.currency === "free")
       return {
         label: "🎁 Get Free",
-        bg: "rgba(34,197,94,0.15)",
-        color: "#86efac",
-        border: "rgba(34,197,94,0.4)",
+        bg: "rgba(166,217,185,0.15)",
+        color: "#2f7048",
+        border: "rgba(166,217,185,0.4)",
       };
     if (item.currency === "coins")
       return {
         label: `💎 ${item.price}`,
-        bg: "rgba(168,85,247,0.15)",
-        color: "#d8b4fe",
-        border: "rgba(168,85,247,0.4)",
+        bg: "rgba(185,166,227,0.15)",
+        color: "#5a4a94",
+        border: "rgba(185,166,227,0.4)",
       };
     return {
       label: `⭐ ${item.price}`,
-      bg: "rgba(251,191,36,0.15)",
-      color: "#fbbf24",
-      border: "rgba(251,191,36,0.4)",
+      bg: "rgba(242,209,132,0.15)",
+      color: "#8a6410",
+      border: "rgba(242,209,132,0.4)",
     };
   };
 
@@ -153,24 +153,24 @@ export function StoreScreen() {
         <div style={{ textAlign: "center", marginBottom: 16 }}>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "1.8rem",
               margin: "0 0 4px",
             }}
           >
             🛍️ The Drop
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px", margin: 0 }}>
+          <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
             Hover to preview · Click to equip
           </p>
         </div>
 
         {/* Balances */}
         <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "stretch" }}>
-          <Balance icon="⭐" label="POINTS" value={points} color="#fbbf24" tint="251,191,36" />
-          <Balance icon="💎" label="COINS" value={coins} color="#d8b4fe" tint="168,85,247" />
+          <Balance icon="⭐" label="POINTS" value={points} color="#8a6410" tint="251,191,36" />
+          <Balance icon="💎" label="COINS" value={coins} color="#5a4a94" tint="168,85,247" />
         </div>
 
         {/* The character trying things on */}
@@ -209,9 +209,11 @@ export function StoreScreen() {
                   cursor: "pointer",
                   whiteSpace: "nowrap",
                   flexShrink: 0,
-                  background: on ? "linear-gradient(135deg,#22d3ee,#3b82f6)" : "rgba(10,10,30,0.8)",
-                  color: on ? "white" : "rgba(255,255,255,0.5)",
-                  borderColor: on ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                  background: on
+                    ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)"
+                    : "rgba(251,244,227,0.8)",
+                  color: on ? "#241c2b" : "#5d5163",
+                  borderColor: on ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                   transition: "all 0.2s",
                   position: "relative",
                 }}
@@ -226,7 +228,7 @@ export function StoreScreen() {
                       width: 5,
                       height: 5,
                       borderRadius: "50%",
-                      background: "#22d3ee",
+                      background: "#9cc6e6",
                     }}
                   />
                 )}
@@ -261,11 +263,11 @@ export function StoreScreen() {
                 onClick={() => handleClick(item)}
                 style={{
                   background: on
-                    ? `linear-gradient(145deg,${item.color}20,rgba(10,10,30,0.95))`
+                    ? `linear-gradient(145deg,${item.color}20,rgba(251,244,227,0.95))`
                     : previewing
                       ? `${item.color}12`
-                      : "rgba(10,10,30,0.9)",
-                  border: `${on ? "2px" : "1px"} solid ${on ? `${item.color}80` : previewing ? `${item.color}50` : "rgba(255,255,255,0.07)"}`,
+                      : "rgba(251,244,227,0.9)",
+                  border: `${on ? "2px" : "1px"} solid ${on ? `${item.color}80` : previewing ? `${item.color}50` : "#5d5163"}`,
                   borderRadius: "1rem",
                   padding: "0.85rem 0.6rem",
                   textAlign: "center",
@@ -280,12 +282,12 @@ export function StoreScreen() {
                   minWidth: 0,
                 }}
               >
-                {on && <span style={badge("#22d3ee", "white", 800)}>ON</span>}
+                {on && <span style={badge("#9cc6e6", "#241c2b", 800)}>ON</span>}
                 {ownedItem && !on && (
                   <span
                     style={{
-                      ...badge("rgba(100,116,139,0.3)", "#94a3b8", 700),
-                      border: "1px solid rgba(100,116,139,0.4)",
+                      ...badge("rgba(93,81,99,0.3)", "#b9a6e3", 700),
+                      border: "1px solid rgba(93,81,99,0.4)",
                     }}
                   >
                     OWNED
@@ -294,7 +296,7 @@ export function StoreScreen() {
                 {item.currency === "free" && !ownedItem && (
                   <span
                     style={{
-                      ...badge("rgba(34,197,94,0.2)", "#86efac", 800),
+                      ...badge("rgba(166,217,185,0.2)", "#a6d9b9", 800),
                       right: "auto",
                       left: 5,
                     }}
@@ -318,9 +320,9 @@ export function StoreScreen() {
                 <span
                   style={{
                     display: "block",
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 800,
-                    color: "white",
+                    color: "#241c2b",
                     fontSize: "0.75rem",
                     margin: "0 0 3px",
                     overflow: "hidden",
@@ -333,7 +335,7 @@ export function StoreScreen() {
                 <span
                   style={{
                     display: "block",
-                    color: "rgba(255,255,255,0.3)",
+                    color: "#5d5163",
                     fontSize: "9px",
                     margin: "0 0 7px",
                     lineHeight: 1.3,
@@ -364,8 +366,8 @@ export function StoreScreen() {
 
         <div
           style={{
-            background: "linear-gradient(135deg,rgba(168,85,247,0.08),rgba(236,72,153,0.08))",
-            border: "1px solid rgba(168,85,247,0.18)",
+            background: "linear-gradient(135deg,rgba(185,166,227,0.08),rgba(238,166,189,0.08))",
+            border: "1px solid rgba(185,166,227,0.18)",
             borderRadius: "1.25rem",
             padding: "1rem",
             textAlign: "center",
@@ -376,16 +378,16 @@ export function StoreScreen() {
           </div>
           <h2
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 800,
-              color: "white",
+              color: "#241c2b",
               margin: "0 0 3px",
               fontSize: "0.95rem",
             }}
           >
             Emotes &amp; App Skins Coming Soon
           </h2>
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
+          <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>
             Air guitar, headbang, mic drop — and full UI themes
           </p>
         </div>
@@ -427,7 +429,7 @@ function Balance({
       <div>
         <p
           style={{
-            color: "rgba(255,255,255,0.4)",
+            color: "#5d5163",
             fontSize: "9px",
             fontWeight: 700,
             letterSpacing: "0.1em",
@@ -442,7 +444,7 @@ function Balance({
             fontWeight: 900,
             fontSize: "1.1rem",
             margin: 0,
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
           }}
         >
           {value.toLocaleString()}

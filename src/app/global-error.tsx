@@ -10,7 +10,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   }, [error]);
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: "Inter, sans-serif" }}>
+      <body style={{ margin: 0, fontFamily: "Space Mono, monospace" }}>
         <ErrorScreen retry={retry} />
       </body>
     </html>

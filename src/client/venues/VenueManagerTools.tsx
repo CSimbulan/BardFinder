@@ -31,9 +31,9 @@ const accountText = (account: Account) =>
   account ? `@${account.username} · ${account.email}` : "";
 
 const TICKER = {
-  ACTIVE: { color: "#4ade80", label: "Active" },
-  QUIET: { color: "#facc15", label: `Quiet ${QUIET_DAYS}+ days` },
-  INACTIVE: { color: "#f87171", label: `Inactive ${INACTIVE_DAYS}+ days` },
+  ACTIVE: { color: "#2f7048", label: "Active" },
+  QUIET: { color: "#8a6410", label: `Quiet ${QUIET_DAYS}+ days` },
+  INACTIVE: { color: "#a83a2a", label: `Inactive ${INACTIVE_DAYS}+ days` },
 } as const;
 
 /** The owner's activity: green, yellow (getting there) or red (inactive for a while). */
@@ -86,14 +86,11 @@ export function VenueManagerTools({ venue }: { venue: OwnerVenue }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <p style={{ color: "rgba(255,255,255,0.75)", fontSize: "12px", margin: 0 }}>
+      <p style={{ color: "#241c2b", fontSize: "12px", margin: 0 }}>
         {venue.owner ? (
           <>
-            Run by <strong style={{ color: "white" }}>{venue.owner.playerName}</strong>
-            <span style={{ color: "rgba(255,255,255,0.45)" }}>
-              {" "}
-              {accountText(venue.ownerAccount)}
-            </span>
+            Run by <strong style={{ color: "#241c2b" }}>{venue.owner.playerName}</strong>
+            <span style={{ color: "#5d5163" }}> {accountText(venue.ownerAccount)}</span>
             {venue.ownerAccount && (
               <ActivityTicker lastActiveAt={venue.ownerAccount.lastActiveAt} />
             )}
@@ -109,15 +106,13 @@ export function VenueManagerTools({ venue }: { venue: OwnerVenue }) {
             alignItems: "center",
             gap: 8,
             flexWrap: "wrap",
-            color: "#fbbf24",
+            color: "#8a6410",
             fontSize: "12px",
           }}
         >
           <span style={{ flex: "1 1 160px" }}>
             ⏳ Waiting for {pending.to?.playerName ?? "a player"}{" "}
-            <span style={{ color: "rgba(255,255,255,0.45)" }}>
-              {accountText(pending.toAccount)}
-            </span>
+            <span style={{ color: "#5d5163" }}>{accountText(pending.toAccount)}</span>
           </span>
           <button
             type="button"
@@ -176,7 +171,7 @@ export function VenueManagerTools({ venue }: { venue: OwnerVenue }) {
       {message && (
         <p
           role="status"
-          style={{ color: message.ok ? "#86efac" : "#fca5a5", fontSize: "12px", margin: 0 }}
+          style={{ color: message.ok ? "#2f7048" : "#a83a2a", fontSize: "12px", margin: 0 }}
         >
           {message.text}
         </p>

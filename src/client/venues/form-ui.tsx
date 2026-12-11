@@ -13,9 +13,9 @@ export const inputStyle: CSSProperties = {
   width: "100%",
   padding: "11px 14px",
   borderRadius: "0.75rem",
-  border: "1px solid rgba(34,211,238,0.3)",
-  background: "#1e293b",
-  color: "white",
+  border: "1px solid rgba(156,198,230,0.3)",
+  background: "#fbf4e3",
+  color: "#241c2b",
   colorScheme: "dark",
   fontSize: "14px",
   outline: "none",
@@ -23,7 +23,7 @@ export const inputStyle: CSSProperties = {
 };
 
 export const labelStyle: CSSProperties = {
-  color: "rgba(255,255,255,0.6)",
+  color: "#241c2b",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -32,16 +32,16 @@ export const labelStyle: CSSProperties = {
 };
 
 export const cardStyle: CSSProperties = {
-  background: "rgba(10,10,30,0.85)",
-  border: "1px solid rgba(34,211,238,0.2)",
+  background: "rgba(251,244,227,0.85)",
+  border: "1px solid rgba(156,198,230,0.2)",
   borderRadius: "1.25rem",
   padding: "1.5rem",
   marginBottom: 14,
 };
 
 export const sectionTitle: CSSProperties = {
-  color: "white",
-  fontFamily: "Poppins,sans-serif",
+  color: "#241c2b",
+  fontFamily: "'Space Mono', monospace",
   fontWeight: 800,
   fontSize: "1rem",
   margin: "0 0 4px",
@@ -52,14 +52,14 @@ export function gradientButton(enabled: boolean): CSSProperties {
   return {
     width: "100%",
     padding: "13px",
-    background: enabled ? "linear-gradient(135deg,#0891b2,#2563eb)" : "rgba(255,255,255,0.1)",
+    background: enabled ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(36,28,43,0.1)",
     border: "none",
     borderRadius: 999,
-    color: "white",
+    color: "#241c2b",
     fontWeight: 800,
     fontSize: "15px",
     cursor: enabled ? "pointer" : "not-allowed",
-    fontFamily: "Poppins,sans-serif",
+    fontFamily: "'Space Mono', monospace",
     opacity: enabled ? 1 : 0.5,
   };
 }
@@ -81,11 +81,7 @@ export function Field({
         {label}
       </label>
       {children}
-      {hint && (
-        <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "11px", margin: "4px 0 0" }}>
-          {hint}
-        </p>
-      )}
+      {hint && <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>{hint}</p>}
     </div>
   );
 }
@@ -112,8 +108,8 @@ export function Checkbox({
         display: "flex",
         alignItems: "flex-start",
         gap: 12,
-        background: checked ? "rgba(34,211,238,0.08)" : "rgba(255,255,255,0.02)",
-        border: `1px solid ${checked ? "rgba(34,211,238,0.4)" : "rgba(255,255,255,0.08)"}`,
+        background: checked ? "rgba(156,198,230,0.08)" : "rgba(36,28,43,0.02)",
+        border: `1px solid ${checked ? "rgba(156,198,230,0.4)" : "rgba(36,28,43,0.08)"}`,
         borderRadius: "0.75rem",
         padding: "12px 14px",
         cursor: "pointer",
@@ -129,20 +125,20 @@ export function Checkbox({
           borderRadius: 6,
           flexShrink: 0,
           marginTop: 1,
-          border: `2px solid ${checked ? "#22d3ee" : "rgba(255,255,255,0.2)"}`,
-          background: checked ? "#0e7490" : "transparent",
+          border: `2px solid ${checked ? "#9cc6e6" : "rgba(36,28,43,0.2)"}`,
+          background: checked ? "#9cc6e6" : "transparent",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        {checked && <span style={{ color: "white", fontSize: "13px", fontWeight: 900 }}>✓</span>}
+        {checked && <span style={{ color: "#241c2b", fontSize: "13px", fontWeight: 900 }}>✓</span>}
       </span>
       <span>
         <span
           style={{
             display: "block",
-            color: "white",
+            color: "#241c2b",
             fontWeight: 700,
             margin: "0 0 2px",
             fontSize: "13px",
@@ -154,7 +150,7 @@ export function Checkbox({
           <span
             style={{
               display: "block",
-              color: "rgba(255,255,255,0.5)",
+              color: "#5d5163",
               fontSize: "12px",
               lineHeight: 1.4,
             }}
@@ -172,11 +168,11 @@ export function ErrorNote({ children }: { children: ReactNode }) {
     <div
       role="alert"
       style={{
-        background: "rgba(239,68,68,0.15)",
-        border: "1px solid rgba(239,68,68,0.4)",
+        background: "rgba(242,178,166,0.15)",
+        border: "1px solid rgba(242,178,166,0.4)",
         borderRadius: "0.75rem",
         padding: "10px 14px",
-        color: "#fca5a5",
+        color: "#a83a2a",
         fontSize: "13px",
         marginBottom: 16,
       }}
@@ -190,10 +186,10 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 export function StatusPill({ status }: { status: string }) {
   const [label, color, bg] =
     status === "APPROVED"
-      ? ["Approved", "#86efac", "rgba(34,197,94,0.15)"]
+      ? ["Approved", "#a6d9b9", "rgba(166,217,185,0.15)"]
       : status === "REJECTED" || status === "DECLINED"
-        ? [status === "REJECTED" ? "Not Approved" : "Declined", "#fca5a5", "rgba(239,68,68,0.15)"]
-        : ["Pending", "#fde68a", "rgba(251,191,36,0.15)"];
+        ? [status === "REJECTED" ? "Not Approved" : "Declined", "#f2b2a6", "rgba(242,178,166,0.15)"]
+        : ["Pending", "#f2d184", "rgba(242,209,132,0.15)"];
   return (
     <span
       style={{

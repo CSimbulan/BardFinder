@@ -1,7 +1,18 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import {
+  Compass,
+  Guitar,
+  LocateFixed,
+  Map as MapIcon,
+  Mic,
+  Music,
+  Search,
+  ZoomIn,
+} from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gearFor } from "@/client/avatar/draw";
@@ -31,33 +42,29 @@ import { useMapVenues } from "./use-map-venues";
 import { InboxBell } from "@/client/inbox/InboxBell";
 import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
 
-// The map page, carried over from the old app's Map.jsx, with the genre filter, "Live Now" and
-// check-ins (the CHECK IN button, the sheet's Check In and the "You're nearby" card). The busker
-// button comes back with buskers. Panels over the map are solid
-// instead of blurred (blur is slow in Firefox without a graphics card), slightly more opaque.
+// The map page in the H style: the BARDFINDER wordmark centred at the top with how many venues
+// have a show tonight, square sticker buttons down the right, the player card bottom left and a
+// MAP / LIST toggle bottom right, with the genre filter, Live Now and buskers above them. The
+// nav's SCAN button opens the check-in scanner here (/?scan=1).
 
 const VenueMap = dynamic(() => import("./VenueMap"), {
   ssr: false,
-  loading: () => <div style={{ position: "absolute", inset: 0, background: "#0a0a1e" }} />,
+  loading: () => <div style={{ position: "absolute", inset: 0, background: "#fbf4e3" }} />,
 });
 
 function Fab({
   onClick,
   label,
   children,
-  glow,
   size = 48,
-  background = "rgba(15,15,40,0.9)",
-  border = "rgba(255,255,255,0.15)",
+  background = "#fbf4e3",
   pressed,
 }: {
   onClick: () => void;
   label: string;
   children: ReactNode;
-  glow?: string;
   size?: number;
   background?: string;
-  border?: string;
   pressed?: boolean;
 }) {
   return (
@@ -67,25 +74,38 @@ function Fab({
       aria-label={label}
       aria-pressed={pressed}
       title={label}
+      className="h-stk"
       style={{
         width: size,
         height: size,
-        borderRadius: "50%",
+        padding: 0,
         background,
-        border: `2px solid ${border}`,
-        boxShadow: glow
-          ? `0 0 0 1px rgba(255,255,255,0.1), 0 4px 20px ${glow}`
-          : "0 4px 16px rgba(0,0,0,0.4)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         cursor: "pointer",
-        fontSize: size * 0.38,
-        transition: "all 0.2s",
       }}
     >
       {children}
     </button>
+  );
+}
+
+/** The little round bard face on the player card. */
+function MiniBard() {
+  return (
+    <svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="18" fill="#b9a6e3" stroke="#241c2b" strokeWidth="2.5" />
+      <circle cx="20" cy="19" r="8" fill="#ecc9b0" stroke="#241c2b" strokeWidth="2" />
+      <path
+        d="M11.5 17 C 12 8 28 8 28.5 17 Z"
+        fill="#a6d9b9"
+        stroke="#241c2b"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M9 35 C 11 27 29 27 31 35" fill="#9cc6e6" stroke="#241c2b" strokeWidth="2" />
+    </svg>
   );
 }
 
@@ -227,6 +247,18 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     window.history.replaceState(null, "", "/");
     return () => window.clearInterval(timer);
   }, [venues]);
+  // The nav's SCAN button: /?scan=1 opens the check-in scanner, once.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("scan") === "1") {
+      window.history.replaceState(null, "", "/");
+      checkIn.startScan();
+    }
+    const onScan = () => checkIn.startScan();
+    window.addEventListener("bf-scan", onScan);
+    return () => window.removeEventListener("bf-scan", onScan);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const onBearing = useCallback((degrees: number) => setBearing(degrees), []);
   const player = useMemo<MapPlayer | null>(
     () =>
@@ -248,7 +280,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   return (
     // Pinned to the window (under the nav), so the page never scrolls and phones' address bars
     // don't push the map's bottom edge off screen, as 100vh did.
-    <div style={{ position: "fixed", inset: 0, overflow: "hidden", background: "#0a0a1e" }}>
+    <div style={{ position: "fixed", inset: 0, overflow: "hidden", background: "#fbf4e3" }}>
       {selected && (
         <BottomSheet
           venue={selected}
@@ -290,43 +322,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         )}
       </div>
 
-      {/* Vignette */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 5,
-          pointerEvents: "none",
-          background:
-            "radial-gradient(ellipse at center, transparent 50%, rgba(10,10,30,0.6) 100%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 140,
-          zIndex: 5,
-          pointerEvents: "none",
-          background: "linear-gradient(180deg, rgba(10,10,30,0.7) 0%, transparent 100%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 180,
-          zIndex: 5,
-          pointerEvents: "none",
-          background:
-            "linear-gradient(0deg, rgba(10,10,30,1) 0%, rgba(10,10,30,0.5) 50%, transparent 100%)",
-        }}
-      />
-
       {banner && (
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 30 }}>{banner}</div>
       )}
@@ -334,19 +329,17 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
       {failed && (
         <div
           role="alert"
+          className="h-stk"
           style={{
             position: "absolute",
             top: "40%",
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 20,
-            background: "rgba(10,10,30,0.95)",
-            border: "1px solid rgba(239,68,68,0.4)",
-            borderRadius: "1rem",
+            background: "#f2b2a6",
             padding: "12px 18px",
-            color: "#fca5a5",
             fontSize: "13px",
-            fontWeight: 600,
+            fontWeight: 700,
             textAlign: "center",
           }}
         >
@@ -354,153 +347,142 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </div>
       )}
 
-      {/* Player HUD top left, with the Inbox */}
+      {/* Top left: the Inbox */}
+      <div style={{ position: "absolute", top, left: 14, zIndex: 20 }}>
+        <InboxBell size={48} />
+      </div>
+
+      {/* Centre top: the wordmark and how many venues have a show tonight */}
       <div
         style={{
           position: "absolute",
           top,
-          left: 16,
+          left: "50%",
+          transform: "translateX(-50%)",
           zIndex: 20,
           display: "flex",
-          gap: 8,
-          alignItems: "flex-start",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 6,
+          pointerEvents: "none",
         }}
       >
-        <div
+        <h1
+          className="h-stk"
           style={{
-            background: "rgba(10,10,30,0.92)",
-            border: "1px solid rgba(34,211,238,0.3)",
-            borderRadius: "1.25rem",
-            padding: "10px 14px",
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            boxShadow: "0 0 0 1px rgba(34,211,238,0.1), 0 8px 32px rgba(0,0,0,0.5)",
-            maxWidth: "55vw",
+            margin: 0,
+            padding: "6px 14px",
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: "0.02em",
           }}
         >
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: "50%",
-              background: "linear-gradient(135deg,#1e3a5f,#1e40af)",
-              border: "2px solid rgba(34,211,238,0.5)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "1.4rem",
-              flexShrink: 0,
-              position: "relative",
-              boxShadow: "0 0 12px rgba(34,211,238,0.3)",
-            }}
-          >
-            🎵
-            <div
-              title="Level"
-              style={{
-                position: "absolute",
-                top: -4,
-                right: -4,
-                width: 18,
-                height: 18,
-                background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
-                borderRadius: "50%",
-                border: "2px solid rgba(10,10,30,0.9)",
-                fontSize: "9px",
-                fontWeight: 800,
-                color: "white",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {profile?.level ?? 1}
-            </div>
-          </div>
-          <div>
-            <div
-              style={{
-                fontWeight: 800,
-                fontSize: "0.9rem",
-                color: "white",
-                fontFamily: "Poppins,sans-serif",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                maxWidth: 120,
-              }}
-            >
-              {profile?.playerName || "Music Fan"}
-            </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 3 }}>
-              <div
-                title="Points"
-                style={{
-                  background: "linear-gradient(90deg,#fbbf24,#f59e0b)",
-                  borderRadius: 999,
-                  padding: "1px 8px",
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  color: "white",
-                }}
-              >
-                ⭐ {profile?.points ?? 0}
-              </div>
-              <div
-                title="Coins"
-                style={{
-                  background: "rgba(168,85,247,0.3)",
-                  border: "1px solid rgba(168,85,247,0.5)",
-                  borderRadius: 999,
-                  padding: "1px 8px",
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  color: "#d8b4fe",
-                }}
-              >
-                💎 {profile?.coins ?? 0}
-              </div>
-            </div>
-          </div>
-        </div>
-        <InboxBell />
+          BARDFINDER
+        </h1>
+        <span
+          className="h-stk"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
+            padding: "3px 10px",
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.12em",
+            whiteSpace: "nowrap",
+            background: liveVenueIds.size > 0 ? "#f2d184" : "#fbf4e3",
+          }}
+        >
+          {liveVenueIds.size > 0 && (
+            <span className="eq" aria-hidden style={{ height: 10 }}>
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          TORONTO · {liveVenueIds.size} LIVE TONIGHT
+        </span>
       </div>
 
-      {/* Toronto badge: centred at the top, or under the player panel on narrow screens
-          (bf-city-badge in globals.css) */}
+      {/* Top right: points (to the Store), then the map buttons */}
       <div
-        className="bf-city-badge"
         style={{
-          ["--bf-top" as string]: `${top}px`,
           position: "absolute",
-          background: "rgba(10,10,30,0.9)",
-          color: "rgba(255,255,255,0.6)",
-          borderRadius: 999,
-          padding: "4px 14px",
-          fontSize: "10px",
-          fontWeight: 700,
-          border: "1px solid rgba(255,255,255,0.1)",
+          top,
+          right: 14,
           zIndex: 20,
-          whiteSpace: "nowrap",
-          letterSpacing: "0.1em",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
+          gap: 10,
         }}
       >
-        📍 TORONTO · MORE CITIES SOON
+        <Link
+          href="/store"
+          aria-label={`Store, ${profile?.points ?? 0} points`}
+          className="h-stk"
+          style={{
+            height: 48,
+            padding: "0 10px",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            textDecoration: "none",
+            fontSize: 12,
+            fontWeight: 700,
+          }}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" fill="#f2d184" stroke="#241c2b" strokeWidth="2.2" />
+            <path
+              d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"
+              fill="none"
+              stroke="#241c2b"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+          {(profile?.points ?? 0).toLocaleString()}
+        </Link>
+        <Fab onClick={() => controls.current?.reset()} label="Face North">
+          <Compass
+            size={22}
+            strokeWidth={2.2}
+            aria-hidden
+            style={{ transform: `rotate(${-bearing - 45}deg)`, transition: "transform 0.15s" }}
+          />
+        </Fab>
+        <Fab onClick={() => controls.current?.reset()} label="My Location">
+          <LocateFixed size={22} strokeWidth={2.2} aria-hidden />
+        </Fab>
+        <Fab onClick={() => router.push("/search")} label="Search">
+          <Search size={22} strokeWidth={2.2} aria-hidden />
+        </Fab>
+        <Fab
+          onClick={toggleOverview}
+          label={isOverview ? "Street view" : "Overview"}
+          pressed={isOverview}
+          background={isOverview ? "#b9a6e3" : "#fbf4e3"}
+        >
+          {isOverview ? (
+            <ZoomIn size={22} strokeWidth={2.2} aria-hidden />
+          ) : (
+            <MapIcon size={22} strokeWidth={2.2} aria-hidden />
+          )}
+        </Fab>
       </div>
 
       {/* Map data credits (required by the OpenStreetMap licence and Stadia Maps) */}
       <div
         style={{
           position: "absolute",
-          top: top + 114,
-          right: 12,
+          bottom: 92,
+          left: "50%",
+          transform: "translateX(-50%)",
           zIndex: 20,
-          textAlign: "right",
           fontSize: "9px",
-          lineHeight: 1.4,
-          color: "rgba(255,255,255,0.4)",
-          textShadow: "0 1px 2px rgba(0,0,0,0.8)",
+          color: "#5d5163",
+          whiteSpace: "nowrap",
         }}
       >
         ©{" "}
@@ -511,8 +493,8 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           style={{ color: "inherit" }}
         >
           OpenStreetMap
-        </a>
-        <br />©{" "}
+        </a>{" "}
+        ©{" "}
         <a
           href="https://stadiamaps.com/"
           target="_blank"
@@ -521,65 +503,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         >
           Stadia Maps
         </a>
-      </div>
-
-      {/* Top right buttons */}
-      <div
-        style={{
-          position: "absolute",
-          top,
-          right: 16,
-          zIndex: 20,
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
-      >
-        <Fab
-          onClick={() => controls.current?.reset()}
-          label="Face North"
-          glow="rgba(34,211,238,0.4)"
-        >
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 32 32"
-            aria-hidden="true"
-            style={{ transform: `rotate(${-bearing}deg)`, transition: "transform 0.15s" }}
-          >
-            <circle
-              cx="16"
-              cy="16"
-              r="14"
-              fill="rgba(255,255,255,0.05)"
-              stroke="rgba(255,255,255,0.2)"
-              strokeWidth="1"
-            />
-            <polygon points="16,3 18.5,16 16,13 13.5,16" fill="#ef4444" />
-            <polygon points="16,29 18.5,16 16,19 13.5,16" fill="rgba(255,255,255,0.4)" />
-            <text
-              x="16"
-              y="10"
-              textAnchor="middle"
-              fontSize="5"
-              fill="#ef4444"
-              fontWeight="bold"
-              fontFamily="sans-serif"
-            >
-              N
-            </text>
-          </svg>
-        </Fab>
-        <Fab
-          onClick={() => controls.current?.reset()}
-          label="My Location"
-          glow="rgba(34,211,238,0.3)"
-        >
-          <span style={{ fontSize: 20 }}>📍</span>
-        </Fab>
-        <Fab onClick={() => router.push("/search")} label="Search" glow="rgba(34,211,238,0.3)">
-          <span style={{ fontSize: 20 }}>🔍</span>
-        </Fab>
       </div>
 
       <Tutorial
@@ -602,318 +525,298 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         onClose={() => setBuskerId(null)}
       />
 
-      {/* Bottom right: buskers, and check in (scan a venue's QR code, or use your location) */}
-      <div style={{ position: "absolute", bottom: 100, right: 16, zIndex: 20 }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}>
-          <Fab
-            onClick={() => setShowBuskerPost(true)}
-            label="Live Music Nearby"
-            glow="rgba(251,191,36,0.5)"
-            background="linear-gradient(135deg,#fbbf24,#f59e0b)"
-            size={52}
+      {/* Above the bottom row: genre filter, Live Now, and post a busker */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 178,
+          left: 14,
+          right: 14,
+          zIndex: 20,
+          display: "flex",
+          gap: 8,
+          alignItems: "flex-end",
+        }}
+      >
+        <div style={{ position: "relative" }}>
+          <button
+            type="button"
+            className="h-chip"
+            aria-pressed={showGenres || selectedGenres.length > 0}
+            aria-expanded={showGenres}
+            onClick={() => setShowGenres(!showGenres)}
+            style={{ boxShadow: "0 3px 0 #241c2b" }}
           >
-            🎵
-          </Fab>
-        </div>
-        <button
-          type="button"
-          onClick={() => checkIn.startScan()}
-          aria-label="Check In"
-          title="Check In"
-          className="bf-qr-pulse"
-          style={{
-            width: 60,
-            height: 60,
-            borderRadius: "50%",
-            background: "linear-gradient(135deg,#a855f7,#ec4899)",
-            border: "3px solid rgba(255,255,255,0.2)",
-            boxShadow: "0 0 0 4px rgba(168,85,247,0.2), 0 8px 24px rgba(168,85,247,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            fontSize: 26,
-          }}
-        >
-          📷
-        </button>
-        <div
-          aria-hidden
-          style={{
-            textAlign: "center",
-            marginTop: 4,
-            fontSize: "9px",
-            fontWeight: 700,
-            color: "rgba(255,255,255,0.5)",
-            letterSpacing: "0.05em",
-          }}
-        >
-          CHECK IN
-        </div>
-      </div>
-
-      {/* Bottom left: Genre filter */}
-      <div style={{ position: "absolute", bottom: 100, left: 16, zIndex: 20 }}>
-        <Fab
-          onClick={() => setShowGenres(!showGenres)}
-          label="Filter by Genre"
-          pressed={showGenres || selectedGenres.length > 0}
-          glow={showGenres ? "rgba(34,211,238,0.5)" : undefined}
-          background={
-            showGenres || selectedGenres.length > 0
-              ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-              : "rgba(15,15,40,0.9)"
-          }
-          border={showGenres ? "rgba(34,211,238,0.5)" : "rgba(255,255,255,0.15)"}
-          size={52}
-        >
-          🎸
-        </Fab>
-        <div
-          aria-hidden
-          style={{
-            textAlign: "center",
-            marginTop: 4,
-            fontSize: "9px",
-            fontWeight: 700,
-            color: "rgba(255,255,255,0.5)",
-            letterSpacing: "0.05em",
-          }}
-        >
-          GENRE
-        </div>
-        {showGenres && (
-          <div
-            style={{
-              position: "absolute",
-              bottom: 64,
-              left: 0,
-              background: "rgba(10,10,30,0.96)",
-              border: "1px solid rgba(34,211,238,0.3)",
-              borderRadius: "1rem",
-              padding: "10px",
-              width: 180,
-              maxHeight: 260,
-              overflowY: "auto",
-              boxShadow: "0 -8px 32px rgba(0,0,0,0.5)",
-            }}
-          >
-            <p
+            <Guitar size={15} strokeWidth={2.4} aria-hidden />
+            {selectedGenres.length > 0 ? `GENRE · ${selectedGenres.length}` : "GENRE"}
+          </button>
+          {showGenres && (
+            <div
+              className="h-stk"
               style={{
-                color: "rgba(255,255,255,0.5)",
-                fontSize: "10px",
-                fontWeight: 700,
-                margin: "0 0 8px",
-                letterSpacing: "0.1em",
+                position: "absolute",
+                bottom: 46,
+                left: 0,
+                padding: 10,
+                width: 220,
+                maxHeight: 260,
+                overflowY: "auto",
               }}
             >
-              FILTER BY GENRE
-            </p>
-            {allGenres.length === 0 && (
-              <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", margin: 0 }}>
-                No shows tonight yet.
+              <p className="h-lbl" style={{ margin: "0 0 8px" }}>
+                Filter by genre
               </p>
-            )}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-              {allGenres.map((g) => {
-                const on = selectedGenres.includes(g);
-                return (
+              {allGenres.length === 0 && (
+                <p style={{ fontSize: 11, margin: 0 }}>No shows tonight yet.</p>
+              )}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {allGenres.map((g) => (
                   <button
                     key={g}
                     type="button"
-                    aria-pressed={on}
+                    className="h-chip"
+                    aria-pressed={selectedGenres.includes(g)}
                     onClick={() => toggleGenre(g)}
                     style={{
-                      borderRadius: 999,
-                      padding: "3px 8px",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      border: "1px solid",
-                      background: on
-                        ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-                        : "rgba(255,255,255,0.05)",
-                      color: on ? "white" : "rgba(255,255,255,0.5)",
-                      borderColor: on ? "#22d3ee" : "rgba(255,255,255,0.1)",
-                      cursor: "pointer",
+                      height: 28,
+                      fontSize: 11,
+                      padding: "0 9px",
                       textTransform: "capitalize",
                     }}
                   >
                     {genreLabel(g)}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+              {selectedGenres.length > 0 && (
+                <button
+                  type="button"
+                  className="h-btn h-btn--cream"
+                  onClick={() => setSelectedGenres([])}
+                  style={{ marginTop: 10, width: "100%", minHeight: 34, fontSize: 12 }}
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
-            {selectedGenres.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedGenres([])}
+          )}
+        </div>
+
+        {todayEvents.length > 0 && (
+          <div style={{ position: "relative" }}>
+            <button
+              type="button"
+              className="h-chip"
+              aria-expanded={showEvents}
+              aria-controls="bf-live-now"
+              onClick={() => setShowEvents(!showEvents)}
+              style={{ background: "#f2d184", boxShadow: "0 3px 0 #241c2b" }}
+            >
+              <span className="eq" aria-hidden style={{ height: 12 }}>
+                <i />
+                <i />
+                <i />
+              </span>
+              {todayEvents.length} LIVE
+            </button>
+            {showEvents && (
+              <div
+                id="bf-live-now"
+                className="h-stk"
                 style={{
-                  marginTop: 8,
-                  width: "100%",
-                  background: "rgba(239,68,68,0.2)",
-                  border: "1px solid rgba(239,68,68,0.3)",
-                  borderRadius: 999,
-                  color: "#fca5a5",
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  padding: "4px",
-                  cursor: "pointer",
+                  position: "absolute",
+                  bottom: 46,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  padding: 10,
+                  width: 290,
+                  maxWidth: "calc(100vw - 2rem)",
+                  maxHeight: 260,
+                  overflowY: "auto",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
                 }}
               >
-                Clear filters
-              </button>
+                {todayEvents.map((e) => {
+                  const genre = mainGenre(e);
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => openVenue(e.venueId)}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        padding: "8px 10px",
+                        borderRadius: 10,
+                        background: "#f2e8d3",
+                        border: "2px solid #241c2b",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
+                        fontFamily: "inherit",
+                        color: "#241c2b",
+                      }}
+                    >
+                      <span style={{ minWidth: 0 }}>
+                        <span style={{ display: "block", fontWeight: 700, fontSize: 12 }}>
+                          {e.artistName}
+                        </span>
+                        <span style={{ display: "block", color: "#5d5163", fontSize: 10 }}>
+                          {e.venue.name} · {showTime(e.startsAt)}
+                        </span>
+                      </span>
+                      {genre && (
+                        <span
+                          style={{
+                            background: "#9cc6e6",
+                            border: "2px solid #241c2b",
+                            borderRadius: 999,
+                            padding: "1px 8px",
+                            fontSize: 10,
+                            fontWeight: 700,
+                            textTransform: "capitalize",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {genreLabel(genre)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
-      </div>
 
-      {/* Center bottom: Overview + Live Now */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 100,
-          left: "50%",
-          transform: "translateX(-50%)",
-          zIndex: 20,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
         <button
           type="button"
-          onClick={toggleOverview}
-          aria-pressed={isOverview}
+          className="h-chip"
+          onClick={() => setShowBuskerPost(true)}
+          aria-label="Live Music Nearby"
+          style={{ marginLeft: "auto", background: "#eea6bd", boxShadow: "0 3px 0 #241c2b" }}
+        >
+          <Mic size={15} strokeWidth={2.4} aria-hidden />
+          BUSKER
+        </button>
+      </div>
+
+      {/* Bottom left: the player card, to their profile */}
+      <Link
+        href="/profile"
+        aria-label={`My bard, ${profile?.playerName || "Music Fan"}, level ${profile?.level ?? 1}`}
+        className="h-stk"
+        style={{
+          position: "absolute",
+          left: 14,
+          bottom: 104,
+          zIndex: 20,
+          width: 196,
+          height: 62,
+          overflow: "hidden",
+          display: "flex",
+          padding: 0,
+          textDecoration: "none",
+        }}
+      >
+        <span
           style={{
-            background: isOverview
-              ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-              : "rgba(10,10,30,0.9)",
-            border: `2px solid ${isOverview ? "rgba(34,211,238,0.6)" : "rgba(255,255,255,0.15)"}`,
-            borderRadius: 999,
-            padding: "6px 16px",
-            color: isOverview ? "white" : "rgba(255,255,255,0.6)",
-            fontWeight: 700,
-            fontSize: "11px",
-            cursor: "pointer",
+            width: 52,
             display: "flex",
             alignItems: "center",
-            gap: 6,
-            boxShadow: isOverview
-              ? "0 0 0 3px rgba(34,211,238,0.2), 0 4px 16px rgba(34,211,238,0.3)"
-              : "0 4px 16px rgba(0,0,0,0.3)",
-            letterSpacing: "0.05em",
-            fontFamily: "Poppins,sans-serif",
-            transition: "all 0.3s",
+            justifyContent: "center",
+            borderRight: "2.5px solid #241c2b",
           }}
         >
-          {isOverview ? "🔍 STREET VIEW" : "🗺️ OVERVIEW"}
-        </button>
-        {todayEvents.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={showEvents}
-            aria-controls="bf-live-now"
-            onClick={() => setShowEvents(!showEvents)}
+          <MiniBard />
+        </span>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          <span
+            style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 9px" }}
+          >
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 700,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {profile?.playerName || "Music Fan"}
+            </span>
+            <span
+              style={{
+                marginLeft: "auto",
+                fontSize: 10,
+                fontWeight: 700,
+                padding: "1px 5px",
+                borderRadius: 4,
+                background: "#241c2b",
+                color: "#f2d184",
+                flexShrink: 0,
+              }}
+            >
+              LV {profile?.level ?? 1}
+            </span>
+          </span>
+          <span
             style={{
-              background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
-              border: "2px solid rgba(255,255,255,0.3)",
-              borderRadius: 999,
-              padding: "8px 18px",
-              color: "white",
-              fontWeight: 800,
-              fontSize: "12px",
-              cursor: "pointer",
+              height: 22,
               display: "flex",
               alignItems: "center",
               gap: 6,
-              boxShadow: "0 0 0 3px rgba(251,191,36,0.2), 0 8px 20px rgba(251,191,36,0.4)",
-              fontFamily: "Poppins,sans-serif",
-              whiteSpace: "nowrap",
+              padding: "0 9px",
+              background: "#9cc6e6",
+              borderTop: "2px solid #241c2b",
+              fontSize: 9,
+              fontWeight: 700,
             }}
           >
-            🎵 {todayEvents.length} Live Now {showEvents ? "▲" : "▼"}
-          </button>
-        )}
-        {showEvents && (
-          <div
-            id="bf-live-now"
-            style={{
-              position: "absolute",
-              bottom: 90,
-              left: "50%",
-              transform: "translateX(-50%)",
-              background: "rgba(10,10,30,0.96)",
-              border: "1px solid rgba(251,191,36,0.3)",
-              borderRadius: "1rem",
-              padding: "12px",
-              width: 280,
-              maxWidth: "calc(100vw - 2rem)",
-              maxHeight: 240,
-              overflowY: "auto",
-              boxShadow: "0 -8px 32px rgba(0,0,0,0.6)",
-            }}
-          >
-            {todayEvents.map((e) => {
-              const genre = mainGenre(e);
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  onClick={() => openVenue(e.venueId)}
-                  style={{
-                    width: "100%",
-                    textAlign: "left",
-                    cursor: "pointer",
-                    padding: "8px",
-                    borderRadius: "0.75rem",
-                    marginBottom: 6,
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <p
-                      style={{
-                        fontWeight: 700,
-                        color: "white",
-                        margin: 0,
-                        fontSize: "12px",
-                        fontFamily: "Poppins,sans-serif",
-                      }}
-                    >
-                      {e.artistName}
-                    </p>
-                    <p style={{ color: "rgba(255,255,255,0.4)", margin: 0, fontSize: "10px" }}>
-                      {e.venue.name} · {showTime(e.startsAt)}
-                    </p>
-                  </div>
-                  {genre && (
-                    <span
-                      style={{
-                        background: "rgba(34,211,238,0.15)",
-                        border: "1px solid rgba(34,211,238,0.3)",
-                        borderRadius: 999,
-                        padding: "2px 8px",
-                        fontSize: "10px",
-                        color: "#22d3ee",
-                        fontWeight: 700,
-                        textTransform: "capitalize",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {genreLabel(genre)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+            <Music size={12} strokeWidth={2.6} aria-hidden />
+            {profile?.coins ?? 0} COINS
+          </span>
+        </span>
+      </Link>
+
+      {/* Bottom right: MAP / LIST */}
+      <div
+        role="group"
+        aria-label="View"
+        className="h-stk"
+        style={{
+          position: "absolute",
+          right: 14,
+          bottom: 110,
+          zIndex: 20,
+          display: "flex",
+          padding: 0,
+          overflow: "hidden",
+        }}
+      >
+        <span
+          aria-current="page"
+          style={{ padding: "12px 13px", fontSize: 11, fontWeight: 700, background: "#eea6bd" }}
+        >
+          MAP
+        </span>
+        <Link
+          href="/discover"
+          style={{
+            padding: "12px 13px",
+            fontSize: 11,
+            fontWeight: 700,
+            textDecoration: "none",
+            color: "#241c2b",
+            borderLeft: "2.5px solid #241c2b",
+          }}
+        >
+          LIST
+        </Link>
       </div>
     </div>
   );

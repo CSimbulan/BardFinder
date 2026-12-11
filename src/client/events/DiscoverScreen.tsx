@@ -107,16 +107,16 @@ export function DiscoverScreen() {
         <div>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "1.9rem",
               margin: "0 0 2px",
             }}
           >
             {isSearching ? "🔍 Results" : "🎵 Discover"}
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "13px", margin: 0 }}>
+          <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
             {loading
               ? " "
               : isSearching
@@ -136,9 +136,9 @@ export function DiscoverScreen() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "rgba(15,15,40,0.9)",
-            border: "2px solid rgba(34,211,238,0.35)",
-            boxShadow: "0 4px 16px rgba(34,211,238,0.2)",
+            background: "rgba(251,244,227,0.9)",
+            border: "2px solid rgba(156,198,230,0.35)",
+            boxShadow: "0 4px 16px rgba(156,198,230,0.2)",
             fontSize: "1.1rem",
             textDecoration: "none",
           }}
@@ -173,9 +173,9 @@ export function DiscoverScreen() {
             width: "100%",
             padding: "13px 40px 13px 42px",
             borderRadius: "1rem",
-            border: query ? "1px solid rgba(34,211,238,0.5)" : "1px solid rgba(255,255,255,0.1)",
-            background: "rgba(255,255,255,0.06)",
-            color: "white",
+            border: query ? "1px solid rgba(156,198,230,0.5)" : "1px solid rgba(36,28,43,0.1)",
+            background: "rgba(36,28,43,0.06)",
+            color: "#241c2b",
             colorScheme: "dark",
             fontSize: "15px",
             outline: "none",
@@ -193,12 +193,12 @@ export function DiscoverScreen() {
               right: 12,
               top: "50%",
               transform: "translateY(-50%)",
-              background: "rgba(255,255,255,0.1)",
+              background: "rgba(36,28,43,0.1)",
               border: "none",
               borderRadius: "50%",
               width: 24,
               height: 24,
-              color: "white",
+              color: "#241c2b",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
@@ -233,11 +233,11 @@ export function DiscoverScreen() {
               flexShrink: 0,
               background:
                 dateFilter === value
-                  ? "linear-gradient(135deg,#22d3ee,#3b82f6)"
-                  : "rgba(10,10,30,0.8)",
-              color: dateFilter === value ? "white" : "rgba(255,255,255,0.5)",
-              borderColor: dateFilter === value ? "#22d3ee" : "rgba(255,255,255,0.1)",
-              boxShadow: dateFilter === value ? "0 4px 12px rgba(34,211,238,0.25)" : "none",
+                  ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)"
+                  : "rgba(251,244,227,0.8)",
+              color: dateFilter === value ? "#241c2b" : "#5d5163",
+              borderColor: dateFilter === value ? "#9cc6e6" : "rgba(36,28,43,0.1)",
+              boxShadow: dateFilter === value ? "0 4px 12px rgba(156,198,230,0.25)" : "none",
               transition: "all 0.2s",
             }}
           >
@@ -247,7 +247,7 @@ export function DiscoverScreen() {
         <div
           style={{
             width: 1,
-            background: "rgba(255,255,255,0.08)",
+            background: "rgba(36,28,43,0.08)",
             flexShrink: 0,
             margin: "4px 0",
           }}
@@ -270,9 +270,9 @@ export function DiscoverScreen() {
                 cursor: "pointer",
                 whiteSpace: "nowrap",
                 flexShrink: 0,
-                background: active ? `${color}25` : "rgba(10,10,30,0.8)",
-                color: active ? color : "rgba(255,255,255,0.5)",
-                borderColor: active ? color : "rgba(255,255,255,0.1)",
+                background: active ? `${color}25` : "rgba(251,244,227,0.8)",
+                color: active ? color : "#5d5163",
+                borderColor: active ? color : "#5d5163",
                 boxShadow: active ? `0 4px 12px ${color}30` : "none",
                 textTransform: "capitalize",
                 transition: "all 0.2s",
@@ -294,15 +294,15 @@ export function DiscoverScreen() {
             <div style={{ fontSize: "3.5rem", marginBottom: 12 }}>🎵</div>
             <h3
               style={{
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 800,
-                color: "white",
+                color: "#241c2b",
                 margin: "0 0 6px",
               }}
             >
               No shows found
             </h3>
-            <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "13px", marginBottom: 20 }}>
+            <p style={{ color: "#5d5163", fontSize: "13px", marginBottom: 20 }}>
               Try a different search or filter
             </p>
             <button
@@ -313,11 +313,11 @@ export function DiscoverScreen() {
                 setDateFilter("all");
               }}
               style={{
-                background: "rgba(255,255,255,0.08)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                background: "rgba(36,28,43,0.08)",
+                border: "1px solid rgba(36,28,43,0.12)",
                 borderRadius: 999,
                 padding: "9px 20px",
-                color: "rgba(255,255,255,0.7)",
+                color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "13px",
                 cursor: "pointer",
@@ -375,15 +375,15 @@ export function DiscoverScreen() {
               <div style={{ fontSize: "3.5rem", marginBottom: 12 }}>🎸</div>
               <h3
                 style={{
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                   fontWeight: 800,
-                  color: "white",
+                  color: "#241c2b",
                   margin: "0 0 6px",
                 }}
               >
                 Quiet night in Toronto
               </h3>
-              <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "13px" }}>
+              <p style={{ color: "#5d5163", fontSize: "13px" }}>
                 Check back soon for upcoming shows!
               </p>
             </div>
@@ -417,15 +417,15 @@ function Section({
       >
         <h2
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 800,
-            color: "rgba(255,255,255,0.7)",
+            color: "#241c2b",
             fontSize: "14px",
             margin: 0,
             letterSpacing: "0.02em",
           }}
         >
-          {title} <span style={{ color: "rgba(255,255,255,0.3)", fontWeight: 600 }}>({count})</span>
+          {title} <span style={{ color: "#5d5163", fontWeight: 600 }}>({count})</span>
         </h2>
         {onSeeAll && count > 4 && (
           <button
@@ -434,7 +434,7 @@ function Section({
             style={{
               background: "none",
               border: "none",
-              color: "#22d3ee",
+              color: "#2f6584",
               fontWeight: 700,
               fontSize: "12px",
               cursor: "pointer",
@@ -471,14 +471,14 @@ export function EventCard({
   return (
     <article
       style={{
-        background: "rgba(10,10,30,0.85)",
-        border: `1px solid ${going ? "rgba(34,197,94,0.3)" : featured ? "rgba(251,191,36,0.3)" : highlight ? "rgba(34,211,238,0.2)" : "rgba(255,255,255,0.07)"}`,
+        background: "rgba(251,244,227,0.85)",
+        border: `1px solid ${going ? "rgba(166,217,185,0.3)" : featured ? "rgba(242,209,132,0.3)" : highlight ? "rgba(156,198,230,0.2)" : "rgba(36,28,43,0.07)"}`,
         borderRadius: "1.25rem",
         padding: "1rem",
         boxShadow: going
-          ? "0 4px 20px rgba(34,197,94,0.1)"
+          ? "0 4px 20px rgba(166,217,185,0.1)"
           : featured
-            ? "0 4px 20px rgba(251,191,36,0.08)"
+            ? "0 4px 20px rgba(242,209,132,0.08)"
             : "none",
         transition: "all 0.2s",
         position: "relative",
@@ -513,12 +513,12 @@ export function EventCard({
             {isTonight(e, today) && (
               <span
                 style={{
-                  background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                  background: "linear-gradient(135deg,#f2d184,#efb187)",
                   borderRadius: 999,
                   padding: "2px 8px",
                   fontSize: "9px",
                   fontWeight: 800,
-                  color: "white",
+                  color: "#241c2b",
                   letterSpacing: "0.05em",
                 }}
               >
@@ -528,13 +528,13 @@ export function EventCard({
             {featured && (
               <span
                 style={{
-                  background: "rgba(251,191,36,0.15)",
-                  border: "1px solid rgba(251,191,36,0.35)",
+                  background: "rgba(242,209,132,0.15)",
+                  border: "1px solid rgba(242,209,132,0.35)",
                   borderRadius: 999,
                   padding: "2px 8px",
                   fontSize: "9px",
                   fontWeight: 800,
-                  color: "#fbbf24",
+                  color: "#8a6410",
                 }}
               >
                 FEATURED
@@ -543,13 +543,13 @@ export function EventCard({
             {going && (
               <span
                 style={{
-                  background: "rgba(34,197,94,0.15)",
-                  border: "1px solid rgba(34,197,94,0.35)",
+                  background: "rgba(166,217,185,0.15)",
+                  border: "1px solid rgba(166,217,185,0.35)",
                   borderRadius: 999,
                   padding: "2px 8px",
                   fontSize: "9px",
                   fontWeight: 800,
-                  color: "#86efac",
+                  color: "#2f7048",
                 }}
               >
                 ✓ GOING
@@ -561,9 +561,9 @@ export function EventCard({
           <Link href={headlinerPath(e)} style={{ textDecoration: "none", display: "block" }}>
             <h3
               style={{
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 800,
-                color: "white",
+                color: "#241c2b",
                 fontSize: "1rem",
                 margin: "0 0 3px",
                 overflow: "hidden",
@@ -579,7 +579,7 @@ export function EventCard({
           <Link href={`/venue/${e.venue.id}`} style={{ textDecoration: "none" }}>
             <p
               style={{
-                color: "#22d3ee",
+                color: "#2f6584",
                 fontSize: "12px",
                 margin: "0 0 3px",
                 fontWeight: 600,
@@ -595,7 +595,7 @@ export function EventCard({
           {/* Date + genre */}
           <p
             style={{
-              color: "rgba(255,255,255,0.3)",
+              color: "#5d5163",
               fontSize: "11px",
               margin: 0,
               display: "flex",
@@ -658,9 +658,9 @@ export function EventCard({
               border: "1px solid",
               cursor: "pointer",
               transition: "all 0.2s",
-              background: going ? "rgba(34,197,94,0.2)" : "rgba(255,255,255,0.06)",
-              color: going ? "#86efac" : "rgba(255,255,255,0.5)",
-              borderColor: going ? "rgba(34,197,94,0.4)" : "rgba(255,255,255,0.1)",
+              background: going ? "rgba(166,217,185,0.2)" : "rgba(36,28,43,0.06)",
+              color: going ? "#2f7048" : "#5d5163",
+              borderColor: going ? "rgba(166,217,185,0.4)" : "rgba(36,28,43,0.1)",
               transform: going ? "scale(1.05)" : "scale(1)",
             }}
           >
@@ -682,10 +682,10 @@ export function EventCard({
             gap: 6,
             marginTop: 10,
             padding: "8px",
-            background: "rgba(251,191,36,0.08)",
-            border: "1px solid rgba(251,191,36,0.2)",
+            background: "rgba(242,209,132,0.08)",
+            border: "1px solid rgba(242,209,132,0.2)",
             borderRadius: "0.75rem",
-            color: "#fbbf24",
+            color: "#8a6410",
             fontWeight: 700,
             fontSize: "12px",
             textDecoration: "none",

@@ -14,18 +14,18 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   <div style={{ marginBottom: 28 }}>
     <h2
       style={{
-        fontFamily: "Poppins,sans-serif",
+        fontFamily: "'Space Mono', monospace",
         fontWeight: 800,
-        color: "white",
+        color: "#241c2b",
         fontSize: "1rem",
         margin: "0 0 10px",
-        borderLeft: "3px solid #a855f7",
+        borderLeft: "3px solid #b9a6e3",
         paddingLeft: 12,
       }}
     >
       {title}
     </h2>
-    <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.8 }}>
+    <div style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.8 }}>
       {children}
     </div>
   </div>
@@ -47,17 +47,17 @@ export default function PrivacyPolicyPage() {
       <div style={{ padding: "1.5rem 1rem" }}>
         <div
           style={{
-            background: "rgba(168,85,247,0.06)",
-            border: "1px solid rgba(168,85,247,0.2)",
+            background: "rgba(185,166,227,0.06)",
+            border: "1px solid rgba(185,166,227,0.2)",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 24,
           }}
         >
-          <p style={{ color: "#d8b4fe", fontWeight: 700, fontSize: "13px", margin: "0 0 4px" }}>
+          <p style={{ color: "#5a4a94", fontWeight: 700, fontSize: "13px", margin: "0 0 4px" }}>
             BardFinder
           </p>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+          <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
             Last updated: {LAST_UPDATED} · Compliant with PIPEDA (Canada's federal privacy law)
           </p>
         </div>
@@ -72,7 +72,7 @@ export default function PrivacyPolicyPage() {
 
         <Section title="2. Information We Collect">
           <P>
-            <strong style={{ color: "white" }}>Information you provide:</strong>
+            <strong style={{ color: "#241c2b" }}>Information you provide:</strong>
           </P>
           <ul style={{ paddingLeft: 20 }}>
             <Li>Display name (chosen by you — not your real name)</Li>
@@ -84,7 +84,7 @@ export default function PrivacyPolicyPage() {
             <Li>Community tips and content you post</Li>
           </ul>
           <P>
-            <strong style={{ color: "white" }}>Information collected automatically:</strong>
+            <strong style={{ color: "#241c2b" }}>Information collected automatically:</strong>
           </P>
           <ul style={{ paddingLeft: 20 }}>
             <Li>
@@ -208,7 +208,7 @@ export default function PrivacyPolicyPage() {
         <Section title="11. Contact Us">
           <P>Privacy questions or requests:</P>
           <P>
-            <strong style={{ color: "white" }}>BardFinder — Privacy</strong>
+            <strong style={{ color: "#241c2b" }}>BardFinder — Privacy</strong>
             <br />
             Toronto, Ontario, Canada
             <br />

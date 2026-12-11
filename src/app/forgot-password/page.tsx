@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
       subtitle="Enter your email and we'll send you a link to choose a new password."
     >
       <ForgotPasswordForm />
-      <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "13px", margin: 0 }}>
+      <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
         Remembered it? <AuthLink href="/signin">Sign In</AuthLink>
       </p>
     </AuthShell>

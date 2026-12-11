@@ -34,15 +34,15 @@ import { dayText, inputStyle } from "./form-ui";
 type Tab = "venues" | "claims" | "shows" | "owners" | "hidden" | "buskers";
 
 const card = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "rgba(251,244,227,0.9)",
+  border: "1px solid rgba(36,28,43,0.08)",
   borderRadius: "1.25rem",
   padding: "14px",
   marginBottom: 10,
 } as const;
 
 const small = {
-  color: "rgba(255,255,255,0.6)",
+  color: "#241c2b",
   fontSize: "12px",
   margin: "0 0 4px",
   lineHeight: 1.5,
@@ -59,7 +59,7 @@ function Empty({ icon, children }: { icon: string; children: ReactNode }) {
       style={{
         textAlign: "center",
         padding: "2rem",
-        color: "rgba(255,255,255,0.45)",
+        color: "#5d5163",
         fontSize: "13px",
       }}
     >
@@ -103,22 +103,20 @@ function RejectDialog({
         <h2
           id="reject-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.2rem",
             margin: 0,
           }}
         >
           Reject This {target?.what}?
         </h2>
-        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", margin: 0 }}>
-          {target?.name}
-        </p>
+        <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>{target?.name}</p>
         <label
           htmlFor="reject-note"
           style={{
-            color: "rgba(255,255,255,0.6)",
+            color: "#241c2b",
             fontSize: "11px",
             fontWeight: 700,
             letterSpacing: "0.1em",
@@ -135,7 +133,7 @@ function RejectDialog({
           style={{ ...inputStyle, minHeight: 70, resize: "vertical" }}
         />
         {error && (
-          <p role="alert" style={{ color: "#fca5a5", fontSize: "13px", margin: 0 }}>
+          <p role="alert" style={{ color: "#a83a2a", fontSize: "13px", margin: 0 }}>
             {error}
           </p>
         )}
@@ -167,7 +165,7 @@ function RejectDialog({
   );
 }
 
-const button = (bg: string, color = "white", border = "none") =>
+const button = (bg: string, color = "#241c2b", border = "none") =>
   ({
     flex: 1,
     padding: "9px",
@@ -263,10 +261,10 @@ export function AdminScreen() {
           }}
         >
           {[
-            { label: "VENUES", value: stats?.venues, color: "#22d3ee" },
-            { label: "SHOWS", value: stats?.events, color: "#ec4899" },
-            { label: "PLAYERS", value: stats?.players, color: "#a855f7" },
-            { label: "GOING", value: stats?.rsvps, color: "#22c55e" },
+            { label: "VENUES", value: stats?.venues, color: "#2f6584" },
+            { label: "SHOWS", value: stats?.events, color: "#a8436b" },
+            { label: "PLAYERS", value: stats?.players, color: "#5a4a94" },
+            { label: "GOING", value: stats?.rsvps, color: "#2f7048" },
           ].map((s) => (
             <div
               key={s.label}
@@ -280,9 +278,9 @@ export function AdminScreen() {
             >
               <p
                 style={{
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                   fontWeight: 900,
-                  color: "white",
+                  color: "#241c2b",
                   fontSize: "1.2rem",
                   margin: "0 0 2px",
                 }}
@@ -291,7 +289,7 @@ export function AdminScreen() {
               </p>
               <p
                 style={{
-                  color: "rgba(255,255,255,0.55)",
+                  color: "#241c2b",
                   fontSize: "9px",
                   fontWeight: 700,
                   letterSpacing: "0.1em",
@@ -328,9 +326,9 @@ export function AdminScreen() {
                 border: "1px solid",
                 cursor: "pointer",
                 background:
-                  tab === t ? "linear-gradient(135deg,#0891b2,#2563eb)" : "rgba(10,10,30,0.6)",
-                color: tab === t ? "white" : "rgba(255,255,255,0.6)",
-                borderColor: tab === t ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                  tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+                color: tab === t ? "#241c2b" : "#241c2b",
+                borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
               }}
             >
               {label}
@@ -352,9 +350,9 @@ export function AdminScreen() {
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <p
                     style={{
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 800,
-                      color: "white",
+                      color: "#241c2b",
                       fontSize: "15px",
                       margin: "0 0 2px",
                     }}
@@ -363,7 +361,7 @@ export function AdminScreen() {
                   </p>
                   <span
                     style={{
-                      color: "rgba(255,255,255,0.5)",
+                      color: "#5d5163",
                       fontSize: "11px",
                       whiteSpace: "nowrap",
                     }}
@@ -374,14 +372,14 @@ export function AdminScreen() {
                 <p style={small}>
                   {typeName(s.venueType)} · {s.address}
                 </p>
-                <p style={{ ...small, color: "rgba(255,255,255,0.75)" }}>{s.description}</p>
+                <p style={{ ...small, color: "#241c2b" }}>{s.description}</p>
                 <p style={small}>
                   📍{" "}
                   <a
                     href={`https://www.openstreetmap.org/?mlat=${s.latitude}&mlon=${s.longitude}#map=18/${s.latitude}/${s.longitude}`}
                     target="_blank"
                     rel="noreferrer"
-                    style={{ color: "#22d3ee" }}
+                    style={{ color: "#2f6584" }}
                   >
                     {s.latitude.toFixed(5)}, {s.longitude.toFixed(5)}
                   </a>
@@ -405,7 +403,7 @@ export function AdminScreen() {
                       href={s.socialLink}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ color: "#22d3ee", wordBreak: "break-all" }}
+                      style={{ color: "#2f6584", wordBreak: "break-all" }}
                     >
                       {s.socialLink}
                     </a>
@@ -413,7 +411,7 @@ export function AdminScreen() {
                 )}
                 <div
                   style={{
-                    background: "rgba(255,255,255,0.03)",
+                    background: "rgba(36,28,43,0.03)",
                     borderRadius: "0.75rem",
                     padding: "8px 10px",
                     margin: "8px 0",
@@ -421,7 +419,7 @@ export function AdminScreen() {
                 >
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.55)",
+                      color: "#241c2b",
                       fontWeight: 700,
                       margin: "0 0 4px",
                       fontSize: "10px",
@@ -441,7 +439,7 @@ export function AdminScreen() {
                     display: "flex",
                     alignItems: "center",
                     gap: 8,
-                    color: "rgba(255,255,255,0.75)",
+                    color: "#241c2b",
                     fontSize: "12px",
                     margin: "0 0 10px",
                   }}
@@ -450,14 +448,14 @@ export function AdminScreen() {
                     type="checkbox"
                     checked={makeManager[s.id] ?? false}
                     onChange={(e) => setMakeManager((m) => ({ ...m, [s.id]: e.target.checked }))}
-                    style={{ width: 16, height: 16, accentColor: "#0891b2" }}
+                    style={{ width: 16, height: 16, accentColor: "#9cc6e6" }}
                   />
                   Make {s.submitterName ?? "the submitter"} the venue&apos;s manager
                 </label>
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     type="button"
-                    style={button("#15803d")}
+                    style={button("#a6d9b9")}
                     onClick={() =>
                       act(
                         () =>
@@ -477,9 +475,9 @@ export function AdminScreen() {
                   <button
                     type="button"
                     style={button(
-                      "rgba(239,68,68,0.1)",
-                      "#fca5a5",
-                      "1px solid rgba(239,68,68,0.3)",
+                      "rgba(242,178,166,0.1)",
+                      "#f2b2a6",
+                      "1px solid rgba(242,178,166,0.3)",
                     )}
                     onClick={() =>
                       setRejecting({
@@ -508,9 +506,9 @@ export function AdminScreen() {
                   <Link
                     href={`/venue/${c.venue.id}`}
                     style={{
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 800,
-                      color: "white",
+                      color: "#241c2b",
                       fontSize: "15px",
                       margin: "0 0 2px",
                     }}
@@ -519,7 +517,7 @@ export function AdminScreen() {
                   </Link>
                   <span
                     style={{
-                      color: "rgba(255,255,255,0.5)",
+                      color: "#5d5163",
                       fontSize: "11px",
                       whiteSpace: "nowrap",
                     }}
@@ -528,13 +526,13 @@ export function AdminScreen() {
                   </span>
                 </div>
                 {c.venue.address && <p style={small}>{c.venue.address}</p>}
-                <p style={{ ...small, color: "rgba(255,255,255,0.8)" }}>
+                <p style={{ ...small, color: "#241c2b" }}>
                   {c.contactName} · {c.role[0]!.toUpperCase() + c.role.slice(1)}
                   {c.claimantName ? ` · player ${c.claimantName}` : ""}
                 </p>
                 <p style={small}>
                   ✉️{" "}
-                  <a href={`mailto:${c.contactEmail}`} style={{ color: "#22d3ee" }}>
+                  <a href={`mailto:${c.contactEmail}`} style={{ color: "#2f6584" }}>
                     {c.contactEmail}
                   </a>
                   {c.contactPhone ? ` · 📞 ${c.contactPhone}` : ""}
@@ -542,7 +540,7 @@ export function AdminScreen() {
                 <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                   <button
                     type="button"
-                    style={button("#15803d")}
+                    style={button("#a6d9b9")}
                     onClick={() =>
                       act(
                         () => reviewClaim({ variables: { id: c.id, approve: true } }),
@@ -555,9 +553,9 @@ export function AdminScreen() {
                   <button
                     type="button"
                     style={button(
-                      "rgba(239,68,68,0.1)",
-                      "#fca5a5",
-                      "1px solid rgba(239,68,68,0.3)",
+                      "rgba(242,178,166,0.1)",
+                      "#f2b2a6",
+                      "1px solid rgba(242,178,166,0.3)",
                     )}
                     onClick={() =>
                       setRejecting({
@@ -579,7 +577,7 @@ export function AdminScreen() {
           <>
             <h3
               style={{
-                color: "rgba(255,255,255,0.6)",
+                color: "#241c2b",
                 fontSize: "11px",
                 fontWeight: 700,
                 letterSpacing: "0.1em",
@@ -598,7 +596,7 @@ export function AdminScreen() {
                 <div key={e.id} style={card}>
                   <Link
                     href={`/event/${e.id}`}
-                    style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                    style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px" }}
                   >
                     {e.title}
                   </Link>
@@ -608,7 +606,7 @@ export function AdminScreen() {
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                     <button
                       type="button"
-                      style={button("#15803d")}
+                      style={button("#a6d9b9")}
                       onClick={() =>
                         act(() => approveEvent({ variables: { id: e.id } }), "✓ Show approved")
                       }
@@ -618,9 +616,9 @@ export function AdminScreen() {
                     <button
                       type="button"
                       style={button(
-                        "rgba(239,68,68,0.1)",
-                        "#fca5a5",
-                        "1px solid rgba(239,68,68,0.3)",
+                        "rgba(242,178,166,0.1)",
+                        "#f2b2a6",
+                        "1px solid rgba(242,178,166,0.3)",
                       )}
                       onClick={() =>
                         act(() => hideEvent({ variables: { id: e.id } }), "Show hidden")
@@ -634,7 +632,7 @@ export function AdminScreen() {
             )}
             <h3
               style={{
-                color: "rgba(255,255,255,0.6)",
+                color: "#241c2b",
                 fontSize: "11px",
                 fontWeight: 700,
                 letterSpacing: "0.1em",
@@ -660,7 +658,7 @@ export function AdminScreen() {
                   <div style={{ minWidth: 0 }}>
                     <Link
                       href={`/event/${e.id}`}
-                      style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                      style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px" }}
                     >
                       {e.title}
                     </Link>
@@ -671,7 +669,11 @@ export function AdminScreen() {
                   <button
                     type="button"
                     style={{
-                      ...button("rgba(239,68,68,0.1)", "#fca5a5", "1px solid rgba(239,68,68,0.3)"),
+                      ...button(
+                        "rgba(242,178,166,0.1)",
+                        "#f2b2a6",
+                        "1px solid rgba(242,178,166,0.3)",
+                      ),
                       flex: "none",
                       padding: "8px 14px",
                     }}
@@ -700,7 +702,7 @@ export function AdminScreen() {
               <div style={{ minWidth: 0 }}>
                 <Link
                   href={`/event/${e.id}`}
-                  style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                  style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px" }}
                 >
                   🎤 {e.title}
                 </Link>
@@ -735,7 +737,7 @@ export function AdminScreen() {
               <div style={{ minWidth: 0 }}>
                 <Link
                   href={`/artists/${a.id}`}
-                  style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                  style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px" }}
                 >
                   🎸 {a.name}
                 </Link>
@@ -775,7 +777,7 @@ export function AdminScreen() {
                   <div style={{ minWidth: 0 }}>
                     <Link
                       href={`/venue/${v.id}`}
-                      style={{ color: "white", fontWeight: 800, fontSize: "14px" }}
+                      style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px" }}
                     >
                       {venueIcon(v.venueType)} {v.name}
                     </Link>
@@ -815,7 +817,7 @@ export function AdminScreen() {
                 }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: 0 }}>
+                  <p style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: 0 }}>
                     {b.kind === "SPOTTED" ? "👀 Spotted busker" : `🎵 ${b.name}`}
                   </p>
                   <p style={{ ...small, margin: 0 }}>
@@ -829,7 +831,11 @@ export function AdminScreen() {
                 <button
                   type="button"
                   style={{
-                    ...button("rgba(239,68,68,0.1)", "#fca5a5", "1px solid rgba(239,68,68,0.3)"),
+                    ...button(
+                      "rgba(242,178,166,0.1)",
+                      "#f2b2a6",
+                      "1px solid rgba(242,178,166,0.3)",
+                    ),
                     flex: "none",
                     padding: "8px 14px",
                   }}

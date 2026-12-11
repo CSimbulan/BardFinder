@@ -18,8 +18,8 @@ import {
 // upcoming and past shows. Used by the name-based artist page and by artist profiles.
 
 export const cardStyle: CSSProperties = {
-  background: "rgba(10,10,30,0.85)",
-  border: "1px solid rgba(34,211,238,0.2)",
+  background: "rgba(251,244,227,0.85)",
+  border: "1px solid rgba(156,198,230,0.2)",
   borderRadius: "1.25rem",
   padding: "1.25rem",
   marginBottom: 14,
@@ -47,10 +47,10 @@ function SocialBtn({
         alignItems: "center",
         gap: 6,
         background: color,
-        border: "1px solid rgba(255,255,255,0.12)",
+        border: "1px solid rgba(36,28,43,0.12)",
         borderRadius: 999,
         padding: "6px 14px",
-        color: "white",
+        color: "#241c2b",
         fontWeight: 700,
         fontSize: "12px",
         textDecoration: "none",
@@ -105,13 +105,13 @@ export function ArtistHeader({
             height: 64,
             borderRadius: "50%",
             flexShrink: 0,
-            background: "linear-gradient(135deg,#a855f7,#ec4899)",
+            background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             fontSize: "1.8rem",
-            border: "3px solid rgba(168,85,247,0.4)",
-            boxShadow: "0 0 20px rgba(168,85,247,0.3)",
+            border: "3px solid rgba(185,166,227,0.4)",
+            boxShadow: "0 0 20px rgba(185,166,227,0.3)",
           }}
         >
           🎤
@@ -119,9 +119,9 @@ export function ArtistHeader({
         <div style={{ minWidth: 0 }}>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "1.4rem",
               margin: "0 0 4px",
               overflowWrap: "anywhere",
@@ -132,12 +132,12 @@ export function ArtistHeader({
           {genre && (
             <span
               style={{
-                background: "rgba(34,211,238,0.1)",
-                border: "1px solid rgba(34,211,238,0.2)",
+                background: "rgba(156,198,230,0.1)",
+                border: "1px solid rgba(156,198,230,0.2)",
                 borderRadius: 999,
                 padding: "2px 10px",
                 fontSize: "11px",
-                color: "#22d3ee",
+                color: "#2f6584",
                 fontWeight: 700,
                 textTransform: "capitalize",
               }}
@@ -151,7 +151,7 @@ export function ArtistHeader({
       {bio && (
         <p
           style={{
-            color: "rgba(255,255,255,0.6)",
+            color: "#241c2b",
             fontSize: "13px",
             lineHeight: 1.6,
             margin: "0 0 14px",
@@ -171,19 +171,19 @@ export function ArtistHeader({
             href={links.appleMusic}
             label="Apple Music"
             emoji="🍎"
-            color="rgba(252,60,68,0.2)"
+            color="rgba(168,58,42,0.2)"
           />
           <SocialBtn
             href={links.bandcamp}
             label="Bandcamp"
             emoji="🎵"
-            color="rgba(29,222,194,0.2)"
+            color="rgba(47,101,132,0.2)"
           />
           <SocialBtn
             href={links.soundcloud}
             label="SoundCloud"
             emoji="☁️"
-            color="rgba(255,85,0,0.2)"
+            color="rgba(162,84,31,0.2)"
           />
           <SocialBtn
             href={links.instagram}
@@ -191,7 +191,7 @@ export function ArtistHeader({
             emoji="📸"
             color="rgba(225,48,108,0.2)"
           />
-          <SocialBtn href={links.website} label="Website" emoji="🌐" color="rgba(34,211,238,0.2)" />
+          <SocialBtn href={links.website} label="Website" emoji="🌐" color="rgba(47,101,132,0.2)" />
         </div>
       )}
       {children}
@@ -218,7 +218,7 @@ export function ArtistShows({
         <section style={{ marginBottom: 20 }}>
           <h2
             style={{
-              color: "rgba(255,255,255,0.5)",
+              color: "#5d5163",
               fontSize: "11px",
               fontWeight: 700,
               letterSpacing: "0.1em",
@@ -238,7 +238,7 @@ export function ArtistShows({
         <section>
           <h2
             style={{
-              color: "rgba(255,255,255,0.3)",
+              color: "#5d5163",
               fontSize: "11px",
               fontWeight: 700,
               letterSpacing: "0.1em",
@@ -251,8 +251,8 @@ export function ArtistShows({
             <Link key={e.id} href={`/venue/${e.venue.id}`} style={{ textDecoration: "none" }}>
               <div
                 style={{
-                  background: "rgba(10,10,30,0.5)",
-                  border: "1px solid rgba(255,255,255,0.05)",
+                  background: "rgba(251,244,227,0.5)",
+                  border: "1px solid rgba(36,28,43,0.05)",
                   borderRadius: "1rem",
                   padding: "10px 14px",
                   marginBottom: 8,
@@ -263,14 +263,14 @@ export function ArtistShows({
                 }}
               >
                 <div>
-                  <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "13px" }}>
+                  <p style={{ color: "#241c2b", fontWeight: 700, margin: 0, fontSize: "13px" }}>
                     {e.venue.name}
                   </p>
-                  <p style={{ color: "rgba(255,255,255,0.4)", margin: 0, fontSize: "11px" }}>
+                  <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>
                     {showDay(e.startsAt, { comma: true })} · {showTime(e.startsAt)}
                   </p>
                 </div>
-                <span style={{ color: "rgba(255,255,255,0.3)", fontSize: "13px" }}>→</span>
+                <span style={{ color: "#5d5163", fontSize: "13px" }}>→</span>
               </div>
             </Link>
           ))}
@@ -295,8 +295,8 @@ function UpcomingShow({
   return (
     <div
       style={{
-        background: "rgba(10,10,30,0.85)",
-        border: `1px solid ${tonight ? "rgba(251,191,36,0.35)" : "rgba(34,211,238,0.15)"}`,
+        background: "rgba(251,244,227,0.85)",
+        border: `1px solid ${tonight ? "rgba(242,209,132,0.35)" : "rgba(156,198,230,0.15)"}`,
         borderRadius: "1.25rem",
         padding: "1rem",
         marginBottom: 10,
@@ -314,12 +314,12 @@ function UpcomingShow({
           {tonight && (
             <span
               style={{
-                background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                background: "linear-gradient(135deg,#f2d184,#efb187)",
                 borderRadius: 999,
                 padding: "2px 8px",
                 fontSize: "10px",
                 fontWeight: 800,
-                color: "white",
+                color: "#241c2b",
                 display: "inline-block",
                 marginBottom: 4,
               }}
@@ -329,15 +329,15 @@ function UpcomingShow({
           )}
           <p
             style={{
-              color: "white",
+              color: "#241c2b",
               fontWeight: 700,
               margin: "0 0 2px",
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
             }}
           >
             {showDay(e.startsAt, { comma: true })}
           </p>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: "0 0 2px" }}>
+          <p style={{ color: "#5d5163", fontSize: "12px", margin: "0 0 2px" }}>
             🕐 {showTime(e.startsAt)}
           </p>
         </div>
@@ -352,8 +352,8 @@ function UpcomingShow({
       <Link href={`/venue/${e.venue.id}`} style={{ textDecoration: "none" }}>
         <div
           style={{
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(36,28,43,0.04)",
+            border: "1px solid rgba(36,28,43,0.08)",
             borderRadius: "0.75rem",
             padding: "8px 12px",
             marginBottom: 10,
@@ -363,16 +363,14 @@ function UpcomingShow({
           }}
         >
           <div>
-            <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "13px" }}>
+            <p style={{ color: "#241c2b", fontWeight: 700, margin: 0, fontSize: "13px" }}>
               {e.venue.name}
             </p>
             {e.venue.address && (
-              <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
-                {e.venue.address}
-              </p>
+              <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>{e.venue.address}</p>
             )}
           </div>
-          <span style={{ color: "#22d3ee", fontSize: "13px" }}>→</span>
+          <span style={{ color: "#2f6584", fontSize: "13px" }}>→</span>
         </div>
       </Link>
 
@@ -385,12 +383,10 @@ function UpcomingShow({
           style={{
             flex: 1,
             padding: "9px",
-            background: going
-              ? "linear-gradient(135deg,#22c55e,#16a34a)"
-              : "rgba(255,255,255,0.05)",
-            border: `1px solid ${going ? "rgba(34,197,94,0.5)" : "rgba(255,255,255,0.12)"}`,
+            background: going ? "linear-gradient(135deg,#a6d9b9,#a6d9b9)" : "rgba(36,28,43,0.05)",
+            border: `1px solid ${going ? "rgba(166,217,185,0.5)" : "rgba(36,28,43,0.12)"}`,
             borderRadius: 999,
-            color: "white",
+            color: "#241c2b",
             fontWeight: 700,
             fontSize: "12px",
             cursor: "pointer",
@@ -412,10 +408,10 @@ function UpcomingShow({
             style={{
               flex: 1,
               padding: "9px",
-              background: "rgba(251,191,36,0.15)",
-              border: "1px solid rgba(251,191,36,0.3)",
+              background: "rgba(242,209,132,0.15)",
+              border: "1px solid rgba(242,209,132,0.3)",
               borderRadius: 999,
-              color: "#fbbf24",
+              color: "#8a6410",
               fontWeight: 700,
               fontSize: "12px",
               textDecoration: "none",

@@ -267,7 +267,7 @@ export function CityAvatar({
               fontSize: 12,
               fontWeight: 800,
               color: "white",
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               letterSpacing: "0.04em",
               boxShadow: `0 0 12px ${color}40`,
               whiteSpace: "nowrap",

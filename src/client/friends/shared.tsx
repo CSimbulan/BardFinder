@@ -20,7 +20,7 @@ export function FriendAvatar({
   const genre = genreInfo(player.favoriteGenres[0] ?? "");
   // A bare bard has no outfit colour to show: a plain slate instead.
   const outfit = player.character?.outfit;
-  const color = !outfit || outfit === BARE_OUTFIT ? "#334155" : outfit;
+  const color = !outfit || outfit === BARE_OUTFIT ? "#5a4a94" : outfit;
   return (
     <div
       aria-hidden
@@ -29,7 +29,7 @@ export function FriendAvatar({
         height: size,
         borderRadius: "50%",
         background: `linear-gradient(135deg, ${color}, ${color}88)`,
-        border: "2px solid rgba(34,211,238,0.4)",
+        border: "2px solid rgba(156,198,230,0.4)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -44,8 +44,8 @@ export function FriendAvatar({
 }
 
 export const cardStyle = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "rgba(251,244,227,0.9)",
+  border: "1px solid rgba(36,28,43,0.08)",
   borderRadius: "1.25rem",
   padding: "1rem",
   marginBottom: 10,
@@ -77,16 +77,16 @@ export function RemoveFriendDialog({
         <h2
           id="remove-friend-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.2rem",
             margin: 0,
           }}
         >
           Remove {friend?.playerName}?
         </h2>
-        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
+        <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
           You&apos;ll stop seeing each other&apos;s shows and trophies. You can add each other again
           with a friend code.
         </p>

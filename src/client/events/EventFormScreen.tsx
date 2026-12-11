@@ -78,9 +78,9 @@ const inputStyle: CSSProperties = {
   width: "100%",
   padding: "10px 14px",
   borderRadius: "0.75rem",
-  border: "1px solid rgba(34,211,238,0.3)",
-  background: "rgba(255,255,255,0.05)",
-  color: "white",
+  border: "1px solid rgba(156,198,230,0.3)",
+  background: "rgba(36,28,43,0.05)",
+  color: "#241c2b",
   colorScheme: "dark",
   fontSize: "14px",
   outline: "none",
@@ -88,7 +88,7 @@ const inputStyle: CSSProperties = {
 };
 
 const labelStyle: CSSProperties = {
-  color: "rgba(255,255,255,0.6)",
+  color: "#241c2b",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -97,8 +97,8 @@ const labelStyle: CSSProperties = {
 };
 
 const cardStyle: CSSProperties = {
-  background: "rgba(10,10,30,0.85)",
-  border: "1px solid rgba(34,211,238,0.2)",
+  background: "rgba(251,244,227,0.85)",
+  border: "1px solid rgba(156,198,230,0.2)",
   borderRadius: "1.25rem",
   padding: "1.5rem",
 };
@@ -134,15 +134,15 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "1.8rem",
             }}
           >
             🎤 Create Event
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px" }}>Set up your show</p>
+          <p style={{ color: "#5d5163", fontSize: "13px" }}>Set up your show</p>
         </div>
 
         {/* Step indicator */}
@@ -164,14 +164,14 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                   height: 32,
                   borderRadius: "50%",
                   background:
-                    step >= s ? "linear-gradient(135deg,#22d3ee,#3b82f6)" : "rgba(255,255,255,0.1)",
-                  border: `2px solid ${step >= s ? "#22d3ee" : "rgba(255,255,255,0.2)"}`,
+                    step >= s ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(36,28,43,0.1)",
+                  border: `2px solid ${step >= s ? "#9cc6e6" : "rgba(36,28,43,0.2)"}`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontWeight: 800,
                   fontSize: "13px",
-                  color: "white",
+                  color: "#241c2b",
                 }}
               >
                 {s}
@@ -181,7 +181,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                   style={{
                     width: 40,
                     height: 2,
-                    background: step > s ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                    background: step > s ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                   }}
                 />
               )}
@@ -196,15 +196,15 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
             </div>
             <h2
               style={{
-                color: "white",
-                fontFamily: "Poppins,sans-serif",
+                color: "#241c2b",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
                 marginBottom: 8,
               }}
             >
               {created.pending ? "Request Sent!" : "Event Created!"}
             </h2>
-            <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginBottom: 24 }}>
+            <p style={{ color: "#5d5163", fontSize: "13px", marginBottom: 24 }}>
               {created.pending
                 ? `We asked ${created.venueName} to say yes. It goes on BardFinder when they do, and we'll tell you in your Inbox. Meanwhile, build your lineup.`
                 : "Your event is live. Now invite bands to play."}
@@ -215,10 +215,10 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 onClick={() => router.push(`/event/${created.id}/lineup`)}
                 style={{
                   padding: "12px",
-                  background: "linear-gradient(135deg,#a855f7,#7e22ce)",
+                  background: "linear-gradient(135deg,#b9a6e3,#b9a6e3)",
                   border: "none",
                   borderRadius: 999,
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 800,
                   fontSize: "14px",
                   cursor: "pointer",
@@ -231,10 +231,10 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 onClick={() => router.push(`/event/${created.id}`)}
                 style={{
                   padding: "12px",
-                  background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                  background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
                   border: "none",
                   borderRadius: 999,
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 800,
                   fontSize: "14px",
                   cursor: "pointer",
@@ -247,10 +247,10 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 onClick={() => router.push("/")}
                 style={{
                   padding: "12px",
-                  background: "rgba(255,255,255,0.05)",
-                  border: "1px solid rgba(255,255,255,0.15)",
+                  background: "rgba(36,28,43,0.05)",
+                  border: "1px solid rgba(36,28,43,0.15)",
                   borderRadius: 999,
-                  color: "rgba(255,255,255,0.7)",
+                  color: "#241c2b",
                   fontWeight: 700,
                   fontSize: "14px",
                   cursor: "pointer",
@@ -346,10 +346,8 @@ export function EditEventScreen({ id }: { id: string }) {
 function Message({ children }: { children: ReactNode }) {
   return (
     <div style={{ ...cardStyle, textAlign: "center" }}>
-      <p style={{ color: "rgba(255,255,255,0.5)", fontWeight: 700, margin: "0 0 16px" }}>
-        {children}
-      </p>
-      <Link href="/my-events" style={{ color: "#22d3ee", fontWeight: 700, fontSize: "13px" }}>
+      <p style={{ color: "#5d5163", fontWeight: 700, margin: "0 0 16px" }}>{children}</p>
+      <Link href="/my-events" style={{ color: "#2f6584", fontWeight: 700, fontSize: "13px" }}>
         Back to My Events
       </Link>
     </div>
@@ -427,8 +425,8 @@ function EventForm({
     >
       <h2
         style={{
-          color: "white",
-          fontFamily: "Poppins,sans-serif",
+          color: "#241c2b",
+          fontFamily: "'Space Mono', monospace",
           fontWeight: 800,
           marginBottom: 20,
           fontSize: "1.1rem",
@@ -442,11 +440,11 @@ function EventForm({
           ref={errorRef}
           role="alert"
           style={{
-            background: "rgba(239,68,68,0.2)",
-            border: "1px solid rgba(239,68,68,0.4)",
+            background: "rgba(242,178,166,0.2)",
+            border: "1px solid rgba(242,178,166,0.4)",
             borderRadius: 8,
             padding: "8px 12px",
-            color: "#fca5a5",
+            color: "#a83a2a",
             fontSize: "13px",
             marginBottom: 16,
           }}
@@ -496,14 +494,14 @@ function EventForm({
                   top: "100%",
                   left: 0,
                   right: 0,
-                  background: "rgba(10,10,30,0.98)",
-                  border: "1px solid rgba(34,211,238,0.3)",
+                  background: "rgba(251,244,227,0.98)",
+                  border: "1px solid rgba(156,198,230,0.3)",
                   borderRadius: "0.875rem",
                   zIndex: 100,
                   maxHeight: 200,
                   overflowY: "auto",
                   marginTop: 4,
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+                  boxShadow: "0 8px 24px rgba(251,244,227,0.5)",
                 }}
               >
                 {venueMatches.slice(0, 6).map((v) => (
@@ -524,11 +522,11 @@ function EventForm({
                       padding: "10px 14px",
                       background: "none",
                       border: "none",
-                      color: "white",
+                      color: "#241c2b",
                       textAlign: "left",
                       cursor: "pointer",
                       fontSize: "13px",
-                      borderBottom: "1px solid rgba(255,255,255,0.05)",
+                      borderBottom: "1px solid rgba(36,28,43,0.05)",
                       display: "flex",
                       flexDirection: "column",
                       gap: 2,
@@ -536,9 +534,7 @@ function EventForm({
                   >
                     <span style={{ fontWeight: 700 }}>{v.name}</span>
                     {v.address && (
-                      <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px" }}>
-                        {v.address}
-                      </span>
+                      <span style={{ color: "#5d5163", fontSize: "11px" }}>{v.address}</span>
                     )}
                   </button>
                 ))}
@@ -546,7 +542,7 @@ function EventForm({
                   <div
                     style={{
                       padding: "12px 14px",
-                      color: "rgba(255,255,255,0.4)",
+                      color: "#5d5163",
                       fontSize: "13px",
                     }}
                   >
@@ -583,10 +579,10 @@ function EventForm({
               value={form.admission}
               onChange={(e) => set({ admission: e.target.value as Admission })}
             >
-              <option value="FREE" style={{ background: "#0a0a1e" }}>
+              <option value="FREE" style={{ background: "#fbf4e3" }}>
                 Free
               </option>
-              <option value="PAID" style={{ background: "#0a0a1e" }}>
+              <option value="PAID" style={{ background: "#fbf4e3" }}>
                 Paid
               </option>
             </select>
@@ -669,7 +665,7 @@ function EventForm({
               onChange={(e) => set({ genre: e.target.value })}
             >
               {EVENT_GENRES.map((g) => (
-                <option key={g} value={g} style={{ background: "#0a0a1e" }}>
+                <option key={g} value={g} style={{ background: "#fbf4e3" }}>
                   {genreLabel(g)}
                 </option>
               ))}
@@ -696,14 +692,14 @@ function EventForm({
           marginTop: 20,
           width: "100%",
           padding: "12px",
-          background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+          background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
           border: "none",
           borderRadius: 999,
-          color: "white",
+          color: "#241c2b",
           fontWeight: 800,
           fontSize: "15px",
           cursor: busy ? "not-allowed" : "pointer",
-          fontFamily: "Poppins,sans-serif",
+          fontFamily: "'Space Mono', monospace",
           opacity: busy ? 0.7 : 1,
         }}
       >
