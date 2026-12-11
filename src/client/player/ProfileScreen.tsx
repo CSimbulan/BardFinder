@@ -228,6 +228,14 @@ function Profile({ profile, owned }: { profile: Profile; owned: string[] }) {
             >
               {profile.coins.toLocaleString()} gems
             </span>
+            <Link
+              href="/friends#add-friend"
+              className="h-chip"
+              aria-label={`Your friend code, ${profile.friendCode}`}
+              style={{ height: 28, marginLeft: "auto", textDecoration: "none", letterSpacing: "0.12em" }}
+            >
+              {profile.friendCode}
+            </Link>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <Link

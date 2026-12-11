@@ -4,6 +4,7 @@
 // sky, with its record sign floating over the roof (dancing bars while a show is on), then a
 // ticket card for tonight's (or the next) show, the check-in quest, and Take me there / Going.
 import { ChevronLeft, Navigation } from "lucide-react";
+import { CHECKIN_XP } from "@/lib/progress";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
@@ -375,13 +376,16 @@ export function VenueHero({
               <span className="h-lbl" style={{ color: INK }}>
                 Gig quest
               </span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>+{venue.points} pts</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>
+                +{CHECKIN_XP} XP · +{venue.points} pts
+              </span>
             </div>
             <ol
               style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", gap: 6 }}
             >
               {["Get there", "Scan in", "Enjoy"].map((step, i) => {
-                const done = i === 0 ? playing : false;
+                // The step you are on is filled in: get there first, then scan in once it starts.
+                const done = i === (playing ? 1 : 0);
                 return (
                   <li
                     key={step}

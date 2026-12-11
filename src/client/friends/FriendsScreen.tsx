@@ -62,7 +62,7 @@ export function FriendsScreen() {
   const [copied, setCopied] = useState(false);
   const [removing_, setRemoving] = useState<FriendPlayer | null>(null);
 
-  const myCode = me?.me?.profile?.friendCode ?? "------";
+  const myCode = me?.me?.profile?.friendCode ?? "Loading…";
   const friends = data?.friends ?? [];
   const incoming = data?.friendRequests ?? [];
   const sent = data?.sentFriendRequests ?? [];

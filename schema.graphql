@@ -156,8 +156,12 @@ type CheckInReward {
   points: Int!
   previousLevel: Int!
   previousPoints: Int!
+  previousXp: Int!
   venueId: ID!
   venueName: String!
+
+  """XP afterwards."""
+  xp: Int!
 }
 
 """One of the player's quests for today, this week or this month."""
@@ -342,6 +346,11 @@ type FriendRequest {
   to: Player!
 }
 
+type GenreCount {
+  count: Int!
+  genre: String!
+}
+
 enum ItemSlot {
   ACCESSORY
   HAT
@@ -408,6 +417,13 @@ type Me {
   This week's quests (Sunday to Saturday, Toronto) and how far along each is.
   """
   weeklyQuests: [DailyQuest!]!
+}
+
+type MonthCount {
+  count: Int!
+
+  """Three letters, e.g. NOV."""
+  month: String!
 }
 
 """Every change goes through one of these."""
@@ -806,6 +822,9 @@ type Profile {
   playerName: String!
   points: Int!
 
+  """The Stat Sheet, from their check-ins."""
+  stats: StatSheet!
+
   """Whether they've finished or skipped the welcome tutorial."""
   tutorialSeen: Boolean!
 
@@ -813,6 +832,9 @@ type Profile {
   Weeks in a row with a check-in (this week, or last week while this has none).
   """
   weekStreak: Int!
+
+  """Experience; never spent. A level is every 500."""
+  xp: Int!
 }
 
 type Query {
@@ -1058,6 +1080,20 @@ input SpottedPinInput {
   genre: String!
   latitude: Float!
   longitude: Float!
+}
+
+"""The Stat Sheet: what the player's check-ins add up to."""
+type StatSheet {
+  genres: [GenreCount!]!
+  gigs: Int!
+  hours: Int!
+
+  """Gigs in each of the last nine months, oldest first."""
+  months: [MonthCount!]!
+
+  """First check-in day."""
+  since: String
+  venues: Int!
 }
 
 """A place with live music."""
