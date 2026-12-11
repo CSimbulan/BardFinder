@@ -390,6 +390,7 @@ export function InboxScreen() {
                           color: "#241c2b",
                           fontSize: "12px",
                           margin: "0 0 4px",
+                          whiteSpace: "pre-line",
                         }}
                       >
                         {n.body}

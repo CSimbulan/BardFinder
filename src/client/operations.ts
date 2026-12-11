@@ -1143,6 +1143,7 @@ export const LINEUP_EVENT_FIELDS = graphql(`
     doorsAt
     endsAt
     canManageLineup
+    lineupChangesUnsent
     inviteCode
     venue {
       id
@@ -1316,6 +1317,14 @@ export const REMOVE_FROM_LINEUP = graphql(`
 export const MOVE_LINEUP_SLOT = graphql(`
   mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {
     moveLineupSlot(slotId: $slotId, earlier: $earlier) {
+      ...LineupEventFields
+    }
+  }
+`);
+
+export const NOTIFY_LINEUP_CHANGE = graphql(`
+  mutation NotifyLineupChange($eventId: ID!) {
+    notifyLineupChange(eventId: $eventId) {
       ...LineupEventFields
     }
   }

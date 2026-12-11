@@ -12,6 +12,7 @@ import {
   LINEUP_QUERY,
   MOVE_LINEUP_SLOT,
   NEW_EVENT_INVITE_CODE,
+  NOTIFY_LINEUP_CHANGE,
   REMOVE_FROM_LINEUP,
   REVIEW_LINEUP_REQUEST,
   SEARCH_ARTISTS_QUERY,
@@ -261,6 +262,7 @@ export function LineupScreen({ id }: { id: string }) {
   const [remove] = useMutation(REMOVE_FROM_LINEUP, { refetchQueries: [LINEUP_QUERY] });
   const [move] = useMutation(MOVE_LINEUP_SLOT);
   const [setTime] = useMutation(SET_LINEUP_SET_TIME);
+  const [notifyBands, { loading: notifying }] = useMutation(NOTIFY_LINEUP_CHANGE);
   const [editingTime, setEditingTime] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Slot | null>(null);
   const codeDialog = useRef<HTMLDialogElement>(null);
@@ -441,6 +443,37 @@ export function LineupScreen({ id }: { id: string }) {
             <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
               No bands yet. Invite artists below, or share the invite code.
             </p>
+          )}
+          {event.lineupChangesUnsent && lineup.length > 0 && (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                flexWrap: "wrap",
+                padding: "10px 12px",
+                margin: "0 0 12px",
+                borderRadius: 10,
+                background: "rgba(242,209,132,0.25)",
+                border: "2px solid #241c2b",
+              }}
+            >
+              <p style={{ flex: "1 1 220px", margin: 0, color: "#241c2b", fontSize: "13px" }}>
+                <strong>The bands haven&apos;t been told about your changes yet.</strong> When
+                you&apos;re done, each band gets the new running order in their Inbox and by email.
+              </p>
+              <button
+                type="button"
+                disabled={notifying}
+                className="bf-button bf-button-primary"
+                onClick={() =>
+                  act(() => notifyBands({ variables: { eventId: event.id } }), "Bands notified")
+                }
+              >
+                Notify Bands
+              </button>
+            </div>
           )}
           <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {lineup.map((slot, index) => (

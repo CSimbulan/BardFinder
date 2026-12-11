@@ -279,12 +279,12 @@ model Venue {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  events         Event[]
-  checkIns       CheckIn[]
-  submission     VenueSubmission?
-  claims         VenueClaim[]
-  playRequests   PlayRequest[]
-  openSlots      OpenSlot[]
+  events          Event[]
+  checkIns        CheckIn[]
+  submission      VenueSubmission?
+  claims          VenueClaim[]
+  playRequests    PlayRequest[]
+  openSlots       OpenSlot[]
   managerInvites  VenueManagerInvite[]
   supportRequests SupportRequest[]
 
@@ -349,7 +349,10 @@ model Event {
   updatedAt       DateTime    @updatedAt
 
   /// Bands use it to ask to join the lineup (player events only; made when the organiser asks).
-  inviteCode String? @unique
+  inviteCode      String?   @unique
+  /// When the running order or set times last changed without the bands being told; null once
+  /// the organiser sends them the new lineup (Notify Bands).
+  lineupChangedAt DateTime?
 
   rsvps    Rsvp[]
   lineup   LineupSlot[]

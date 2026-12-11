@@ -238,6 +238,11 @@ type Event {
   """The confirmed bands, in running order."""
   lineup: [LineupSlot!]!
 
+  """
+  Whoever runs the show only: the running order or set times changed since the bands were last told.
+  """
+  lineupChangesUnsent: Boolean!
+
   """Whoever runs the show only: bands invited, and bands asking to join."""
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
@@ -528,6 +533,11 @@ type Mutation {
   Organisers: make the code bands use to ask to join the lineup, or replace it (the old one stops working).
   """
   newEventInviteCode(eventId: ID!): Event!
+
+  """
+  Organisers: send every band on the lineup the new running order and set times, as an Inbox notice and an email (at most 10 times a day per show).
+  """
+  notifyLineupChange(eventId: ID!): Event!
 
   """
   The venue's manager (or an admin): post a night you need an act for. At most 10 a day per venue.
