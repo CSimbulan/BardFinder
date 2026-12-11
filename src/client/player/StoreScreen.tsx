@@ -37,12 +37,12 @@ const slotEnum = (slot: Slot) =>
 
 type Button = { label: string; bg: string; color: string; border: string };
 
-export function StoreScreen() {
+export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean } = {}) {
   const router = useRouter();
   const { data } = useQuery(ME_QUERY);
   const me = data?.me;
   const profile = me?.profile;
-  const [activeSlot, setActiveSlot] = useState<Slot | "emote">("shirt");
+  const [activeSlot, setActiveSlot] = useState<Slot | "emote">(startOnEmotes ? "emote" : "shirt");
   const [buying, setBuying] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<StoreItem | null>(null);
   const { show, toast } = useToast();

@@ -42,7 +42,7 @@ export function EmoteBar({
         ) : (
           <Link
             key={e.id}
-            href="/store"
+            href="/store?tab=emotes"
             className="h-stk"
             aria-label={`${e.name}, locked: get it in the Store for ${e.price} points`}
             style={{ ...TILE, background: "#e2d8c4", opacity: 0.75, textDecoration: "none" }}

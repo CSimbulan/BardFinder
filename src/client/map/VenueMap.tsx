@@ -51,7 +51,9 @@ const PARK = "#a6d9b9";
 const ROAD = "#6e6878";
 const HOUSE = "#f6d7c2";
 // Like a radar: colour pools where the music is and a grey fog lies over the rest of the city.
-const FOG = "rgba(214, 211, 219, 0.82)";
+const FOG_RGB = "214, 211, 219";
+const FOG_OPACITY = 0.82;
+const FOG = `rgba(${FOG_RGB}, ${FOG_OPACITY})`;
 const RADAR_RING = "#eea6bd";
 /** The colour circle round every venue, and the wider one round tonight's shows (metres). */
 const LIVELY_M = 220;
@@ -134,8 +136,51 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   }
-  if (map.getLayer("fog")) map.removeLayer("fog");
-  if (map.getSource("fog")) map.removeSource("fog");
+  for (const id of ["fog", "fog-outer"]) {
+    if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource(id)) map.removeSource(id);
+  }
+  // The same fog everywhere past the picture's edge, so there's no box: the world with the
+  // picture's area cut out.
+  map.addSource("fog-outer", {
+    type: "geojson",
+    data: {
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-179, -85],
+            [179, -85],
+            [179, 85],
+            [-179, 85],
+            [-179, -85],
+          ],
+          [
+            [west, south],
+            [west, north],
+            [east, north],
+            [east, south],
+            [west, south],
+          ],
+        ],
+      },
+    },
+  });
+  map.addLayer(
+    {
+      id: "fog-outer",
+      type: "fill",
+      source: "fog-outer",
+      paint: {
+        "fill-color": `rgb(${FOG_RGB})`,
+        "fill-opacity": FOG_OPACITY,
+        "fill-antialias": false,
+      },
+    },
+    "radar-ring",
+  );
   map.addSource("fog", {
     type: "canvas",
     canvas,
