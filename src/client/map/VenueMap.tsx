@@ -211,8 +211,8 @@ type PlanetLook = "ringed" | "cube" | "donut" | "spiky" | "striped" | "cheese" |
 
 /**
  * Made-up planets floating round BardFinder's square, for fun. Fractions are of the area; laid out on
- * the thirds of the space either side (big ones on the crossings, small ones filling the gaps), and
- * kept off the north side, which sits up by the horizon when the map tilts.
+ * the thirds round the square (two up top, two below, small ones filling the gaps) so a phone
+ * zoomed all the way out sees them framing the island.
  */
 const PLANETS: {
   name: string;
@@ -228,33 +228,33 @@ const PLANETS: {
     look: "ringed",
     a: "#eea6bd",
     b: "#b9a6e3",
-    x: 1.33,
-    y: 0,
+    x: 0.72,
+    y: 2,
     size: 1.1,
   },
-  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: -0.17, y: -0.25, size: 0.9 },
-  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 1.42, y: 0.3, size: 0.7 },
-  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: -0.45, y: 0.12, size: 0.8 },
+  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: 0.07, y: -0.42, size: 0.85 },
+  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 0.2, y: -1, size: 0.7 },
+  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: 0.66, y: -0.95, size: 0.7 },
   {
     name: "Lo-Fi Minor",
     look: "striped",
     a: "#9cc6e6",
     b: "#a6d9b9",
-    x: -0.33,
-    y: 0.5,
-    size: 1.3,
+    x: -0.02,
+    y: 1.32,
+    size: 1.2,
   },
   {
     name: "The Big Cheese",
     look: "cheese",
     a: "#f2d184",
     b: "#d9a84a",
-    x: 1.17,
-    y: 0.62,
-    size: 1,
+    x: 0.9,
+    y: -0.85,
+    size: 0.9,
   },
-  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 1.2, y: -0.38, size: 0.6 },
-  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: -0.12, y: 0.78, size: 0.5 },
+  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 0.95, y: -0.32, size: 0.75 },
+  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: 0.36, y: 2.25, size: 0.55 },
 ];
 
 const PLANET_PINS = new WeakMap<maplibregl.Map, maplibregl.Marker[]>();
@@ -637,9 +637,9 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
     },
     "live",
   );
-  // "More areas coming soon", out in the empty space on each side.
+  // "More areas coming soon", once, out in the space past the north edge. (Labels on the sides got
+  // cut off on a phone.)
   const midX = (west + east) / 2;
-  const midY = (south + north) / 2;
   const note = (x: number, y: number) => ({
     type: "Feature" as const,
     properties: {},
@@ -649,7 +649,7 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
     type: "geojson",
     data: {
       type: "FeatureCollection",
-      features: [note(midX, north + 0.07), note(west - 0.12, midY), note(east + 0.12, midY)],
+      features: [note(midX, north + 0.1)],
     },
   });
   map.addLayer({
@@ -1383,7 +1383,8 @@ export default function VenueMap({
       zoom: ZOOM,
       pitch: PITCH,
       maxPitch: 65,
-      minZoom: 10,
+      // Far enough out that a phone can see the whole square and the planets round it.
+      minZoom: 8.5,
       maxZoom: 19,
       attributionControl: false,
     });
