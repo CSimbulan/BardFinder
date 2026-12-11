@@ -31,6 +31,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { INBOX_UNREAD_QUERY, MANAGED_VENUES_QUERY, ME_QUERY } from "@/client/operations";
+import { NoticePopup } from "@/client/inbox/NoticePopup";
 import { INBOX_POLL_MS } from "@/lib/inbox";
 
 // The signed-in app's frame in the H style: a cream bottom nav with ink line icons, the round Map
@@ -128,8 +129,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The Inbox badge: unread notices plus requests waiting for an answer.
-  const { data: inbox } = useQuery(INBOX_UNREAD_QUERY, {
+  // Checks often while the app is on screen (not in a background tab), and right away when the
+  // player comes back to it, so a new notice pops up soon after it's sent.
+  const { data: inbox, refetch: refetchInbox } = useQuery(INBOX_UNREAD_QUERY, {
     pollInterval: INBOX_POLL_MS,
+    skipPollAttempt: () => document.visibilityState === "hidden",
     fetchPolicy: "cache-and-network",
   });
   const unread = inbox?.inboxUnread ?? 0;
@@ -139,9 +143,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener("bf-more", open);
     return () => window.removeEventListener("bf-more", open);
   }, []);
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") void refetchInbox().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [refetchInbox]);
 
   return (
     <div style={{ minHeight: "100vh", background: "#f2e8d3" }}>
+      <NoticePopup notice={inbox?.latestNotice} />
       <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} unread={unread} />
 
       <main style={{ paddingBottom: 96 }}>{children}</main>

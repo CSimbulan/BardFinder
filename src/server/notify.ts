@@ -19,6 +19,10 @@ export type NoticeKind =
   | "LINEUP"
   | "SLOT_APPLICATION"
   | "ADMIN_REVIEW"
+  | "VENUE_REVIEW"
+  | "PLAY_REQUEST"
+  | "FRIEND"
+  | "SUPPORT"
   | "ACCOUNT_DELETED";
 
 export type Notice = { kind: NoticeKind; title: string; body: string; link?: string | null };

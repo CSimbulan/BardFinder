@@ -13,7 +13,7 @@ import {
 import { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { managesEvent, syncHeadliner } from "../events/access";
-import { notify } from "../notify";
+import { adminIds, emailNotice, notify } from "../notify";
 import { hitLimit } from "../rate-limit";
 import { torontoDayRange } from "../venues/queries";
 import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
@@ -75,6 +75,25 @@ async function organisedSlot(tx: Tx, userId: string, slotId: string) {
   if (!slot || !(await managesEvent(tx, userId, slot.event))) throw notFound("Lineup slot");
   await organisedEvent(tx, userId, slot.eventId);
   return slot;
+}
+
+/**
+ * Who runs a show, for telling them about its lineup: its organiser and whoever runs its venue,
+ * or every admin if neither is around. Never `except` (whoever made the change).
+ */
+async function showRunners(
+  eventId: string,
+  createdById: string | null,
+  except: string,
+  client: Tx | ReturnType<typeof db> = db(),
+) {
+  const event = await client.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { venue: { select: { ownerId: true } } },
+  });
+  const ids = [createdById, event.venue.ownerId].filter((id): id is string => !!id);
+  const runners = ids.length ? ids : await adminIds(client === db() ? undefined : (client as Tx));
+  return [...new Set(runners)].filter((id) => id !== except);
 }
 
 /** Where the next band to be confirmed goes: after everyone else. */
@@ -422,6 +441,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         const userId = requireUserId(ctx);
         const eventId = String(args.eventId);
         const artistId = String(args.artistId);
+        let invited = null as string | null;
         await db().$transaction(async (tx) => {
           await lockEvent(tx, eventId);
           await organisedEvent(tx, userId, eventId);
@@ -463,8 +483,22 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
             throw badInput(limitMessage(LINEUP_INVITES_PER_DAY, "invite bands"));
           }
           await tx.lineupSlot.create({ data: { eventId, artistId, status: "INVITED" } });
+          invited = artist.userId;
         });
         await syncHeadliner(db(), eventId);
+        if (invited) {
+          // The invite waits in their Inbox (myLineupInvites); this emails them too.
+          const show = await db().event.findUniqueOrThrow({
+            where: { id: eventId },
+            select: { title: true, venue: { select: { name: true } } },
+          });
+          void emailNotice([invited], {
+            kind: "LINEUP",
+            title: `You're invited to play ${show.title}`,
+            body: `At ${show.venue.name}. Accept or decline in your Inbox.`,
+            link: "/inbox",
+          });
+        }
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -476,6 +510,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         const userId = requireUserId(ctx);
         const inviteCode = normaliseInviteCode(code);
         if (!inviteCode) throw badInput("Invite codes are 6 letters and numbers");
+        let asked = null as { band: string; show: string; createdById: string | null } | null;
         const eventId = await asPlayer(userId, "join lineups", async (tx) => {
           const artist = await tx.artistProfile.findUnique({ where: { userId } });
           if (!artist) throw badInput("Make an artist profile first");
@@ -526,9 +561,19 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           await tx.lineupSlot.create({
             data: { eventId: event.id, artistId: artist.id, status: "REQUESTED" },
           });
+          asked = { band: artist.name, show: event.title, createdById: event.createdById };
           return event.id;
         });
         await syncHeadliner(db(), eventId);
+        if (asked) {
+          // The request waits in their Inbox (myLineupRequests); this emails them too.
+          void emailNotice(await showRunners(eventId, asked.createdById, userId), {
+            kind: "LINEUP",
+            title: `${asked.band} wants to play ${asked.show}`,
+            body: "They asked to join your lineup. Approve or decline in your Inbox.",
+            link: "/inbox",
+          });
+        }
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -544,6 +589,25 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           if (!slot) throw notFound("Invite");
           await lockEvent(tx, slot.eventId);
           if (!accept) {
+            const [band, show] = await Promise.all([
+              tx.artistProfile.findUniqueOrThrow({ where: { id: slot.artistId } }),
+              tx.event.findUniqueOrThrow({
+                where: { id: slot.eventId },
+                select: { title: true, createdById: true },
+              }),
+            ]);
+            if (show.createdById && show.createdById !== userId) {
+              await notify(
+                [show.createdById],
+                {
+                  kind: "LINEUP",
+                  title: `${band.name} can't play ${show.title}`,
+                  body: "They declined your invite. Invite another band from the lineup page.",
+                  link: `/event/${slot.eventId}/lineup`,
+                },
+                { tx },
+              );
+            }
             await tx.lineupSlot.delete({ where: { id: slot.id } });
             return slot.eventId;
           }
@@ -648,7 +712,41 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         }
         const closed = lineupClosed(slot.event);
         if (closed) throw badInput(closed);
-        await db().lineupSlot.delete({ where: { id: slot.id } });
+        await db().$transaction(async (tx) => {
+          await tx.lineupSlot.delete({ where: { id: slot.id } });
+          if (slot.status !== "CONFIRMED") return; // invites and requests go quietly
+          const [band, show] = await Promise.all([
+            tx.artistProfile.findUniqueOrThrow({
+              where: { id: slot.artistId },
+              select: { name: true },
+            }),
+            tx.event.findUniqueOrThrow({ where: { id: slot.eventId }, select: { title: true } }),
+          ]);
+          if (slot.artist.userId === userId) {
+            // The band left: tell whoever runs the show.
+            await notify(
+              await showRunners(slot.eventId, slot.event.createdById, userId, tx),
+              {
+                kind: "LINEUP",
+                title: `${band.name} left the lineup for ${show.title}`,
+                body: "They can't play any more. Invite another band from the lineup page.",
+                link: `/event/${slot.eventId}/lineup`,
+              },
+              { tx, email: true },
+            );
+          } else {
+            await notify(
+              [slot.artist.userId],
+              {
+                kind: "LINEUP",
+                title: `${band.name} is off the lineup for ${show.title}`,
+                body: "The organiser took you off the lineup. Ask them if that's a mistake.",
+                link: `/event/${slot.eventId}`,
+              },
+              { tx, email: true },
+            );
+          }
+        });
         await syncHeadliner(db(), slot.eventId);
         return true;
       },

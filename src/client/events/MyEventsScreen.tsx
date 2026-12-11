@@ -35,6 +35,20 @@ const card: CSSProperties = {
   marginBottom: 10,
 };
 
+/** The buttons under each of the player's own shows: View Event, Edit, Cancel Show. */
+const showButton: CSSProperties = {
+  flex: 1,
+  padding: "9px 6px",
+  borderRadius: 999,
+  color: "#241c2b",
+  fontWeight: 700,
+  fontSize: "12px",
+  fontFamily: "inherit",
+  textDecoration: "none",
+  textAlign: "center",
+  whiteSpace: "nowrap",
+};
+
 const badge = (background: string, color = "#241c2b", border?: string): CSSProperties => ({
   background,
   border: border ? `1px solid ${border}` : undefined,
@@ -341,22 +355,20 @@ export function MyEventsScreen() {
                       justifyContent: "space-between",
                       alignItems: "flex-start",
                       gap: 10,
-                      marginBottom: canChange ? 10 : 0,
+                      marginBottom: 10,
                     }}
                   >
                     <div style={{ minWidth: 0 }}>
-                      <Link href={`/event/${ev.id}`} style={{ textDecoration: "none" }}>
-                        <h3
-                          style={{
-                            color: "#241c2b",
-                            fontFamily: "'Space Mono', monospace",
-                            fontWeight: 800,
-                            margin: "0 0 3px",
-                          }}
-                        >
-                          {ev.title}
-                        </h3>
-                      </Link>
+                      <h3
+                        style={{
+                          color: "#241c2b",
+                          fontFamily: "'Space Mono', monospace",
+                          fontWeight: 800,
+                          margin: "0 0 3px",
+                        }}
+                      >
+                        {ev.title}
+                      </h3>
                       <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                         {ev.venue.name} · {showDay(ev.startsAt, { comma: true })} ·{" "}
                         {showTime(ev.startsAt)}
@@ -364,44 +376,41 @@ export function MyEventsScreen() {
                     </div>
                     <StatusPill event={ev} past={past} />
                   </div>
-                  {canChange && (
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <Link
-                        href={`/event/${ev.id}/edit`}
-                        style={{
-                          flex: 1,
-                          padding: "9px",
-                          background: "#9cc6e6",
-                          border: "none",
-                          borderRadius: 999,
-                          color: "#241c2b",
-                          fontWeight: 700,
-                          fontSize: "12px",
-                          textDecoration: "none",
-                          textAlign: "center",
-                        }}
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setCancelling(ev)}
-                        style={{
-                          flex: 1,
-                          padding: "9px",
-                          background: "#fbf4e3",
-                          border: "2px solid #241c2b",
-                          borderRadius: 999,
-                          color: "#241c2b",
-                          fontWeight: 700,
-                          fontSize: "12px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Cancel Show
-                      </button>
-                    </div>
-                  )}
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <Link
+                      href={`/event/${ev.id}`}
+                      aria-label={`View Event: ${ev.title}`}
+                      style={{ ...showButton, background: "#fbf4e3", border: "2px solid #241c2b" }}
+                    >
+                      View Event
+                    </Link>
+                    {canChange && (
+                      <>
+                        <Link
+                          href={`/event/${ev.id}/edit`}
+                          style={{
+                            ...showButton,
+                            background: "#9cc6e6",
+                            border: "2px solid #9cc6e6",
+                          }}
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setCancelling(ev)}
+                          style={{
+                            ...showButton,
+                            background: "#fbf4e3",
+                            border: "2px solid #241c2b",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Cancel Show
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })

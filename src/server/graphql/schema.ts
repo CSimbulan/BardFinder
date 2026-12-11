@@ -11,6 +11,7 @@ import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
 import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
+import { addSupportSchema } from "./support";
 import { addVenueSchema } from "./venues";
 
 /**
@@ -162,7 +163,8 @@ export function buildSchema() {
   addPointsSchema(builder);
   addVenueSchema(builder);
   const socialTypes = addSocialSchema(builder, playerTypes);
-  addInboxSchema(builder, socialTypes);
+  const inboxTypes = addInboxSchema(builder, socialTypes);
+  addSupportSchema(builder, socialTypes, inboxTypes);
   addLocationSchema(builder, socialTypes);
   addLineupSchema(builder, eventTypes);
   addSearchSchema(builder);

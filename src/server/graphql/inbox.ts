@@ -1,7 +1,7 @@
 import { db } from "../db/client";
 import { showRequestsFor } from "../events/access";
 import { notify } from "../notify";
-import { torontoDayRange } from "../venues/queries";
+import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { isAdmin, requireAdmin } from "./access";
 import type { Builder } from "./builder";
 import type { Context } from "./context";
@@ -40,11 +40,33 @@ const lineupInvitesFor = (userId: string) => ({
   event: OPEN_SHOW(),
 });
 
-/** Bands asking to join shows the player made or whose venue they run. */
-const lineupRequestsFor = (userId: string) => ({
+/**
+ * Bands asking to join shows the player made or whose venue they run. Admins also answer for
+ * shows nobody else runs (the organiser deleted their account and the venue has no manager).
+ */
+export const lineupRequestsFor = (userId: string, admin: boolean) => ({
   status: "REQUESTED" as const,
   artist: { hidden: false },
-  event: { ...OPEN_SHOW(), OR: [{ createdById: userId }, { venue: { ownerId: userId } }] },
+  event: {
+    ...OPEN_SHOW(),
+    OR: [
+      { createdById: userId },
+      { venue: { ownerId: userId } },
+      ...(admin ? [{ createdById: null, venue: { ownerId: null } }] : []),
+    ],
+  },
+});
+
+/**
+ * Requests to Play waiting at venues the player runs; admins answer for venues nobody runs.
+ * Only venues still on the map.
+ */
+export const playRequestsFor = (userId: string, admin: boolean) => ({
+  status: "PENDING" as const,
+  venue: {
+    ...VISIBLE_VENUE,
+    OR: [{ ownerId: userId }, ...(admin ? [{ ownerId: null }] : [])],
+  },
 });
 
 const venueName = async (venueId: string) =>
@@ -185,12 +207,38 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
       type: ["LineupSlot"],
       description:
         "Bands asking to join shows the signed-in player made or whose venue they run, waiting for an answer.",
-      resolve: (query, _root, _args, ctx) =>
+      resolve: async (query, _root, _args, ctx) =>
         db().lineupSlot.findMany({
           ...query,
-          where: lineupRequestsFor(requireUserId(ctx)),
+          where: lineupRequestsFor(requireUserId(ctx), await isAdmin(ctx)),
           orderBy: { createdAt: "asc" },
         }),
+    }),
+    myVenuePlayRequests: t.prismaField({
+      type: ["PlayRequest"],
+      description:
+        "Requests to Play waiting at venues the signed-in player runs (admins: and venues nobody runs), oldest first.",
+      resolve: async (query, _root, _args, ctx) =>
+        db().playRequest.findMany({
+          ...query,
+          where: playRequestsFor(requireUserId(ctx), await isAdmin(ctx)),
+          orderBy: { createdAt: "asc" },
+          take: INBOX_SIZE,
+        }),
+    }),
+    latestNotice: t.prismaField({
+      type: "Notification",
+      nullable: true,
+      description:
+        "The signed-in player's newest unread notice, for the pop-up while the app is open.",
+      resolve: (query, _root, _args, ctx) =>
+        ctx.userId
+          ? db().notification.findFirst({
+              ...query,
+              where: { userId: ctx.userId, readAt: null },
+              orderBy: { createdAt: "desc" },
+            })
+          : null,
     }),
     inboxUnread: t.int({
       description: "Unread notices plus every request waiting for an answer: the Inbox badge.",
@@ -203,8 +251,10 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
           db().venueManagerInvite.count({ where: { userId, status: "PENDING" } }),
           db().event.count({ where: showRequestsFor(userId, admin) }),
           db().lineupSlot.count({ where: lineupInvitesFor(userId) }),
-          db().lineupSlot.count({ where: lineupRequestsFor(userId) }),
+          db().lineupSlot.count({ where: lineupRequestsFor(userId, admin) }),
           db().friendship.count({ where: { addresseeId: userId, status: "PENDING" } }),
+          db().playRequest.count({ where: playRequestsFor(userId, admin) }),
+          admin ? db().supportRequest.count({ where: { status: "OPEN" } }) : 0,
         ]);
         return counts.reduce((a, b) => a + b, 0);
       },
@@ -300,8 +350,8 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
               {
                 kind: "VENUE_MANAGER",
                 title: `You no longer run ${venue.name}`,
-                body: `An admin took ${venue.name} off your account. Ask us if that's a mistake.`,
-                link: `/venue/${venueId}`,
+                body: `An admin took ${venue.name} off your account. Think that's a mistake? Tap to ask for a review.`,
+                link: `/help?venue=${encodeURIComponent(venueId)}`,
               },
               { tx },
             );
@@ -372,4 +422,6 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
       },
     }),
   }));
+
+  return { AccountRef };
 }

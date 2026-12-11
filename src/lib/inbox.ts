@@ -17,5 +17,22 @@ export function noticeAge(createdAt: string | Date, now: Date = new Date()): str
   });
 }
 
-/** How often the Inbox badge checks for new notices. */
-export const INBOX_POLL_MS = 60_000;
+/** How often the Inbox badge checks for new notices while the app is on screen. */
+export const INBOX_POLL_MS = 15_000;
+
+/** Notices older than this don't pop up (they were sent while the app was closed). */
+export const NOTICE_POPUP_MAX_AGE_MS = 10 * 60_000;
+
+/**
+ * Whether a notice should pop up: it's new since the last one that popped up (or was dismissed),
+ * recent, and the player isn't already looking at their Inbox.
+ */
+export function shouldPopUp(
+  notice: { id: string; createdAt: string | Date } | null | undefined,
+  lastShownId: string | null,
+  pathname: string,
+  now: Date = new Date(),
+): boolean {
+  if (!notice || notice.id === lastShownId || pathname.startsWith("/inbox")) return false;
+  return now.getTime() - new Date(notice.createdAt).getTime() <= NOTICE_POPUP_MAX_AGE_MS;
+}

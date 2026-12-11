@@ -394,6 +394,55 @@
     background: #f2b2a6;
   }
 
+  /* ── New-notice pop-up (src/client/inbox/NoticePopup.tsx) ── */
+  .notice-popup {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9998;
+    width: min(440px, calc(100vw - 1.5rem));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 12px 12px 16px;
+    background: #fbf4e3;
+    color: #241c2b;
+    border: 2.5px solid #241c2b;
+    border-radius: 16px;
+    box-shadow: 0 3px 0 #241c2b;
+    animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .notice-popup__title {
+    margin: 0 0 2px;
+    font-family: "Space Mono", monospace;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .notice-popup__body {
+    margin: 0;
+    font-size: 12px;
+    color: #5d5163;
+    line-height: 1.4;
+  }
+  .notice-popup__view {
+    padding: 7px 14px;
+    font-size: 12px;
+    background: #9cc6e6;
+    color: #241c2b;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .notice-popup__close {
+    background: none;
+    border: none;
+    color: #241c2b;
+    padding: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+  }
+
   /* ── Neon glow pulse ── */
   .neon-pulse {
     animation: neon-glow 2s ease-in-out infinite;

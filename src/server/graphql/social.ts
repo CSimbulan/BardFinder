@@ -21,6 +21,7 @@ import { parseEquipped } from "../../lib/store-catalog";
 import { distanceMeters } from "../../lib/venues";
 import { Prisma, type Profile } from "../../generated/prisma/client";
 import { db } from "../db/client";
+import { notify } from "../notify";
 import { hitLimit } from "../rate-limit";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import { asPlayer, isAdmin, limitMessage } from "./access";
@@ -453,6 +454,23 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
             })
           : await db().friendship.deleteMany({ where });
         if (done.count === 0) throw notFound("Friend request");
+        if (accept) {
+          const [request, me] = await Promise.all([
+            db().friendship.findUnique({
+              where: { id: String(id) },
+              select: { requesterId: true },
+            }),
+            db().profile.findUnique({ where: { userId }, select: { playerName: true } }),
+          ]);
+          if (request) {
+            await notify([request.requesterId], {
+              kind: "FRIEND",
+              title: `${me?.playerName || "A player"} accepted your friend request`,
+              body: "You're friends now: you'll see the shows each other are going to.",
+              link: "/friends",
+            });
+          }
+        }
         forgetRelations(ctx);
         return true;
       },

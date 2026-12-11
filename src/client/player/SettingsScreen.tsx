@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Info,
   KeyRound,
+  LifeBuoy,
   LogOut,
   MapPin,
   Shield,
@@ -336,6 +337,18 @@ export function SettingsScreen({
         <PrivacySection />
 
         <AppSection />
+
+        {/* Help */}
+        <div style={card}>
+          <SectionTitle>HELP</SectionTitle>
+          <Link href="/help" style={rowStyle} {...hover}>
+            <RowContent
+              icon={LifeBuoy}
+              label="Contact BardFinder"
+              sublabel="Ask us to look at something, and follow your requests"
+            />
+          </Link>
+        </div>
 
         {/* Legal */}
         <div style={card}>
