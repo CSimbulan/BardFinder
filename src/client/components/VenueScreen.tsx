@@ -389,29 +389,32 @@ export function VenueScreen({ id }: { id: string }) {
         <VenueTonight
           events={tonight}
           footer={
-            <button
-              type="button"
-              onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
-              style={{
-                width: "100%",
-                padding: "14px",
-                background: "linear-gradient(135deg,#a855f7,#ec4899)",
-                border: "none",
-                borderRadius: "1rem",
-                color: "white",
-                fontWeight: 800,
-                fontSize: "14px",
-                cursor: "pointer",
-                fontFamily: "Poppins,sans-serif",
-                boxShadow: "0 8px 24px rgba(168,85,247,0.4)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-              }}
-            >
-              📷 I&apos;m Here — Check In · +{venue.points} pts
-            </button>
+            // Check-ins open while a show is on here (doors to end).
+            venue.showOnNow && (
+              <button
+                type="button"
+                onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
+                style={{
+                  width: "100%",
+                  padding: "14px",
+                  background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                  border: "none",
+                  borderRadius: "1rem",
+                  color: "white",
+                  fontWeight: 800,
+                  fontSize: "14px",
+                  cursor: "pointer",
+                  fontFamily: "Poppins,sans-serif",
+                  boxShadow: "0 8px 24px rgba(168,85,247,0.4)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                }}
+              >
+                📷 I&apos;m Here — Check In · +{venue.points} pts
+              </button>
+            )
           }
         />
         <VisitHistory visits={venue.myCheckIns} />

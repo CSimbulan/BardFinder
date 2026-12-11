@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { containsBadWord } from "./name-filter";
-import { EVENT_GENRES } from "./events";
+import { EVENT_GENRES, showTime, showWindow } from "./events";
 import { addDays, torontoDay, torontoTime } from "./toronto-time";
 
 // Artist profiles and show lineups, shared by the browser (to check forms as you type) and the
@@ -22,10 +22,26 @@ export const INVITE_CODE_LOOKUPS_PER_HOUR = 30;
 export const ARTIST_SEARCH_MAX = 10;
 export const SET_MINUTES_MIN = 5;
 export const SET_MINUTES_MAX = 240;
-/** Set times must fall from this long before the show starts... */
-const SET_EARLIEST_H = 3;
-/** ...to this long after. */
-const SET_LATEST_H = 12;
+/** For older shows with no end time: how long after the start sets may run. */
+const SET_HOURS_WITHOUT_END = 12;
+
+/** A show's times, as set times are checked against them. */
+type ShowTimes = { startsAt: Date; doorsAt?: Date | null; endsAt?: Date | null };
+
+/** When sets can run: from doors (or the start) to the end of the show. */
+export const setWindow = (show: ShowTimes) => showWindow(show, SET_HOURS_WITHOUT_END);
+
+/** "Sets run between 7:00 PM and 11:00 PM" */
+export function setWindowText(show: ShowTimes) {
+  const { from, to } = setWindow(show);
+  return `Sets run between ${showTime(from)} and ${showTime(to)}`;
+}
+
+/** Whether a set starting at `at` for `minutes` fits inside the show. */
+export function setFits(show: ShowTimes, at: Date, minutes: number | null | undefined) {
+  const { from, to } = setWindow(show);
+  return at >= from && at.getTime() + (minutes ?? 0) * 60_000 <= to.getTime();
+}
 
 export const ARTIST_GENRES = EVENT_GENRES;
 
@@ -137,19 +153,22 @@ export function normaliseInviteCode(typed: string): string | null {
 }
 
 /**
- * A set's start as typed ("HH:MM") on the night of a show that starts at `showStart`. A time
- * earlier in the day than the window means after midnight ("01:00" for a 9 pm show). Returns an
- * error message when it's not that night.
+ * A set's start as typed ("HH:MM"), lasting `minutes`, inside the show: from doors (or the start)
+ * to the end. A time earlier in the day than doors means after midnight ("01:00" for a 9 pm
+ * show). Returns an error message when the set doesn't fit.
  */
-export function setStart(showStart: Date, clock: string): { at: Date } | { error: string } {
+export function setStart(
+  show: ShowTimes,
+  clock: string,
+  minutes?: number | null,
+): { at: Date } | { error: string } {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock)) return { error: "Pick a set time" };
-  const day = torontoDay(showStart);
-  const earliest = showStart.getTime() - SET_EARLIEST_H * 3_600_000;
-  const latest = showStart.getTime() + SET_LATEST_H * 3_600_000;
+  const { from } = setWindow(show);
+  const day = torontoDay(from);
   let at = torontoTime(day, clock);
-  if (at.getTime() < earliest) at = torontoTime(addDays(day, 1), clock);
-  if (at.getTime() < earliest || at.getTime() > latest) {
-    return { error: "Set times should be on the night of the show" };
+  if (at < from) at = torontoTime(addDays(day, 1), clock);
+  if (!setFits(show, at, minutes)) {
+    return { error: `${setWindowText(show)}. Pick a time that fits.` };
   }
   return { at };
 }

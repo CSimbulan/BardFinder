@@ -324,29 +324,32 @@ export function BottomSheet({
 
           {/* Actions */}
           <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
-            <button
-              type="button"
-              onClick={onCheckIn}
-              style={{
-                flex: 1,
-                padding: "13px 10px",
-                background: "linear-gradient(135deg,#a855f7,#ec4899)",
-                border: "none",
-                borderRadius: "1rem",
-                color: "white",
-                fontWeight: 800,
-                fontSize: "13px",
-                cursor: "pointer",
-                boxShadow: "0 4px 20px rgba(168,85,247,0.4)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 6,
-                fontFamily: "Poppins,sans-serif",
-              }}
-            >
-              📷 Check In · +{venue.points} pts
-            </button>
+            {/* Check-ins open while a show is on here (doors to end). */}
+            {details?.showOnNow && (
+              <button
+                type="button"
+                onClick={onCheckIn}
+                style={{
+                  flex: 1,
+                  padding: "13px 10px",
+                  background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                  border: "none",
+                  borderRadius: "1rem",
+                  color: "white",
+                  fontWeight: 800,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                  boxShadow: "0 4px 20px rgba(168,85,247,0.4)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                  fontFamily: "Poppins,sans-serif",
+                }}
+              >
+                📷 Check In · +{venue.points} pts
+              </button>
+            )}
             <Link
               href={`/venue/${venue.id}`}
               style={{

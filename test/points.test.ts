@@ -91,6 +91,30 @@ const north = (metres: number) => ({
   latitude: HORSESHOE.latitude + metres / 111_320,
 });
 
+const HOUR = 3_600_000;
+
+/** A show at a venue, with doors and end times relative to now (in hours). */
+const showAt = (
+  venueId: string,
+  doors: number,
+  start: number,
+  end: number | null,
+  title = "Live",
+) =>
+  db().event.create({
+    data: {
+      source: "SAMPLE",
+      title,
+      artistName: title,
+      venueId,
+      doorsAt: new Date(Date.now() + doors * HOUR),
+      startsAt: new Date(Date.now() + start * HOUR),
+      endsAt: end === null ? null : new Date(Date.now() + end * HOUR),
+    },
+  });
+
+const VENUES = ["v1", "v2", "v3", "v4", "v5", "v6"];
+
 const REWARD = `venueId venueName method points previousPoints checkInCount previousLevel level
   coinsEarned me { profile { points coins level checkInCount } venuesCheckedInToday }`;
 const BY_CODE = `mutation ($code: String!) { checkInWithCode(code: $code) { ${REWARD} } }`;
@@ -105,6 +129,8 @@ const CLAIM = `mutation ($id: ID!) {
 
 beforeEach(async () => {
   await seedHandPickedVenues(db());
+  // Check-ins need a show on: one at each venue, doors an hour ago, on for three more hours.
+  for (const venueId of VENUES) await showAt(venueId, -1, -0.5, 3);
 });
 
 describe("checking in with a QR code", () => {
@@ -196,6 +222,71 @@ describe("checking in by location", () => {
   });
 });
 
+describe("checking in only while a show is on", () => {
+  beforeEach(async () => {
+    await db().event.deleteMany({ where: { venueId: "v1" } });
+  });
+
+  it("refuses by location too when nothing is on", async () => {
+    const ann = await newPlayer("ann");
+    const near = await refused(
+      BY_LOCATION,
+      { venueId: "v1", location: { ...HORSESHOE, accuracy: 10 } },
+      ann,
+    );
+    expect(near.message).toMatch(/^There's no show on at The Horseshoe Tavern/);
+  });
+
+  it("refuses when nothing is on, and says when doors open later today", async () => {
+    const ann = await newPlayer("ann");
+    const code = await codeFor("v1");
+    expect((await refused(BY_CODE, { code }, ann)).message).toBe(
+      "There's no show on at The Horseshoe Tavern right now. Check in while a show is on.",
+    );
+    // Over an hour ago, or not open yet.
+    await showAt("v1", -6, -5, -1, "Earlier");
+    expect((await refused(BY_CODE, { code }, ann)).message).toMatch(/^There's no show on/);
+    const later = await showAt("v1", 0.5, 1, 4, "Later");
+    const sameDay = torontoDay(later.doorsAt!) === torontoDay();
+    expect((await refused(BY_CODE, { code }, ann)).message).toMatch(
+      sameDay
+        ? /^Check-ins at The Horseshoe Tavern open at .+ when doors open\.$/
+        : /^There's no show on/,
+    );
+    expect(await ledgerOf(ann)).toHaveLength(0);
+  });
+
+  it("records which show it was, and counts four hours when there's no end time", async () => {
+    const ann = await newPlayer("ann");
+    const show = await showAt("v1", -3.5, -3, null, "No End");
+    expect((await ok(`{ venue(id: "v1") { showOnNow { id } } }`, {}, ann)).venue.showOnNow).toEqual(
+      {
+        id: show.id,
+      },
+    );
+    await ok(BY_CODE, { code: await codeFor("v1") }, ann);
+    const checkIn = await db().checkIn.findFirstOrThrow({ where: { userId: ann } });
+    expect(checkIn.eventId).toBe(show.id);
+
+    await db().event.update({
+      where: { id: show.id },
+      data: { startsAt: new Date(Date.now() - 4.5 * HOUR), doorsAt: null },
+    });
+    expect(
+      (await ok(`{ venue(id: "v1") { showOnNow { id } } }`, {}, ann)).venue.showOnNow,
+    ).toBeNull();
+  });
+
+  it("ignores shows that aren't on any more", async () => {
+    const ann = await newPlayer("ann");
+    const show = await showAt("v1", -1, -0.5, 3);
+    await db().event.update({ where: { id: show.id }, data: { status: "CANCELLED" } });
+    expect((await refused(BY_CODE, { code: await codeFor("v1") }, ann)).message).toMatch(
+      /^There's no show on/,
+    );
+  });
+});
+
 describe("daily limits", () => {
   it("allows one check-in per venue per day, however it's done", async () => {
     const ann = await newPlayer("ann");
@@ -215,7 +306,7 @@ describe("daily limits", () => {
 
   it("allows 5 check-ins a day, even when 6 arrive at once", async () => {
     const ann = await newPlayer("ann");
-    const codes = await Promise.all(["v1", "v2", "v3", "v4", "v5", "v6"].map(codeFor));
+    const codes = await Promise.all(VENUES.map(codeFor));
     const results = await Promise.all(codes.map((code) => run(BY_CODE, { code }, ann)));
     const failed = results.filter((r) => r.errors);
     expect(results.length - failed.length).toBe(5);

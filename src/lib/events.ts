@@ -86,6 +86,36 @@ export const showDate = (at: string | Date) => torontoDay(asDate(at));
 /** A moment's Toronto clock time, "HH:MM" (24-hour), for time inputs. */
 export const torontoClock = (at: string | Date) => clockFormat.format(asDate(at));
 
+/** Whether a show charges for entry. Paid shows need a price and a ticket link. */
+export const ADMISSIONS = ["FREE", "PAID"] as const;
+export type Admission = (typeof ADMISSIONS)[number];
+
+/** A saved show's admission, from its price (the form starts from it when editing). */
+export const admissionOf = (cents: number | null | undefined): Admission =>
+  cents && cents > 0 ? "PAID" : "FREE";
+
+/** How long a show without an end time is taken to run, for check-ins. */
+export const SHOW_HOURS_WITHOUT_END = 4;
+
+/** When a show is on: from doors (or the start) to the end (or `hoursWithoutEnd` after the start). */
+export function showWindow(
+  show: { startsAt: Date; doorsAt?: Date | null; endsAt?: Date | null },
+  hoursWithoutEnd = SHOW_HOURS_WITHOUT_END,
+): { from: Date; to: Date } {
+  const from = show.doorsAt ?? show.startsAt;
+  const to = show.endsAt ?? new Date(show.startsAt.getTime() + hoursWithoutEnd * 3_600_000);
+  return { from, to };
+}
+
+/** Whether a show is on at `now`. */
+export const showIsOn = (
+  show: { startsAt: Date; doorsAt?: Date | null; endsAt?: Date | null },
+  now = new Date(),
+) => {
+  const { from, to } = showWindow(show);
+  return now >= from && now < to;
+};
+
 /** Whether a price in cents is free (no price counts as free only when it's 0). */
 export const isFree = (cents: number | null | undefined) => cents === 0;
 
@@ -124,9 +154,10 @@ export type EventInput = {
   /** "HH:MM", 24-hour, Toronto */
   startTime: string;
   doorsTime?: string | null;
-  endTime?: string | null;
+  endTime: string;
   genre: string;
-  /** Dollars; 0 is free. */
+  admission: Admission;
+  /** Dollars; ignored (0) when admission is FREE. */
   price: number;
   ticketUrl?: string | null;
   description?: string | null;
@@ -151,14 +182,15 @@ export function eventInputSchema(today: string = torontoDay()) {
         .date("Pick a date")
         .refine((day) => day >= today, "Pick today or a later date")
         .refine((day) => day <= lastDay, "Pick a date within a year"),
+      admission: z.enum(ADMISSIONS, "Say whether the show is free or paid"),
       price: z
-        .number("Enter a price (0 for free)")
+        .number("Enter a price")
         .min(0, "The price can't be negative")
         .max(EVENT_PRICE_MAX, `Keep the price under $${EVENT_PRICE_MAX}`)
         .transform((dollars) => Math.round(dollars * 100)),
       doorsTime: optionalTime("Pick a doors time, or leave it empty").nullish(),
       startTime: z.string().trim().regex(CLOCK, "Pick a start time"),
-      endTime: optionalTime("Pick an end time, or leave it empty").nullish(),
+      endTime: z.string().trim().regex(CLOCK, "Pick an end time"),
       genre: z.enum(EVENT_GENRES, "Pick a genre from the list"),
       ticketUrl: z
         .string()
@@ -181,18 +213,24 @@ export function eventInputSchema(today: string = torontoDay()) {
       message: "Doors should open before the show starts",
       path: ["doorsTime"],
     })
-    .transform(({ date, startTime, doorsTime, endTime, price, ...rest }) => {
+    .refine((e) => e.admission === "FREE" || e.price > 0, {
+      message: "Enter the ticket price, or make the show free",
+      path: ["price"],
+    })
+    .refine((e) => e.admission === "FREE" || e.ticketUrl, {
+      message: "Paid shows need a ticket link",
+      path: ["ticketUrl"],
+    })
+    .transform(({ date, startTime, doorsTime, endTime, price, admission, ...rest }) => {
       const startsAt = torontoTime(date, startTime);
-      const endsAt = endTime
-        ? torontoTime(endTime > startTime ? date : addDays(date, 1), endTime)
-        : null;
+      const endsAt = torontoTime(endTime > startTime ? date : addDays(date, 1), endTime);
       return {
         ...rest,
         startsAt,
         doorsAt: doorsTime ? torontoTime(date, doorsTime) : null,
         endsAt,
         genres: [rest.genre],
-        priceCents: price,
+        priceCents: admission === "FREE" ? 0 : price,
         ticketUrl: rest.ticketUrl ?? null,
         description: rest.description ?? null,
       };

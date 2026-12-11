@@ -122,7 +122,8 @@ export default function PrivacyPolicyPage() {
             Other BardFinder users only ever see your chosen display name.
           </P>
           <P>
-            Check-ins never store your GPS coordinates: we only record which venue you checked into.
+            Check-ins never store your GPS coordinates: we only record which venue and show you
+            checked into.
           </P>
           <P>
             The one time your location is shown is a busker pin you choose to drop. It appears on

@@ -7,7 +7,7 @@ import { useState, type CSSProperties } from "react";
 import { useToast } from "@/client/components/Toast";
 import { MY_EVENTS_QUERY } from "@/client/operations";
 import { useCheckIn } from "@/client/points/use-check-in";
-import { showDate, showDay, showTime } from "@/lib/events";
+import { showDate, showDay, showIsOn, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
 import {
@@ -49,6 +49,15 @@ const badge = (background: string, color = "white", border?: string): CSSPropert
 });
 
 const CANCELLED_BADGE = badge("rgba(239,68,68,0.15)", "#fca5a5", "rgba(239,68,68,0.4)");
+const ON_HOLD_BADGE = badge("rgba(251,191,36,0.12)", "#fde68a", "rgba(251,191,36,0.35)");
+
+/** Whether a show is on right now (doors to end), when check-ins are open. */
+const onNow = (e: { startsAt: string; doorsAt?: string | null; endsAt?: string | null }) =>
+  showIsOn({
+    startsAt: new Date(e.startsAt),
+    doorsAt: e.doorsAt ? new Date(e.doorsAt) : null,
+    endsAt: e.endsAt ? new Date(e.endsAt) : null,
+  });
 
 export function MyEventsScreen() {
   const router = useRouter();
@@ -176,6 +185,7 @@ export function MyEventsScreen() {
           upcomingRSVPs.map((e) => {
             const tonight = isTonight(e, today);
             const cancelled = e.status === "CANCELLED";
+            const onHold = e.status === "DRAFT";
             return (
               <div
                 key={e.id}
@@ -196,7 +206,8 @@ export function MyEventsScreen() {
                 >
                   <div style={{ minWidth: 0 }}>
                     {cancelled && <span style={CANCELLED_BADGE}>CANCELLED</span>}
-                    {tonight && !cancelled && (
+                    {onHold && <span style={ON_HOLD_BADGE}>ON HOLD</span>}
+                    {tonight && !cancelled && !onHold && (
                       <span style={badge("linear-gradient(135deg,#fbbf24,#f59e0b)")}>TONIGHT</span>
                     )}
                     <Link
@@ -255,8 +266,8 @@ export function MyEventsScreen() {
                   </div>
                 </div>
 
-                {/* QR scan: only on show day */}
-                {tonight && !cancelled && (
+                {/* QR scan: only while the show is on */}
+                {!cancelled && !onHold && onNow(e) && (
                   <button
                     type="button"
                     onClick={() => checkIn.startScan({ id: e.venue.id, name: e.venue.name })}
@@ -323,7 +334,7 @@ export function MyEventsScreen() {
           ) : (
             myEvents.map((ev) => {
               const past = showDate(ev.startsAt) < today;
-              const canChange = !past && (ev.status === "ACTIVE" || ev.status === "PENDING");
+              const canChange = !past && ["ACTIVE", "PENDING", "DRAFT"].includes(ev.status);
               return (
                 <div key={ev.id} style={card}>
                   <div
@@ -445,9 +456,11 @@ function StatusPill({ event, past }: { event: ShowEvent; past: boolean }) {
         ? ["Taken Down", "pill-red"]
         : event.status === "PENDING"
           ? ["Waiting for Approval", "pill-gold"]
-          : past
-            ? ["Past", "pill-cyan"]
-            : null;
+          : event.status === "DRAFT"
+            ? ["Unpublished", "pill-gold"]
+            : past
+              ? ["Past", "pill-cyan"]
+              : null;
   if (!label) return null;
   return (
     <span className={`pill ${label[1]}`} style={{ flexShrink: 0 }}>

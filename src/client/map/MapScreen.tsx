@@ -20,7 +20,7 @@ import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { BUSKER_POLL_MS } from "@/lib/buskers";
 import { genreLabel } from "@/lib/character";
-import { EVENT_GENRES, showTime } from "@/lib/events";
+import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
@@ -132,6 +132,23 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
 
   const todayEvents = useMemo(() => todayData?.eventsToday ?? [], [todayData]);
   const liveVenueIds = useMemo(() => new Set(todayEvents.map((e) => e.venueId)), [todayEvents]);
+  // Venues with a show on right now (doors to end): only these take check-ins.
+  const onNowVenues = useMemo(() => {
+    const ids = new Set(
+      todayEvents
+        .filter(
+          (e) =>
+            e.status === "ACTIVE" &&
+            showIsOn({
+              startsAt: new Date(e.startsAt),
+              doorsAt: e.doorsAt ? new Date(e.doorsAt) : null,
+              endsAt: e.endsAt ? new Date(e.endsAt) : null,
+            }),
+        )
+        .map((e) => e.venue.id),
+    );
+    return venues?.filter((v) => ids.has(v.id)) ?? null;
+  }, [todayEvents, venues]);
   // The genres playing tonight, in the usual order (any others after).
   const allGenres = useMemo(() => {
     const tonight = new Set(todayEvents.flatMap((e) => e.genres));
@@ -193,7 +210,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
       )}
       <NearbyCheckIn
         fix={fix}
-        venues={venues}
+        venues={onNowVenues}
         onCheckIn={checkIn.checkInHere}
         hidden={selected !== null}
       />

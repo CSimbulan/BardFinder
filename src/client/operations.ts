@@ -146,6 +146,7 @@ export const EVENT_FIELDS = graphql(`
       }
     }
     isMine
+    canEdit
     links {
       spotify
       appleMusic
@@ -274,6 +275,48 @@ export const HIDE_EVENT = graphql(`
   }
 `);
 
+export const UNPUBLISH_EVENT = graphql(`
+  mutation UnpublishEvent($id: ID!) {
+    unpublishEvent(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+export const PUBLISH_EVENT = graphql(`
+  mutation PublishEvent($id: ID!) {
+    publishEvent(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+export const RESTORE_EVENT = graphql(`
+  mutation RestoreEvent($id: ID!) {
+    restoreEvent(id: $id) {
+      id
+      status
+    }
+  }
+`);
+
+export const ADMIN_HIDDEN_EVENTS_QUERY = graphql(`
+  query AdminHiddenEvents {
+    adminHiddenEvents {
+      id
+      title
+      artistName
+      startsAt
+      venue {
+        id
+        name
+      }
+    }
+  }
+`);
+
 /** One venue's details, for the map's bottom sheet and the venue page. */
 export const VENUE_QUERY = graphql(`
   query Venue($id: ID!) {
@@ -293,6 +336,10 @@ export const VENUE_QUERY = graphql(`
       points
       fromOpenStreetMap
       myCheckIns
+      showOnNow {
+        id
+        title
+      }
       hidden
       hasManager
       managedByMe
@@ -1014,6 +1061,8 @@ export const LINEUP_EVENT_FIELDS = graphql(`
     id
     title
     startsAt
+    doorsAt
+    endsAt
     canManageLineup
     inviteCode
     venue {

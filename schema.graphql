@@ -19,6 +19,11 @@ type AdminStats {
   venues: Int!
 }
 
+enum Admission {
+  FREE
+  PAID
+}
+
 """The artist's pages elsewhere. Each is a full URL, or null."""
 type ArtistLinks {
   appleMusic: String
@@ -124,6 +129,7 @@ input CharacterInput {
 }
 
 enum CheckInMethod {
+  """By being at the venue."""
   GPS
   QR
 }
@@ -185,7 +191,14 @@ type Equipped {
 type Event {
   artistName: String!
 
-  """Whether the signed-in player can change this show's lineup."""
+  """
+  Whether the signed-in player can edit, cancel or unpublish it: its creator, whoever runs the venue, or an admin.
+  """
+  canEdit: Boolean!
+
+  """
+  Whether the signed-in player can change this show's lineup (its creator, whoever runs the venue, or an admin).
+  """
   canManageLineup: Boolean!
   description: String
   doorsAt: DateTime
@@ -200,22 +213,22 @@ type Event {
   id: ID!
   imageUrl: String
 
-  """The organiser only: the code bands use to ask to join the lineup."""
+  """
+  Whoever runs the show only: the code bands use to ask to join the lineup.
+  """
   inviteCode: String
   isFeatured: Boolean!
 
   """Whether the signed-in player is going."""
   isGoing: Boolean!
 
-  """
-  Whether the signed-in player created it (and so can edit or cancel it).
-  """
+  """Whether the signed-in player created it."""
   isMine: Boolean!
 
   """The confirmed bands, in running order."""
   lineup: [LineupSlot!]!
 
-  """The organiser only: bands invited, and bands asking to join."""
+  """Whoever runs the show only: bands invited, and bands asking to join."""
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
   priceMaxCents: Int
@@ -235,6 +248,7 @@ type Event {
 An event's details. Date and times are Toronto's; an end time before the start means after midnight.
 """
 input EventInput {
+  admission: Admission!
   artistName: String!
 
   """YYYY-MM-DD"""
@@ -245,10 +259,10 @@ input EventInput {
   doorsTime: String
 
   """HH:MM, 24-hour"""
-  endTime: String
+  endTime: String!
   genre: String!
 
-  """In dollars; 0 is free."""
+  """In dollars; ignored for free shows."""
   price: Float!
 
   """HH:MM, 24-hour"""
@@ -276,6 +290,11 @@ enum EventStatus {
 
   """Called off by whoever created it. Still shown to people going."""
   CANCELLED
+
+  """
+  Taken off the listings by whoever runs it, to change. People going see it on hold.
+  """
+  DRAFT
 
   """Taken down by an admin."""
   HIDDEN
@@ -392,7 +411,9 @@ type Mutation {
   """
   buyItem(itemId: ID!): Me!
 
-  """Call off your own show. People going see it's cancelled."""
+  """
+  Call off a show you run. People going see it's cancelled, and they and the bands are told.
+  """
   cancelEvent(id: ID!): Event!
 
   """Take back a request the signed-in player sent."""
@@ -401,11 +422,13 @@ type Mutation {
   """Admins: take back the request to run this venue."""
   cancelVenueManagerInvite(venueId: ID!): Venue!
 
-  """Check in by being within 100 m of the venue. Earns 10 points."""
+  """
+  Check in by being within 100 m of the venue while a show is on. Earns 10 points.
+  """
   checkInByLocation(location: LocationInput!, venueId: ID!): CheckInReward!
 
   """
-  Check in by scanning the venue's printed QR code. Earns the venue's points.
+  Check in by scanning the venue's printed QR code while a show is on there. Earns the venue's points.
   """
   checkInWithCode(code: String!): CheckInReward!
 
@@ -479,6 +502,9 @@ type Mutation {
   The venue's manager (or an admin): post a night you need an act for. At most 10 a day per venue.
   """
   postOpenSlot(input: OpenSlotInput!, venueId: ID!): OpenSlot!
+
+  """Put an unpublished show back on the listings. People going are told."""
+  publishEvent(id: ID!): Event!
   removeFriend(playerId: ID!): Boolean!
 
   """
@@ -507,6 +533,9 @@ type Mutation {
   Accept or decline a request to run a venue. Accepting makes you its manager (replacing anyone before).
   """
   respondToVenueManagerInvite(accept: Boolean!, id: ID!): VenueManagerInvite!
+
+  """Admins: put a show that was taken down back on the listings."""
+  restoreEvent(id: ID!): Event!
 
   """Organisers: approve or decline a band asking to join the lineup."""
   reviewLineupRequest(approve: Boolean!, slotId: ID!): Event!
@@ -550,7 +579,7 @@ type Mutation {
   setArtistHidden(hidden: Boolean!, id: ID!): ArtistProfile!
 
   """
-  Organisers: a band's set time ("HH:MM", on the night of the show) and length in minutes. Null clears either.
+  Organisers: a band's set time ("HH:MM", between doors and the end of the show) and length in minutes. Null clears either.
   """
   setLineupSetTime(minutes: Int, slotId: ID!, startTime: String): Event!
 
@@ -580,10 +609,17 @@ type Mutation {
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
 
+  """
+  Take a show you run off the listings to change it (it stays editable). People going see it on hold.
+  """
+  unpublishEvent(id: ID!): Event!
+
   """Change the character's look."""
   updateCharacter(character: CharacterInput!): Profile!
 
-  """Change your own show's details (until the day it happens)."""
+  """
+  Change a show you run (until the day it happens). If the time or place changes, people going and the bands playing are told.
+  """
   updateEvent(id: ID!, input: EventInput!): Event!
 
   """Change the player name and/or favourite genres (whichever is given)."""
@@ -741,6 +777,8 @@ type Profile {
 }
 
 type Query {
+  """Admins: shows taken down, latest date first (at most 100)."""
+  adminHiddenEvents: [Event!]!
   adminStats: AdminStats!
 
   """
@@ -765,7 +803,7 @@ type Query {
   buskerPins: [BuskerPin!]!
 
   """
-  One show. Cancelled shows are included; hidden or waiting ones only for whoever created them (and admins).
+  One show. Cancelled shows are included; on-hold ones for people going; hidden or waiting ones only for whoever runs them (and admins).
   """
   event(id: ID!): Event
 
@@ -814,7 +852,7 @@ type Query {
   myCreatedEvents: [Event!]!
 
   """
-  Shows the signed-in player is going to (cancelled ones too), earliest first.
+  Shows the signed-in player is going to (cancelled and on-hold ones too), earliest first.
   """
   myRsvpEvents: [Event!]!
 
@@ -1019,6 +1057,11 @@ type Venue {
 
   """What a check-in here earns."""
   points: Int!
+
+  """
+  The show on here now (doors to end): check-ins are open while there is one.
+  """
+  showOnNow: Event
   specialOffers: [String!]!
 
   """Shows here from today on, earliest first (at most 20)."""

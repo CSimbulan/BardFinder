@@ -156,6 +156,9 @@ model CheckIn {
   venueId   String
   venue     Venue         @relation(fields: [venueId], references: [id], onDelete: Cascade)
   method    CheckInMethod
+  /// The show on at the time (null for check-ins from before shows were required).
+  eventId   String?
+  event     Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
   /// The Toronto calendar date of the check-in.
   day       DateTime      @db.Date
   points    Int
@@ -288,6 +291,9 @@ enum EventStatus {
   /// An imported event its source stopped listing (set and cleared by the import, never by an
   /// admin, so the import never undoes an admin's HIDDEN).
   REMOVED
+  /// Taken off the listings by whoever runs it, to change and put back later. People going see
+  /// it "On hold".
+  DRAFT
 }
 
 model Event {
@@ -322,8 +328,9 @@ model Event {
   /// Bands use it to ask to join the lineup (player events only; made when the organiser asks).
   inviteCode String? @unique
 
-  rsvps  Rsvp[]
-  lineup LineupSlot[]
+  rsvps    Rsvp[]
+  lineup   LineupSlot[]
+  checkIns CheckIn[]
 
   @@unique([source, externalId])
   @@index([startsAt])

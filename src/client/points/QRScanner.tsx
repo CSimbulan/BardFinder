@@ -267,7 +267,7 @@ export function QRScanner({
             marginTop: 12,
           }}
         >
-          Point your camera at the venue&apos;s QR code to check in and earn points
+          Point your camera at the venue&apos;s QR code to check in while the show is on
         </p>
 
         {onUseLocation && (

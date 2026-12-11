@@ -91,8 +91,10 @@ async function newShow(organiser: string, title = "Queen West Punk Night") {
         artistName: "Various",
         date: showDay(),
         startTime: "21:00",
+        endTime: "02:00",
         genre: "punk",
-        price: 10,
+        admission: "FREE",
+        price: 0,
       },
     },
     organiser,
@@ -339,7 +341,7 @@ describe("lineups", () => {
     expect(names(event)).toEqual(["Band Three", "Band One", "Band Two"]);
     expect(event.lineup.map((s: { position: number }) => s.position)).toEqual([0, 1, 2]);
 
-    // Set times: on the night of the show, after midnight included.
+    // Set times: inside the show (9 pm to 2 am), after midnight included.
     const [first, , last] = event.lineup;
     event = (await ok(SET_TIME, { slotId: first.id, startTime: "21:30", minutes: 40 }, ann))
       .setLineupSetTime;
@@ -355,8 +357,12 @@ describe("lineups", () => {
       new Date(event.lineup[0].setStartsAt).getTime(),
     );
     expect((await refused(SET_TIME, { slotId: last.id, startTime: "12:00" }, ann)).message).toBe(
-      "Set times should be on the night of the show",
+      "Sets run between 9:00 PM and 2:00 AM. Pick a time that fits.",
     );
+    // The whole set has to fit before the end.
+    expect(
+      (await refused(SET_TIME, { slotId: last.id, startTime: "01:30", minutes: 45 }, ann)).message,
+    ).toMatch(/^Sets run between/);
     expect((await refused(SET_TIME, { slotId: last.id, minutes: 2 }, ann)).message).toBe(
       "Sets are at least 5 minutes",
     );
@@ -377,8 +383,10 @@ describe("lineups", () => {
           artistName: "Various",
           date: addDays(showDay(), 1),
           startTime: "21:00",
+          endTime: "02:00",
           genre: "punk",
-          price: 10,
+          admission: "FREE",
+          price: 0,
         },
       },
       ann,
@@ -399,13 +407,39 @@ describe("lineups", () => {
     ).toBe(`The lineup is full (${LINEUP_MAX} bands)`);
   });
 
+  it("lets whoever runs the venue manage a show's lineup", async () => {
+    const ann = await newPlayer("Ann");
+    const owner = await newPlayer("Owner");
+    const bob = await newPlayer("Bob");
+    await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
+    const eventId = await newShow(ann);
+    const bobs = await newArtist(bob, "Bob's Band");
+
+    expect((await ok(EVENT, { id: eventId }, owner)).event.canManageLineup).toBe(true);
+    expect((await ok(EVENT, { id: eventId }, bob)).event.canManageLineup).toBe(false);
+    const event = (await ok(INVITE, { eventId, artistId: bobs }, owner)).inviteToLineup;
+    expect(event.lineupWaiting).toHaveLength(1);
+    expect(await refused(INVITE, { eventId, artistId: bobs }, bob)).toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
   it("can't change a cancelled show's lineup, or a show someone else made", async () => {
     const ann = await newPlayer("Ann");
     const bob = await newPlayer("Bob");
     const eventId = await newShow(ann);
     const bobs = await newArtist(bob, "Bob's Band");
+    const invited = (await ok(INVITE, { eventId, artistId: bobs }, ann)).inviteToLineup
+      .lineupWaiting;
     await ok(`mutation ($id: ID!) { cancelEvent(id: $id) { id } }`, { id: eventId }, ann);
     expect((await refused(INVITE, { eventId, artistId: bobs }, ann)).message).toBe(
+      "This show was cancelled",
+    );
+    // Its lineup stays as it was, for the record.
+    expect((await refused(REMOVE, { slotId: invited[0].id }, ann)).message).toBe(
+      "This show was cancelled",
+    );
+    expect((await refused(REMOVE, { slotId: invited[0].id }, bob)).message).toBe(
       "This show was cancelled",
     );
     expect((await ok(EVENT, { id: eventId }, ann)).event.canManageLineup).toBe(false);

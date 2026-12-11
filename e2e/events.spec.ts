@@ -59,8 +59,16 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await page.getByLabel("ARTIST *").fill("The E2E Quartet");
   await page.getByLabel("VENUE NAME *").fill("Horseshoe");
   await page.getByRole("option", { name: /The Horseshoe Tavern/ }).click();
+  // Free by default, with the price greyed out; a paid show needs a price and a ticket link.
+  await expect(page.getByLabel("TICKET PRICE")).toBeDisabled();
+  await page.getByLabel("ADMISSION *").selectOption("PAID");
   await page.getByLabel("TICKET PRICE").fill("12.5");
   await page.getByLabel("DESCRIPTION").fill("Bring your horn.");
+  await create.click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Paid shows need a ticket link",
+  );
+  await page.getByLabel("TICKET LINK").fill("https://tickets.example.com/jazz");
   await create.click();
   await expect(page.getByRole("heading", { name: "Event Created!" })).toBeVisible();
 
@@ -72,8 +80,9 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   // Edit: make it free and rename it.
   await page.getByRole("link", { name: "✏️ Edit" }).click();
   await expect(page.getByLabel("EVENT NAME *")).toHaveValue("E2E Jazz Jam");
+  await expect(page.getByLabel("ADMISSION *")).toHaveValue("PAID");
   await page.getByLabel("EVENT NAME *").fill("E2E Jazz Jam 2");
-  await page.getByLabel("TICKET PRICE").fill("0");
+  await page.getByLabel("ADMISSION *").selectOption("FREE");
   await page.getByRole("button", { name: "Save Changes" }).click();
   await expect(page.getByText("Changes saved ✓")).toBeVisible();
   // The page then drops ?saved from the address; wait for that, or in Firefox it can cancel the
@@ -81,6 +90,13 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await expect(page).toHaveURL(/\/event\/[^/?]+$/);
   await expect(page.getByRole("heading", { level: 1, name: "E2E Jazz Jam 2" })).toBeVisible();
   await expect(page.getByText("Free", { exact: true })).toBeVisible();
+
+  // Unpublish it to change it, then put it back.
+  await page.getByRole("button", { name: "⏸️ Unpublish to Change" }).click();
+  await expect(page.getByText(/^Unpublished: it's off the listings/)).toBeVisible();
+  await page.getByRole("button", { name: "📣 Publish Show" }).click();
+  await expect(page.getByText(/^Published ✓/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "⏸️ Unpublish to Change" })).toBeVisible();
 
   // It's on Discover for everyone.
   const card = await findShow(page, "The E2E Quartet");
