@@ -13,6 +13,9 @@ export type SignedInUser = {
   characterCreated: boolean;
 };
 
+/** How often a visit updates User.lastActiveAt. */
+const ACTIVE_EVERY_MS = 60 * 60 * 1000;
+
 /**
  * For server components: the signed-in user, or null. Reads the database, so a deleted account
  * counts as signed out.
@@ -22,9 +25,21 @@ export async function currentUser(): Promise<SignedInUser | null> {
   if (!session?.user?.id) return null;
   const user = await db().user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, email: true, role: true, profile: { select: { characterCreated: true } } },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      lastActiveAt: true,
+      profile: { select: { characterCreated: true } },
+    },
   });
   if (!user) return null;
+  // When they last used the app, for the admins' activity ticker: at most one write an hour.
+  if (!user.lastActiveAt || Date.now() - user.lastActiveAt.getTime() > ACTIVE_EVERY_MS) {
+    void db()
+      .user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } })
+      .catch(() => {});
+  }
   return {
     id: user.id,
     email: user.email,

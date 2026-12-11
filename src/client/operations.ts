@@ -645,6 +645,14 @@ export const CLOSE_OPEN_SLOT = graphql(`
   }
 `);
 
+export const REOPEN_OPEN_SLOT = graphql(`
+  mutation ReopenOpenSlot($id: ID!) {
+    reopenOpenSlot(id: $id) {
+      ...ManagedSlotFields
+    }
+  }
+`);
+
 export const SET_VENUE_HOURS = graphql(`
   mutation SetVenueHours($venueId: ID!, $hours: String) {
     setVenueHours(venueId: $venueId, hours: $hours) {
@@ -764,6 +772,7 @@ export const VENUE_OWNER_FIELDS = graphql(`
     ownerAccount {
       username
       email
+      lastActiveAt
     }
     pendingManagerInvite {
       id
@@ -1361,6 +1370,38 @@ export const RESPOND_TO_SHOW_REQUEST = graphql(`
       id
       status
       canDecide
+    }
+  }
+`);
+
+export const SHARE_LOCATION_QUERY = graphql(`
+  query ShareLocation {
+    shareLocation
+  }
+`);
+
+export const SET_SHARE_LOCATION = graphql(`
+  mutation SetShareLocation($on: Boolean!) {
+    setShareLocation(on: $on)
+  }
+`);
+
+export const UPDATE_SHARED_LOCATION = graphql(`
+  mutation UpdateSharedLocation($latitude: Float!, $longitude: Float!) {
+    updateSharedLocation(latitude: $latitude, longitude: $longitude)
+  }
+`);
+
+export const SHARED_LOCATIONS_QUERY = graphql(`
+  query SharedLocations {
+    sharedLocations {
+      latitude
+      longitude
+      updatedAt
+      player {
+        id
+        playerName
+      }
     }
   }
 `);

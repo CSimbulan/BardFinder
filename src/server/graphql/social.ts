@@ -78,7 +78,7 @@ const forgetRelations = (ctx: Context) => {
   friendsGoingLoads.delete(ctx);
 };
 
-async function friendIds(ctx: Context): Promise<string[]> {
+export async function friendIds(ctx: Context): Promise<string[]> {
   const all = await relations(ctx);
   return [...all].filter(([, relation]) => relation === "FRIENDS").map(([id]) => id);
 }

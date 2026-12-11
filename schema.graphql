@@ -1,6 +1,11 @@
 """A player's sign-in details. Admins only."""
 type AdminAccount {
   email: String!
+
+  """
+  When they last opened the app (to the hour), or null if not since it was tracked.
+  """
+  lastActiveAt: DateTime
   username: String!
 }
 
@@ -529,6 +534,11 @@ type Mutation {
   """Admins: take the venue away from its manager (they get a notice)."""
   removeVenueManager(venueId: ID!): Venue!
 
+  """
+  The venue's manager (or an admin): put a filled slot back up, say if the band cancelled. Not once its day has passed.
+  """
+  reopenOpenSlot(id: ID!): OpenSlot!
+
   """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
   requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
 
@@ -606,6 +616,11 @@ type Mutation {
   setRsvp(eventId: ID!, going: Boolean!): Event!
 
   """
+  Turn sharing your location on or off. Off deletes where you were straight away.
+  """
+  setShareLocation(on: Boolean!): Boolean!
+
+  """
   Admins: take a venue off the map (and its shows out of lists), or put it back.
   """
   setVenueHidden(hidden: Boolean!, venueId: ID!): Venue!
@@ -643,6 +658,11 @@ type Mutation {
 
   """Change the player name and/or favourite genres (whichever is given)."""
   updateProfile(favoriteGenres: [String!], playerName: String): Profile!
+
+  """
+  While sharing: where you are now (the map sends it about once a minute). Refused while sharing is off.
+  """
+  updateSharedLocation(latitude: Float!, longitude: Float!): Boolean!
 }
 
 """A notice in the signed-in player's Inbox."""
@@ -928,6 +948,16 @@ type Query {
   sentFriendRequests: [FriendRequest!]!
 
   """
+  Whether the signed-in player shares their location (off unless they turn it on).
+  """
+  shareLocation: Boolean!
+
+  """
+  Friends sharing their location right now (admins: everyone sharing). Never the signed-in player.
+  """
+  sharedLocations: [SharedLocation!]!
+
+  """
   Shows waiting for the signed-in player's yes or no: at venues they run, and for admins at venues nobody runs. Soonest first.
   """
   showRequests: [Event!]!
@@ -988,6 +1018,14 @@ type SearchSuggestions {
 
   """The venues with the most shows this week."""
   venues: [Venue!]!
+}
+
+"""Where a player who shares their location is."""
+type SharedLocation {
+  latitude: Float!
+  longitude: Float!
+  player: Player!
+  updatedAt: DateTime!
 }
 
 """An artist applying for an open slot. Seen by the venue's manager."""

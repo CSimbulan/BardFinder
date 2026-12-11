@@ -348,6 +348,18 @@ describe("Request to Play and open slots", () => {
     expect((await refused(APPLY, { slotId: slot.id, input: application }, bob)).code).toBe(
       "NOT_FOUND",
     );
+
+    // The band cancelled: the manager puts it back up (only theirs, only a filled one).
+    const REOPEN = `mutation ($id: ID!) { reopenOpenSlot(id: $id) { status } }`;
+    expect((await refused(REOPEN, { id: slot.id }, ann)).code).toBe("NOT_FOUND");
+    expect((await ok(REOPEN, { id: slot.id }, owner)).reopenOpenSlot.status).toBe("OPEN");
+    expect((await refused(REOPEN, { id: slot.id }, owner)).message).toBe(
+      "Only a filled slot can be reopened",
+    );
+    expect((await ok(VENUE, { id: "v1" }, ann)).venue.openSlots).toHaveLength(1);
+    expect(
+      (await ok(APPLY, { slotId: slot.id, input: application }, bob)).applyToSlot.appliedByMe,
+    ).toBe(true);
   });
 
   it("lets the manager set hours, which win over OpenStreetMap's", async () => {
