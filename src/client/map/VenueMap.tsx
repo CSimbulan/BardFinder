@@ -209,7 +209,10 @@ function drawIsland(map: maplibregl.Map) {
 
 type PlanetLook = "ringed" | "cube" | "donut" | "spiky" | "striped" | "cheese" | "drop" | "face";
 
-/** Made-up planets floating round BardFinder's square, for fun. Fractions are of the area. */
+/**
+ * Made-up planets floating round BardFinder's square, for fun. Fractions are of the area; all to
+ * the sides and the lower corners, since the map tilts and the north side sits up by the horizon.
+ */
 const PLANETS: {
   name: string;
   look: PlanetLook;
@@ -224,25 +227,33 @@ const PLANETS: {
     look: "ringed",
     a: "#eea6bd",
     b: "#b9a6e3",
-    x: 0.15,
-    y: 1.35,
+    x: 1.15,
+    y: -0.12,
     size: 1.1,
   },
-  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: 0.55, y: 1.5, size: 0.8 },
-  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 0.9, y: 1.3, size: 0.9 },
-  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: -0.35, y: 0.75, size: 0.9 },
-  { name: "Lo-Fi Minor", look: "striped", a: "#9cc6e6", b: "#a6d9b9", x: -0.4, y: 0.2, size: 1.3 },
+  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: -0.2, y: -0.1, size: 0.8 },
+  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 1.3, y: 0.5, size: 0.9 },
+  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: -0.3, y: 0.55, size: 0.9 },
+  {
+    name: "Lo-Fi Minor",
+    look: "striped",
+    a: "#9cc6e6",
+    b: "#a6d9b9",
+    x: -0.25,
+    y: 0.15,
+    size: 1.3,
+  },
   {
     name: "The Big Cheese",
     look: "cheese",
     a: "#f2d184",
     b: "#d9a84a",
-    x: 1.35,
-    y: 0.8,
+    x: 1.25,
+    y: 0.15,
     size: 0.9,
   },
-  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 1.4, y: 0.25, size: 1 },
-  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: -0.3, y: 1.4, size: 0.6 },
+  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 1.1, y: -0.35, size: 1 },
+  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: -0.1, y: -0.35, size: 0.6 },
 ];
 
 const PLANET_PINS = new WeakMap<maplibregl.Map, maplibregl.Marker[]>();
@@ -690,7 +701,7 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
     const alien = document.createElement("img");
     alien.src = alienPicture();
     alien.alt = "";
-    alien.width = alien.height = 56;
+    alien.width = alien.height = 76;
     alien.className = "bf-orbit__rider";
     orbit.append(alien);
     orbit.style.pointerEvents = "none";

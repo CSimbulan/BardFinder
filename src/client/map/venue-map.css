@@ -385,9 +385,11 @@
   height: 0;
 }
 .bf-orbit__rider {
+  /* Its box is zero-wide, so the page-wide "images fit their box" rule would hide it. */
+  max-width: none;
   position: absolute;
-  left: -28px;
-  top: -28px;
+  left: -38px;
+  top: -38px;
   animation: bf-orbit 16s linear infinite;
 }
 @keyframes bf-orbit {
