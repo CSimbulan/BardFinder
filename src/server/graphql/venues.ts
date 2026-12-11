@@ -1,4 +1,5 @@
-import { dayAsDate, torontoDay } from "../../lib/toronto-time";
+import { showDay } from "../../lib/events";
+import { dayAsDate, torontoDay, torontoTime } from "../../lib/toronto-time";
 import {
   CLAIMS_PER_DAY,
   isSecureType,
@@ -14,7 +15,7 @@ import {
   venueSubmissionSchema,
   VENUE_SUBMISSIONS_PER_DAY,
 } from "../../lib/venue-forms";
-import { db } from "../db/client";
+import { db, type Tx } from "../db/client";
 import { venueDeciders } from "../events/access";
 import { emailNotice, notify, notifyAdmins } from "../notify";
 import { validHours } from "../venues/hours";
@@ -46,6 +47,17 @@ async function requireManagedVenue(ctx: Context, venueId: string) {
   return venue;
 }
 
+/** Turns down everyone still waiting on a slot (but `except`); returns who, to tell them. */
+async function turnDownWaiting(tx: Tx, slotId: string, except?: string) {
+  const where = { slotId, status: "PENDING" as const, ...(except && { id: { not: except } }) };
+  const waiting = await tx.slotApplication.findMany({ where, select: { userId: true } });
+  await tx.slotApplication.updateMany({
+    where,
+    data: { status: "DECLINED", respondedAt: new Date() },
+  });
+  return waiting.map((a) => a.userId);
+}
+
 const playerName = async (userId: string | null) =>
   userId
     ? ((await db().profile.findUnique({ where: { userId }, select: { playerName: true } }))
@@ -66,6 +78,14 @@ export function addVenueSchema(builder: Builder) {
   });
   const OpenSlotStatus = builder.enumType("OpenSlotStatus", {
     values: { OPEN: {}, FILLED: {}, CANCELLED: {} } as const,
+  });
+
+  const SlotApplicationStatus = builder.enumType("SlotApplicationStatus", {
+    values: {
+      PENDING: { description: "Waiting for the venue." },
+      ACCEPTED: { description: "The venue picked this act; the slot is filled." },
+      DECLINED: { description: "The venue went with another act." },
+    } as const,
   });
 
   builder.prismaObject("VenueSubmission", {
@@ -151,7 +171,9 @@ export function addVenueSchema(builder: Builder) {
   builder.prismaObject("SlotApplication", {
     description: "An artist applying for an open slot. Seen by the venue's manager.",
     fields: (t) => ({
+      id: t.exposeID("id"),
       artistName: t.exposeString("artistName"),
+      status: t.expose("status", { type: SlotApplicationStatus }),
       spotifyUrl: t.exposeString("spotifyUrl", { nullable: true }),
       instagram: t.exposeString("instagram", { nullable: true }),
       message: t.exposeString("message", { nullable: true }),
@@ -910,16 +932,37 @@ export function addVenueSchema(builder: Builder) {
       description: "The venue's manager (or an admin): mark a slot filled, or cancel it.",
       args: { id: t.arg.id({ required: true }), filled: t.arg.boolean({ required: true }) },
       resolve: async (query, _root, { id, filled }, ctx) => {
-        const slot = await db().openSlot.findUnique({ where: { id }, select: { venueId: true } });
+        const slot = await db().openSlot.findUnique({
+          where: { id },
+          select: { venueId: true, title: true, venue: { select: { name: true } } },
+        });
         if (!slot) throw notFound("Slot");
         await requireManagedVenue(ctx, slot.venueId).catch(() => {
           throw notFound("Slot");
         });
-        return db().openSlot.update({
-          ...query,
-          where: { id },
-          data: { status: filled ? "FILLED" : "CANCELLED" },
+        const [closed, waiting] = await db().$transaction(async (tx) => [
+          await tx.openSlot.update({
+            ...query,
+            where: { id },
+            data: { status: filled ? "FILLED" : "CANCELLED" },
+          }),
+          await turnDownWaiting(tx, id),
+        ]);
+        const venue = slot.venue.name;
+        await notify(waiting, {
+          kind: "SLOT_APPLICATION",
+          ...(filled
+            ? {
+                title: `${slot.title} at ${venue} is filled`,
+                body: `${venue} went with another act this time. Keep an eye out for their next open slot.`,
+              }
+            : {
+                title: `${slot.title} at ${venue} was cancelled`,
+                body: `${venue} called off this open slot, so it isn't booking anyone. Keep an eye out for their next one.`,
+              }),
+          link: `/venue/${slot.venueId}`,
         });
+        return closed;
       },
     }),
 
@@ -938,10 +981,18 @@ export function addVenueSchema(builder: Builder) {
           throw notFound("Slot");
         });
         if (slot.status !== "FILLED") throw badInput("Only a filled slot can be reopened");
-        if (slot.day < torontoDayRange().gte) {
+        if (slot.day < dayAsDate(torontoDay())) {
           throw badInput("That slot's day has passed");
         }
-        return db().openSlot.update({ ...query, where: { id }, data: { status: "OPEN" } });
+        // The booked act is off it; the manager can accept them or anyone else who applied.
+        const [, reopened] = await db().$transaction([
+          db().slotApplication.updateMany({
+            where: { slotId: id, status: "ACCEPTED" },
+            data: { status: "DECLINED", respondedAt: new Date() },
+          }),
+          db().openSlot.update({ ...query, where: { id }, data: { status: "OPEN" } }),
+        ]);
+        return reopened;
       },
     }),
 
@@ -990,6 +1041,112 @@ export function addVenueSchema(builder: Builder) {
           else await notifyAdmins(applied_, { tx });
           return tx.openSlot.findUniqueOrThrow({ ...query, where: { id: slotId } });
         });
+      },
+    }),
+
+    acceptSlotApplication: t.prismaField({
+      type: "OpenSlot",
+      description:
+        "The venue's manager (or an admin): book the act that applied. Fills the slot and turns the other applicants down.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const application = await db().slotApplication.findUnique({
+          where: { id },
+          select: { slotId: true, slot: { select: { venueId: true } } },
+        });
+        if (!application) throw notFound("Application");
+        const { slotId } = application;
+        await requireManagedVenue(ctx, application.slot.venueId).catch(() => {
+          throw notFound("Application");
+        });
+        const { picked, turnedDown, slot } = await db().$transaction(async (tx) => {
+          // One answer per slot, even if two managers' tabs click Accept at once.
+          await tx.$queryRaw`SELECT "id" FROM "OpenSlot" WHERE "id" = ${slotId} FOR UPDATE`;
+          const slot = await tx.openSlot.findUniqueOrThrow({
+            where: { id: slotId },
+            select: {
+              title: true,
+              day: true,
+              status: true,
+              venueId: true,
+              venue: { select: { name: true } },
+            },
+          });
+          if (slot.status !== "OPEN") throw badInput("This slot isn't open any more");
+          if (slot.day < dayAsDate(torontoDay())) throw badInput("That slot's day has passed");
+          const respondedAt = new Date();
+          const picked = await tx.slotApplication.update({
+            where: { id },
+            data: { status: "ACCEPTED", respondedAt },
+            select: { userId: true, artistName: true },
+          });
+          const turnedDown = await turnDownWaiting(tx, slotId, id);
+          await tx.openSlot.update({ where: { id: slotId }, data: { status: "FILLED" } });
+          return { picked, turnedDown, slot };
+        });
+        const venue = slot.venue.name;
+        const day = showDay(torontoTime(dayText(slot.day), "12:00"), { comma: true });
+        await notify(
+          [picked.userId],
+          {
+            kind: "SLOT_APPLICATION",
+            title: `${venue} picked ${picked.artistName} for ${slot.title}`,
+            body: `You're booked for ${day}. ${venue} will be in touch with the details.`,
+            link: `/venue/${slot.venueId}`,
+          },
+          { email: true },
+        );
+        await notify(turnedDown, {
+          kind: "SLOT_APPLICATION",
+          title: `${slot.title} at ${venue} is filled`,
+          body: `${venue} went with another act this time. Keep an eye out for their next open slot.`,
+          link: `/venue/${slot.venueId}`,
+        });
+        return db().openSlot.findUniqueOrThrow({ ...query, where: { id: slotId } });
+      },
+    }),
+
+    declineSlotApplication: t.prismaField({
+      type: "OpenSlot",
+      description:
+        "The venue's manager (or an admin): turn down one act that applied. The slot stays open.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const application = await db().slotApplication.findUnique({
+          where: { id },
+          select: {
+            slotId: true,
+            userId: true,
+            artistName: true,
+            slot: {
+              select: {
+                venueId: true,
+                title: true,
+                status: true,
+                venue: { select: { name: true } },
+              },
+            },
+          },
+        });
+        if (!application) throw notFound("Application");
+        const { slot } = application;
+        await requireManagedVenue(ctx, slot.venueId).catch(() => {
+          throw notFound("Application");
+        });
+        if (slot.status !== "OPEN") throw badInput("This slot isn't open any more");
+        const updated = await db().slotApplication.updateMany({
+          where: { id, status: "PENDING" },
+          data: { status: "DECLINED", respondedAt: new Date() },
+        });
+        if (!updated.count) throw badInput("This application was already answered");
+        const venue = slot.venue.name;
+        await notify([application.userId], {
+          kind: "SLOT_APPLICATION",
+          title: `${venue} passed on ${application.artistName} for ${slot.title}`,
+          body: `${venue} can't book ${application.artistName} for this one. Try another open slot.`,
+          link: `/venue/${slot.venueId}`,
+        });
+        return db().openSlot.findUniqueOrThrow({ ...query, where: { id: application.slotId } });
       },
     }),
 

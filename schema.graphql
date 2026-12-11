@@ -418,6 +418,11 @@ type Me {
 """Every change goes through one of these."""
 type Mutation {
   """
+  The venue's manager (or an admin): book the act that applied. Fills the slot and turns the other applicants down.
+  """
+  acceptSlotApplication(id: ID!): OpenSlot!
+
+  """
   Admins: move a request along: LOOKING (looking into it), RESOLVED or DECLINED. The player gets a notice and an email. giveVenueBack (VENUE_REMOVED, resolving) makes them the venue's manager again.
   """
   answerSupportRequest(
@@ -486,6 +491,11 @@ type Mutation {
   Create a show. Needs a confirmed email; at most 5 a day. It waits for the venue to say yes (whoever runs it, or an admin when nobody does), unless the player runs the venue or is an admin.
   """
   createEvent(input: EventInput!): Event!
+
+  """
+  The venue's manager (or an admin): turn down one act that applied. The slot stays open.
+  """
+  declineSlotApplication(id: ID!): OpenSlot!
 
   """
   Delete the signed-in player's artist profile, and take it off every lineup.
@@ -1084,10 +1094,12 @@ type SharedLocation {
 type SlotApplication {
   artistName: String!
   createdAt: DateTime!
+  id: ID!
   instagram: String
   message: String
   playerName: String
   spotifyUrl: String
+  status: SlotApplicationStatus!
 }
 
 input SlotApplicationInput {
@@ -1095,6 +1107,17 @@ input SlotApplicationInput {
   instagram: String
   message: String
   spotifyUrl: String
+}
+
+enum SlotApplicationStatus {
+  """The venue picked this act; the slot is filled."""
+  ACCEPTED
+
+  """The venue went with another act."""
+  DECLINED
+
+  """Waiting for the venue."""
+  PENDING
 }
 
 type SpotResult {

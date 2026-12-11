@@ -362,6 +362,134 @@ describe("Request to Play and open slots", () => {
     ).toBe(true);
   });
 
+  it("lets the manager accept an application, which books that act and fills the slot", async () => {
+    const ACCEPT = `mutation ($id: ID!) {
+      acceptSlotApplication(id: $id) { status applications { id artistName status } }
+    }`;
+    const APPLICATIONS = `query ($id: ID!) {
+      venue(id: $id) { managedSlots { id status applications { id artistName status } } }
+    }`;
+    const bob = await newUser("bob");
+    const admin = await newUser("admin", { admin: true });
+    const { postOpenSlot: slot } = await ok(
+      POST_SLOT,
+      // Tonight: a slot for today can still be booked, and reopened.
+      { venueId: "v1", input: { title: "Friday Opener", date: torontoDay() } },
+      owner,
+    );
+    await ok(APPLY, { slotId: slot.id, input: { artistName: "The Rest Stops" } }, ann);
+    await ok(APPLY, { slotId: slot.id, input: { artistName: "Bob's Band" } }, bob);
+    const applications = (await ok(APPLICATIONS, { id: "v1" }, owner)).venue.managedSlots[0]
+      .applications as { id: string; artistName: string; status: string }[];
+    expect(applications.map((a) => a.status)).toEqual(["PENDING", "PENDING"]);
+    const annApp = applications.find((a) => a.artistName === "The Rest Stops")!;
+    const bobApp = applications.find((a) => a.artistName === "Bob's Band")!;
+
+    // Only the venue's manager (or an admin) can accept; to anyone else it doesn't exist.
+    expect((await refused(ACCEPT, { id: annApp.id }, ann)).code).toBe("NOT_FOUND");
+    expect((await refused(ACCEPT, { id: "nope" }, owner)).code).toBe("NOT_FOUND");
+
+    const { acceptSlotApplication: filled } = await ok(ACCEPT, { id: annApp.id }, owner);
+    expect(filled.status).toBe("FILLED");
+    expect(
+      Object.fromEntries(filled.applications.map((a: typeof annApp) => [a.artistName, a.status])),
+    ).toEqual({ "The Rest Stops": "ACCEPTED", "Bob's Band": "DECLINED" });
+    expect((await ok(VENUE, { id: "v1" }, bob)).venue.openSlots).toEqual([]);
+    // The booked act hears by Inbox (and email); the other applicant hears it went elsewhere.
+    const titles = async (userId: string) =>
+      (await db().notification.findMany({ where: { userId } })).map((n) => n.title);
+    expect(await titles(ann)).toContain(
+      "The Horseshoe Tavern picked The Rest Stops for Friday Opener",
+    );
+    expect(await titles(bob)).toContain("Friday Opener at The Horseshoe Tavern is filled");
+    expect((await refused(ACCEPT, { id: bobApp.id }, owner)).message).toBe(
+      "This slot isn't open any more",
+    );
+
+    // The band cancelled: reopening takes them off it, and an admin books Bob instead.
+    await ok(`mutation ($id: ID!) { reopenOpenSlot(id: $id) { status } }`, { id: slot.id }, owner);
+    const reopened = (await ok(APPLICATIONS, { id: "v1" }, owner)).venue.managedSlots[0];
+    expect(reopened.status).toBe("OPEN");
+    expect(reopened.applications.map((a: typeof annApp) => a.status)).toEqual([
+      "DECLINED",
+      "DECLINED",
+    ]);
+    const { acceptSlotApplication: again } = await ok(ACCEPT, { id: bobApp.id }, admin);
+    expect(again.status).toBe("FILLED");
+    expect(again.applications.find((a: typeof annApp) => a.id === bobApp.id).status).toBe(
+      "ACCEPTED",
+    );
+  });
+
+  it("lets the manager decline an applicant, and tells waiting ones when a slot closes", async () => {
+    const DECLINE = `mutation ($id: ID!) {
+      declineSlotApplication(id: $id) { status applications { id artistName status } }
+    }`;
+    const CLOSE = `mutation ($id: ID!, $filled: Boolean!) { closeOpenSlot(id: $id, filled: $filled) { status } }`;
+    const bob = await newUser("bob");
+    const cat = await newUser("cat");
+    const titles = async (userId: string) =>
+      (await db().notification.findMany({ where: { userId } })).map((n) => n.title);
+    const post = async (title: string) =>
+      (await ok(POST_SLOT, { venueId: "v1", input: { title, date: tomorrow() } }, owner))
+        .postOpenSlot.id as string;
+    const applications = async (slotId: string) =>
+      (
+        await db().slotApplication.findMany({
+          where: { slotId },
+          select: { id: true, userId: true, status: true },
+        })
+      ).reduce<Record<string, { id: string; status: string }>>(
+        (byUser, a) => ({ ...byUser, [a.userId]: a }),
+        {},
+      );
+
+    // Declining one leaves the slot open and the others waiting; the act hears by Inbox.
+    const opener = await post("Friday Opener");
+    for (const [who, artistName] of [
+      [ann, "The Rest Stops"],
+      [bob, "Bob's Band"],
+      [cat, "Cat Power Trio"],
+    ]) {
+      await ok(APPLY, { slotId: opener, input: { artistName } }, who);
+    }
+    const annApp = (await applications(opener))[ann]!;
+    expect((await refused(DECLINE, { id: annApp.id }, bob)).code).toBe("NOT_FOUND");
+    const { declineSlotApplication: declined } = await ok(DECLINE, { id: annApp.id }, owner);
+    expect(declined.status).toBe("OPEN");
+    expect(
+      Object.values(await applications(opener))
+        .map((a) => a.status)
+        .sort(),
+    ).toEqual(["DECLINED", "PENDING", "PENDING"]);
+    expect(await titles(ann)).toContain(
+      "The Horseshoe Tavern passed on The Rest Stops for Friday Opener",
+    );
+    expect((await refused(DECLINE, { id: annApp.id }, owner)).message).toBe(
+      "This application was already answered",
+    );
+
+    // Mark Filled tells the ones still waiting, not the one already declined.
+    await ok(CLOSE, { id: opener, filled: true }, owner);
+    expect(Object.values(await applications(opener)).every((a) => a.status === "DECLINED")).toBe(
+      true,
+    );
+    const filled = "Friday Opener at The Horseshoe Tavern is filled";
+    expect(await titles(bob)).toContain(filled);
+    expect(await titles(cat)).toContain(filled);
+    expect(await titles(ann)).not.toContain(filled);
+    expect(
+      (await refused(DECLINE, { id: (await applications(opener))[bob]!.id }, owner)).message,
+    ).toBe("This slot isn't open any more");
+
+    // Cancel Slot tells them it was called off.
+    const closer = await post("Sunday Closer");
+    await ok(APPLY, { slotId: closer, input: { artistName: "Bob's Band" } }, bob);
+    await ok(CLOSE, { id: closer, filled: false }, owner);
+    expect(await titles(bob)).toContain("Sunday Closer at The Horseshoe Tavern was cancelled");
+    expect((await applications(closer))[bob]!.status).toBe("DECLINED");
+  });
+
   it("lets the manager set hours, which win over OpenStreetMap's", async () => {
     const HOURS = `mutation ($venueId: ID!, $hours: String) { setVenueHours(venueId: $venueId, hours: $hours) { hours hoursOverride } }`;
     expect((await refused(HOURS, { venueId: "v1", hours: "Mo 18:00-02:00" }, ann)).code).toBe(

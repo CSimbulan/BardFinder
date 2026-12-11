@@ -587,19 +587,29 @@ model OpenSlot {
   @@index([venueId, status, day])
 }
 
-/// An artist applying for an open slot (once per slot).
-model SlotApplication {
-  slotId     String
-  slot       OpenSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  artistName String
-  spotifyUrl String?
-  instagram  String?
-  message    String?
-  createdAt  DateTime @default(now())
+enum SlotApplicationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
 
-  @@id([slotId, userId])
+/// An artist applying for an open slot (once per slot). The venue's manager accepts one, which
+/// fills the slot and turns the others down.
+model SlotApplication {
+  id          String                @id @default(cuid())
+  slotId      String
+  slot        OpenSlot              @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistName  String
+  spotifyUrl  String?
+  instagram   String?
+  message     String?
+  status      SlotApplicationStatus @default(PENDING)
+  createdAt   DateTime              @default(now())
+  respondedAt DateTime?
+
+  @@unique([slotId, userId])
   @@index([userId, createdAt])
 }
 
