@@ -49,6 +49,7 @@ const CREAM = "#fbf4e3";
 const GROUND = "#f2e8d3";
 const PARK = "#a6d9b9";
 const ROAD = "#a7a3ad";
+const HOUSE = "#f6d7c2";
 const WATER = "#9cc6e6";
 // The H palette, one per building: pink, lilac, sky, butter, peach, mint.
 // Softened, as the HMap blocks are, so the map is easy on the eyes and the pins stand out.
@@ -223,28 +224,35 @@ const STYLE: StyleSpecification = {
       "source-layer": "building",
       minzoom: 14,
       paint: {
+        // Houses (low buildings) in one calm colour so streets read as blocks; bigger buildings in
+        // the H pastels.
         "fill-color": [
-          "match",
+          "case",
+          ["<=", ["coalesce", ["get", "render_height"], 6], 10],
+          HOUSE,
           [
-            "%",
+            "match",
             [
-              "+",
-              ["to-number", ["id"], 0],
-              ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]],
+              "%",
+              [
+                "+",
+                ["to-number", ["id"], 0],
+                ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]],
+              ],
+              6,
             ],
-            6,
+            0,
+            BLOCKS[0]!,
+            1,
+            BLOCKS[1]!,
+            2,
+            BLOCKS[2]!,
+            3,
+            BLOCKS[3]!,
+            4,
+            BLOCKS[4]!,
+            BLOCKS[5]!,
           ],
-          0,
-          BLOCKS[0]!,
-          1,
-          BLOCKS[1]!,
-          2,
-          BLOCKS[2]!,
-          3,
-          BLOCKS[3]!,
-          4,
-          BLOCKS[4]!,
-          BLOCKS[5]!,
         ],
       },
     },
@@ -277,12 +285,6 @@ const STYLE: StyleSpecification = {
       },
     },
     {
-      id: "live-edge",
-      type: "line",
-      source: "live",
-      paint: { "line-color": INK, "line-width": 2.5 },
-    },
-    {
       id: "live",
       type: "fill-extrusion",
       source: "live",
@@ -306,13 +308,22 @@ const STYLE: StyleSpecification = {
         "text-field": ["upcase", ["coalesce", ["get", "name:en"], ["get", "name"]]],
         "text-font": ["Noto Sans Bold"],
         // Along the road, a little bigger and bolder than before so they read easily.
-        "text-size": 13,
+        "text-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          14,
+          ["match", ["get", "class"], ["primary", "secondary", "trunk"], 13, 12],
+          17,
+          ["match", ["get", "class"], ["primary", "secondary", "trunk"], 18, 16],
+        ],
         "text-letter-spacing": 0.06,
         "text-max-angle": 30,
         "symbol-spacing": 400,
       },
       // A light blue highlight round the letters, which bends with the road.
-      paint: { "text-color": INK, "text-halo-color": "#d9ecfa", "text-halo-width": 3 },
+      // Pure black bold letters on a light blue highlight that bends with the road.
+      paint: { "text-color": "#000000", "text-halo-color": "#eaf4fc", "text-halo-width": 4 },
     },
   ],
 };
@@ -411,7 +422,7 @@ const LANDMARKS: Landmark[] = [
     id: "lm-cn-tower",
     name: "CN Tower",
     at: [43.642566, -79.387057],
-    plinth: { height: 30, color: "#d6cbee", r: 18 },
+    plinth: { height: 22, color: "#d6cbee", r: 48 },
     parts: [
       { r: 9, base: 30, height: 335, color: "#fbf4e3" },
       { r: 24, base: 335, height: 350, color: "#c8714f" },
@@ -443,7 +454,8 @@ const LANDMARKS: Landmark[] = [
 ];
 
 /** The landmarks as map points, so their real outlines can be looked up like a venue's. */
-const LANDMARK_POINTS = LANDMARKS.map((l) => ({
+// (Not the CN Tower: its mapped outline is smaller than its base, so its round base is used.)
+const LANDMARK_POINTS = LANDMARKS.filter((l) => l.id !== "lm-cn-tower").map((l) => ({
   id: l.id,
   name: l.name,
   latitude: l.at[0],
