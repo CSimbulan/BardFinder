@@ -31,7 +31,6 @@ async function showOnNow(page: Page, venueId: string, title: string) {
   const input = {
     venueId,
     title,
-    artistName: title,
     date: start.date,
     startTime: start.clock,
     // Earlier than the start means after midnight.
@@ -63,7 +62,8 @@ test.describe("standing at the Horseshoe", () => {
   test("the map offers a check-in nearby during a show, and today's quests can be claimed", async ({
     page,
   }) => {
-    await devSignIn(page);
+    // An admin, so the show they put on needs no venue's yes.
+    await devSignIn(page, { admin: true });
     await expect(page.getByText("⭐ 0")).toBeVisible();
     await showOnNow(page, "v1", "E2E Nearby Night");
     await page.reload();
@@ -110,7 +110,8 @@ test.describe("on a venue's page", () => {
     page,
     context,
   }) => {
-    await devSignIn(page);
+    // An admin, so the show they put on needs no venue's yes.
+    await devSignIn(page, { admin: true });
     await showOnNow(page, "v1", "E2E Venue Night");
     await page.goto("/venue/v1");
     await page.getByRole("button", { name: /I'm Here — Check In/ }).click();

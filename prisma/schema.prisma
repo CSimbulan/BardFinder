@@ -286,8 +286,11 @@ enum EventStatus {
   ACTIVE
   CANCELLED
   HIDDEN
-  /// A user's event waiting for an admin (only while USER_EVENTS_NEED_APPROVAL is on).
+  /// A player's show waiting for its venue to say yes: the venue's owner, or an admin when
+  /// nobody runs the venue.
   PENDING
+  /// The venue said no. Its creator can pick another venue, which asks again.
+  DECLINED
   /// An imported event its source stopped listing (set and cleared by the import, never by an
   /// admin, so the import never undoes an admin's HIDDEN).
   REMOVED
@@ -297,33 +300,36 @@ enum EventStatus {
 }
 
 model Event {
-  id            String      @id @default(cuid())
-  source        EventSource
+  id              String      @id @default(cuid())
+  source          EventSource
   /// The source's own id (Ticketmaster's), null for user events.
-  externalId    String?
-  title         String
-  artistName    String
-  description   String?
-  venueId       String
-  venue         Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  startsAt      DateTime
-  doorsAt       DateTime?
-  endsAt        DateTime?
-  genres        String[]    @default([])
-  priceMinCents Int?
-  priceMaxCents Int?
-  ticketUrl     String?
-  imageUrl      String?
-  isFeatured    Boolean     @default(false)
+  externalId      String?
+  title           String
+  artistName      String
+  description     String?
+  venueId         String
+  venue           Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  startsAt        DateTime
+  doorsAt         DateTime?
+  endsAt          DateTime?
+  genres          String[]    @default([])
+  priceMinCents   Int?
+  priceMaxCents   Int?
+  ticketUrl       String?
+  imageUrl        String?
+  isFeatured      Boolean     @default(false)
   /// The artist's links: { spotify, instagram, website, bandcamp, soundcloud }.
-  links         Json        @default("{}")
-  createdById   String?
-  createdBy     User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  status        EventStatus @default(ACTIVE)
+  links           Json        @default("{}")
+  createdById     String?
+  createdBy       User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  status          EventStatus @default(ACTIVE)
+  /// The venue that said yes to this show (or the one its owner or an admin made it at). A show
+  /// moved to another venue asks that venue again.
+  approvedVenueId String?
   /// For imported events: the last sync that still listed it.
-  lastSeenAt    DateTime?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  lastSeenAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   /// Bands use it to ask to join the lineup (player events only; made when the organiser asks).
   inviteCode String? @unique

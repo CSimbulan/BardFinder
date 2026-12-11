@@ -4,9 +4,9 @@ import { devSignIn } from "./helpers";
 // Artist profiles and lineups: a band makes its profile, an organiser invites it and adds
 // themselves, another band asks with the invite code, and the show's page lists the running order.
 
-async function player(browser: Browser, label: string, name: string) {
+async function player(browser: Browser, label: string, name: string, admin = false) {
   const page = await (await browser.newContext()).newPage();
-  await devSignIn(page, { label, name });
+  await devSignIn(page, { label, name, admin });
   return page;
 }
 
@@ -37,20 +37,21 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
     "https://open.spotify.com/artist/testers",
   );
 
-  // Ann organises a show, makes her own profile, and builds the lineup.
-  const ann = await player(browser, "ann", "Ann Bard");
+  // Ann organises a show, makes her own profile, and builds the lineup. She's an admin, so the
+  // show needs no venue's yes (events.spec.ts covers that).
+  const ann = await player(browser, "ann", "Ann Bard", true);
   await ann.goto("/profile/artist");
   await ann.getByLabel("ARTIST / BAND NAME *").fill(organisers);
   await ann.getByRole("button", { name: "Create Profile" }).click();
   await expect(ann.getByRole("heading", { name: organisers })).toBeVisible();
   await ann.goto("/create-event");
   await ann.getByLabel("EVENT NAME *").fill("E2E Lineup Night");
-  await ann.getByLabel("ARTIST *").fill("Various Artists");
   await ann.getByLabel("VENUE NAME *").fill("Horseshoe");
   await ann.getByRole("option", { name: /The Horseshoe Tavern/ }).click();
   await ann.getByRole("button", { name: "Create Event →" }).click();
-  await ann.getByRole("button", { name: "🎤 View Event" }).click();
-  await ann.getByRole("link", { name: "🎸 Manage Lineup" }).click();
+  await expect(ann.getByText("Your event is live. Now invite bands to play.")).toBeVisible();
+  await ann.getByRole("button", { name: "🎸 Invite Bands" }).click();
+  await expect(ann).toHaveURL(/\/lineup$/);
   await expect(ann.getByRole("heading", { name: /RUNNING ORDER \(0\)/ })).toBeVisible();
 
   await ann.getByLabel("SEARCH BY NAME").fill(`lineup testers ${run}`);

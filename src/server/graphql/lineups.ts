@@ -12,7 +12,8 @@ import {
 } from "../../lib/artists";
 import { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
-import { managesEvent } from "../events/access";
+import { managesEvent, syncHeadliner } from "../events/access";
+import { notify } from "../notify";
 import { hitLimit } from "../rate-limit";
 import { torontoDayRange } from "../venues/queries";
 import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
@@ -463,6 +464,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           }
           await tx.lineupSlot.create({ data: { eventId, artistId, status: "INVITED" } });
         });
+        await syncHeadliner(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -526,6 +528,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           });
           return event.id;
         });
+        await syncHeadliner(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -534,7 +537,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
       args: { slotId: t.arg.id({ required: true }), accept: t.arg.boolean({ required: true }) },
       resolve: async (_root, { slotId, accept }, ctx) => {
         const userId = requireUserId(ctx);
-        await db().$transaction(async (tx) => {
+        const eventId = await db().$transaction(async (tx) => {
           const slot = await tx.lineupSlot.findFirst({
             where: { id: String(slotId), status: "INVITED", artist: { userId } },
           });
@@ -542,11 +545,24 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           await lockEvent(tx, slot.eventId);
           if (!accept) {
             await tx.lineupSlot.delete({ where: { id: slot.id } });
-            return;
+            return slot.eventId;
           }
           const event = await tx.event.findUniqueOrThrow({ where: { id: slot.eventId } });
           if (!["ACTIVE", "PENDING"].includes(event.status) || event.startsAt < startOfToday()) {
             throw badInput("This show isn't on any more");
+          }
+          const band = await tx.artistProfile.findUniqueOrThrow({ where: { id: slot.artistId } });
+          if (event.createdById && event.createdById !== userId) {
+            await notify(
+              [event.createdById],
+              {
+                kind: "LINEUP",
+                title: `${band.name} is playing ${event.title}`,
+                body: "They said yes to your invite. Give them a set time on the lineup page.",
+                link: `/event/${event.id}/lineup`,
+              },
+              { tx },
+            );
           }
           await tx.lineupSlot.update({
             where: { id: slot.id },
@@ -556,7 +572,9 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
               respondedAt: new Date(),
             },
           });
+          return slot.eventId;
         });
+        await syncHeadliner(db(), eventId);
         return true;
       },
     }),
@@ -570,6 +588,24 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           const slot = await organisedSlot(tx, userId, String(slotId));
           if (slot.status !== "REQUESTED") throw notFound("Request");
           await lockEvent(tx, slot.eventId);
+          const [band, show] = await Promise.all([
+            tx.artistProfile.findUniqueOrThrow({ where: { id: slot.artistId } }),
+            tx.event.findUniqueOrThrow({ where: { id: slot.eventId }, select: { title: true } }),
+          ]);
+          await notify(
+            [band.userId],
+            {
+              kind: "LINEUP",
+              title: approve
+                ? `${band.name} is on the lineup for ${show.title}`
+                : `${show.title} said no to ${band.name}`,
+              body: approve
+                ? "The organiser said yes to your request to play."
+                : "The organiser can't fit you on this lineup.",
+              link: `/event/${slot.eventId}`,
+            },
+            { tx },
+          );
           if (!approve) {
             await tx.lineupSlot.delete({ where: { id: slot.id } });
           } else {
@@ -585,6 +621,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           }
           return slot.eventId;
         });
+        await syncHeadliner(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -612,6 +649,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         const closed = lineupClosed(slot.event);
         if (closed) throw badInput(closed);
         await db().lineupSlot.delete({ where: { id: slot.id } });
+        await syncHeadliner(db(), slot.eventId);
         return true;
       },
     }),
@@ -640,6 +678,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           }
           return slot.eventId;
         });
+        await syncHeadliner(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -669,6 +708,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           await tx.lineupSlot.update({ where: { id: slot.id }, data: { setStartsAt, setMinutes } });
           return slot.eventId;
         });
+        await syncHeadliner(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),

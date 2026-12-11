@@ -211,6 +211,12 @@ describe("claiming a venue", () => {
     expect((await refused(CLAIM, { venueId: "v1", input: claimForm }, ann)).message).toMatch(
       /pending claim/,
     );
+    // Each claim is a notice in the admins' Inbox.
+    const adminNotices = await db().notification.findMany({ where: { userId: admin } });
+    expect(adminNotices.map((n) => [n.title, n.link])).toEqual([
+      ["Someone wants to run The Horseshoe Tavern", "/admin"],
+      ["Someone wants to run The Horseshoe Tavern", "/admin"],
+    ]);
     const queue = await ok(`{ pendingVenueClaims { contactEmail venue { id } } }`, {}, admin);
     expect(queue.pendingVenueClaims[0]).toEqual({
       contactEmail: "ann@horseshoe.example",
@@ -320,6 +326,9 @@ describe("Request to Play and open slots", () => {
     const application = { artistName: "The Rest Stops", message: "Free that night!" };
     const { applyToSlot } = await ok(APPLY, { slotId: slot.id, input: application }, ann);
     expect(applyToSlot.appliedByMe).toBe(true);
+    // The venue's manager hears about it in their Inbox.
+    const notices = await db().notification.findMany({ where: { userId: owner } });
+    expect(notices.map((n) => n.title)).toContain("The Rest Stops applied for Opening Act Wanted");
     expect((await refused(APPLY, { slotId: slot.id, input: application }, ann)).message).toMatch(
       /already applied/,
     );

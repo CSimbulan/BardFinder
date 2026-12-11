@@ -44,7 +44,8 @@ test("an artist's page lists their shows; the Calendar shows today's", async ({ 
 });
 
 test("create an event, edit it, then cancel it", async ({ page }) => {
-  await devSignIn(page);
+  // An admin, so it goes on without waiting for the venue (the next test covers that).
+  await devSignIn(page, { admin: true });
   await page.goto("/my-events");
   await page.getByRole("tab", { name: /My Shows/ }).click();
   await page.getByRole("button", { name: "+ Create New Event" }).click();
@@ -56,7 +57,6 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Give the event a name");
 
   await page.getByLabel("EVENT NAME *").fill("E2E Jazz Jam");
-  await page.getByLabel("ARTIST *").fill("The E2E Quartet");
   await page.getByLabel("VENUE NAME *").fill("Horseshoe");
   await page.getByRole("option", { name: /The Horseshoe Tavern/ }).click();
   // Free by default, with the price greyed out; a paid show needs a price and a ticket link.
@@ -71,6 +71,8 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await page.getByLabel("TICKET LINK").fill("https://tickets.example.com/jazz");
   await create.click();
   await expect(page.getByRole("heading", { name: "Event Created!" })).toBeVisible();
+  // There's no artist to type: bands are invited to the lineup.
+  await expect(page.getByRole("button", { name: "🎸 Invite Bands" })).toBeVisible();
 
   await page.getByRole("button", { name: "🎤 View Event" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E Jazz Jam" })).toBeVisible();
@@ -99,7 +101,7 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await expect(page.getByRole("button", { name: "⏸️ Unpublish to Change" })).toBeVisible();
 
   // It's on Discover for everyone.
-  const card = await findShow(page, "The E2E Quartet");
+  const card = await findShow(page, "E2E Jazz Jam 2");
   await expect(card.getByText("📍 The Horseshoe Tavern")).toBeVisible();
 
   // Cancel it from My Shows.
@@ -112,8 +114,44 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
 
   await page.goto("/discover");
-  await page.getByRole("searchbox", { name: "Search shows" }).fill("The E2E Quartet");
+  await page.getByRole("searchbox", { name: "Search shows" }).fill("E2E Jazz Jam 2");
   await expect(page.getByText("No shows found")).toBeVisible();
+});
+
+test("a show at someone else's venue waits for the venue's yes in the Inbox", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  // Chromium and Firefox share one database on CI: a title unique to this run.
+  const title = `E2E Request Night ${Math.random().toString(36).slice(2, 6)}`;
+  const ann = await (await browser.newContext()).newPage();
+  await devSignIn(ann, { label: "ann" });
+  await ann.goto("/create-event");
+  await ann.getByLabel("EVENT NAME *").fill(title);
+  await ann.getByLabel("VENUE NAME *").fill("Horseshoe");
+  await ann.getByRole("option", { name: /The Horseshoe Tavern/ }).click();
+  await ann.getByRole("button", { name: "Create Event →" }).click();
+  await expect(ann.getByRole("heading", { name: "Request Sent!" })).toBeVisible();
+  await expect(ann.getByText(/We asked The Horseshoe Tavern to say yes/)).toBeVisible();
+  await ann.getByRole("button", { name: "🎤 View Event" }).click();
+  await expect(ann.getByText(/^Waiting for the venue to say yes/)).toBeVisible();
+  const showUrl = ann.url();
+
+  // Nobody runs the Horseshoe, so an admin answers, from the Inbox.
+  const admin = await (await browser.newContext()).newPage();
+  await devSignIn(admin, { label: "admin", admin: true });
+  await admin.getByRole("link", { name: /^Inbox, \d+ new$/ }).click();
+  const requests = admin.getByRole("region", { name: "Requests" });
+  await expect(requests.getByText(`🎤 ${title} at The Horseshoe Tavern?`)).toBeVisible();
+  await requests.getByRole("button", { name: `Say Yes: ${title}` }).click();
+  await expect(admin.getByText(`${title} is on`)).toBeVisible();
+
+  // Ann hears about it, and the show is on.
+  await ann.goto("/inbox");
+  await expect(ann.getByText(`The Horseshoe Tavern said yes to ${title}`)).toBeVisible();
+  await ann.goto(showUrl);
+  await expect(ann.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(ann.getByText(/^Waiting for the venue/)).toBeHidden();
 });
 
 test("the map lists tonight's shows and filters pins by genre", async ({ page }) => {

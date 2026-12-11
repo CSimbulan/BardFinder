@@ -2,7 +2,6 @@
 // them), shared by the pages (to say what's wrong before sending) and the server (which decides).
 import { z } from "zod";
 import { EVENT_GENRES } from "./events";
-import { containsBadWord } from "./name-filter";
 import { addDays, torontoDay } from "./toronto-time";
 
 /** The kinds of place Add Venue offers. `secure` ones need a social link and more confirmations. */
@@ -88,12 +87,7 @@ export const CLAIM_ROLES = [
 /** How far ahead a preferred date or open slot can be. */
 const DAYS_AHEAD = 365;
 
-const text = (max: number, tooLong: string) =>
-  z
-    .string()
-    .trim()
-    .max(max, tooLong)
-    .refine((value) => !containsBadWord(value), "Please keep it friendly");
+const text = (max: number, tooLong: string) => z.string().trim().max(max, tooLong);
 
 const required = (max: number, label: string, missing: string) =>
   text(max, `Keep ${label} to ${max} characters`).pipe(z.string().min(1, missing));

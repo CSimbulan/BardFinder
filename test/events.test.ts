@@ -49,7 +49,6 @@ const today = () => torontoDay();
 const form = (changes: Record<string, unknown> = {}) => ({
   venueId: "v1",
   title: "Queen West Punk Night",
-  artistName: "The Rest Stops",
   date: addDays(today(), 1),
   startTime: "21:00",
   doorsTime: "20:00",
@@ -94,20 +93,37 @@ const GOING = `{ myRsvpEvents { id status } }`;
 
 const ids = (list: { id: string }[]) => list.map((e) => e.id);
 
+const ANSWER = `mutation ($id: ID!, $accept: Boolean!) {
+  respondToShowRequest(id: $id, accept: $accept) { id status }
+}`;
+const REQUESTS = `{ showRequests { id title venue { id } } }`;
+
+/** Creates a show and has its venue say yes, so it's on: what most tests start from. */
+async function createShow(input: Record<string, unknown>, userId: string) {
+  const { createEvent } = await ok(CREATE, { input }, userId);
+  await db().event.update({
+    where: { id: createEvent.id },
+    data: { status: "ACTIVE", approvedVenueId: createEvent.venue.id },
+  });
+  return { createEvent: { ...createEvent, status: "ACTIVE" } };
+}
+
 beforeEach(async () => {
   await seedHandPickedVenues(db());
 });
 
 describe("creating an event", () => {
-  it("saves it with Toronto times and shows it everywhere straight away", async () => {
+  it("saves it with Toronto times, and shows it everywhere once the venue says yes", async () => {
     const ann = await newUser("ann");
+    const admin = await newUser("admin", { admin: true });
     const day = addDays(today(), 1);
     const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
 
     expect(event).toMatchObject({
       title: "Queen West Punk Night",
-      artistName: "The Rest Stops",
-      status: "ACTIVE",
+      // No artist is typed: it's the title until a band is on the lineup.
+      artistName: "Queen West Punk Night",
+      status: "PENDING",
       startsAt: torontoTime(day, "21:00").toISOString(),
       doorsAt: torontoTime(day, "20:00").toISOString(),
       // 1 AM is after midnight: the next day.
@@ -121,6 +137,16 @@ describe("creating an event", () => {
     });
 
     const bob = await newUser("bob");
+    // Nobody runs the Horseshoe, so it waits for an admin, out of every list.
+    expect(ids((await ok(UPCOMING, {}, bob)).upcomingEvents)).toEqual([]);
+    expect((await ok(EVENT, { id: event.id }, bob)).event).toBeNull();
+    expect(ids((await ok(REQUESTS, {}, admin)).showRequests)).toEqual([event.id]);
+    expect((await ok(ANSWER, { id: event.id, accept: true }, admin)).respondToShowRequest).toEqual({
+      id: event.id,
+      status: "ACTIVE",
+    });
+    expect(await inboxOf(ann)).toEqual(["The Horseshoe Tavern said yes to Queen West Punk Night"]);
+
     expect(ids((await ok(UPCOMING, {}, bob)).upcomingEvents)).toEqual([event.id]);
     const between = await ok(
       `query ($from: String!, $to: String!) { eventsBetween(from: $from, to: $to) { id } }`,
@@ -130,7 +156,7 @@ describe("creating an event", () => {
     expect(ids(between.eventsBetween)).toEqual([event.id]);
     const artist = await ok(
       `query ($name: String!) { artistEvents(name: $name) { id } }`,
-      { name: "the rest stops" },
+      { name: "queen west punk night" },
       bob,
     );
     expect(ids(artist.artistEvents)).toEqual([event.id]);
@@ -166,8 +192,6 @@ describe("creating an event", () => {
     [{ endTime: null }, "Pick an end time"],
     [{ doorsTime: "22:00" }, "Doors should open before the show starts"],
     [{ title: "   " }, "Give the event a name"],
-    [{ artistName: "" }, "Say who's playing"],
-    [{ title: "Shit Show" }, "Please keep it friendly"],
     [{ genre: "polka" }, "Pick a genre from the list"],
     [{ price: -5 }, "The price can't be negative"],
     [{ price: 0 }, "Enter the ticket price, or make the show free"],
@@ -238,7 +262,7 @@ describe("editing and cancelling", () => {
   it("lets only the creator edit, until the show is cancelled", async () => {
     const ann = await newUser("ann");
     const bob = await newUser("bob");
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
 
     expect(await refused(UPDATE, { id: event.id, input: form() }, bob)).toMatchObject({
       code: "NOT_FOUND",
@@ -271,7 +295,7 @@ describe("editing and cancelling", () => {
   it("keeps a cancelled show for people going, but takes it out of the lists", async () => {
     const ann = await newUser("ann");
     const bob = await newUser("bob");
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
     await ok(RSVP, { id: event.id, going: true }, bob);
     await ok(CANCEL, { id: event.id }, ann);
 
@@ -291,7 +315,7 @@ describe("editing and cancelling", () => {
     const ann = await newUser("ann");
     const bob = await newUser("bob");
     const admin = await newUser("admin", { admin: true });
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
 
     expect(await refused(HIDE, { id: event.id }, bob)).toMatchObject({ code: "FORBIDDEN" });
     expect((await ok(HIDE, { id: event.id }, admin)).hideEvent.status).toBe("HIDDEN");
@@ -308,7 +332,7 @@ describe("editing and cancelling", () => {
   it("lets admins put a hidden show back", async () => {
     const ann = await newUser("ann");
     const admin = await newUser("admin", { admin: true });
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
     await ok(HIDE, { id: event.id }, admin);
 
     const HIDDEN_LIST = `{ adminHiddenEvents { id } }`;
@@ -330,7 +354,7 @@ describe("editing and cancelling", () => {
     const bob = await newUser("bob");
     const admin = await newUser("admin", { admin: true });
     await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
 
     const canEdit = async (who: string) =>
       (await ok(CAN_EDIT, { id: event.id }, who)).event.canEdit;
@@ -355,7 +379,7 @@ describe("editing and cancelling", () => {
     const ann = await newUser("ann");
     const bob = await newUser("bob");
     const band = await newUser("band");
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
     await ok(RSVP, { id: event.id, going: true }, bob);
     const artist = await db().artistProfile.create({
       data: { userId: band, name: "The Rest Stops", genre: "punk" },
@@ -406,7 +430,7 @@ describe("editing and cancelling", () => {
     const ann = await newUser("ann");
     const bob = await newUser("bob");
     const cat = await newUser("cat");
-    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    const { createEvent: event } = await createShow(form(), ann);
     await ok(RSVP, { id: event.id, going: true }, bob);
 
     expect(await refused(UNPUBLISH, { id: event.id }, cat)).toMatchObject({ code: "NOT_FOUND" });
@@ -435,6 +459,79 @@ describe("editing and cancelling", () => {
     expect((await refused(PUBLISH, { id: event.id }, ann)).message).toBe(
       "This show is already published",
     );
+  });
+});
+
+describe("venues saying yes", () => {
+  const UNREAD = `{ inboxUnread }`;
+
+  it("asks whoever runs the venue; a no can go elsewhere and ask again", async () => {
+    const ann = await newUser("ann");
+    const owner = await newUser("owner");
+    const admin = await newUser("admin", { admin: true });
+    await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
+    const { createEvent: event } = await ok(CREATE, { input: form() }, ann);
+    expect(event.status).toBe("PENDING");
+
+    // The owner answers it, not the admins (they only answer for venues nobody runs).
+    expect(ids((await ok(REQUESTS, {}, owner)).showRequests)).toEqual([event.id]);
+    expect((await ok(UNREAD, {}, owner)).inboxUnread).toBe(1);
+    expect((await ok(REQUESTS, {}, admin)).showRequests).toEqual([]);
+    expect((await ok(`{ event(id: "${event.id}") { canDecide } }`, {}, owner)).event).toEqual({
+      canDecide: true,
+    });
+    expect(await refused(ANSWER, { id: event.id, accept: true }, ann)).toMatchObject({
+      code: "NOT_FOUND",
+    });
+
+    await ok(ANSWER, { id: event.id, accept: false }, owner);
+    expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("DECLINED");
+    expect(await inboxOf(ann)).toEqual(["The Horseshoe Tavern said no to Queen West Punk Night"]);
+    expect((await ok(REQUESTS, {}, owner)).showRequests).toEqual([]);
+    expect(await refused(ANSWER, { id: event.id, accept: true }, owner)).toMatchObject({
+      message: "This show isn't waiting for an answer",
+    });
+
+    // Another venue (nobody runs the Rex, v2): the admins get asked.
+    const moved = await ok(UPDATE, { id: event.id, input: form({ venueId: "v2" }) }, ann);
+    expect(moved.updateEvent.venue.id).toBe("v2");
+    expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("PENDING");
+    expect(ids((await ok(REQUESTS, {}, admin)).showRequests)).toEqual([event.id]);
+    await ok(ANSWER, { id: event.id, accept: true }, admin);
+    expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("ACTIVE");
+  });
+
+  it("goes straight on for whoever runs the venue, and for admins", async () => {
+    const owner = await newUser("owner");
+    const admin = await newUser("admin", { admin: true });
+    await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
+    const mine = await ok(CREATE, { input: form() }, owner);
+    expect(mine.createEvent.status).toBe("ACTIVE");
+    const theirs = await ok(CREATE, { input: form({ venueId: "v2" }) }, admin);
+    expect(theirs.createEvent.status).toBe("ACTIVE");
+  });
+
+  it("asks the new venue when an approved show moves, and when a draft comes back", async () => {
+    const ann = await newUser("ann");
+    const owner = await newUser("owner");
+    await db().venue.update({ where: { id: "v2" }, data: { ownerId: owner } });
+    const { createEvent: event } = await createShow(form(), ann);
+
+    // Changing the time at the same venue doesn't ask again.
+    await ok(UPDATE, { id: event.id, input: form({ startTime: "21:30" }) }, ann);
+    expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("ACTIVE");
+
+    // Unpublished, moved to v2, then published: it waits for v2's owner.
+    await ok(UNPUBLISH, { id: event.id }, ann);
+    await ok(UPDATE, { id: event.id, input: form({ venueId: "v2" }) }, ann);
+    expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("DRAFT");
+    expect((await ok(PUBLISH, { id: event.id }, ann)).publishEvent.status).toBe("PENDING");
+    expect(ids((await ok(REQUESTS, {}, owner)).showRequests)).toEqual([event.id]);
+    await ok(ANSWER, { id: event.id, accept: true }, owner);
+
+    // Back to v1: only the venue it was last approved at counts, so v1 is asked again.
+    await ok(UPDATE, { id: event.id, input: form({ venueId: "v1" }) }, ann);
+    expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("PENDING");
   });
 });
 

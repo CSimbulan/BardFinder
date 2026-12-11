@@ -445,6 +445,25 @@ export function VenueScreen({ id }: { id: string }) {
           >
             🗺️ Get Directions
           </a>
+          <Link
+            href={`/?venue=${encodeURIComponent(venue.id)}`}
+            style={{
+              padding: "13px",
+              background: "rgba(10,10,30,0.9)",
+              border: "1px solid rgba(168,85,247,0.3)",
+              borderRadius: "1rem",
+              color: "#d8b4fe",
+              fontWeight: 700,
+              fontSize: "13px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              textDecoration: "none",
+            }}
+          >
+            📌 Show on Map
+          </Link>
           {venue.phone && (
             <a
               href={`tel:${venue.phone}`}

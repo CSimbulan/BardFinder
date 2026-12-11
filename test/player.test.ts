@@ -102,15 +102,9 @@ describe("making a character", () => {
     expect(data.createCharacter.favoriteGenres).toEqual(["punk"]);
   });
 
-  it("refuses rude names as whole words, not innocent ones", async () => {
+  it("takes any name: there's no word filter", async () => {
     const ann = await newUser("ann");
-    for (const name of ["shit head", "F.U.C.K", "big ASS"]) {
-      expect((await refused(CREATE, { name, character: LOOK }, ann)).message).toBe(
-        "Please choose an appropriate name!",
-      );
-    }
-    // The old filter refused this because of letters inside the words.
-    await ok(CREATE, { name: "Classical Bass Dickens", character: LOOK }, ann);
+    await ok(CREATE, { name: "Big Shit Energy", character: LOOK }, ann);
   });
 
   it("refuses looks the character screen doesn't offer, and empty or long names", async () => {
@@ -170,10 +164,10 @@ describe("the profile", () => {
     expect((await profileOf(ann)).playerName).toBe("Queen West");
   });
 
-  it("refuses genres that aren't on the list, and rude names", async () => {
+  it("refuses genres that aren't on the list", async () => {
     const ann = await playerWithCharacter("ann");
     await refused(UPDATE_PROFILE, { genres: ["jazz", "polka-ish"] }, ann);
-    await refused(UPDATE_PROFILE, { name: "cunt" }, ann);
+    await refused(UPDATE_PROFILE, { name: "   " }, ann);
     expect(await profileOf(ann)).toMatchObject({ playerName: "ann", favoriteGenres: GENRES });
   });
 

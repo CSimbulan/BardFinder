@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { genreLabel } from "@/lib/character";
 import { genreColor, showDay, showTime } from "@/lib/events";
@@ -233,13 +233,30 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
   );
 }
 
-/** The next four shows here after tonight. */
+/** How many future shows the venue page lists before "Show all". */
+const UPCOMING_SHOWN = 5;
+
+/** Every future show here after tonight, the first few until "Show all". */
 export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
-  if (events.length === 0) return null;
+  const [all, setAll] = useState(false);
+  if (events.length === 0) {
+    return (
+      <section style={{ ...sectionCard, border: "1px solid rgba(255,255,255,0.07)" }}>
+        <h2 style={{ ...sectionTitle, margin: "0 0 8px" }}>FUTURE SHOWS</h2>
+        <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+          Nothing booked here yet.
+        </p>
+      </section>
+    );
+  }
+  const shown = all ? events : events.slice(0, UPCOMING_SHOWN);
   return (
-    <section style={{ ...sectionCard, border: "1px solid rgba(255,255,255,0.07)" }}>
-      <h2 style={{ ...sectionTitle, margin: "0 0 12px" }}>UPCOMING SHOWS</h2>
-      {events.slice(0, 4).map((e) => (
+    <section
+      aria-label="Future shows"
+      style={{ ...sectionCard, border: "1px solid rgba(255,255,255,0.07)" }}
+    >
+      <h2 style={{ ...sectionTitle, margin: "0 0 12px" }}>FUTURE SHOWS ({events.length})</h2>
+      {shown.map((e) => (
         <div
           key={e.id}
           style={{
@@ -251,21 +268,38 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
             borderBottom: "1px solid rgba(255,255,255,0.04)",
           }}
         >
-          <div style={{ minWidth: 0 }}>
-            <Link href={artistPath(e.artistName)} style={{ textDecoration: "none" }}>
-              <p style={{ color: "white", fontWeight: 700, margin: "0 0 2px", fontSize: "13px" }}>
-                {e.artistName}
-              </p>
-            </Link>
+          <Link href={`/event/${e.id}`} style={{ textDecoration: "none", minWidth: 0 }}>
+            <p style={{ color: "white", fontWeight: 700, margin: "0 0 2px", fontSize: "13px" }}>
+              {e.title}
+            </p>
             <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
               {showDay(e.startsAt)} · {showTime(e.startsAt)}
+              {e.artistName !== e.title ? ` · 🎤 ${e.artistName}` : ""}
             </p>
-          </div>
+          </Link>
           <span style={{ color: priceColor(e), fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>
             {priceText(e)}
           </span>
         </div>
       ))}
+      {events.length > UPCOMING_SHOWN && (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          style={{
+            marginTop: 10,
+            background: "none",
+            border: "none",
+            color: "#67e8f9",
+            fontWeight: 700,
+            fontSize: "12px",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          {all ? "Show fewer" : `Show all ${events.length}`}
+        </button>
+      )}
     </section>
   );
 }

@@ -1,7 +1,6 @@
 // A player's character and public profile: the choices the character screens offer, and the rules
 // the server checks them against (the same zod schemas validate in the browser and on the server).
 import { z } from "zod";
-import { containsBadWord } from "./name-filter";
 
 export const SKIN_TONES = [
   "#FFDBB4",
@@ -77,8 +76,6 @@ export const genreLabel = (id: string) => id.replace(/_/g, " ");
 export const PLAYER_NAME_MAX = 24;
 export const DEFAULT_PLAYER_NAME = "Music Explorer";
 
-export const NAME_NOT_ALLOWED = "Please choose an appropriate name!";
-
 /** No control characters (new lines, tabs, invisible formatting). */
 const PRINTABLE = /^[^\p{Cc}\p{Cf}]*$/u;
 
@@ -88,8 +85,7 @@ export const playerNameSchema = z
   .trim()
   .min(1, "Choose a name")
   .max(PLAYER_NAME_MAX, `Names are at most ${PLAYER_NAME_MAX} characters`)
-  .regex(PRINTABLE, "Names can't contain special characters")
-  .refine((name) => !containsBadWord(name), NAME_NOT_ALLOWED);
+  .regex(PRINTABLE, "Names can't contain special characters");
 
 export const characterSchema = z.object({
   skin: z.enum(SKIN_TONES, "Pick a skin tone from the list"),
