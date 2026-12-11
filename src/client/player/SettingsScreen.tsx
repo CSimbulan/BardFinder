@@ -38,7 +38,7 @@ const rowStyle: CSSProperties = {
   background: "none",
   border: "none",
   textAlign: "left",
-  borderBottom: "1px solid rgba(255,255,255,0.05)",
+  borderBottom: "2px solid #241c2b",
   transition: "background 0.15s",
   color: "inherit",
   textDecoration: "none",
@@ -50,7 +50,7 @@ function RowContent({
   icon: Icon,
   label,
   sublabel,
-  color = "#22d3ee",
+  color = "#2f6584",
   danger,
   chevron = true,
 }: {
@@ -68,20 +68,20 @@ function RowContent({
           width: 36,
           height: 36,
           borderRadius: "10px",
-          background: danger ? "#ef444420" : `${color}18`,
-          border: `1px solid ${danger ? "#ef444430" : `${color}30`}`,
+          background: danger ? "#f2b2a6" : `${color}18`,
+          border: `1px solid ${danger ? "#241c2b" : `${color}30`}`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        <Icon size={16} color={danger ? "#ef4444" : color} aria-hidden="true" />
+        <Icon size={16} color={danger ? "#a83a2a" : color} aria-hidden="true" />
       </div>
       <div style={{ flex: 1 }}>
         <p
           style={{
-            color: danger ? "#fca5a5" : "white",
+            color: danger ? "#a83a2a" : "#241c2b",
             fontWeight: 700,
             fontSize: "14px",
             margin: "0 0 1px",
@@ -89,18 +89,16 @@ function RowContent({
         >
           {label}
         </p>
-        {sublabel && (
-          <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "11px", margin: 0 }}>{sublabel}</p>
-        )}
+        {sublabel && <p style={{ color: "#241c2b", fontSize: "11px", margin: 0 }}>{sublabel}</p>}
       </div>
-      {chevron && <ChevronRight size={16} color="rgba(255,255,255,0.25)" aria-hidden="true" />}
+      {chevron && <ChevronRight size={16} color="#5d5163" aria-hidden="true" />}
     </>
   );
 }
 
 const hover = {
   onMouseEnter: (e: React.MouseEvent<HTMLElement>) =>
-    (e.currentTarget.style.background = "rgba(255,255,255,0.03)"),
+    (e.currentTarget.style.background = "rgba(36,28,43,0.03)"),
   onMouseLeave: (e: React.MouseEvent<HTMLElement>) => (e.currentTarget.style.background = "none"),
 };
 
@@ -108,7 +106,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h2
       style={{
-        color: "rgba(255,255,255,0.3)",
+        color: "#5d5163",
         fontSize: "10px",
         fontWeight: 700,
         letterSpacing: "0.15em",
@@ -159,7 +157,7 @@ function PrivacySection() {
               ? "On: your friends see you on the map while the app is open"
               : "Off: only you see where you are"
           }
-          color="#f472b6"
+          color="#a8436b"
           chevron={false}
         />
         <span
@@ -168,7 +166,7 @@ function PrivacySection() {
             width: 40,
             height: 22,
             borderRadius: 11,
-            background: on ? "#22d3ee" : "rgba(255,255,255,0.15)",
+            background: on ? "#9cc6e6" : "rgba(36,28,43,0.15)",
             position: "relative",
             flexShrink: 0,
             transition: "background 0.2s",
@@ -182,7 +180,7 @@ function PrivacySection() {
               width: 16,
               height: 16,
               borderRadius: "50%",
-              background: "white",
+              background: "#fbf4e3",
               transition: "left 0.2s",
             }}
           />
@@ -201,7 +199,7 @@ function AppSection() {
       icon={Smartphone}
       label={install === "installed" ? "App Installed" : "Install App"}
       sublabel={INSTALL_NOTE[install]}
-      color="#22c55e"
+      color="#2f7048"
       chevron={install === "prompt"}
     />
   );
@@ -232,7 +230,7 @@ function AppSection() {
           icon={GraduationCap}
           label="Show Tutorial"
           sublabel="A quick tour of what you can do"
-          color="#fbbf24"
+          color="#8a6410"
         />
       </button>
       <Tutorial open={tutorial} onDone={() => setTutorial(false)} />
@@ -241,8 +239,8 @@ function AppSection() {
 }
 
 const card: CSSProperties = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(255,255,255,0.07)",
+  background: "rgba(251,244,227,0.9)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   overflow: "hidden",
   marginBottom: 12,
@@ -277,7 +275,7 @@ export function SettingsScreen({
           <div style={{ padding: "16px" }}>
             <h2
               style={{
-                color: "rgba(255,255,255,0.4)",
+                color: "#5d5163",
                 fontSize: "10px",
                 fontWeight: 700,
                 letterSpacing: "0.12em",
@@ -293,7 +291,7 @@ export function SettingsScreen({
                   width: 48,
                   height: 48,
                   borderRadius: "50%",
-                  background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                  background: "#9cc6e6",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -306,21 +304,21 @@ export function SettingsScreen({
               <div style={{ minWidth: 0 }}>
                 <p
                   style={{
-                    color: "white",
+                    color: "#241c2b",
                     fontWeight: 800,
                     margin: "0 0 2px",
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                   }}
                 >
                   {profile?.playerName ?? " "}
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+                <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                   Level {profile?.level ?? 1} · {profile?.checkInCount ?? 0} shows attended
                 </p>
                 {me && (
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.3)",
+                      color: "#5d5163",
                       fontSize: "11px",
                       margin: "4px 0 0",
                       overflowWrap: "anywhere",
@@ -361,7 +359,7 @@ export function SettingsScreen({
               icon={Info}
               label="BardFinder"
               sublabel="Version 1.0.0 · Made with ❤️ in Toronto"
-              color="#a855f7"
+              color="#5a4a94"
               chevron={false}
             />
           </div>
@@ -380,9 +378,7 @@ export function SettingsScreen({
             <RowContent icon={KeyRound} label="Change Password" chevron={!changingPassword} />
           </button>
           {changingPassword && (
-            <div
-              style={{ padding: "4px 16px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}
-            >
+            <div style={{ padding: "4px 16px 16px", borderBottom: "2px solid #241c2b" }}>
               <ChangePasswordForm />
             </div>
           )}
@@ -408,7 +404,7 @@ export function SettingsScreen({
 
         <p
           style={{
-            color: "rgba(255,255,255,0.2)",
+            color: "#5d5163",
             fontSize: "11px",
             textAlign: "center",
             marginTop: 16,
@@ -452,16 +448,16 @@ function DeleteAccountDialog({
         <h2
           id="delete-account-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.2rem",
             margin: 0,
           }}
         >
           Delete Account?
         </h2>
-        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
+        <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
           This deletes your character, points, coins, items, check-ins and RSVPs straight away. It
           can&apos;t be undone. Events you created stay up, without your name.
         </p>

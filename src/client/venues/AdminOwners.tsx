@@ -36,7 +36,7 @@ export function AdminOwners() {
         placeholder="Find any venue by name…"
         style={{ ...inputStyle, marginBottom: 10 }}
       />
-      <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: "0 0 10px" }}>
+      <p style={{ color: "#5d5163", fontSize: "12px", margin: "0 0 10px" }}>
         {search.length >= 2
           ? `Venues named like "${search}"`
           : "Venues with a manager or a request waiting"}
@@ -45,16 +45,14 @@ export function AdminOwners() {
         <div className="skeleton" style={{ height: 120, borderRadius: "1.25rem" }} />
       )}
       {data && venues.length === 0 && (
-        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", textAlign: "center" }}>
-          No venues found
-        </p>
+        <p style={{ color: "#5d5163", fontSize: "13px", textAlign: "center" }}>No venues found</p>
       )}
       {venues.map((v) => (
         <div
           key={v.id}
           style={{
-            background: "rgba(10,10,30,0.9)",
-            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(251,244,227,0.9)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "14px",
             marginBottom: 10,
@@ -63,9 +61,9 @@ export function AdminOwners() {
           <Link
             href={`/venue/${v.id}`}
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 800,
-              color: "white",
+              color: "#241c2b",
               fontSize: "14px",
               textDecoration: "none",
             }}
@@ -73,7 +71,7 @@ export function AdminOwners() {
             {v.name}
           </Link>
           {v.address && (
-            <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px", margin: "2px 0 8px" }}>
+            <p style={{ color: "#5d5163", fontSize: "11px", margin: "2px 0 8px" }}>
               📍 {v.address}
             </p>
           )}

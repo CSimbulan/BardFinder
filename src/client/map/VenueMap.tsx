@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { playerColor, walkSprite, type AvatarGear, type AvatarLook } from "@/client/avatar/draw";
 import { genreColor } from "@/lib/events";
-import { venueIcon, type MapVenue } from "@/lib/venues";
+import { venueGlyphSvg } from "@/lib/venue-glyphs";
+import type { MapVenue } from "@/lib/venues";
 
 export type LatLng = [number, number];
 
@@ -81,7 +82,7 @@ export default function VenueMap({
       zoomControl={false}
       attributionControl={false}
     >
-      <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png" />
+      <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png" />
       <RotationHandler onBearing={onBearing} />
       <Controls controlsRef={controlsRef} userLocation={userLocation} onBearing={onBearing} />
       <AnimationGate />
@@ -108,10 +109,10 @@ function FriendMarker({ friend }: { friend: MapFriend }) {
       "display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto";
     const dot = document.createElement("div");
     dot.style.cssText =
-      "width:14px;height:14px;border-radius:50%;background:#f472b6;border:2px solid white;box-shadow:0 0 10px #f472b6";
+      "width:14px;height:14px;border-radius:50%;background:#eea6bd;border:2px solid #241c2b";
     const tag = document.createElement("div");
     tag.style.cssText =
-      "background:rgba(10,10,30,0.85);color:white;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap";
+      "background:rgba(251,244,227,0.85);color:#241c2b;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap";
     tag.textContent = Array.from(friend.name).slice(0, 14).join("");
     el.append(dot, tag);
     return L.divIcon({ html: el, className: "", iconSize: [80, 34], iconAnchor: [40, 9] });
@@ -322,18 +323,18 @@ function pinIcon(type: string, live: boolean): L.DivIcon {
   const key = `${type}:${live}`;
   let icon = pinIcons.get(key);
   if (!icon) {
-    const emoji = venueIcon(type);
+    const glyph = venueGlyphSvg(type);
     icon = L.divIcon({
-      html: live
-        ? `<div class="bf-pin bf-pin--live" aria-hidden="true"><div class="bf-pin__emoji">${emoji}</div>` +
-          '<div class="bf-pin__note bf-pin__note--1">🎵</div>' +
-          '<div class="bf-pin__note bf-pin__note--2">🎶</div>' +
-          '<div class="bf-pin__head"><span>🎵</span></div><div class="bf-pin__shadow"></div></div>'
-        : `<div class="bf-pin" aria-hidden="true"><div class="bf-pin__emoji">${emoji}</div>` +
-          '<div class="bf-pin__head"><span>🎵</span></div><div class="bf-pin__shadow"></div></div>',
+      html:
+        `<div class="bf-pin${live ? " bf-pin--live" : ""}" aria-hidden="true">` +
+        `<div class="bf-pin__badge">${glyph}</div>` +
+        (live
+          ? '<div class="bf-pin__eq"><span class="eq"><i></i><i></i><i></i></span></div>'
+          : "") +
+        '<div class="bf-pin__stem"></div></div>',
       className: "",
-      iconSize: [52, 60],
-      iconAnchor: [26, 60],
+      iconSize: [40, 46],
+      iconAnchor: [20, 46],
     });
     pinIcons.set(key, icon);
   }

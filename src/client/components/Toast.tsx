@@ -7,10 +7,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 /** The old app's toast colours: cyan (store, character), green, blue (info) and red (errors). */
 const BACKGROUNDS = {
-  cyan: "linear-gradient(135deg,#22d3ee,#3b82f6)",
-  green: "linear-gradient(135deg,#22c55e,#16a34a)",
-  blue: "linear-gradient(135deg,#3b82f6,#1d4ed8)",
-  red: "linear-gradient(135deg,#ef4444,#dc2626)",
+  cyan: "#9cc6e6",
+  green: "#a6d9b9",
+  blue: "#b9a6e3",
+  red: "#f2b2a6",
 } as const;
 
 export type ToastTone = keyof typeof BACKGROUNDS;
@@ -36,7 +36,7 @@ export function useToast(duration = 2500): {
   const toast = (
     <div role="status" aria-live="polite">
       {current && (
-        <div className="toast" style={{ background: BACKGROUNDS[current.tone], color: "white" }}>
+        <div className="toast" style={{ background: BACKGROUNDS[current.tone], color: "#241c2b" }}>
           {current.message}
         </div>
       )}

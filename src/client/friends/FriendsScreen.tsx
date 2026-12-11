@@ -26,7 +26,7 @@ import { cardStyle, FriendAvatar, RemoveFriendDialog, type FriendPlayer } from "
 
 type Tab = "friends" | "requests";
 
-const pillButton = (background: string, color = "white", border = "none") =>
+const pillButton = (background: string, color = "#241c2b", border = "none") =>
   ({
     background,
     border,
@@ -39,8 +39,12 @@ const pillButton = (background: string, color = "white", border = "none") =>
     whiteSpace: "nowrap",
   }) as const;
 
-const blueButton = pillButton("linear-gradient(135deg,#0891b2,#2563eb)");
-const redButton = pillButton("rgba(239,68,68,0.15)", "#fca5a5", "1px solid rgba(239,68,68,0.3)");
+const blueButton = pillButton("#9cc6e6");
+const redButton = pillButton(
+  "rgba(242,178,166,0.15)",
+  "#f2b2a6",
+  "1px solid rgba(242,178,166,0.3)",
+);
 
 export function FriendsScreen() {
   const { data: me } = useQuery(ME_QUERY);
@@ -111,13 +115,11 @@ export function FriendsScreen() {
     switch (player.relation) {
       case "FRIENDS":
         return (
-          <span style={{ color: "#86efac", fontWeight: 700, fontSize: "12px" }}>✓ Friends</span>
+          <span style={{ color: "#2f7048", fontWeight: 700, fontSize: "12px" }}>✓ Friends</span>
         );
       case "REQUEST_SENT":
         return (
-          <span style={{ color: "rgba(255,255,255,0.6)", fontWeight: 700, fontSize: "12px" }}>
-            Request Sent
-          </span>
+          <span style={{ color: "#241c2b", fontWeight: 700, fontSize: "12px" }}>Request Sent</span>
         );
       case "REQUEST_RECEIVED":
         return (
@@ -137,31 +139,14 @@ export function FriendsScreen() {
   return (
     <div className="page-enter" style={{ padding: "0 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
       {toast}
-      <PageHeader title="👥 Friends" subtitle="See who's going to shows" />
-      {/* The old page's big title, as text: the header above is the page's heading. */}
-      <div style={{ textAlign: "center", margin: "16px 0 24px" }}>
-        <p
-          aria-hidden
-          style={{
-            fontFamily: "Poppins,sans-serif",
-            fontWeight: 900,
-            color: "white",
-            fontSize: "2rem",
-            margin: "0 0 4px",
-          }}
-        >
-          👥 Friends
-        </p>
-        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", margin: 0 }}>
-          See who&apos;s going to the same shows
-        </p>
-      </div>
+      <PageHeader noBack title="Crew" subtitle="See who's going to shows" />
+      <div style={{ height: 16 }} />
 
       {/* My friend code */}
       <div
         style={{
-          background: "linear-gradient(135deg,rgba(34,211,238,0.1),rgba(59,130,246,0.1))",
-          border: "1px solid rgba(34,211,238,0.25)",
+          background: "linear-gradient(135deg,rgba(156,198,230,0.1),rgba(185,166,227,0.1))",
+          border: "2px solid #241c2b",
           borderRadius: "1.25rem",
           padding: "1.25rem",
           marginBottom: 16,
@@ -169,7 +154,7 @@ export function FriendsScreen() {
       >
         <p
           style={{
-            color: "rgba(255,255,255,0.5)",
+            color: "#5d5163",
             fontSize: "10px",
             fontWeight: 700,
             letterSpacing: "0.15em",
@@ -184,12 +169,11 @@ export function FriendsScreen() {
           <span
             data-testid="my-friend-code"
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
               fontSize: "2rem",
-              color: "#22d3ee",
+              color: "#241c2b",
               letterSpacing: "0.2em",
-              textShadow: "0 0 20px rgba(34,211,238,0.5)",
             }}
           >
             {myCode}
@@ -198,20 +182,20 @@ export function FriendsScreen() {
             type="button"
             onClick={copyCode}
             style={{
-              background: copied ? "rgba(34,197,94,0.2)" : "rgba(34,211,238,0.15)",
-              border: `1px solid ${copied ? "rgba(34,197,94,0.4)" : "rgba(34,211,238,0.3)"}`,
+              background: copied ? "rgba(166,217,185,0.2)" : "rgba(156,198,230,0.15)",
+              border: `1px solid ${copied ? "rgba(166,217,185,0.4)" : "rgba(156,198,230,0.3)"}`,
               borderRadius: 999,
               padding: "6px 14px",
-              color: copied ? "#86efac" : "#22d3ee",
+              color: copied ? "#2f7048" : "#2f6584",
               fontWeight: 700,
               fontSize: "12px",
               cursor: "pointer",
             }}
           >
-            {copied ? "✓ Copied!" : "📋 Copy"}
+            {copied ? "✓ Copied!" : "Copy"}
           </button>
         </div>
-        <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px", margin: "8px 0 0" }}>
+        <p style={{ color: "#5d5163", fontSize: "11px", margin: "8px 0 0" }}>
           Share this code with friends — no email or real name exposed
         </p>
       </div>
@@ -235,9 +219,9 @@ export function FriendsScreen() {
               minWidth: 0,
               padding: "10px 14px",
               borderRadius: "0.75rem",
-              border: "1px solid rgba(34,211,238,0.3)",
-              background: "rgba(255,255,255,0.06)",
-              color: "white",
+              border: "2px solid #241c2b",
+              background: "#fbf4e3",
+              color: "#241c2b",
               fontSize: "15px",
               outline: "none",
               letterSpacing: "0.1em",
@@ -256,10 +240,10 @@ export function FriendsScreen() {
             disabled={!typed || lookup.loading}
             style={{
               padding: "10px 16px",
-              background: "linear-gradient(135deg,#0891b2,#2563eb)",
+              background: "#9cc6e6",
               border: "none",
               borderRadius: "0.75rem",
-              color: "white",
+              color: "#241c2b",
               fontWeight: 700,
               fontSize: "13px",
               cursor: typed ? "pointer" : "default",
@@ -271,15 +255,12 @@ export function FriendsScreen() {
         </form>
 
         {lookupError && (
-          <p role="alert" style={{ color: "#fca5a5", fontSize: "12px", margin: "8px 0 0" }}>
+          <p role="alert" style={{ color: "#a83a2a", fontSize: "12px", margin: "8px 0 0" }}>
             {lookupError}
           </p>
         )}
         {searchedFor === typed && !lookup.loading && !lookupError && found === null && (
-          <p
-            role="status"
-            style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: "8px 0 0" }}
-          >
+          <p role="status" style={{ color: "#5d5163", fontSize: "12px", margin: "8px 0 0" }}>
             No player has that code.
           </p>
         )}
@@ -291,19 +272,17 @@ export function FriendsScreen() {
               alignItems: "center",
               gap: 12,
               padding: "10px",
-              background: "rgba(34,211,238,0.08)",
-              border: "1px solid rgba(34,211,238,0.2)",
+              background: "rgba(156,198,230,0.08)",
+              border: "2px solid #241c2b",
               borderRadius: "0.75rem",
             }}
           >
             <FriendAvatar player={found} size={44} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "14px" }}>
+              <p style={{ color: "#241c2b", fontWeight: 700, margin: 0, fontSize: "14px" }}>
                 {found.playerName}
               </p>
-              <p style={{ color: "rgba(255,255,255,0.5)", margin: 0, fontSize: "11px" }}>
-                Level {found.level}
-              </p>
+              <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>Level {found.level}</p>
             </div>
             {foundAction(found)}
           </div>
@@ -314,8 +293,8 @@ export function FriendsScreen() {
       <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 14 }}>
         {(
           [
-            ["friends", `🎵 Friends (${friends.length})`],
-            ["requests", `📨 Requests (${incoming.length})`],
+            ["friends", `Friends (${friends.length})`],
+            ["requests", `Requests (${incoming.length})`],
           ] as [Tab, string][]
         ).map(([t, label]) => (
           <button
@@ -332,10 +311,9 @@ export function FriendsScreen() {
               fontSize: "12px",
               border: "1px solid",
               cursor: "pointer",
-              background:
-                tab === t ? "linear-gradient(135deg,#0891b2,#2563eb)" : "rgba(10,10,30,0.6)",
-              color: tab === t ? "white" : "rgba(255,255,255,0.6)",
-              borderColor: tab === t ? "#22d3ee" : "rgba(255,255,255,0.1)",
+              background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.6)",
+              color: tab === t ? "#241c2b" : "#241c2b",
+              borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
             }}
           >
             {label}
@@ -349,8 +327,8 @@ export function FriendsScreen() {
             style={{
               width: 32,
               height: 32,
-              border: "3px solid rgba(34,211,238,0.3)",
-              borderTop: "3px solid #22d3ee",
+              border: "3px solid rgba(156,198,230,0.3)",
+              borderTop: "3px solid #9cc6e6",
               borderRadius: "50%",
               animation: "spin 1s linear infinite",
               margin: "0 auto",
@@ -363,10 +341,8 @@ export function FriendsScreen() {
             <div aria-hidden style={{ fontSize: "3rem", marginBottom: 12 }}>
               👥
             </div>
-            <p style={{ color: "rgba(255,255,255,0.55)", fontWeight: 700, margin: "0 0 4px" }}>
-              No friends yet
-            </p>
-            <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "13px", margin: 0 }}>
+            <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 4px" }}>No friends yet</p>
+            <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
               Share your friend code to connect!
             </p>
           </div>
@@ -381,9 +357,9 @@ export function FriendsScreen() {
                     <Link
                       href={`/friends/${f.id}`}
                       style={{
-                        color: "white",
+                        color: "#241c2b",
                         fontWeight: 800,
-                        fontFamily: "Poppins,sans-serif",
+                        fontFamily: "'Space Mono', monospace",
                         textDecoration: "none",
                         display: "block",
                         margin: "0 0 2px",
@@ -395,7 +371,7 @@ export function FriendsScreen() {
                       <span className="pill pill-cyan">Lvl {f.level}</span>
                       <span
                         style={{
-                          color: "rgba(255,255,255,0.5)",
+                          color: "#5d5163",
                           fontSize: "11px",
                           alignSelf: "center",
                         }}
@@ -409,11 +385,11 @@ export function FriendsScreen() {
                     onClick={() => setRemoving(f)}
                     aria-label={`Remove ${f.playerName}`}
                     style={{
-                      background: "rgba(239,68,68,0.08)",
-                      border: "1px solid rgba(239,68,68,0.2)",
+                      background: "rgba(242,178,166,0.08)",
+                      border: "2px solid #241c2b",
                       borderRadius: 999,
                       padding: "5px 10px",
-                      color: "#fca5a5",
+                      color: "#a83a2a",
                       fontWeight: 700,
                       fontSize: "11px",
                       cursor: "pointer",
@@ -426,9 +402,9 @@ export function FriendsScreen() {
                   style={{
                     marginTop: 10,
                     padding: "10px 12px",
-                    background: "rgba(255,255,255,0.03)",
+                    background: "#fbf4e3",
                     borderRadius: "0.75rem",
-                    border: "1px solid rgba(255,255,255,0.05)",
+                    border: "2px solid #241c2b",
                   }}
                 >
                   <p className="section-title" style={{ marginBottom: 6 }}>
@@ -438,7 +414,7 @@ export function FriendsScreen() {
                     <Link
                       href={`/event/${next.id}`}
                       style={{
-                        color: "#67e8f9",
+                        color: "#2f6584",
                         fontWeight: 700,
                         fontSize: "13px",
                         textDecoration: "none",
@@ -447,7 +423,7 @@ export function FriendsScreen() {
                       🎵 {next.title} · {showDay(next.startsAt, { comma: true })}
                     </Link>
                   ) : (
-                    <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: 0 }}>
+                    <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                       Not going to any shows yet
                     </p>
                   )}
@@ -458,7 +434,7 @@ export function FriendsScreen() {
         )
       ) : incoming.length === 0 && sent.length === 0 ? (
         <div style={{ textAlign: "center", padding: "3rem" }}>
-          <p style={{ color: "rgba(255,255,255,0.55)", fontWeight: 700 }}>No pending requests</p>
+          <p style={{ color: "#241c2b", fontWeight: 700 }}>No pending requests</p>
         </div>
       ) : (
         <>
@@ -467,8 +443,10 @@ export function FriendsScreen() {
               <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                 <FriendAvatar player={r.from} size={48} />
                 <div style={{ flex: 1, minWidth: 120 }}>
-                  <p style={{ color: "white", fontWeight: 700, margin: 0 }}>{r.from.playerName}</p>
-                  <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: 0 }}>
+                  <p style={{ color: "#241c2b", fontWeight: 700, margin: 0 }}>
+                    {r.from.playerName}
+                  </p>
+                  <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                     wants to be friends
                   </p>
                 </div>
@@ -481,7 +459,7 @@ export function FriendsScreen() {
                         `You and ${r.from.playerName} are friends! 🎵`,
                       )
                     }
-                    style={pillButton("#15803d")}
+                    style={pillButton("#a6d9b9")}
                   >
                     Accept
                   </button>
@@ -511,8 +489,8 @@ export function FriendsScreen() {
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <FriendAvatar player={r.to} size={40} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ color: "white", fontWeight: 700, margin: 0 }}>{r.to.playerName}</p>
-                  <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: 0 }}>
+                  <p style={{ color: "#241c2b", fontWeight: 700, margin: 0 }}>{r.to.playerName}</p>
+                  <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                     Request sent {showDay(r.createdAt, { comma: true })}
                   </p>
                 </div>
@@ -521,7 +499,7 @@ export function FriendsScreen() {
                   onClick={() =>
                     act(() => cancel({ variables: { id: r.id } }), "Request cancelled")
                   }
-                  style={pillButton("transparent", "#67e8f9", "1px solid rgba(34,211,238,0.4)")}
+                  style={pillButton("transparent", "#9cc6e6", "1px solid rgba(156,198,230,0.4)")}
                 >
                   Cancel Request
                 </button>

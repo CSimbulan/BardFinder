@@ -14,20 +14,18 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
   <div style={{ marginBottom: 28 }}>
     <h2
       style={{
-        fontFamily: "Poppins,sans-serif",
+        fontFamily: "'Space Mono', monospace",
         fontWeight: 800,
-        color: "white",
+        color: "#241c2b",
         fontSize: "1rem",
         margin: "0 0 10px",
-        borderLeft: "3px solid #22d3ee",
+        borderLeft: "3px solid #9cc6e6",
         paddingLeft: 12,
       }}
     >
       {title}
     </h2>
-    <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.8 }}>
-      {children}
-    </div>
+    <div style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.8 }}>{children}</div>
   </div>
 );
 
@@ -48,17 +46,17 @@ export default function TermsOfServicePage() {
         {/* Header card */}
         <div
           style={{
-            background: "rgba(34,211,238,0.06)",
-            border: "1px solid rgba(34,211,238,0.2)",
+            background: "rgba(156,198,230,0.06)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 24,
           }}
         >
-          <p style={{ color: "#22d3ee", fontWeight: 700, fontSize: "13px", margin: "0 0 4px" }}>
+          <p style={{ color: "#2f6584", fontWeight: 700, fontSize: "13px", margin: "0 0 4px" }}>
             BardFinder
           </p>
-          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: 0 }}>
+          <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
             Last updated: {LAST_UPDATED} · Governed by the laws of Ontario, Canada
           </p>
         </div>
@@ -90,7 +88,7 @@ export default function TermsOfServicePage() {
 
         <Section title="3. Platform Liability Disclaimer">
           <P>
-            <strong style={{ color: "white" }}>BardFinder is not responsible for:</strong>
+            <strong style={{ color: "#241c2b" }}>BardFinder is not responsible for:</strong>
           </P>
           <ul style={{ paddingLeft: 20 }}>
             <Li>
@@ -213,7 +211,7 @@ export default function TermsOfServicePage() {
         <Section title="12. Contact">
           <P>Questions about these Terms? Contact us at:</P>
           <P>
-            <strong style={{ color: "white" }}>BardFinder</strong>
+            <strong style={{ color: "#241c2b" }}>BardFinder</strong>
             <br />
             Toronto, Ontario, Canada
             <br />

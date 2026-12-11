@@ -1,6 +1,7 @@
 "use client";
 
 import { getApolloContext, useQuery } from "@apollo/client/react";
+import { Bell as BellIcon } from "lucide-react";
 import Link from "next/link";
 import { useContext } from "react";
 import { INBOX_UNREAD_QUERY } from "@/client/operations";
@@ -22,23 +23,20 @@ function Bell({ size }: { size: number }) {
       href="/inbox"
       aria-label={unread > 0 ? `Inbox, ${unread} new` : "Inbox"}
       title="Inbox"
+      className="h-stk"
       style={{
         position: "relative",
         width: size,
         height: size,
-        borderRadius: "50%",
-        background: "rgba(15,15,40,0.9)",
-        border: `2px solid ${unread > 0 ? "rgba(251,191,36,0.6)" : "rgba(255,255,255,0.15)"}`,
-        boxShadow: "0 4px 16px rgba(0,0,0,0.4)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: size * 0.45,
         textDecoration: "none",
         flexShrink: 0,
+        background: unread > 0 ? "#f2d184" : "#fbf4e3",
       }}
     >
-      <span aria-hidden>🔔</span>
+      <BellIcon size={size * 0.48} strokeWidth={2.3} aria-hidden />
       {unread > 0 && (
         <span
           aria-hidden
@@ -50,9 +48,9 @@ function Bell({ size }: { size: number }) {
             height: 18,
             padding: "0 4px",
             borderRadius: 999,
-            background: "#ef4444",
-            border: "2px solid #0a0a1e",
-            color: "white",
+            background: "#c8714f",
+            border: "2px solid #241c2b",
+            color: "#fbf4e3",
             fontSize: "10px",
             fontWeight: 800,
             display: "flex",

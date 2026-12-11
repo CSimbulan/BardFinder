@@ -16,7 +16,7 @@ import { showDay, showTime } from "@/lib/events";
 // list, then (expanded) the next few shows and tonight's full details.
 
 const heading: CSSProperties = {
-  color: "rgba(255,255,255,0.35)",
+  color: "#5d5163",
   fontSize: "10px",
   fontWeight: 700,
   letterSpacing: "0.12em",
@@ -47,8 +47,8 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
       {/* Live tonight badge */}
       <div
         style={{
-          background: "linear-gradient(135deg,rgba(251,191,36,0.12),rgba(245,158,11,0.08))",
-          border: "1px solid rgba(251,191,36,0.25)",
+          background: "linear-gradient(135deg,rgba(242,209,132,0.12),rgba(239,177,135,0.08))",
+          border: "1px solid rgba(242,209,132,0.25)",
           borderRadius: "1rem",
           padding: "10px 14px",
           marginBottom: 14,
@@ -63,7 +63,7 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
             width: 36,
             height: 36,
             borderRadius: "50%",
-            background: "rgba(251,191,36,0.2)",
+            background: "rgba(242,209,132,0.2)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -76,7 +76,7 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
         <div>
           <p
             style={{
-              color: "#fbbf24",
+              color: "#8a6410",
               fontWeight: 800,
               margin: "0 0 2px",
               fontSize: "11px",
@@ -85,9 +85,7 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
           >
             LIVE TONIGHT
           </p>
-          <p
-            style={{ color: "rgba(255,255,255,0.7)", margin: 0, fontSize: "13px", fontWeight: 600 }}
-          >
+          <p style={{ color: "#241c2b", margin: 0, fontSize: "13px", fontWeight: 600 }}>
             {tonight.map((e) => e.artistName).join(", ")}
           </p>
         </div>
@@ -105,18 +103,18 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
               alignItems: "center",
               gap: 10,
               padding: "10px 0",
-              borderBottom: "1px solid rgba(255,255,255,0.05)",
+              borderBottom: "1px solid rgba(36,28,43,0.05)",
             }}
           >
             <div style={{ minWidth: 0 }}>
               <Link href={artistPath(e.artistName)} style={{ textDecoration: "none" }}>
-                <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "14px" }}>
+                <p style={{ color: "#241c2b", fontWeight: 700, margin: 0, fontSize: "14px" }}>
                   {e.artistName}
                 </p>
               </Link>
               <p
                 style={{
-                  color: "rgba(255,255,255,0.4)",
+                  color: "#5d5163",
                   margin: 0,
                   fontSize: "11px",
                   textTransform: "capitalize",
@@ -128,13 +126,13 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
             </div>
             <span
               style={{
-                color: e.priceMinCents === 0 ? "#86efac" : "#fbbf24",
+                color: e.priceMinCents === 0 ? "#2f7048" : "#8a6410",
                 fontWeight: 800,
                 fontSize: "14px",
                 flexShrink: 0,
               }}
             >
-              {priceText(e, "🆓 Free")}
+              {priceText(e, "Free")}
             </span>
           </div>
         ))}
@@ -162,20 +160,20 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 alignItems: "center",
                 gap: 10,
                 padding: "9px 0",
-                borderBottom: "1px solid rgba(255,255,255,0.04)",
+                borderBottom: "1px solid rgba(36,28,43,0.04)",
               }}
             >
               <div style={{ minWidth: 0 }}>
-                <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "13px" }}>
+                <p style={{ color: "#241c2b", fontWeight: 700, margin: 0, fontSize: "13px" }}>
                   {e.artistName}
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
+                <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>
                   {showDay(e.startsAt)} · {showTime(e.startsAt)}
                 </p>
               </div>
               <span
                 style={{
-                  color: "rgba(255,255,255,0.5)",
+                  color: "#5d5163",
                   fontWeight: 700,
                   fontSize: "12px",
                   flexShrink: 0,
@@ -193,8 +191,8 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
         <div
           key={`detail-${e.id}`}
           style={{
-            background: "rgba(255,255,255,0.03)",
-            border: "1px solid rgba(255,255,255,0.07)",
+            background: "rgba(36,28,43,0.03)",
+            border: "1px solid rgba(36,28,43,0.07)",
             borderRadius: "1rem",
             padding: "14px",
             marginBottom: 12,
@@ -210,7 +208,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                background: "#b9a6e3",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -223,18 +221,18 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
             <div>
               <p
                 style={{
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 800,
                   margin: 0,
                   fontSize: "15px",
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                 }}
               >
                 {e.artistName}
               </p>
               <p
                 style={{
-                  color: "rgba(255,255,255,0.4)",
+                  color: "#5d5163",
                   margin: 0,
                   fontSize: "11px",
                   textTransform: "capitalize",
@@ -251,23 +249,23 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
           >
             {(
               [
-                ["🕐 Doors", e.doorsAt ? showTime(e.doorsAt) : "TBA"],
-                ["🎵 Show", showTime(e.startsAt)],
-                ["🎟️ Tickets", priceText(e, "Free")],
-                ["🎭 Genre", mainGenre(e) ? genreLabel(mainGenre(e)!) : "Live Music"],
+                ["Doors", e.doorsAt ? showTime(e.doorsAt) : "TBA"],
+                ["Show", showTime(e.startsAt)],
+                ["Tickets", priceText(e, "Free")],
+                ["Genre", mainGenre(e) ? genreLabel(mainGenre(e)!) : "Live Music"],
               ] as const
             ).map(([label, value]) => (
               <div
                 key={label}
                 style={{
-                  background: "rgba(255,255,255,0.04)",
+                  background: "rgba(36,28,43,0.04)",
                   borderRadius: "0.75rem",
                   padding: "8px 10px",
                 }}
               >
                 <p
                   style={{
-                    color: "rgba(255,255,255,0.35)",
+                    color: "#5d5163",
                     fontSize: "10px",
                     fontWeight: 700,
                     margin: "0 0 3px",
@@ -277,7 +275,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 </p>
                 <p
                   style={{
-                    color: "white",
+                    color: "#241c2b",
                     fontWeight: 700,
                     fontSize: "13px",
                     margin: 0,
@@ -297,9 +295,9 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 href={e.ticketUrl}
                 target="_blank"
                 rel="noreferrer"
-                style={linkButton("rgba(251,191,36,0.1)", "rgba(251,191,36,0.25)", "#fbbf24")}
+                style={linkButton("rgba(242,209,132,0.1)", "rgba(242,209,132,0.25)", "#f2d184")}
               >
-                🎟️ Buy Tickets
+                Buy Tickets
               </a>
             )}
             {e.links.spotify && (
@@ -309,7 +307,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 rel="noreferrer"
                 style={linkButton("rgba(30,215,96,0.1)", "rgba(30,215,96,0.25)", "#1ed760")}
               >
-                🎧 Listen on Spotify
+                Listen on Spotify
               </a>
             )}
             {e.links.instagram && (
@@ -319,7 +317,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 rel="noreferrer"
                 style={linkButton("rgba(225,48,108,0.1)", "rgba(225,48,108,0.25)", "#e1306c")}
               >
-                📸 Artist Instagram
+                Artist Instagram
               </a>
             )}
           </div>

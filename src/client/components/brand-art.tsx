@@ -1,283 +1,182 @@
-// The onboarding artwork, carried over from the old app's Onboarding page: the logo mark and the
-// animated Toronto skyline. Plain SVG, no hooks, so server and client components can both use it.
+// The welcome and sign-in artwork in the H style: flat shapes with ink outlines on a faded cream
+// palette. Plain SVG, no hooks, so server and client components can both use it.
 
-// Star positions and sizes. The old app picked each star's size at random on every render; a
-// fixed pick looks the same and renders identically on the server and in the browser.
-const STARS: [number, number, number][] = [
-  [20, 15, 0.8],
-  [60, 8, 1.2],
-  [100, 20, 0.8],
-  [150, 5, 1.2],
-  [200, 12, 1.2],
-  [250, 18, 0.8],
-  [290, 6, 1.2],
-  [310, 22, 0.8],
-  [40, 30, 1.2],
-  [180, 25, 0.8],
+const INK = "#241c2b";
+
+// A low skyline across the hills: [x, width, height, colour]. No single tall tower in the middle.
+const SKYLINE: [number, number, number, string][] = [
+  [8, 34, 46, "#fbf4e3"],
+  [44, 26, 62, "#eea6bd"],
+  [72, 40, 38, "#f2d184"],
+  [116, 30, 54, "#fbf4e3"],
+  [150, 44, 34, "#b9a6e3"],
+  [198, 28, 58, "#efb187"],
+  [230, 38, 42, "#fbf4e3"],
+  [272, 30, 66, "#9cc6e6"],
+  [306, 44, 40, "#f2d184"],
 ];
 
-/** Animated city skyline. Needs the `float` keyframes (see ONBOARDING_KEYFRAMES). */
+/** The welcome scene: sky, sun, a cloud, the floating island with the flying VW bus, hills and a
+ *  low skyline. Needs the `float` keyframes (see ONBOARDING_KEYFRAMES). */
 export function CityIllustration() {
   return (
     <svg
-      width="320"
-      height="160"
-      viewBox="0 0 320 160"
-      style={{ display: "block", margin: "0 auto" }}
+      viewBox="0 0 360 190"
+      width="100%"
+      style={{ display: "block", maxWidth: 420 }}
+      aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0f172a" />
-          <stop offset="100%" stopColor="#1e3a5f" />
-        </linearGradient>
-        <linearGradient id="building1" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#1e293b" />
-        </linearGradient>
-        <linearGradient id="building2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#a855f7" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#1e293b" />
-        </linearGradient>
-        <linearGradient id="building3" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ec4899" stopOpacity="0.3" />
-          <stop offset="100%" stopColor="#1e293b" />
-        </linearGradient>
-        <filter id="glow">
-          <feGaussianBlur stdDeviation="2" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      {/* Sky */}
-      <rect width="320" height="160" fill="url(#sky)" />
-
-      {/* Stars */}
-      {STARS.map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill="white" opacity={0.4 + i * 0.05} />
-      ))}
-
-      {/* Moon */}
-      <circle cx="280" cy="24" r="14" fill="#fef3c7" opacity="0.9" />
-      <circle cx="288" cy="20" r="11" fill="url(#sky)" />
-
-      {/* Buildings — back layer */}
-      <rect x="0" y="90" width="40" height="70" fill="#0f172a" opacity="0.9" />
-      <rect x="50" y="70" width="35" height="90" fill="#0f172a" opacity="0.9" />
-      <rect x="100" y="80" width="28" height="80" fill="#0f172a" opacity="0.9" />
-      <rect x="200" y="75" width="32" height="85" fill="#0f172a" opacity="0.9" />
-      <rect x="245" y="85" width="38" height="75" fill="#0f172a" opacity="0.9" />
-      <rect x="290" y="65" width="30" height="95" fill="#0f172a" opacity="0.9" />
-
-      {/* Buildings — front/main */}
-      <rect x="10" y="100" width="50" height="60" rx="2" fill="url(#building1)" />
-      <rect x="70" y="60" width="45" height="100" rx="2" fill="url(#building2)" />
-      <rect x="130" y="85" width="55" height="75" rx="2" fill="url(#building3)" />
-      <rect x="195" y="50" width="40" height="110" rx="2" fill="url(#building1)" />
-      <rect x="250" y="90" width="70" height="70" rx="2" fill="url(#building2)" />
-
-      {/* CN Tower */}
-      <rect x="155" y="20" width="10" height="140" fill="#22d3ee" opacity="0.5" />
-      <rect x="150" y="65" width="20" height="5" rx="2" fill="#22d3ee" opacity="0.4" />
-      <circle
-        cx="160"
-        cy="45"
-        r="12"
-        fill="#22d3ee"
-        opacity="0.25"
-        stroke="#22d3ee"
-        strokeWidth="1"
+      <rect x="0" y="0" width="360" height="190" fill="#a9c8e2" />
+      <circle cx="250" cy="96" r="44" fill="#f2d184" stroke={INK} strokeWidth="3" />
+      <path
+        d="M262 60 Q254 60 257 52 Q254 43 266 43 Q269 31 284 34 Q294 25 306 34 Q322 31 324 45 Q336 46 333 55 Q333 60 325 60Z"
+        fill="#fbf4e3"
+        stroke={INK}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
       />
-      <circle cx="160" cy="20" r="3" fill="#22d3ee" filter="url(#glow)" opacity="0.9" />
-
-      {/* Windows — lit up */}
-      {[
-        [15, 110],
-        [15, 122],
-        [25, 110],
-        [25, 122],
-        [35, 110],
-      ].map(([x, y], i) => (
-        <rect key={`w1${i}`} x={x} y={y} width="6" height="8" rx="1" fill="#fbbf24" opacity="0.5" />
+      <g style={{ animation: "float 5s ease-in-out infinite" }}>
+        <g transform="translate(16 10)">
+          <path
+            d="M18 60 L132 60 L106 84 L80 104 L54 86 Z"
+            fill="#b9a6e3"
+            stroke={INK}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M40 66 L54 78 M96 66 L82 90 M70 64 V80"
+            stroke={INK}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M10 60 Q10 46 26 46 L124 46 Q140 46 140 60 Z"
+            fill="#bcd9a2"
+            stroke={INK}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path d="M86 12 H118 M102 12 V20" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+          <rect
+            x="66"
+            y="20"
+            width="70"
+            height="30"
+            rx="11"
+            fill="#fbf4e3"
+            stroke={INK}
+            strokeWidth="2.5"
+          />
+          <path
+            d="M66 36 H136 V40 a10 10 0 0 1 -10 10 H76 a10 10 0 0 1 -10 -10Z"
+            fill="#9cc6e6"
+            stroke={INK}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <rect x="73" y="24" width="12" height="8" rx="2.5" fill={INK} />
+          <rect x="89" y="24" width="12" height="8" rx="2.5" fill={INK} />
+          <rect x="105" y="24" width="12" height="8" rx="2.5" fill={INK} />
+          <rect x="121" y="24" width="10" height="8" rx="2.5" fill={INK} />
+          <path
+            d="M56 30 h-14 M58 38 h-20 M56 46 h-10"
+            stroke={INK}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeDasharray="3 4"
+          />
+          <circle cx="30" cy="38" r="9" fill="#8fbf86" stroke={INK} strokeWidth="2.2" />
+        </g>
+      </g>
+      <path
+        d="M-20 190 Q 40 120 110 190 Z M 70 190 Q 160 104 250 190 Z M 210 190 Q 300 126 400 190 Z"
+        fill="#a9cf96"
+        stroke={INK}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      {SKYLINE.map(([x, w, h, fill]) => (
+        <rect
+          key={x}
+          x={x}
+          y={190 - h}
+          width={w}
+          height={h + 4}
+          rx="3"
+          fill={fill}
+          stroke={INK}
+          strokeWidth="2.2"
+        />
       ))}
-      {[
-        [75, 75],
-        [75, 90],
-        [85, 75],
-        [85, 90],
-        [95, 75],
-        [95, 90],
-      ].map(([x, y], i) => (
-        <rect key={`w2${i}`} x={x} y={y} width="6" height="8" rx="1" fill="#22d3ee" opacity="0.5" />
-      ))}
-      {[
-        [200, 60],
-        [200, 75],
-        [210, 60],
-        [210, 75],
-        [220, 60],
-      ].map(([x, y], i) => (
-        <rect key={`w3${i}`} x={x} y={y} width="6" height="8" rx="1" fill="#a855f7" opacity="0.5" />
-      ))}
-      {[
-        [135, 95],
-        [135, 110],
-        [150, 95],
-        [150, 110],
-        [165, 95],
-      ].map(([x, y], i) => (
-        <rect key={`w4${i}`} x={x} y={y} width="7" height="8" rx="1" fill="#ec4899" opacity="0.4" />
-      ))}
-
-      {/* Ground glow */}
-      <rect x="0" y="148" width="320" height="12" fill="rgba(34,211,238,0.08)" />
-      <rect x="0" y="155" width="320" height="5" fill="rgba(34,211,238,0.15)" />
-
-      {/* Neon signs on buildings */}
-      <text x="76" y="56" fontSize="8" fill="#22d3ee" opacity="0.8" fontWeight="bold">
-        LIVE
-      </text>
-      <text x="200" y="46" fontSize="7" fill="#a855f7" opacity="0.8" fontWeight="bold">
-        MUSIC
-      </text>
-
-      {/* Music notes floating */}
-      <text
-        x="40"
-        y="55"
-        fontSize="14"
-        opacity="0.6"
-        style={{ animation: "float 3s ease-in-out infinite" }}
-      >
-        🎵
-      </text>
-      <text
-        x="270"
-        y="45"
-        fontSize="12"
-        opacity="0.5"
-        style={{ animation: "float 4s ease-in-out infinite 1s" }}
-      >
-        🎶
-      </text>
     </svg>
   );
 }
 
-/** BardFinder logo mark: a map pin with a music note. */
+/** BardFinder logo mark: a round cream badge with a music note. */
 export function LogoMark({ size = 56 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 56 56" aria-hidden="true">
-      <defs>
-        <linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#22d3ee" />
-          <stop offset="100%" stopColor="#a78bfa" />
-        </linearGradient>
-        <filter id="logo-glow">
-          <feGaussianBlur stdDeviation="3" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      {/* Outer ring */}
-      <circle
-        cx="28"
-        cy="28"
-        r="26"
-        fill="rgba(34,211,238,0.1)"
-        stroke="url(#logo-grad)"
-        strokeWidth="2"
-      />
-      {/* Inner map pin shape */}
+      <circle cx="28" cy="27" r="24" fill="#241c2b" />
+      <circle cx="28" cy="25" r="24" fill="#f2d184" stroke={INK} strokeWidth="3" />
       <path
-        d="M28 10 C20 10 14 16 14 24 C14 34 28 46 28 46 C28 46 42 34 42 24 C42 16 36 10 28 10Z"
-        fill="url(#logo-grad)"
-        filter="url(#logo-glow)"
-        opacity="0.9"
+        d="M24 34 V16 L36 13 V30"
+        fill="none"
+        stroke={INK}
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      {/* Music note inside pin */}
-      <rect x="26" y="18" width="2.5" height="12" rx="1.2" fill="white" />
-      <rect x="26" y="18" width="8" height="2.5" rx="1.2" fill="white" />
-      <ellipse cx="24.5" cy="29" rx="3.5" ry="2.5" fill="white" />
-      <rect x="31.5" y="22" width="2.5" height="2.5" rx="1.2" fill="white" />
+      <circle cx="21" cy="34" r="4" fill={INK} />
+      <circle cx="33" cy="30" r="4" fill={INK} />
     </svg>
   );
 }
 
-/** The BardFinder wordmark with the TORONTO rule under it, as on the onboarding screen. */
+/** The BARDFINDER wordmark in a cream sticker, with TORONTO under it. */
 export function Wordmark({ as: Tag = "h1" }: { as?: "h1" | "div" }) {
   return (
     <>
       <Tag
+        className="h-stk"
         style={{
-          fontFamily: "Poppins,sans-serif",
-          fontWeight: 900,
-          fontSize: "clamp(2.4rem,9vw,3.8rem)",
-          background: "linear-gradient(135deg,#22d3ee 0%,#a78bfa 55%,#ec4899 100%)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          margin: "10px 0 0",
-          lineHeight: 1.05,
-          letterSpacing: "-0.02em",
+          fontFamily: "'Space Mono', monospace",
+          fontWeight: 700,
+          fontSize: "clamp(1.6rem,7vw,2.2rem)",
+          margin: "12px 0 0",
+          padding: "4px 16px",
+          lineHeight: 1.2,
+          letterSpacing: "0.02em",
         }}
       >
-        BardFinder
+        BARDFINDER
       </Tag>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
-        <div
-          style={{
-            height: 1,
-            width: 32,
-            background: "linear-gradient(90deg,transparent,rgba(34,211,238,0.5))",
-          }}
-        />
-        <span
-          style={{
-            color: "rgba(34,211,238,0.7)",
-            fontWeight: 700,
-            fontSize: "0.7rem",
-            letterSpacing: "0.3em",
-          }}
-        >
-          TORONTO
-        </span>
-        <div
-          style={{
-            height: 1,
-            width: 32,
-            background: "linear-gradient(90deg,rgba(34,211,238,0.5),transparent)",
-          }}
-        />
-      </div>
+      <span className="h-lbl" style={{ marginTop: 8, letterSpacing: "0.3em", color: "#241c2b" }}>
+        TORONTO
+      </span>
     </>
   );
 }
 
-const NOTES = ["🎵", "🎸", "🎤", "🎶", "🥁", "🎹", "🎺", "🎻"];
-
-/** Keyframes the onboarding screen defines for its floating notes and skyline. */
+/** Keyframes the welcome screen uses for the drifting island. */
 export const ONBOARDING_KEYFRAMES = `
-  @keyframes float-note {
-    0%,100% { transform: translateY(0) rotate(0deg); }
-    50%      { transform: translateY(-22px) rotate(10deg); }
-  }
   @keyframes float {
     0%,100% { transform: translateY(0); }
-    50%      { transform: translateY(-8px); }
+    50%      { transform: translateY(-6px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg g { animation: none !important; }
   }
 `;
 
-/** The onboarding screen's night-sky background, glow blobs and floating notes. */
+/** The welcome and sign-in screens' plain paper background. */
 export function OnboardingBackdrop({ children }: { children: React.ReactNode }) {
   return (
     <div
       style={{
         minHeight: "100vh",
-        background: "radial-gradient(ellipse at 50% -10%, #1e3a5f 0%, #0f172a 45%, #0a0a1e 100%)",
+        background: "#f2e8d3",
+        color: INK,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -288,59 +187,7 @@ export function OnboardingBackdrop({ children }: { children: React.ReactNode }) 
         overflow: "hidden",
       }}
     >
-      {/* Ambient blobs */}
-      <div
-        style={{
-          position: "absolute",
-          top: "-15%",
-          left: "-15%",
-          width: "55vw",
-          height: "55vw",
-          borderRadius: "50%",
-          background: "radial-gradient(circle,rgba(34,211,238,0.06),transparent 70%)",
-          pointerEvents: "none",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: "-10%",
-          right: "-10%",
-          width: "50vw",
-          height: "50vw",
-          borderRadius: "50%",
-          background: "radial-gradient(circle,rgba(168,85,247,0.07),transparent 70%)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Floating notes */}
-      {NOTES.map((n, i) => (
-        <div
-          key={i}
-          aria-hidden="true"
-          className="float-note"
-          style={
-            {
-              position: "absolute",
-              left: `${6 + i * 12}%`,
-              top: `${10 + (i % 4) * 20}%`,
-              fontSize: `${1.1 + (i % 3) * 0.4}rem`,
-              opacity: 0.1,
-              animation: `float-note ${3 + i * 0.5}s ease-in-out infinite`,
-              animationDelay: `${i * 0.3}s`,
-              pointerEvents: "none",
-              userSelect: "none",
-              "--dur": `${3 + i * 0.5}s`,
-            } as React.CSSProperties
-          }
-        >
-          {n}
-        </div>
-      ))}
-
       {children}
-
       <style>{ONBOARDING_KEYFRAMES}</style>
     </div>
   );

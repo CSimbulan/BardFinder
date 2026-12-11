@@ -41,59 +41,64 @@ import {
 // it back.
 
 const card: CSSProperties = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(34,211,238,0.2)",
+  background: "rgba(251,244,227,0.9)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "1.25rem",
   marginBottom: 14,
 };
 
 const NOTICES = {
-  CANCELLED: ["This show was cancelled.", "rgba(239,68,68,0.15)", "rgba(239,68,68,0.4)", "#fca5a5"],
+  CANCELLED: [
+    "This show was cancelled.",
+    "rgba(242,178,166,0.15)",
+    "rgba(242,178,166,0.4)",
+    "#f2b2a6",
+  ],
   HIDDEN: [
     "An admin took this show down. Only you can see it.",
-    "rgba(239,68,68,0.15)",
-    "rgba(239,68,68,0.4)",
-    "#fca5a5",
+    "rgba(242,178,166,0.15)",
+    "rgba(242,178,166,0.4)",
+    "#f2b2a6",
   ],
   // The organiser sees the first; whoever answers for the venue sees the second.
   PENDING: [
     "Waiting for the venue to say yes. Only you can see it for now: invite bands meanwhile.",
-    "rgba(251,191,36,0.12)",
-    "rgba(251,191,36,0.35)",
-    "#fde68a",
+    "rgba(242,209,132,0.12)",
+    "rgba(242,209,132,0.35)",
+    "#f2d184",
   ],
   REQUEST: [
     "This show wants to go on at your venue. Say yes to list it, or no.",
-    "rgba(251,191,36,0.12)",
-    "rgba(251,191,36,0.35)",
-    "#fde68a",
+    "rgba(242,209,132,0.12)",
+    "rgba(242,209,132,0.35)",
+    "#f2d184",
   ],
   DECLINED: [
     "The venue said no. Edit the show to pick another venue, and we'll ask them.",
-    "rgba(239,68,68,0.15)",
-    "rgba(239,68,68,0.4)",
-    "#fca5a5",
+    "rgba(242,178,166,0.15)",
+    "rgba(242,178,166,0.4)",
+    "#f2b2a6",
   ],
   // Whoever runs the show sees the first; people going see the second.
   DRAFT: [
     "Unpublished: it's off the listings while you change it. People going see it's on hold.",
-    "rgba(251,191,36,0.12)",
-    "rgba(251,191,36,0.35)",
-    "#fde68a",
+    "rgba(242,209,132,0.12)",
+    "rgba(242,209,132,0.35)",
+    "#f2d184",
   ],
   ON_HOLD: [
     "On hold: the organiser took this show off the listings for now. We'll tell you when it's back.",
-    "rgba(251,191,36,0.12)",
-    "rgba(251,191,36,0.35)",
-    "#fde68a",
+    "rgba(242,209,132,0.12)",
+    "rgba(242,209,132,0.35)",
+    "#f2d184",
   ],
   // Only admins can open these.
   REMOVED: [
     "Ticketmaster stopped listing this show, so it's off the app.",
-    "rgba(239,68,68,0.15)",
-    "rgba(239,68,68,0.4)",
-    "#fca5a5",
+    "rgba(242,178,166,0.15)",
+    "rgba(242,178,166,0.4)",
+    "#f2b2a6",
   ],
 } as const;
 
@@ -144,13 +149,13 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   if (!event) {
     return (
       <div style={{ padding: "0 0 2rem", textAlign: "center" }}>
-        <PageHeader title="🎤 Event" />
+        <PageHeader title="Event" />
         {loading ? (
           <div style={{ padding: "1rem", maxWidth: 600, margin: "0 auto" }}>
             <div className="skeleton" style={{ height: 320, borderRadius: "1.25rem" }} />
           </div>
         ) : (
-          <p style={{ color: "rgba(255,255,255,0.4)", marginTop: "4rem" }}>Event not found.</p>
+          <p style={{ color: "#5d5163", marginTop: "4rem" }}>Event not found.</p>
         )}
       </div>
     );
@@ -197,7 +202,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
 
   return (
     <>
-      <PageHeader title="🎤 Event" />
+      <PageHeader title="Event" />
       <div
         className="page-enter"
         style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}
@@ -264,12 +269,12 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           {isTonight(event, today) && active && (
             <span
               style={{
-                background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                background: "#f2d184",
                 borderRadius: 999,
                 padding: "2px 8px",
                 fontSize: "10px",
                 fontWeight: 800,
-                color: "white",
+                color: "#241c2b",
                 display: "inline-block",
                 marginBottom: 8,
               }}
@@ -289,9 +294,9 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             <div style={{ minWidth: 0 }}>
               <h1
                 style={{
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                   fontWeight: 900,
-                  color: "white",
+                  color: "#241c2b",
                   fontSize: "1.4rem",
                   margin: "0 0 4px",
                   overflowWrap: "anywhere",
@@ -303,7 +308,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 <Link
                   href={artistPath(event.artistName)}
                   style={{
-                    color: "#22d3ee",
+                    color: "#2f6584",
                     fontWeight: 700,
                     fontSize: "14px",
                     textDecoration: "none",
@@ -337,7 +342,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 fontWeight: 900,
                 fontSize: "1.2rem",
                 margin: 0,
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 flexShrink: 0,
               }}
             >
@@ -345,7 +350,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             </p>
           </div>
 
-          <p style={{ color: "white", fontWeight: 700, margin: "0 0 10px", fontSize: "14px" }}>
+          <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 10px", fontSize: "14px" }}>
             📅 {showLongDay(event.startsAt)}
           </p>
 
@@ -353,9 +358,9 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
             {(
               [
-                ["🚪", "DOORS", event.doorsAt ? showTime(event.doorsAt) : "TBA", "#22d3ee"],
-                ["🎵", "SHOW", showTime(event.startsAt), "#a855f7"],
-                ["🌙", "ENDS", event.endsAt ? showTime(event.endsAt) : "TBA", "#fbbf24"],
+                ["🚪", "DOORS", event.doorsAt ? showTime(event.doorsAt) : "TBA", "#9cc6e6"],
+                ["🎵", "SHOW", showTime(event.startsAt), "#b9a6e3"],
+                ["🌙", "ENDS", event.endsAt ? showTime(event.endsAt) : "TBA", "#f2d184"],
               ] as const
             ).map(([icon, label, value, c]) => (
               <div
@@ -376,7 +381,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 </span>
                 <span
                   style={{
-                    color: "rgba(255,255,255,0.4)",
+                    color: "#5d5163",
                     fontSize: "9px",
                     fontWeight: 700,
                     letterSpacing: "0.1em",
@@ -386,10 +391,10 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 </span>
                 <span
                   style={{
-                    color: "white",
+                    color: "#241c2b",
                     fontWeight: 800,
                     fontSize: "13px",
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                   }}
                 >
                   {value}
@@ -401,7 +406,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           {event.description && (
             <p
               style={{
-                color: "rgba(255,255,255,0.65)",
+                color: "#241c2b",
                 fontSize: "13px",
                 lineHeight: 1.6,
                 margin: "14px 0 0",
@@ -416,8 +421,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           <Link href={`/venue/${event.venue.id}`} style={{ textDecoration: "none" }}>
             <div
               style={{
-                background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
                 padding: "8px 12px",
                 margin: "14px 0 10px",
@@ -427,16 +432,16 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               }}
             >
               <div>
-                <p style={{ color: "white", fontWeight: 700, margin: 0, fontSize: "13px" }}>
+                <p style={{ color: "#241c2b", fontWeight: 700, margin: 0, fontSize: "13px" }}>
                   📍 {event.venue.name}
                 </p>
                 {event.venue.address && (
-                  <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
+                  <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>
                     {event.venue.address}
                   </p>
                 )}
               </div>
-              <span style={{ color: "#22d3ee", fontSize: "13px" }}>→</span>
+              <span style={{ color: "#2f6584", fontSize: "13px" }}>→</span>
             </div>
           </Link>
 
@@ -450,12 +455,10 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 style={{
                   flex: 1,
                   padding: "9px",
-                  background: event.isGoing
-                    ? "linear-gradient(135deg,#22c55e,#16a34a)"
-                    : "rgba(255,255,255,0.05)",
-                  border: `1px solid ${event.isGoing ? "rgba(34,197,94,0.5)" : "rgba(255,255,255,0.12)"}`,
+                  background: event.isGoing ? "#a6d9b9" : "rgba(36,28,43,0.05)",
+                  border: `1px solid ${event.isGoing ? "rgba(166,217,185,0.5)" : "rgba(36,28,43,0.12)"}`,
                   borderRadius: 999,
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 700,
                   fontSize: "12px",
                   cursor: "pointer",
@@ -471,10 +474,10 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                   style={{
                     flex: 1,
                     padding: "9px",
-                    background: "rgba(251,191,36,0.15)",
-                    border: "1px solid rgba(251,191,36,0.3)",
+                    background: "rgba(242,209,132,0.15)",
+                    border: "2px solid #241c2b",
                     borderRadius: 999,
-                    color: "#fbbf24",
+                    color: "#8a6410",
                     fontWeight: 700,
                     fontSize: "12px",
                     textDecoration: "none",
@@ -491,7 +494,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           {event.goingCount > 0 && (
             <p
               style={{
-                color: "rgba(255,255,255,0.35)",
+                color: "#5d5163",
                 fontSize: "11px",
                 margin: "10px 0 0",
                 textAlign: "center",
@@ -503,7 +506,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           {event.friendsGoing.length > 0 && (
             <p
               style={{
-                color: "#67e8f9",
+                color: "#2f6584",
                 fontSize: "12px",
                 fontWeight: 700,
                 margin: "6px 0 0",
@@ -520,8 +523,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           <section
             aria-labelledby="event-lineup-title"
             style={{
-              background: "rgba(10,10,30,0.85)",
-              border: "1px solid rgba(168,85,247,0.25)",
+              background: "rgba(251,244,227,0.85)",
+              border: "2px solid #241c2b",
               borderRadius: "1.25rem",
               padding: "1rem 1.25rem",
               marginBottom: 14,
@@ -530,14 +533,14 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             <h2
               id="event-lineup-title"
               style={{
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontSize: "11px",
                 fontWeight: 700,
                 letterSpacing: "0.1em",
                 margin: "0 0 8px",
               }}
             >
-              🎸 LINEUP
+              LINEUP
             </h2>
             <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {event.lineup.map((slot, index) => (
@@ -548,16 +551,16 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                     alignItems: "baseline",
                     gap: 10,
                     padding: "6px 0",
-                    borderTop: index ? "1px solid rgba(255,255,255,0.06)" : "none",
+                    borderTop: index ? "1px solid rgba(36,28,43,0.06)" : "none",
                   }}
                 >
-                  <span style={{ color: "#c4b5fd", fontWeight: 800, fontSize: "12px", width: 16 }}>
+                  <span style={{ color: "#5a4a94", fontWeight: 800, fontSize: "12px", width: 16 }}>
                     {index + 1}
                   </span>
                   <Link
                     href={`/artists/${slot.artist.id}`}
                     style={{
-                      color: "white",
+                      color: "#241c2b",
                       fontWeight: 700,
                       fontSize: "14px",
                       textDecoration: "none",
@@ -569,9 +572,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                     {slot.artist.name}
                   </Link>
                   {setText(slot) && (
-                    <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px" }}>
-                      {setText(slot)}
-                    </span>
+                    <span style={{ color: "#241c2b", fontSize: "12px" }}>{setText(slot)}</span>
                   )}
                 </li>
               ))}
@@ -587,17 +588,17 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               display: "block",
               marginBottom: 8,
               padding: "11px",
-              background: "rgba(168,85,247,0.15)",
-              border: "1px solid rgba(168,85,247,0.4)",
+              background: "rgba(185,166,227,0.15)",
+              border: "2px solid #241c2b",
               borderRadius: 999,
-              color: "#e9d5ff",
+              color: "#5a4a94",
               fontWeight: 700,
               fontSize: "13px",
               textDecoration: "none",
               textAlign: "center",
             }}
           >
-            🎸 Manage Lineup
+            Manage Lineup
           </Link>
         )}
         {canChange && (
@@ -607,16 +608,16 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               style={{
                 flex: 1,
                 padding: "11px",
-                background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                background: "#9cc6e6",
                 borderRadius: 999,
-                color: "white",
+                color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "13px",
                 textDecoration: "none",
                 textAlign: "center",
               }}
             >
-              ✏️ Edit
+              Edit
             </Link>
             <button
               type="button"
@@ -624,10 +625,10 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               style={{
                 flex: 1,
                 padding: "11px",
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
-                color: "rgba(255,255,255,0.6)",
+                color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "13px",
                 cursor: "pointer",
@@ -656,19 +657,16 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               marginTop: 10,
               width: "100%",
               padding: "11px",
-              background:
-                event.status === "DRAFT"
-                  ? "linear-gradient(135deg,#22c55e,#16a34a)"
-                  : "rgba(251,191,36,0.08)",
-              border: event.status === "DRAFT" ? "none" : "1px solid rgba(251,191,36,0.3)",
+              background: event.status === "DRAFT" ? "#a6d9b9" : "rgba(242,209,132,0.08)",
+              border: event.status === "DRAFT" ? "none" : "1px solid rgba(242,209,132,0.3)",
               borderRadius: 999,
-              color: event.status === "DRAFT" ? "white" : "#fde68a",
+              color: event.status === "DRAFT" ? "#241c2b" : "#8a6410",
               fontWeight: 700,
               fontSize: "13px",
               cursor: "pointer",
             }}
           >
-            {event.status === "DRAFT" ? "📣 Publish Show" : "⏸️ Unpublish to Change"}
+            {event.status === "DRAFT" ? "Publish Show" : "Unpublish to Change"}
           </button>
         )}
 
@@ -682,16 +680,16 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               marginTop: 10,
               width: "100%",
               padding: "11px",
-              background: "rgba(34,197,94,0.1)",
-              border: "1px solid rgba(34,197,94,0.35)",
+              background: "rgba(166,217,185,0.1)",
+              border: "2px solid #241c2b",
               borderRadius: 999,
-              color: "#86efac",
+              color: "#2f7048",
               fontWeight: 700,
               fontSize: "13px",
               cursor: "pointer",
             }}
           >
-            🛡️ Put Back
+            Put Back
           </button>
         )}
 
@@ -705,25 +703,25 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 marginTop: 10,
                 width: "100%",
                 padding: "11px",
-                background: "rgba(239,68,68,0.08)",
-                border: "1px solid rgba(239,68,68,0.3)",
+                background: "rgba(242,178,166,0.08)",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
-                color: "#fca5a5",
+                color: "#a83a2a",
                 fontWeight: 700,
                 fontSize: "13px",
                 cursor: "pointer",
               }}
             >
-              🛡️ Hide Event
+              Hide Event
             </button>
             <dialog ref={hideDialog} aria-labelledby="hide-event-title" className="bf-dialog">
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <h2
                   id="hide-event-title"
                   style={{
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 900,
-                    color: "white",
+                    color: "#241c2b",
                     fontSize: "1.2rem",
                     margin: 0,
                   }}
@@ -732,7 +730,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 </h2>
                 <p
                   style={{
-                    color: "rgba(255,255,255,0.6)",
+                    color: "#241c2b",
                     fontSize: "13px",
                     lineHeight: 1.6,
                     margin: 0,

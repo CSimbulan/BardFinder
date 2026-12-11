@@ -25,25 +25,25 @@ export const EVENT_GENRES = [
 
 /** Each genre's colour on pills and cards (cyan for anything else). */
 export const GENRE_COLORS: Record<string, string> = {
-  rock: "#ef4444",
-  pop: "#ec4899",
-  jazz: "#f59e0b",
-  blues: "#3b82f6",
-  country: "#84cc16",
-  electronic: "#a855f7",
-  hip_hop: "#f97316",
-  reggae: "#22c55e",
-  folk: "#78716c",
-  indie: "#22d3ee",
-  punk: "#e11d48",
-  metal: "#6b7280",
-  "r&b": "#8b5cf6",
-  classical: "#0ea5e9",
-  alternative: "#14b8a6",
+  rock: "#f2b2a6",
+  pop: "#eea6bd",
+  jazz: "#efb187",
+  blues: "#b9a6e3",
+  country: "#a6d9b9",
+  electronic: "#b9a6e3",
+  hip_hop: "#efb187",
+  reggae: "#a6d9b9",
+  folk: "#5d5163",
+  indie: "#9cc6e6",
+  punk: "#f2b2a6",
+  metal: "#5d5163",
+  "r&b": "#b9a6e3",
+  classical: "#9cc6e6",
+  alternative: "#9cc6e6",
 };
 
 export const genreColor = (genre: string | undefined) =>
-  (genre && GENRE_COLORS[genre]) || "#22d3ee";
+  (genre && GENRE_COLORS[genre]) || "#9cc6e6";
 
 /** How many events one player can create in a Toronto day. */
 export const EVENTS_PER_DAY = 5;

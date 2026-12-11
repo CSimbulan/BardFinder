@@ -41,11 +41,11 @@ test("players add each other by friend code and see each other's profile", async
 
   // Bob accepts.
   await bob.reload();
-  await bob.getByRole("tab", { name: "📨 Requests (1)" }).click();
+  await bob.getByRole("tab", { name: "Requests (1)" }).click();
   await expect(bob.getByText("wants to be friends")).toBeVisible();
   await bob.getByRole("button", { name: "Accept" }).click();
   await expect(bob.getByText("You and Ann Bard are friends! 🎵")).toBeVisible();
-  await bob.getByRole("tab", { name: "🎵 Friends (1)" }).click();
+  await bob.getByRole("tab", { name: "Friends (1)" }).click();
   await expect(bob.getByText("Not going to any shows yet")).toBeVisible();
 
   // Her profile: trophies and shows, and Remove Friend asks first.
@@ -69,18 +69,18 @@ test("a busker goes live, someone spots them, and they end their set", async ({ 
   test.setTimeout(90_000);
   const maria = await player(browser, "Maria Busker");
   await maria.getByRole("button", { name: "Live Music Nearby" }).click();
-  const post = maria.getByRole("dialog", { name: "🎵 Live Music Nearby" });
+  const post = maria.getByRole("dialog", { name: "Live Music Nearby" });
   await post.getByRole("button", { name: /I'm a Busker/ }).click();
-  const details = maria.getByRole("dialog", { name: "🎸 Your Performance" });
+  const details = maria.getByRole("dialog", { name: "Your Performance" });
   await expect(details.getByLabel("YOUR NAME / STAGE NAME")).toHaveValue("Maria Busker");
   await details.getByRole("button", { name: "folk" }).click();
   // A tip link that isn't on a tip site is refused.
   await details.getByLabel("TIP LINK (optional)").fill("example.com/pay-me");
-  await details.getByRole("button", { name: "🎵 Go Live on the Map" }).click();
+  await details.getByRole("button", { name: "Go Live on the Map" }).click();
   await expect(details.getByRole("alert")).toContainText("Use a PayPal.me, Ko-fi");
   await details.getByLabel("TIP LINK (optional)").fill("ko-fi.com/maria");
   await details.getByRole("button", { name: "1 h" }).click();
-  await details.getByRole("button", { name: "🎵 Go Live on the Map" }).click();
+  await details.getByRole("button", { name: "Go Live on the Map" }).click();
   const live = maria.getByRole("dialog", { name: "You're Live!" });
   await expect(live.getByText(/on the map for 1 hour/)).toBeVisible();
   await live.getByRole("button", { name: "Done" }).click();
@@ -89,11 +89,11 @@ test("a busker goes live, someone spots them, and they end their set", async ({ 
   const ann = await player(browser, "Ann Fan");
   await ann.getByTitle("Maria Busker").click();
   const sheet = ann.getByRole("dialog", { name: "Maria Busker" });
-  await expect(sheet.getByRole("link", { name: "💰 Tip Maria Busker on Ko-fi" })).toHaveAttribute(
+  await expect(sheet.getByRole("link", { name: "Tip Maria Busker on Ko-fi" })).toHaveAttribute(
     "href",
     "https://ko-fi.com/maria",
   );
-  await sheet.getByRole("button", { name: "👀 I See Them Too" }).click();
+  await sheet.getByRole("button", { name: "I See Them Too" }).click();
   await expect(sheet.getByText("Thanks! Your sighting was added.")).toBeVisible();
   await expect(sheet.getByText("✓ You spotted them")).toBeVisible();
   await expect(sheet.getByText(/seen by 1/)).toBeVisible();

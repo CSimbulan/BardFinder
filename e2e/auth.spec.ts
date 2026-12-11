@@ -48,7 +48,7 @@ test("sign up, confirm the email, sign out and sign in with the username", async
   await page.goto(await emailedLink(page, address, "/verify-email"));
   await expect(page.getByRole("heading", { name: "Email Confirmed" })).toBeVisible();
   await page.getByRole("link", { name: "Open BardFinder" }).click();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
   await expect(page.getByText("Confirm your email")).toHaveCount(0);
 
   await logOut(page);
@@ -65,7 +65,7 @@ test("sign up, confirm the email, sign out and sign in with the username", async
   await login.fill(name.toLowerCase());
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 });
 
 test("sign-up says when a username is taken, and keeps what was typed", async ({ page }) => {
@@ -112,7 +112,7 @@ test("forgotten password: reset by email, then change it", async ({ page }) => {
   await page.getByLabel("New Password").fill("second password");
   await page.getByRole("button", { name: "Save Password" }).click();
   // Signed in with the new password; the link confirmed the email too.
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
   await expect(page.getByText("Confirm your email")).toHaveCount(0);
 
   await openSettings(page);

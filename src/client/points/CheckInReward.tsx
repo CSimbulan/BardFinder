@@ -24,7 +24,7 @@ function useConfetti(canvasRef: React.RefObject<HTMLCanvasElement | null>, activ
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    const COLORS = ["#22d3ee", "#a855f7", "#ec4899", "#fbbf24", "#22c55e", "#f97316", "#3b82f6"];
+    const COLORS = ["#9cc6e6", "#b9a6e3", "#eea6bd", "#f2d184", "#a6d9b9", "#efb187", "#b9a6e3"];
     const particles = Array.from({ length: 120 }, () => ({
       x: Math.random() * canvas.width,
       y: -20 - Math.random() * 80,
@@ -119,10 +119,10 @@ function XPBar({
   return (
     <div style={{ width: "100%" }}>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-        <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px", fontWeight: 700 }}>
+        <span style={{ color: "#5d5163", fontSize: "11px", fontWeight: 700 }}>
           {leveledUp ? `LEVEL ${level} → ${newLevel}` : `LEVEL ${level}`}
         </span>
-        <span style={{ color: "#22d3ee", fontSize: "11px", fontWeight: 700 }}>
+        <span style={{ color: "#2f6584", fontSize: "11px", fontWeight: 700 }}>
           {showsLeft} shows to Lvl {newLevel + 1}
         </span>
       </div>
@@ -134,7 +134,7 @@ function XPBar({
         aria-valuenow={Math.round(to)}
         style={{
           height: 10,
-          background: "rgba(255,255,255,0.08)",
+          background: "#fbf4e3",
           borderRadius: 999,
           overflow: "hidden",
           position: "relative",
@@ -145,12 +145,10 @@ function XPBar({
             height: "100%",
             borderRadius: 999,
             width: `${Math.min(width, 100)}%`,
-            background: leveledUp
-              ? "linear-gradient(90deg,#fbbf24,#f59e0b)"
-              : "linear-gradient(90deg,#22d3ee,#3b82f6)",
+            background: leveledUp ? "#f2d184" : "#9cc6e6",
             boxShadow: leveledUp
-              ? "0 0 12px rgba(251,191,36,0.6)"
-              : "0 0 12px rgba(34,211,238,0.5)",
+              ? "0 0 12px rgba(242,209,132,0.6)"
+              : "0 0 12px rgba(156,198,230,0.5)",
           }}
         />
       </div>
@@ -190,13 +188,13 @@ function FloatingXP({ text, count }: { text: string; count: number }) {
             position: "fixed",
             left: n.x,
             top: n.y,
-            color: "#fbbf24",
-            fontFamily: "Poppins,sans-serif",
+            color: "#8a6410",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
             fontSize: "18px",
             pointerEvents: "none",
             zIndex: 10000,
-            textShadow: "0 0 10px #fbbf24",
+            textShadow: "0 0 10px #f2d184",
             whiteSpace: "nowrap",
           }}
         >
@@ -266,7 +264,7 @@ export function CheckInReward({
         alignItems: "center",
         justifyContent: "center",
         padding: "1rem",
-        background: "rgba(5,5,20,0.95)",
+        background: "rgba(251,244,227,0.95)",
         opacity: show ? 1 : 0,
         transition: "opacity 0.3s",
       }}
@@ -281,15 +279,15 @@ export function CheckInReward({
         style={{
           position: "relative",
           zIndex: 2,
-          background: "rgba(10,10,30,0.98)",
-          border: "1px solid rgba(34,211,238,0.3)",
+          background: "rgba(251,244,227,0.98)",
+          border: "2px solid #241c2b",
           borderRadius: "2rem",
           padding: "2.5rem 2rem",
           maxWidth: 360,
           width: "100%",
           textAlign: "center",
           boxShadow:
-            "0 0 0 1px rgba(34,211,238,0.1), 0 24px 80px rgba(0,0,0,0.8), 0 0 80px rgba(34,211,238,0.08)",
+            "0 0 0 1px rgba(156,198,230,0.1), 0 24px 80px rgba(251,244,227,0.8), 0 0 80px rgba(156,198,230,0.08)",
           transform: show ? "scale(1) translateY(0)" : "scale(0.9) translateY(20px)",
           transition: "transform 0.4s cubic-bezier(0.22,1,0.36,1)",
         }}
@@ -302,7 +300,7 @@ export function CheckInReward({
             left: "10%",
             right: "10%",
             height: 2,
-            background: "linear-gradient(90deg,transparent,#22d3ee,transparent)",
+            background: "linear-gradient(90deg,transparent,#9cc6e6,transparent)",
             borderRadius: 999,
           }}
         />
@@ -315,16 +313,16 @@ export function CheckInReward({
             width: 90,
             height: 90,
             borderRadius: "50%",
-            background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+            background: "#9cc6e6",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             margin: "0 auto 20px",
             fontSize: "2.8rem",
-            color: "white",
+            color: "#241c2b",
             boxShadow: pulse
-              ? "0 0 0 20px rgba(34,211,238,0.08), 0 0 60px rgba(34,211,238,0.3)"
-              : "0 0 0 0 rgba(34,211,238,0)",
+              ? "0 0 0 20px rgba(156,198,230,0.08), 0 0 60px rgba(156,198,230,0.3)"
+              : "0 0 0 0 rgba(156,198,230,0)",
             transition: "box-shadow 0.6s cubic-bezier(0.22,1,0.36,1)",
           }}
         >
@@ -333,7 +331,7 @@ export function CheckInReward({
 
         <p
           style={{
-            color: "rgba(255,255,255,0.45)",
+            color: "#5d5163",
             fontSize: "11px",
             fontWeight: 700,
             letterSpacing: "0.2em",
@@ -345,9 +343,9 @@ export function CheckInReward({
         <h2
           id="checkin-reward-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.4rem",
             margin: "0 0 24px",
             lineHeight: 1.2,
@@ -359,8 +357,8 @@ export function CheckInReward({
         {/* Points earned */}
         <div
           style={{
-            background: "linear-gradient(135deg,rgba(251,191,36,0.15),rgba(245,158,11,0.08))",
-            border: "1px solid rgba(251,191,36,0.3)",
+            background: "linear-gradient(135deg,rgba(242,209,132,0.15),rgba(239,177,135,0.08))",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 20,
@@ -368,7 +366,7 @@ export function CheckInReward({
         >
           <p
             style={{
-              color: "rgba(255,255,255,0.4)",
+              color: "#5d5163",
               fontSize: "10px",
               fontWeight: 700,
               letterSpacing: "0.15em",
@@ -381,9 +379,9 @@ export function CheckInReward({
             <span
               style={{
                 fontSize: "3rem",
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
-                background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                background: "#f2d184",
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
                 WebkitTextFillColor: "transparent",
@@ -393,8 +391,8 @@ export function CheckInReward({
               +{points}
             </span>
             <div style={{ textAlign: "left" }}>
-              <p style={{ color: "#fbbf24", fontWeight: 700, margin: 0, fontSize: "13px" }}>pts</p>
-              <p style={{ color: "rgba(255,255,255,0.35)", margin: 0, fontSize: "11px" }}>
+              <p style={{ color: "#8a6410", fontWeight: 700, margin: 0, fontSize: "13px" }}>pts</p>
+              <p style={{ color: "#5d5163", margin: 0, fontSize: "11px" }}>
                 Total: <Counter from={previousPoints} to={previousPoints + points} />
               </p>
             </div>
@@ -406,8 +404,8 @@ export function CheckInReward({
           <div
             className="bf-pop-in"
             style={{
-              background: "linear-gradient(135deg,rgba(251,191,36,0.2),rgba(245,158,11,0.15))",
-              border: "1px solid rgba(251,191,36,0.5)",
+              background: "linear-gradient(135deg,rgba(242,209,132,0.2),rgba(239,177,135,0.15))",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
               padding: "12px",
               marginBottom: 16,
@@ -415,16 +413,16 @@ export function CheckInReward({
           >
             <p
               style={{
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
-                color: "#fbbf24",
+                color: "#8a6410",
                 fontSize: "1.1rem",
                 margin: 0,
               }}
             >
-              🎉 LEVEL UP! → {level}
+              LEVEL UP! → {level}
               {coinsEarned > 0 && (
-                <span style={{ color: "#d8b4fe", marginLeft: 10, whiteSpace: "nowrap" }}>
+                <span style={{ color: "#5a4a94", marginLeft: 10, whiteSpace: "nowrap" }}>
                   +{coinsEarned} 💎
                 </span>
               )}
@@ -442,7 +440,7 @@ export function CheckInReward({
               newLevel={level}
               showsLeft={showsLeft}
             />
-            <p style={{ color: "rgba(255,255,255,0.25)", fontSize: "11px", marginTop: 6 }}>
+            <p style={{ color: "#5d5163", fontSize: "11px", marginTop: 6 }}>
               Show #{checkInCount} attended 🎵
             </p>
           </div>
@@ -456,15 +454,15 @@ export function CheckInReward({
           style={{
             width: "100%",
             padding: "14px",
-            background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+            background: "#9cc6e6",
             border: "none",
             borderRadius: 999,
-            color: "white",
+            color: "#241c2b",
             fontWeight: 800,
             fontSize: "15px",
             cursor: "pointer",
-            fontFamily: "Poppins,sans-serif",
-            boxShadow: "0 8px 24px rgba(34,211,238,0.35)",
+            fontFamily: "'Space Mono', monospace",
+            boxShadow: "0 8px 24px rgba(156,198,230,0.35)",
           }}
         >
           Let&apos;s go! 🎸

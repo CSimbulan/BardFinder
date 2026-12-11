@@ -25,8 +25,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "Find Live Music Tonight",
     desc: "The map shows Toronto's venues, tonight's shows and buskers playing right now. Tap any pin to see who's playing.",
     tip: "Tap 🔍 to search venues, shows and artists",
-    color: "#22d3ee",
-    button: "#0e7490",
+    color: "#2f6584",
+    button: "#9cc6e6",
     can: [
       "See every venue on the map",
       "Find buskers playing right now",
@@ -39,8 +39,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "Check In & Earn Points",
     desc: "At a show, scan the venue's BardFinder QR code at the door, or check in by location when you're there. You earn points, level up and get coins.",
     tip: "Check-ins open when doors open and close when the show ends, one per venue a day",
-    color: "#a855f7",
-    button: "#7e22ce",
+    color: "#5a4a94",
+    button: "#b9a6e3",
     can: [
       "Check in with the venue's QR code or your location",
       "Level up and earn a coin each level",
@@ -52,8 +52,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "Your Character",
     desc: "Your character walks the map with you. Spend your points and coins in the Store on gear to change your look.",
     tip: "Change your look any time from your profile",
-    color: "#fbbf24",
-    button: "#b45309",
+    color: "#8a6410",
+    button: "#efb187",
     can: [
       "Customize your look",
       "Buy hats, outfits and more in the Store",
@@ -65,8 +65,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "Buskers",
     desc: "Performing on the street? Go live on the map so people can find you. Spot a busker? Pin them so others can catch the set.",
     tip: "Busker pins disappear by themselves after a few hours",
-    color: "#ec4899",
-    button: "#be185d",
+    color: "#a8436b",
+    button: "#eea6bd",
     can: [
       "Go live as a busker, with a tip link",
       "Pin buskers you spot",
@@ -78,8 +78,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "Quests & Streaks",
     desc: "Quick quests every day, and bigger ones each week and month for going out to shows. Go out week after week to keep your streak going.",
     tip: "Daily quests reset at midnight, weekly ones on Sunday",
-    color: "#22c55e",
-    button: "#15803d",
+    color: "#2f7048",
+    button: "#a6d9b9",
     can: [
       "Daily quests: drop by, change your outfit, plan a night out",
       "Weekly and monthly quests for going to shows",
@@ -92,8 +92,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "For Bands & Venues",
     desc: "Make an artist profile so organisers can invite you to their lineups. Run a venue? Claim it to put on shows and book bands.",
     tip: "Find your Artist Profile in the More menu",
-    color: "#f59e0b",
-    button: "#c2410c",
+    color: "#a2541f",
+    button: "#efb187",
     can: [
       "An artist page with your music links",
       "Get invited to show lineups, with set times",
@@ -107,8 +107,8 @@ export const TUTORIAL_STEPS: Step[] = [
     title: "Free to Use",
     desc: "Everything you need is free: finding music, checking in, your character, quests, friends and the tools for bands and venues. Some extras, like special gear and pro tools, may be paid upgrades.",
     tip: "No credit card needed. Just go out and listen.",
-    color: "#22c55e",
-    button: "#15803d",
+    color: "#2f7048",
+    button: "#a6d9b9",
     can: [
       "Map, venues and shows",
       "Check-ins and points",
@@ -175,7 +175,7 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
               padding: 0,
               border: "none",
               borderRadius: 999,
-              background: i <= step ? current.color : "rgba(255,255,255,0.15)",
+              background: i <= step ? current.color : "#5d5163",
               transition: "all 0.3s",
               cursor: "pointer",
               boxShadow: i === step ? `0 0 8px ${current.color}` : "none",
@@ -207,9 +207,9 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
         <h2
           id="tutorial-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.3rem",
             margin: "0 0 8px",
             lineHeight: 1.2,
@@ -219,7 +219,7 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
         </h2>
         <p
           style={{
-            color: "rgba(255,255,255,0.65)",
+            color: "#241c2b",
             fontSize: "13px",
             lineHeight: 1.7,
             margin: "0 0 12px",
@@ -244,8 +244,8 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
       {/* What you can do */}
       <div
         style={{
-          background: "rgba(34,197,94,0.06)",
-          border: "1px solid rgba(34,197,94,0.2)",
+          background: "rgba(166,217,185,0.06)",
+          border: "2px solid #241c2b",
           borderRadius: "1rem",
           padding: "12px 14px",
           marginBottom: 20,
@@ -253,7 +253,7 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
       >
         <p
           style={{
-            color: "#86efac",
+            color: "#2f7048",
             fontSize: "10px",
             fontWeight: 700,
             letterSpacing: "0.12em",
@@ -268,10 +268,10 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
               key={item}
               style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}
             >
-              <span aria-hidden style={{ color: "#86efac", fontSize: "12px", flexShrink: 0 }}>
+              <span aria-hidden style={{ color: "#2f7048", fontSize: "12px", flexShrink: 0 }}>
                 ✓
               </span>
-              <span style={{ color: "rgba(255,255,255,0.7)", fontSize: "12px" }}>{item}</span>
+              <span style={{ color: "#241c2b", fontSize: "12px" }}>{item}</span>
             </li>
           ))}
         </ul>
@@ -285,10 +285,10 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
           style={{
             flex: 1,
             padding: "13px",
-            background: "rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.15)",
+            background: "#fbf4e3",
+            border: "2px solid #241c2b",
             borderRadius: 999,
-            color: "rgba(255,255,255,0.7)",
+            color: "#241c2b",
             fontWeight: 700,
             fontSize: "14px",
             cursor: "pointer",
@@ -305,20 +305,20 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
             background: current.button,
             border: "none",
             borderRadius: 999,
-            color: "white",
+            color: "#241c2b",
             fontWeight: 800,
             fontSize: "14px",
             cursor: "pointer",
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             boxShadow: `0 6px 20px ${current.color}35`,
           }}
         >
-          {isLast ? "🎵 Let's Go!" : "Next →"}
+          {isLast ? "Let's Go!" : "Next →"}
         </button>
       </div>
       <p
         style={{
-          color: "rgba(255,255,255,0.45)",
+          color: "#5d5163",
           fontSize: "11px",
           textAlign: "center",
           margin: "10px 0 0",
