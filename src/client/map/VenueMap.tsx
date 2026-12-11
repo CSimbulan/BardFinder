@@ -179,8 +179,17 @@ function drawIsland(map: maplibregl.Map) {
   }
   const l = map.project([area.west, area.south]);
   const r = map.project([area.east, area.south]);
+  // Only when that edge is really in front of the camera: then a point just inside the square
+  // sits higher on screen than the edge. (Behind the camera, the maths flips and it would land in
+  // the middle of the city.)
+  const inside = map.project([(area.west + area.east) / 2, area.south + 0.01]);
+  if (!(inside.y < (l.y + r.y) / 2) || l.y > map.getCanvas().clientHeight * 3) {
+    svg.innerHTML = "";
+    return;
+  }
   const w = r.x - l.x;
-  const d = w * 0.5;
+  // Its depth follows the edge width, but never more than about half the screen up close.
+  const d = Math.min(w * 0.5, map.getCanvas().clientHeight * 0.45);
   const at = ([x, y]: [number, number]) =>
     `${(l.x + x * w).toFixed(1)},${(l.y + (r.y - l.y) * x + y * d).toFixed(1)}`;
   const outline = ROCK.map(at).join(" ");
@@ -198,6 +207,281 @@ function drawIsland(map: maplibregl.Map) {
     `<polygon points="${outline}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
 }
 
+type PlanetLook = "ringed" | "cube" | "donut" | "spiky" | "striped" | "cheese" | "drop" | "face";
+
+/** Made-up planets floating round BardFinder's square, for fun. Fractions are of the area. */
+const PLANETS: {
+  name: string;
+  look: PlanetLook;
+  a: string;
+  b: string;
+  x: number;
+  y: number;
+  size: number;
+}[] = [
+  {
+    name: "Planet Encore",
+    look: "ringed",
+    a: "#eea6bd",
+    b: "#b9a6e3",
+    x: 0.15,
+    y: 1.35,
+    size: 1.1,
+  },
+  { name: "Squarus", look: "cube", a: "#f2d184", b: "#efb187", x: 0.55, y: 1.5, size: 0.8 },
+  { name: "Donut Prime", look: "donut", a: "#efb187", b: "#eea6bd", x: 0.9, y: 1.3, size: 0.9 },
+  { name: "Moshpitia", look: "spiky", a: "#e8705f", b: "#f2d184", x: -0.35, y: 0.75, size: 0.9 },
+  { name: "Lo-Fi Minor", look: "striped", a: "#9cc6e6", b: "#a6d9b9", x: -0.4, y: 0.2, size: 1.3 },
+  {
+    name: "The Big Cheese",
+    look: "cheese",
+    a: "#f2d184",
+    b: "#d9a84a",
+    x: 1.35,
+    y: 0.8,
+    size: 0.9,
+  },
+  { name: "Bass Drop", look: "drop", a: "#b9a6e3", b: "#8a77c9", x: 1.4, y: 0.25, size: 1 },
+  { name: "Kazoo", look: "face", a: "#a6d9b9", b: "#f5cdd9", x: -0.3, y: 1.4, size: 0.6 },
+];
+
+const PLANET_PINS = new WeakMap<maplibregl.Map, maplibregl.Marker[]>();
+
+/** Our own space busker: a three-eyed octopus alien strumming a guitar. */
+function alienPicture() {
+  const size = 160;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  g.lineWidth = 4;
+  g.strokeStyle = INK;
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  const body = "#b9a6e3";
+  // Tentacles: six curly legs.
+  for (let i = 0; i < 6; i++) {
+    const x = 42 + i * 15;
+    const curl = i % 2 ? 1 : -1;
+    g.beginPath();
+    g.moveTo(x, 92);
+    g.bezierCurveTo(x + curl * 10, 112, x - curl * 12, 128, x + curl * 8, 146);
+    g.lineWidth = 11;
+    g.strokeStyle = INK;
+    g.stroke();
+    g.lineWidth = 6;
+    g.strokeStyle = body;
+    g.stroke();
+  }
+  g.lineWidth = 4;
+  g.strokeStyle = INK;
+  // Antenna.
+  g.beginPath();
+  g.moveTo(80, 34);
+  g.quadraticCurveTo(84, 18, 96, 14);
+  g.stroke();
+  g.beginPath();
+  g.arc(98, 13, 6, 0, Math.PI * 2);
+  g.fillStyle = "#f2d184";
+  g.fill();
+  g.stroke();
+  // Head.
+  g.beginPath();
+  g.ellipse(80, 66, 42, 36, 0, 0, Math.PI * 2);
+  g.fillStyle = body;
+  g.fill();
+  g.stroke();
+  // Three eyes.
+  for (const [x, y, r] of [
+    [64, 60, 9],
+    [96, 60, 9],
+    [80, 46, 7],
+  ] as const) {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = "#fbf4e3";
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.arc(x + 2, y + 1, r * 0.45, 0, Math.PI * 2);
+    g.fillStyle = INK;
+    g.fill();
+  }
+  // Big grin.
+  g.beginPath();
+  g.arc(80, 76, 12, 0.15, Math.PI - 0.15);
+  g.stroke();
+  // Guitar across the front: neck, then body with a sound hole.
+  g.save();
+  g.translate(80, 104);
+  g.rotate(-0.6);
+  g.fillStyle = "#9a6e52";
+  g.fillRect(4, -5, 58, 10);
+  g.strokeRect(4, -5, 58, 10);
+  g.fillStyle = INK;
+  g.fillRect(58, -8, 10, 16);
+  g.beginPath();
+  g.ellipse(-12, 0, 24, 18, 0, 0, Math.PI * 2);
+  g.fillStyle = "#f2d184";
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.arc(-8, 0, 6, 0, Math.PI * 2);
+  g.fillStyle = INK;
+  g.fill();
+  g.restore();
+  return c.toDataURL();
+}
+
+/** Draw one silly planet: a plain cartoon shape with an ink outline, as a picture URL. */
+function planetPicture(look: PlanetLook, a: string, b: string) {
+  const size = 160;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  g.lineWidth = 5;
+  g.strokeStyle = INK;
+  g.lineJoin = "round";
+  const m = size / 2;
+  const blob = (r: number, fill: string) => {
+    g.beginPath();
+    g.arc(m, m, r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+    g.stroke();
+  };
+  const dot = (x: number, y: number, r: number, fill: string) => {
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+  };
+  switch (look) {
+    case "ringed": {
+      // A planet with a tilted ring (the back half behind, the front half in front).
+      const ring = (front: boolean) => {
+        g.beginPath();
+        g.ellipse(m, m, 74, 20, -0.35, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+        g.lineWidth = 10;
+        g.strokeStyle = b;
+        g.stroke();
+        g.lineWidth = 5;
+        g.strokeStyle = INK;
+      };
+      ring(false);
+      blob(40, a);
+      ring(true);
+      break;
+    }
+    case "cube": {
+      // A square planet, with craters.
+      g.fillStyle = a;
+      g.beginPath();
+      g.roundRect(m - 46, m - 46, 92, 92, 12);
+      g.fill();
+      g.stroke();
+      dot(m - 18, m - 14, 10, b);
+      dot(m + 20, m + 10, 14, b);
+      dot(m - 10, m + 24, 6, b);
+      break;
+    }
+    case "donut": {
+      g.beginPath();
+      g.arc(m, m, 56, 0, Math.PI * 2);
+      g.arc(m, m, 20, 0, Math.PI * 2, true);
+      g.fillStyle = a;
+      g.fill("evenodd");
+      g.stroke();
+      // Sprinkles.
+      const cols = ["#fbf4e3", "#9cc6e6", "#a6d9b9", b];
+      for (let i = 0; i < 14; i++) {
+        const t = (i / 14) * Math.PI * 2;
+        const r = 38;
+        g.save();
+        g.translate(m + Math.cos(t) * r, m + Math.sin(t) * r);
+        g.rotate(t * 3);
+        g.fillStyle = cols[i % cols.length]!;
+        g.fillRect(-6, -2, 12, 4);
+        g.restore();
+      }
+      break;
+    }
+    case "spiky": {
+      g.beginPath();
+      for (let i = 0; i < 18; i++) {
+        const t = (i / 18) * Math.PI * 2;
+        const r = i % 2 ? 40 : 62;
+        g.lineTo(m + Math.cos(t) * r, m + Math.sin(t) * r);
+      }
+      g.closePath();
+      g.fillStyle = a;
+      g.fill();
+      g.stroke();
+      dot(m, m, 18, b);
+      break;
+    }
+    case "striped": {
+      // A gas giant with bands.
+      g.save();
+      g.beginPath();
+      g.arc(m, m, 62, 0, Math.PI * 2);
+      g.clip();
+      g.fillStyle = a;
+      g.fillRect(0, 0, size, size);
+      g.fillStyle = b;
+      for (const y of [-34, -6, 22, 46]) g.fillRect(0, m + y, size, 12);
+      g.restore();
+      g.beginPath();
+      g.arc(m, m, 62, 0, Math.PI * 2);
+      g.stroke();
+      break;
+    }
+    case "cheese": {
+      // A wedge of cheese, holes and all.
+      g.beginPath();
+      g.moveTo(m - 60, m + 36);
+      g.lineTo(m + 60, m + 36);
+      g.lineTo(m + 60, m - 8);
+      g.lineTo(m - 60, m + 36);
+      g.moveTo(m - 60, m + 36);
+      g.lineTo(m + 60, m - 8);
+      g.lineTo(m + 30, m - 40);
+      g.closePath();
+      g.fillStyle = a;
+      g.fill();
+      g.stroke();
+      dot(m + 30, m + 18, 9, b);
+      dot(m + 4, m + 24, 6, b);
+      dot(m + 22, m - 14, 6, b);
+      break;
+    }
+    case "drop": {
+      g.beginPath();
+      g.moveTo(m, m - 64);
+      g.bezierCurveTo(m + 20, m - 30, m + 50, m - 4, m + 50, m + 20);
+      g.arc(m, m + 20, 50, 0, Math.PI);
+      g.bezierCurveTo(m - 50, m - 4, m - 20, m - 30, m, m - 64);
+      g.fillStyle = a;
+      g.fill();
+      g.stroke();
+      dot(m - 18, m + 14, 8, b);
+      dot(m + 12, m + 34, 12, b);
+      break;
+    }
+    case "face": {
+      blob(44, a);
+      dot(m - 15, m - 8, 6, INK);
+      dot(m + 15, m - 8, 6, INK);
+      dot(m - 26, m + 8, 7, b);
+      dot(m + 26, m + 8, 7, b);
+      g.beginPath();
+      g.arc(m, m + 6, 14, 0.2, Math.PI - 0.2);
+      g.stroke();
+      break;
+    }
+  }
+  return c.toDataURL();
+}
+
 /** One tile of night sky: dark space with a scatter of small stars, a few twinkly ones. */
 function starField() {
   const size = 256;
@@ -208,7 +492,7 @@ function starField() {
   g.fillRect(0, 0, size, size);
   let seed = 11;
   const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  for (let n = 0; n < 46; n++) {
+  for (let n = 0; n < 16; n++) {
     const x = rand() * size;
     const y = rand() * size;
     const big = rand() < 0.12;
@@ -375,6 +659,47 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
     ROADS,
     ["within", { type: "Polygon", coordinates: [edge] }],
   ] as ExpressionSpecification);
+  // The made-up planets, floating up and down like the bus in the sky (names are just for us).
+  for (const old of PLANET_PINS.get(map) ?? []) old.remove();
+  PLANET_PINS.set(
+    map,
+    PLANETS.map((pl, i) => {
+      const img = document.createElement("img");
+      img.src = planetPicture(pl.look, pl.a, pl.b);
+      img.alt = "";
+      img.className = "bf-float";
+      img.width = img.height = Math.round(80 * pl.size);
+      // Each starts at a different point in the float, so they don't bob together.
+      img.style.animationDelay = `${-i * 0.4}s`;
+      img.style.pointerEvents = "none";
+      // The map moves the box; the planet floats inside it.
+      const box = document.createElement("div");
+      box.style.pointerEvents = "none";
+      box.append(img);
+      return new maplibregl.Marker({ element: box })
+        .setLngLat([west + pl.x * (east - west), south + pl.y * (north - south)])
+        .addTo(map);
+    }),
+  );
+  // The octopus alien, strolling round the first planet with its guitar.
+  {
+    const home = PLANETS[0]!;
+    const orbit = document.createElement("div");
+    orbit.className = "bf-orbit";
+    orbit.style.setProperty("--bf-orbit-r", `${Math.round(70 * home.size)}px`);
+    const alien = document.createElement("img");
+    alien.src = alienPicture();
+    alien.alt = "";
+    alien.width = alien.height = 56;
+    alien.className = "bf-orbit__rider";
+    orbit.append(alien);
+    orbit.style.pointerEvents = "none";
+    PLANET_PINS.get(map)!.push(
+      new maplibregl.Marker({ element: orbit })
+        .setLngLat([west + home.x * (east - west), south + home.y * (north - south)])
+        .addTo(map),
+    );
+  }
   AREA.set(map, { west, east, south, north });
   drawIsland(map);
   // Keep the camera near the planet, so the map doesn't load streets far outside it.

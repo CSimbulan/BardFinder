@@ -361,20 +361,56 @@
     transform: translateY(-5px);
   }
 }
+/* The bus island in the sky floats just like the planets. */
 .bf-drift {
-  animation: bf-drift 6s ease-in-out infinite;
+  animation: bf-float 3s ease-in-out infinite;
 }
-@keyframes bf-drift {
+/* The made-up planets in space: a livelier float than the bus. */
+.bf-float {
+  animation: bf-float 3s ease-in-out infinite;
+}
+@keyframes bf-float {
   0%,
   100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-12px);
+  }
+}
+/* The octopus alien circling a planet: the arm turns, the rider turns back so it stays upright
+   (and wiggles as it goes). */
+.bf-orbit {
+  width: 0;
+  height: 0;
+}
+.bf-orbit__rider {
+  position: absolute;
+  left: -28px;
+  top: -28px;
+  animation: bf-orbit 16s linear infinite;
+}
+@keyframes bf-orbit {
+  0% {
+    transform: rotate(0deg) translateX(var(--bf-orbit-r)) rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(90deg) translateX(var(--bf-orbit-r)) rotate(-90deg) translateY(-4px);
+  }
+  50% {
+    transform: rotate(180deg) translateX(var(--bf-orbit-r)) rotate(-180deg) translateY(0);
+  }
+  75% {
+    transform: rotate(270deg) translateX(var(--bf-orbit-r)) rotate(-270deg) translateY(-4px);
+  }
+  100% {
+    transform: rotate(360deg) translateX(var(--bf-orbit-r)) rotate(-360deg) translateY(0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .bf-drift,
+  .bf-float,
+  .bf-orbit__rider,
   .bf-animate .bf-pin--playing .bf-pin__badge,
   .bf-animate .bf-pin--playing .bf-pin__tag {
     animation: none;

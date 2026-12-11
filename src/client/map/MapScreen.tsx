@@ -684,17 +684,18 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </Fab>
       </div>
 
-      {/* Map data credits (required by the OpenStreetMap licence and OpenFreeMap) */}
+      {/* Map data credits (required by the OpenStreetMap licence and OpenFreeMap), tucked into the
+          bottom-right corner under MAP / LIST, away from the player card. */}
       <div
         style={{
           position: "absolute",
           bottom: 88,
-          left: "50%",
-          transform: "translateX(-50%)",
+          right: 8,
           zIndex: 20,
           fontSize: "9px",
           color: "#5d5163",
-          whiteSpace: "nowrap",
+          maxWidth: 150,
+          textAlign: "right",
         }}
       >
         <a
