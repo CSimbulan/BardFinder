@@ -42,13 +42,11 @@ const LIVE_HEIGHT = 26;
 const VENUE_HEIGHT = 13;
 
 const INK = "#241c2b";
-const PAPER = "#f2e8d3";
 const CREAM = "#fbf4e3";
 // HMap: the streets are sand; every block is a pastel sticker on its own patch of grass.
 // Simple rules: ground is cream, grass is green, roads are grey with yellow lines, water is blue,
 // buildings are pastel with one thin line.
 const GROUND = "#f2e8d3";
-const GRASS = "#a6d9b9";
 const PARK = "#a6d9b9";
 const ROAD = "#a7a3ad";
 const WATER = "#9cc6e6";
@@ -304,19 +302,17 @@ const STYLE: StyleSpecification = {
       minzoom: 14,
       filter: ROADS,
       layout: {
-        "symbol-placement": "line-center",
+        "symbol-placement": "line",
         "text-field": ["upcase", ["coalesce", ["get", "name:en"], ["get", "name"]]],
         "text-font": ["Noto Sans Bold"],
         // Along the road, a little bigger and bolder than before so they read easily.
         "text-size": 13,
         "text-letter-spacing": 0.06,
         "text-max-angle": 30,
-        "icon-image": "sign",
-        "icon-text-fit": "both",
-        "icon-text-fit-padding": [3, 6, 3, 6],
         "symbol-spacing": 400,
       },
-      paint: { "text-color": INK },
+      // A light blue highlight round the letters, which bends with the road.
+      paint: { "text-color": INK, "text-halo-color": "#d9ecfa", "text-halo-width": 3 },
     },
   ],
 };
