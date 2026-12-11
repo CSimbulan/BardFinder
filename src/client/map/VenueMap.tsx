@@ -1,18 +1,21 @@
 "use client";
 
-// The Leaflet map: tiles, venue pins in clusters, and the player's character walking where they
-// are (a dot until the character loads). Leaflet reads `window`
-// when it loads, so MapScreen loads this file in the browser only (next/dynamic, ssr: false).
-import "leaflet/dist/leaflet.css";
+// The H toy-city map, drawn with MapLibre from OpenFreeMap's vector tiles (free, no key): pastel
+// ground with paper streets and ink edges, buildings raised as pastel blocks, tilted under the H
+// sky band. Venues with a show today rise as their own tall building with a record sign on the
+// roof. Pins are HTML (buttons named after the venue), clustered with supercluster. MapLibre reads
+// `window` when it loads, so MapScreen loads this file in the browser only (ssr: false).
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./venue-map.css";
-import L from "leaflet";
-import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import * as maplibregl from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import Supercluster, { type ClusterProperties } from "supercluster";
 import { playerColor, walkSprite, type AvatarGear, type AvatarLook } from "@/client/avatar/draw";
 import { genreColor } from "@/lib/events";
 import { venueGlyphSvg } from "@/lib/venue-glyphs";
 import type { MapVenue } from "@/lib/venues";
+import { MapSky } from "./MapSky";
 
 export type LatLng = [number, number];
 
@@ -28,8 +31,23 @@ export type MapControls = {
 
 export const CITY_HALL: LatLng = [43.6532, -79.3832];
 const OVERVIEW_CENTER: LatLng = [43.665, -79.39];
-/** Pins and clusters move only from this zoom in (see venue-map.css). */
-const ANIMATE_FROM_ZOOM = 14;
+const ZOOM = 14.5;
+const PITCH = 55;
+/** Pins stop clustering from this zoom. */
+const CLUSTER_MAX_ZOOM = 14;
+/** Pins move only from this zoom in (see venue-map.css). */
+const ANIMATE_FROM_ZOOM = 13;
+/** How tall a venue with a show today stands, in metres. */
+const LIVE_HEIGHT = 34;
+
+const INK = "#241c2b";
+const PAPER = "#f2e8d3";
+const CREAM = "#fbf4e3";
+const GROUND = "#c3dcaa";
+const PARK = "#a9cf96";
+const WATER = "#9cc6e6";
+const BLOCKS = ["#f1c3d1", "#bfd8ec", "#d2c6ec", "#f1dfa9", "#efc9ab"];
+const LIVE_BLOCKS = ["#eea6bd", "#b9a6e3", "#9cc6e6", "#f2d184", "#efb187"];
 
 /** The player as the map draws them. */
 export type MapPlayer = { look: AvatarLook; gear: AvatarGear; name: string };
@@ -45,9 +63,11 @@ export type MapBusker = {
   sightings: number;
 };
 
+export type MapFriend = { id: string; name: string; latitude: number; longitude: number };
+
 type Props = {
   venues: MapVenue[];
-  /** Venues with a show today: their pins dance. */
+  /** Venues with a show today: they rise as buildings with dancing bars. */
   liveVenueIds: Set<string>;
   userLocation: LatLng | null;
   /** Drawn at their location; null shows a plain dot. */
@@ -62,6 +82,325 @@ type Props = {
   controlsRef: RefObject<MapControls | null>;
 };
 
+// Road widths by class.
+const ROAD_SIZE: ExpressionSpecification = [
+  "match",
+  ["get", "class"],
+  ["motorway", "trunk"],
+  2.6,
+  ["primary"],
+  2.2,
+  ["secondary", "tertiary"],
+  1.8,
+  ["minor", "service"],
+  1.2,
+  0.6,
+];
+const ROADS: ExpressionSpecification = [
+  "match",
+  ["get", "class"],
+  ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service"],
+  true,
+  false,
+];
+const roadWidth = (extra: number): ExpressionSpecification => [
+  "interpolate",
+  ["exponential", 1.6],
+  ["zoom"],
+  12,
+  ["+", ["*", ROAD_SIZE, 0.5], extra * 0.4],
+  18,
+  ["+", ["*", ROAD_SIZE, 9], extra],
+];
+const casing = roadWidth(0);
+
+const STYLE: StyleSpecification = {
+  version: 8,
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: {
+    omt: {
+      type: "vector",
+      url: "https://tiles.openfreemap.org/planet",
+      attribution:
+        '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    },
+    live: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+  },
+  sky: { "sky-color": "#a9c8e2", "horizon-color": CREAM, "sky-horizon-blend": 0.6 },
+  layers: [
+    { id: "ground", type: "background", paint: { "background-color": GROUND } },
+    {
+      id: "park",
+      type: "fill",
+      source: "omt",
+      "source-layer": "park",
+      paint: { "fill-color": PARK },
+    },
+    {
+      id: "green",
+      type: "fill",
+      source: "omt",
+      "source-layer": "landcover",
+      filter: ["match", ["get", "class"], ["grass", "wood", "farmland"], true, false],
+      paint: { "fill-color": PARK },
+    },
+    {
+      id: "water",
+      type: "fill",
+      source: "omt",
+      "source-layer": "water",
+      paint: { "fill-color": WATER },
+    },
+    {
+      id: "water-edge",
+      type: "line",
+      source: "omt",
+      "source-layer": "water",
+      paint: { "line-color": INK, "line-width": 1.6 },
+    },
+    {
+      id: "path",
+      type: "line",
+      source: "omt",
+      "source-layer": "transportation",
+      minzoom: 15,
+      filter: ["match", ["get", "class"], ["path", "track"], true, false],
+      paint: { "line-color": CREAM, "line-width": 1.5, "line-dasharray": [2, 2] },
+    },
+    {
+      id: "rail",
+      type: "line",
+      source: "omt",
+      "source-layer": "transportation",
+      filter: ["match", ["get", "class"], ["rail", "transit"], true, false],
+      paint: { "line-color": INK, "line-width": 1.2, "line-dasharray": [3, 3] },
+    },
+    {
+      id: "road-edge",
+      type: "line",
+      source: "omt",
+      "source-layer": "transportation",
+      filter: ROADS,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": INK, "line-width": roadWidth(3) },
+    },
+    {
+      id: "road",
+      type: "line",
+      source: "omt",
+      "source-layer": "transportation",
+      filter: ROADS,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": PAPER, "line-width": casing },
+    },
+    {
+      id: "building-edge",
+      type: "line",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 14,
+      paint: { "line-color": INK, "line-width": 1.2, "line-opacity": 0.8 },
+    },
+    {
+      id: "building",
+      type: "fill-extrusion",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 13,
+      paint: {
+        // Toy blocks: every height capped low, so the city stays a toy town (and no tall towers).
+        "fill-extrusion-color": [
+          "match",
+          ["%", ["floor", ["coalesce", ["get", "render_height"], 6]], 5],
+          0,
+          BLOCKS[0]!,
+          1,
+          BLOCKS[1]!,
+          2,
+          BLOCKS[2]!,
+          3,
+          BLOCKS[3]!,
+          BLOCKS[4]!,
+        ],
+        "fill-extrusion-height": ["min", ["coalesce", ["get", "render_height"], 6], 22],
+        "fill-extrusion-opacity": 0.95,
+        "fill-extrusion-vertical-gradient": false,
+      },
+    },
+    {
+      id: "live-edge",
+      type: "line",
+      source: "live",
+      paint: { "line-color": INK, "line-width": 2.5 },
+    },
+    {
+      id: "live",
+      type: "fill-extrusion",
+      source: "live",
+      paint: {
+        "fill-extrusion-color": ["get", "color"],
+        "fill-extrusion-height": LIVE_HEIGHT,
+        "fill-extrusion-vertical-gradient": false,
+      },
+    },
+    {
+      id: "street-names",
+      type: "symbol",
+      source: "omt",
+      "source-layer": "transportation_name",
+      minzoom: 14,
+      layout: {
+        "symbol-placement": "line",
+        "text-field": ["upcase", ["coalesce", ["get", "name:en"], ["get", "name"]]],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": 10,
+        "text-letter-spacing": 0.08,
+        "text-max-angle": 30,
+      },
+      paint: { "text-color": "#5d5163", "text-halo-color": PAPER, "text-halo-width": 2 },
+    },
+  ],
+};
+
+/** A square footprint around a venue, about 28 m across, for its tall building. */
+function footprint(lat: number, lng: number) {
+  const dLat = 14 / 111_320;
+  const dLng = 14 / (111_320 * Math.cos((lat * Math.PI) / 180));
+  return [
+    [
+      [lng - dLng, lat - dLat],
+      [lng + dLng, lat - dLat],
+      [lng + dLng, lat + dLat],
+      [lng - dLng, lat + dLat],
+      [lng - dLng, lat - dLat],
+    ],
+  ];
+}
+
+function hash(s: string) {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
+/** How many screen pixels a building of `metres` stands up at this view, for the roof signs. */
+function liftPx(map: maplibregl.Map, metres: number) {
+  const lat = map.getCenter().lat;
+  const perMetre = (512 * 2 ** map.getZoom()) / (40_075_016.7 * Math.cos((lat * Math.PI) / 180));
+  return metres * perMetre * Math.sin((map.getPitch() * Math.PI) / 180);
+}
+
+function venuePin(venue: MapVenue, live: boolean) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "bf-pin-btn";
+  el.title = venue.name;
+  el.setAttribute("aria-label", venue.name);
+  if (live) {
+    const color = LIVE_BLOCKS[hash(venue.id) % LIVE_BLOCKS.length]!;
+    el.innerHTML =
+      `<div class="bf-pin bf-pin--live bf-pin--sign" aria-hidden="true">` +
+      `<div class="bf-pin__badge"><span class="bf-pin__disc" style="background:${color}">` +
+      '<span class="eq"><i></i><i></i><i></i><i></i></span></span></div>' +
+      '<div class="bf-pin__tag"></div><div class="bf-pin__stem"></div></div>';
+    el.querySelector(".bf-pin__tag")!.textContent = Array.from(venue.name.toUpperCase())
+      .slice(0, 16)
+      .join("");
+  } else {
+    el.innerHTML =
+      `<div class="bf-pin" aria-hidden="true">` +
+      `<div class="bf-pin__badge">${venueGlyphSvg(venue.venueType)}</div>` +
+      '<div class="bf-pin__stem"></div></div>';
+  }
+  return el;
+}
+
+function clusterEl(count: number, live: boolean) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "bf-pin-btn";
+  el.setAttribute("aria-label", `${count} venues`);
+  el.innerHTML =
+    `<div class="bf-cluster${live ? " bf-cluster--live" : ""}" aria-hidden="true">` +
+    `<span class="bf-cluster__count">${count}</span>` +
+    '<span class="bf-cluster__label">VENUES</span></div>';
+  return el;
+}
+
+function playerEl(player: MapPlayer | null) {
+  const el = document.createElement("div");
+  el.setAttribute("aria-hidden", "true");
+  // Taps go through the player to the pins under them.
+  el.style.pointerEvents = "none";
+  if (!player) {
+    el.className = "bf-you";
+    return el;
+  }
+  const { look, gear, name } = player;
+  el.className = "bf-avatar";
+  el.style.setProperty("--bf-avatar-color", playerColor(look, gear));
+  const ring = document.createElement("div");
+  ring.className = "bf-avatar__ring";
+  const sprite = document.createElement("div");
+  sprite.className = "bf-avatar__sprite";
+  sprite.style.backgroundImage = `url("${walkSprite(look, gear)}")`;
+  const tag = document.createElement("div");
+  tag.className = "bf-avatar__name";
+  tag.textContent = Array.from(name).slice(0, 10).join("");
+  el.append(ring, sprite, tag);
+  return el;
+}
+
+/** A busker pin: their genre's colour, a note or an eye, a count, and the name as text. */
+function buskerEl(busker: MapBusker, onSelect: (b: MapBusker) => void) {
+  const label = busker.kind === "PERFORMING" ? (busker.name ?? "Busker") : "Spotted busker";
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "bf-pin-btn bf-busker";
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.style.setProperty("--bf-busker-color", genreColor(busker.genre));
+  const pulse = document.createElement("div");
+  pulse.className = "bf-busker__pulse";
+  const badge = document.createElement("div");
+  badge.className = "bf-busker__badge";
+  badge.innerHTML =
+    busker.kind === "SPOTTED"
+      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#241c2b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#241c2b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  if (busker.sightings > 1) {
+    const count = document.createElement("span");
+    count.className = "bf-busker__count";
+    count.textContent = String(busker.sightings);
+    badge.append(count);
+  }
+  const tag = document.createElement("div");
+  tag.className = "bf-busker__name";
+  tag.textContent = Array.from(label).slice(0, 12).join("");
+  el.append(pulse, badge, tag);
+  el.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onSelect(busker);
+  });
+  return el;
+}
+
+function friendEl(friend: MapFriend) {
+  const el = document.createElement("div");
+  el.title = `${friend.name} (sharing their location)`;
+  el.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px";
+  const dot = document.createElement("div");
+  dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:#eea6bd;border:2px solid ${INK}`;
+  const tag = document.createElement("div");
+  tag.style.cssText = `background:${CREAM};border:2px solid ${INK};color:${INK};font:700 9px 'Space Mono',monospace;padding:1px 6px;border-radius:8px;white-space:nowrap`;
+  tag.textContent = Array.from(friend.name).slice(0, 14).join("");
+  el.append(dot, tag);
+  return el;
+}
+
+type VenueProps = { id: string; live: number };
+type ClusterProps = { live: number };
+
 export default function VenueMap({
   venues,
   liveVenueIds,
@@ -74,338 +413,219 @@ export default function VenueMap({
   onBearing,
   controlsRef,
 }: Props) {
-  return (
-    <MapContainer
-      center={userLocation ?? CITY_HALL}
-      zoom={15}
-      style={{ height: "100%", width: "100%" }}
-      zoomControl={false}
-      attributionControl={false}
-    >
-      <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png" />
-      <RotationHandler onBearing={onBearing} />
-      <Controls controlsRef={controlsRef} userLocation={userLocation} onBearing={onBearing} />
-      <AnimationGate />
-      {userLocation && <PlayerMarker position={userLocation} player={player} />}
-      <ClusterLayer venues={venues} liveVenueIds={liveVenueIds} onSelect={onSelect} />
-      {buskers.map((b) => (
-        <BuskerMarker key={b.id} busker={b} onSelect={onSelectBusker} />
-      ))}
-      {friends.map((f) => (
-        <FriendMarker key={f.id} friend={f} />
-      ))}
-    </MapContainer>
-  );
-}
-
-export type MapFriend = { id: string; name: string; latitude: number; longitude: number };
-
-/** A friend sharing their location: a pink dot with their name (as text, never HTML). */
-function FriendMarker({ friend }: { friend: MapFriend }) {
-  const icon = useMemo(() => {
-    const el = document.createElement("div");
-    el.setAttribute("aria-hidden", "true");
-    el.style.cssText =
-      "display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto";
-    const dot = document.createElement("div");
-    dot.style.cssText =
-      "width:14px;height:14px;border-radius:50%;background:#eea6bd;border:2px solid #241c2b";
-    const tag = document.createElement("div");
-    tag.style.cssText =
-      "background:rgba(251,244,227,0.85);color:#241c2b;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap";
-    tag.textContent = Array.from(friend.name).slice(0, 14).join("");
-    el.append(dot, tag);
-    return L.divIcon({ html: el, className: "", iconSize: [80, 34], iconAnchor: [40, 9] });
-  }, [friend.name]);
-  return (
-    <Marker
-      position={[friend.latitude, friend.longitude]}
-      icon={icon}
-      title={`${friend.name} (sharing their location)`}
-      alt={friend.name}
-      zIndexOffset={400}
-    />
-  );
-}
-
-/**
- * A busker pin: their genre's colour, 🎵 for a busker who went live or 👀 for a spotted one, a
- * count when several players saw them, and the name as text (never as HTML).
- */
-function BuskerMarker({
-  busker,
-  onSelect,
-}: {
-  busker: MapBusker;
-  onSelect: (busker: MapBusker) => void;
-}) {
-  const label = busker.kind === "PERFORMING" ? (busker.name ?? "Busker") : "Spotted busker";
-  const { genre, kind, sightings } = busker;
-  const icon = useMemo(() => {
-    const el = document.createElement("div");
-    el.className = "bf-busker";
-    el.setAttribute("aria-hidden", "true");
-    el.style.setProperty("--bf-busker-color", genreColor(genre));
-    const pulse = document.createElement("div");
-    pulse.className = "bf-busker__pulse";
-    const badge = document.createElement("div");
-    badge.className = "bf-busker__badge";
-    badge.textContent = kind === "SPOTTED" ? "👀" : "🎵";
-    if (sightings > 1) {
-      const count = document.createElement("span");
-      count.className = "bf-busker__count";
-      count.textContent = String(sightings);
-      badge.append(count);
-    }
-    const tag = document.createElement("div");
-    tag.className = "bf-busker__name";
-    tag.textContent = Array.from(label).slice(0, 12).join("");
-    el.append(pulse, badge, tag);
-    return L.divIcon({ html: el, className: "", iconSize: [64, 68], iconAnchor: [32, 68] });
-  }, [genre, kind, sightings, label]);
-
-  return (
-    <Marker
-      position={[busker.latitude, busker.longitude]}
-      icon={icon}
-      title={label}
-      alt={label}
-      zIndexOffset={500}
-      eventHandlers={{ click: () => onSelect(busker) }}
-    />
-  );
-}
-
-const YOU_ARE_HERE = L.divIcon({
-  html: '<div class="bf-you"></div>',
-  className: "",
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-});
-
-/**
- * The player's character walking on the spot where they are, with a pulsing ring and their name,
- * as in the old app. The four walk frames are drawn once into a sprite that CSS steps through
- * (the old marker redrew and re-encoded the canvas six times a second).
- */
-function PlayerMarker({ position, player }: { position: LatLng; player: MapPlayer | null }) {
-  const key = player ? JSON.stringify(player) : "";
-  const icon = useMemo(() => {
-    if (!key) return YOU_ARE_HERE;
-    const { look, gear, name } = JSON.parse(key) as MapPlayer;
-    const el = document.createElement("div");
-    el.className = "bf-avatar";
-    el.style.setProperty("--bf-avatar-color", playerColor(look, gear));
-
-    const ring = document.createElement("div");
-    ring.className = "bf-avatar__ring";
-    const sprite = document.createElement("div");
-    sprite.className = "bf-avatar__sprite";
-    sprite.style.backgroundImage = `url("${walkSprite(look, gear)}")`;
-    const tag = document.createElement("div");
-    tag.className = "bf-avatar__name";
-    tag.textContent = Array.from(name).slice(0, 10).join("");
-    el.append(ring, sprite, tag);
-
-    return L.divIcon({ html: el, className: "", iconSize: [52, 86], iconAnchor: [26, 86] });
-  }, [key]);
-
-  return (
-    <Marker
-      position={position}
-      icon={icon}
-      interactive={false}
-      keyboard={false}
-      zIndexOffset={1000}
-    />
-  );
-}
-
-function paneOf(map: L.Map) {
-  return map.getContainer().querySelector<HTMLElement>(".leaflet-map-pane");
-}
-
-/** Two-finger rotate on touch screens, as in the old app. */
-function RotationHandler({ onBearing }: { onBearing: (degrees: number) => void }) {
-  const map = useMap();
+  const box = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const [ready, setReady] = useState(false);
+  const onSelectRef = useRef(onSelect);
+  const onBusker = useRef(onSelectBusker);
+  const onBearingRef = useRef(onBearing);
+  const userRef = useRef(userLocation);
   useEffect(() => {
-    let startAngle: number | null = null;
-    let startBearing = 0;
-    let currentBearing = 0;
-    const angle = (t: TouchList) =>
-      (Math.atan2(t[1]!.clientY - t[0]!.clientY, t[1]!.clientX - t[0]!.clientX) * 180) / Math.PI;
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
-        startAngle = angle(e.touches);
-        startBearing = currentBearing;
-      }
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length !== 2 || startAngle === null) return;
-      currentBearing = (startBearing + angle(e.touches) - startAngle) % 360;
-      onBearing(currentBearing);
-      const pane = paneOf(map);
-      if (pane) {
-        const t = pane.style.transform.replace(/rotate\([^)]*\)\s*/g, "");
-        pane.style.transform = `${t} rotate(${currentBearing}deg)`;
-        pane.style.transformOrigin = "center center";
-      }
-    };
-    const onTouchEnd = () => {
-      startAngle = null;
-    };
-    const c = map.getContainer();
-    c.addEventListener("touchstart", onTouchStart, { passive: true });
-    c.addEventListener("touchmove", onTouchMove, { passive: true });
-    c.addEventListener("touchend", onTouchEnd);
-    return () => {
-      c.removeEventListener("touchstart", onTouchStart);
-      c.removeEventListener("touchmove", onTouchMove);
-      c.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [map, onBearing]);
-  return null;
-}
+    onSelectRef.current = onSelect;
+    onBusker.current = onSelectBusker;
+    onBearingRef.current = onBearing;
+    userRef.current = userLocation;
+  });
 
-function Controls({
-  controlsRef,
-  userLocation,
-  onBearing,
-}: {
-  controlsRef: RefObject<MapControls | null>;
-  userLocation: LatLng | null;
-  onBearing: (degrees: number) => void;
-}) {
-  const map = useMap();
+  // The map itself, once.
+  useEffect(() => {
+    maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
+    if (!box.current) return;
+    const start = userRef.current ?? CITY_HALL;
+    const map = new maplibregl.Map({
+      container: box.current,
+      style: STYLE,
+      center: [start[1], start[0]],
+      zoom: ZOOM,
+      pitch: PITCH,
+      maxPitch: 65,
+      minZoom: 10,
+      maxZoom: 19,
+      attributionControl: false,
+    });
+    mapRef.current = map;
+    const el = map.getContainer();
+    const animate = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
+    const pause = () => el.classList.remove("bf-animate");
+    const lift = () => el.style.setProperty("--bf-lift", `${liftPx(map, LIVE_HEIGHT)}px`);
+    map.on("movestart", pause);
+    map.on("moveend", animate);
+    map.on("move", lift);
+    map.on("rotate", () => onBearingRef.current(-map.getBearing()));
+    map.on("load", () => {
+      animate();
+      lift();
+      setReady(true);
+    });
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [setReady]);
+
+  // The buttons over the map.
   useEffect(() => {
     controlsRef.current = {
       reset: () => {
-        onBearing(0);
-        const pane = paneOf(map);
-        if (pane) pane.style.transform = pane.style.transform.replace(/rotate\([^)]*\)\s*/g, "");
-        map.setView(userLocation ?? CITY_HALL, 15, { animate: true });
+        const at = userRef.current ?? CITY_HALL;
+        mapRef.current?.easeTo({ center: [at[1], at[0]], zoom: ZOOM, bearing: 0, pitch: PITCH });
       },
-      overview: (on) =>
-        on
-          ? map.setView(OVERVIEW_CENTER, 12, { animate: true })
-          : map.setView(CITY_HALL, 15, { animate: true }),
-      focus: (at) => map.setView(at, 17, { animate: true }),
+      overview: (on) => {
+        const at = on ? OVERVIEW_CENTER : CITY_HALL;
+        mapRef.current?.easeTo({
+          center: [at[1], at[0]],
+          zoom: on ? 11.5 : ZOOM,
+          pitch: on ? 30 : PITCH,
+        });
+      },
+      focus: (at) => mapRef.current?.easeTo({ center: [at[1], at[0]], zoom: 16.5 }),
     };
-  }, [map, controlsRef, userLocation, onBearing]);
-  return null;
-}
+  }, [controlsRef]);
 
-/** Lets pins move only when zoomed in and while the map is still (see venue-map.css). */
-function AnimationGate() {
-  const map = useMap();
+  // Venues: tall buildings for tonight's, and pins in clusters.
   useEffect(() => {
-    const el = map.getContainer();
-    const resume = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
-    const pause = () => el.classList.remove("bf-animate");
-    resume();
-    map.on("movestart zoomstart", pause);
-    map.on("moveend zoomend", resume);
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource("live") as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: venues
+        .filter((v) => liveVenueIds.has(v.id))
+        .map((v) => ({
+          type: "Feature",
+          properties: { color: LIVE_BLOCKS[hash(v.id) % LIVE_BLOCKS.length] },
+          geometry: { type: "Polygon", coordinates: footprint(v.latitude, v.longitude) },
+        })),
+    });
+
+    const byId = new Map(venues.map((v) => [v.id, v]));
+    const index = new Supercluster<VenueProps, ClusterProps>({
+      radius: 50,
+      maxZoom: CLUSTER_MAX_ZOOM,
+      map: (p) => ({ live: p.live }),
+      reduce: (acc, p) => {
+        acc.live = Math.max(acc.live, p.live);
+      },
+    });
+    index.load(
+      venues.map((v) => ({
+        type: "Feature",
+        properties: { id: v.id, live: liveVenueIds.has(v.id) ? 1 : 0 },
+        geometry: { type: "Point", coordinates: [v.longitude, v.latitude] },
+      })),
+    );
+
+    const shown = new Map<string, maplibregl.Marker>();
+    const draw = () => {
+      const b = map.getBounds();
+      const zoom = Math.floor(map.getZoom());
+      const pad = 0.01;
+      const features = index.getClusters(
+        [b.getWest() - pad, b.getSouth() - pad, b.getEast() + pad, b.getNorth() + pad],
+        zoom,
+      );
+      const keep = new Set<string>();
+      for (const f of features) {
+        const [lng, lat] = f.geometry.coordinates as [number, number];
+        const p = f.properties as Partial<VenueProps> & Partial<ClusterProperties>;
+        const key = p.cluster ? `c${p.cluster_id}:${zoom}` : `v${p.id}`;
+        keep.add(key);
+        if (shown.has(key)) continue;
+        let el: HTMLElement;
+        let live = false;
+        if (p.cluster) {
+          const id = p.cluster_id!;
+          el = clusterEl(p.point_count!, (p as ClusterProps).live > 0);
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            map.easeTo({
+              center: [lng, lat],
+              zoom: Math.min(index.getClusterExpansionZoom(id), CLUSTER_MAX_ZOOM + 1),
+            });
+          });
+        } else {
+          const venue = byId.get(p.id!)!;
+          live = liveVenueIds.has(venue.id);
+          el = venuePin(venue, live);
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            onSelectRef.current(venue);
+          });
+        }
+        const marker = new maplibregl.Marker({
+          element: el,
+          anchor: p.cluster ? "center" : "bottom",
+        })
+          .setLngLat([lng, lat])
+          .addTo(map);
+        if (live) marker.getElement().style.zIndex = "2";
+        shown.set(key, marker);
+      }
+      for (const [key, marker] of shown) {
+        if (!keep.has(key)) {
+          marker.remove();
+          shown.delete(key);
+        }
+      }
+    };
+    draw();
+    map.on("moveend", draw);
     return () => {
-      map.off("movestart zoomstart", pause);
-      map.off("moveend zoomend", resume);
+      map.off("moveend", draw);
+      for (const marker of shown.values()) marker.remove();
     };
-  }, [map]);
-  return null;
-}
+  }, [venues, liveVenueIds, ready]);
 
-// Pins with a show today, for the cluster bubbles' colour.
-const liveMarkers = new WeakSet<L.Marker>();
-
-// One icon per type and state, shared by every pin that uses it. The drawing is hidden from screen
-// readers, so a pin is announced by its marker title (the venue name), not its emojis.
-const pinIcons = new Map<string, L.DivIcon>();
-function pinIcon(type: string, live: boolean): L.DivIcon {
-  const key = `${type}:${live}`;
-  let icon = pinIcons.get(key);
-  if (!icon) {
-    const glyph = venueGlyphSvg(type);
-    icon = L.divIcon({
-      html:
-        `<div class="bf-pin${live ? " bf-pin--live" : ""}" aria-hidden="true">` +
-        `<div class="bf-pin__badge">${glyph}</div>` +
-        (live
-          ? '<div class="bf-pin__eq"><span class="eq"><i></i><i></i><i></i></span></div>'
-          : "") +
-        '<div class="bf-pin__stem"></div></div>',
-      className: "",
-      iconSize: [40, 46],
-      iconAnchor: [20, 46],
-    });
-    pinIcons.set(key, icon);
-  }
-  return icon;
-}
-
-function clusterIcon(cluster: MarkerCluster<L.Marker>): L.DivIcon {
-  const live = cluster.getAllChildMarkers().some((m) => liveMarkers.has(m));
-  return L.divIcon({
-    html:
-      `<div class="bf-cluster${live ? " bf-cluster--live" : ""}">` +
-      `<span class="bf-cluster__count">${cluster.getChildCount()}</span>` +
-      '<span class="bf-cluster__label">VENUES</span></div>',
-    className: "",
-    iconSize: [54, 54],
-    iconAnchor: [27, 27],
-  });
-}
-
-function ClusterLayer({
-  venues,
-  liveVenueIds,
-  onSelect,
-}: {
-  venues: MapVenue[];
-  liveVenueIds: Set<string>;
-  onSelect: (venue: MapVenue) => void;
-}) {
-  const map = useMap();
-  const groupRef = useRef<MarkerClusterGroup<L.Marker> | null>(null);
-  const onSelectRef = useRef(onSelect);
+  // The player where they are.
+  const playerKey = player ? JSON.stringify(player) : "";
   useEffect(() => {
-    onSelectRef.current = onSelect;
-  });
-
-  // One cluster group for the life of the map; nearby pins merge into a count bubble until zoom 16.
-  useEffect(() => {
-    const group = new MarkerClusterGroup<L.Marker>({
-      iconCreateFunction: clusterIcon,
-      clusterLabel: (cluster) => `${cluster.getChildCount()} venues`,
-      showCoverageOnHover: false,
-      maxClusterRadius: 50,
-      disableClusteringAtZoom: 16,
-      chunkedLoading: true,
-    });
-    // The package's type declarations are written for Leaflet 2; at runtime it supports 1.9.
-    const layer = group as unknown as L.Layer;
-    map.addLayer(layer);
-    groupRef.current = group;
+    const map = mapRef.current;
+    if (!map || !ready || !userLocation) return;
+    const marker = new maplibregl.Marker({
+      element: playerEl(playerKey ? (JSON.parse(playerKey) as MapPlayer) : null),
+      anchor: player ? "bottom" : "center",
+    })
+      .setLngLat([userLocation[1], userLocation[0]])
+      .addTo(map);
+    marker.getElement().style.zIndex = "5";
     return () => {
-      map.removeLayer(layer);
-      groupRef.current = null;
+      marker.remove();
     };
-  }, [map]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- playerKey stands for player
+  }, [userLocation, playerKey, ready]);
 
+  // Buskers and friends (redrawn only when they change, not on every render).
+  const othersKey = JSON.stringify([buskers, friends]);
   useEffect(() => {
-    const group = groupRef.current;
-    if (!group) return;
-    const markers = venues.map((venue) => {
-      const live = liveVenueIds.has(venue.id);
-      const marker = L.marker([venue.latitude, venue.longitude], {
-        icon: pinIcon(venue.venueType, live),
-        title: venue.name,
-      });
-      if (live) liveMarkers.add(marker);
-      marker.on("click", () => onSelectRef.current(venue));
-      return marker;
-    });
-    group.clearLayers();
-    group.addLayers(markers);
-  }, [venues, liveVenueIds]);
+    const map = mapRef.current;
+    if (!map) return;
+    const [buskers, friends] = JSON.parse(othersKey) as [MapBusker[], MapFriend[]];
+    const markers = [
+      ...buskers.map((b) =>
+        new maplibregl.Marker({
+          element: buskerEl(b, (x) => onBusker.current(x)),
+          anchor: "bottom",
+        }).setLngLat([b.longitude, b.latitude]),
+      ),
+      ...friends.map((f) =>
+        new maplibregl.Marker({ element: friendEl(f), anchor: "top" }).setLngLat([
+          f.longitude,
+          f.latitude,
+        ]),
+      ),
+    ];
+    for (const m of markers) {
+      m.addTo(map);
+      m.getElement().style.zIndex = "4";
+    }
+    return () => {
+      for (const m of markers) m.remove();
+    };
+  }, [othersKey, ready]);
 
-  return null;
+  return (
+    <div style={{ position: "absolute", inset: 0, background: GROUND }}>
+      <div ref={box} style={{ position: "absolute", inset: 0 }} />
+      <MapSky />
+    </div>
+  );
 }

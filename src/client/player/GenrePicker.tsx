@@ -19,7 +19,7 @@ export function GenrePicker({
     <div
       role="group"
       aria-label="Fave Genres"
-      style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}
+      style={{ display: "flex", flexWrap: "wrap", gap: 8 }}
     >
       {GENRES.map((g) => {
         const on = selected.includes(g.id);
@@ -27,33 +27,12 @@ export function GenrePicker({
           <button
             key={g.id}
             type="button"
+            className="h-chip"
             aria-pressed={on}
             onClick={() => toggle(g.id)}
-            style={{
-              padding: "10px 6px",
-              borderRadius: "0.875rem",
-              cursor: "pointer",
-              textAlign: "center",
-              background: on ? `${g.color}22` : "#5d5163",
-              border: `2px solid ${on ? g.color : "#5d5163"}`,
-              transition: "all 0.15s",
-              boxShadow: on ? `0 0 14px ${g.color}40` : "none",
-            }}
+            style={{ cursor: "pointer", textTransform: "capitalize" }}
           >
-            <div aria-hidden="true" style={{ fontSize: "1.2rem", marginBottom: 3 }}>
-              {g.emoji}
-            </div>
-            <p
-              style={{
-                color: on ? g.color : "#5d5163",
-                fontWeight: 700,
-                margin: 0,
-                fontSize: "10px",
-                textTransform: "capitalize",
-              }}
-            >
-              {genreLabel(g.id)}
-            </p>
+            {genreLabel(g.id)}
           </button>
         );
       })}

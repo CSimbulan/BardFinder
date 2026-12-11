@@ -472,11 +472,11 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </Fab>
       </div>
 
-      {/* Map data credits (required by the OpenStreetMap licence and Stadia Maps) */}
+      {/* Map data credits (required by the OpenStreetMap licence and OpenFreeMap) */}
       <div
         style={{
           position: "absolute",
-          bottom: 92,
+          bottom: 88,
           left: "50%",
           transform: "translateX(-50%)",
           zIndex: 20,
@@ -485,6 +485,23 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           whiteSpace: "nowrap",
         }}
       >
+        <a
+          href="https://openfreemap.org"
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "inherit" }}
+        >
+          OpenFreeMap
+        </a>{" "}
+        ©{" "}
+        <a
+          href="https://www.openmaptiles.org/"
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: "inherit" }}
+        >
+          OpenMapTiles
+        </a>{" "}
         ©{" "}
         <a
           href="https://www.openstreetmap.org/copyright"
@@ -493,15 +510,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           style={{ color: "inherit" }}
         >
           OpenStreetMap
-        </a>{" "}
-        ©{" "}
-        <a
-          href="https://stadiamaps.com/"
-          target="_blank"
-          rel="noreferrer"
-          style={{ color: "inherit" }}
-        >
-          Stadia Maps
         </a>
       </div>
 

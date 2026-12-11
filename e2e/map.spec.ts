@@ -17,7 +17,7 @@ test.describe("with the location at the Horseshoe", () => {
 
     // Go to where we are and zoom in past the clusters (keyboard zoom on the map).
     await page.getByRole("button", { name: "My Location" }).click();
-    const map = page.locator(".leaflet-container");
+    const map = page.locator(".maplibregl-canvas");
     await map.focus();
     await map.press("+");
     await map.press("+");

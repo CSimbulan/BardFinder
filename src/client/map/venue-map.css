@@ -287,3 +287,96 @@
 .leaflet-container {
   background: #f2e8d3;
 }
+
+/* ---- MapLibre toy city (H) ---- */
+.bf-pin-btn {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.bf-pin-btn:focus-visible {
+  outline: 3px solid #241c2b;
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+/* A venue with a show tonight: a record sign on top of its tall building. */
+.bf-pin--sign {
+  width: auto;
+  height: auto;
+  transform: translateY(calc(-1 * var(--bf-lift, 0px)));
+}
+.bf-pin--sign .bf-pin__badge {
+  width: 40px;
+  height: 40px;
+  background: #fbf4e3;
+}
+.bf-pin__disc {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #241c2b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bf-pin__disc .eq {
+  height: 12px;
+  gap: 1.5px;
+}
+.bf-pin__disc .eq i {
+  width: 2.5px;
+  animation-play-state: paused;
+}
+.bf-animate .bf-pin__disc .eq i {
+  animation-play-state: running;
+}
+.bf-pin__tag {
+  margin-top: 4px;
+  font:
+    700 8px "Space Mono",
+    monospace;
+  padding: 2px 6px 3px;
+  background: #fbf4e3;
+  color: #241c2b;
+  border: 2px solid #241c2b;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.bf-animate .bf-pin--sign .bf-pin__badge {
+  animation: bf-bob 2.2s ease-in-out infinite;
+}
+@keyframes bf-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.bf-drift {
+  animation: bf-drift 6s ease-in-out infinite;
+}
+@keyframes bf-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-drift,
+  .bf-animate .bf-pin--sign .bf-pin__badge {
+    animation: none;
+  }
+}
+.maplibregl-canvas:focus-visible {
+  outline: none;
+}

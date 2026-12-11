@@ -4,9 +4,9 @@ import { expect, type Page } from "@playwright/test";
 export async function makeCharacter(page: Page, name = "E2E Bard") {
   await expect(page.getByRole("heading", { name: "Name Your Bard" })).toBeVisible();
   await page.getByRole("textbox", { name: /display name/ }).fill(name);
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Customize Your Look" })).toBeVisible();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /jazz/i }).click();
   await page.getByRole("button", { name: /Enter BardFinder/ }).click();
   await skipTutorial(page);

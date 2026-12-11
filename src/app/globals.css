@@ -431,10 +431,8 @@
   .avatar-frame {
     border-radius: 1.25rem;
     background: #fbf4e3;
-    border: 2px solid rgba(156, 198, 230, 0.4);
-    box-shadow:
-      0 0 0 4px rgba(156, 198, 230, 0.08),
-      0 0 40px rgba(156, 198, 230, 0.15);
+    border: 2.5px solid #241c2b;
+    box-shadow: 0 3px 0 #241c2b;
     display: flex;
     align-items: center;
     justify-content: center;

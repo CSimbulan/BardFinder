@@ -15,13 +15,13 @@ test("a new account makes its character before anything else", async ({ page }) 
 
   // A name is needed to go on.
   const name = page.getByRole("textbox", { name: /display name/ });
-  await expect(page.getByRole("button", { name: "Next →" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
   await name.fill("Night Owl");
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 
   // A look, then genres (at least one), then in.
   await page.getByRole("button", { name: "Mohawk" }).click();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pick Your Genres" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Enter BardFinder/ })).toBeDisabled();
   await page.getByRole("button", { name: /shoegaze/i }).click();
@@ -31,7 +31,7 @@ test("a new account makes its character before anything else", async ({ page }) 
   const tutorial = page.getByRole("dialog");
   await expect(tutorial.getByRole("heading", { name: "Find Live Music Tonight" })).toBeVisible();
   for (const next of ["Check In & Earn Points", "Your Character", "Buskers"]) {
-    await tutorial.getByRole("button", { name: "Next →" }).click();
+    await tutorial.getByRole("button", { name: "Next", exact: true }).click();
     await expect(tutorial.getByRole("heading", { name: next })).toBeVisible();
   }
   // The dots jump straight to a step.
