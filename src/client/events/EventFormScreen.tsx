@@ -78,8 +78,8 @@ const inputStyle: CSSProperties = {
   width: "100%",
   padding: "10px 14px",
   borderRadius: "0.75rem",
-  border: "1px solid rgba(156,198,230,0.3)",
-  background: "rgba(36,28,43,0.05)",
+  border: "2px solid #241c2b",
+  background: "#fbf4e3",
   color: "#241c2b",
   colorScheme: "dark",
   fontSize: "14px",
@@ -98,7 +98,7 @@ const labelStyle: CSSProperties = {
 
 const cardStyle: CSSProperties = {
   background: "rgba(251,244,227,0.85)",
-  border: "1px solid rgba(156,198,230,0.2)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "1.5rem",
 };
@@ -247,8 +247,8 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 onClick={() => router.push("/")}
                 style={{
                   padding: "12px",
-                  background: "rgba(36,28,43,0.05)",
-                  border: "1px solid rgba(36,28,43,0.15)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   borderRadius: 999,
                   color: "#241c2b",
                   fontWeight: 700,
@@ -441,7 +441,7 @@ function EventForm({
           role="alert"
           style={{
             background: "rgba(242,178,166,0.2)",
-            border: "1px solid rgba(242,178,166,0.4)",
+            border: "2px solid #241c2b",
             borderRadius: 8,
             padding: "8px 12px",
             color: "#a83a2a",
@@ -495,7 +495,7 @@ function EventForm({
                   left: 0,
                   right: 0,
                   background: "rgba(251,244,227,0.98)",
-                  border: "1px solid rgba(156,198,230,0.3)",
+                  border: "2px solid #241c2b",
                   borderRadius: "0.875rem",
                   zIndex: 100,
                   maxHeight: 200,
@@ -526,7 +526,7 @@ function EventForm({
                       textAlign: "left",
                       cursor: "pointer",
                       fontSize: "13px",
-                      borderBottom: "1px solid rgba(36,28,43,0.05)",
+                      borderBottom: "2px solid #241c2b",
                       display: "flex",
                       flexDirection: "column",
                       gap: 2,

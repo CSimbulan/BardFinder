@@ -281,8 +281,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                         padding: "12px 16px",
                         textAlign: "left",
                         cursor: "pointer",
-                        background: "rgba(36,28,43,0.03)",
-                        border: "1px solid rgba(36,28,43,0.08)",
+                        background: "#fbf4e3",
+                        border: "2px solid #241c2b",
                         borderRadius: "0.75rem",
                         color: "#241c2b",
                         display: "flex",
@@ -311,7 +311,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                         <span
                           style={{
                             background: "rgba(242,209,132,0.15)",
-                            border: "1px solid rgba(242,209,132,0.3)",
+                            border: "2px solid #241c2b",
                             borderRadius: 999,
                             padding: "2px 8px",
                             fontSize: "10px",
@@ -340,8 +340,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     <div
                       key={s.id}
                       style={{
-                        background: "rgba(36,28,43,0.03)",
-                        border: "1px solid rgba(36,28,43,0.08)",
+                        background: "#fbf4e3",
+                        border: "2px solid #241c2b",
                         borderRadius: "0.75rem",
                         padding: "10px 14px",
                       }}
@@ -391,7 +391,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
               <div
                 style={{
                   background: "rgba(242,209,132,0.08)",
-                  border: "1px solid rgba(242,209,132,0.25)",
+                  border: "2px solid #241c2b",
                   borderRadius: "1rem",
                   padding: "12px 16px",
                   marginBottom: 14,
@@ -667,7 +667,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             <div
               style={{
                 background: "rgba(251,244,227,0.6)",
-                border: "1px solid rgba(36,28,43,0.06)",
+                border: "2px solid #241c2b",
                 borderRadius: "1rem",
                 padding: "14px 16px",
                 marginBottom: 14,
@@ -690,7 +690,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             <div
               style={{
                 background: "rgba(156,198,230,0.06)",
-                border: "1px solid rgba(156,198,230,0.15)",
+                border: "2px solid #241c2b",
                 borderRadius: "1rem",
                 padding: "14px 16px",
                 marginBottom: 14,
@@ -765,7 +765,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             <div
               style={{
                 background: "rgba(156,198,230,0.08)",
-                border: "1px solid rgba(156,198,230,0.2)",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
                 padding: "10px 16px",
                 marginBottom: 24,
@@ -792,8 +792,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 }}
                 style={{
                   padding: "13px",
-                  background: "rgba(36,28,43,0.05)",
-                  border: "1px solid rgba(36,28,43,0.1)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   borderRadius: 999,
                   color: "#241c2b",
                   fontWeight: 700,

@@ -245,7 +245,7 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
       <div
         style={{
           background: "rgba(166,217,185,0.06)",
-          border: "1px solid rgba(166,217,185,0.2)",
+          border: "2px solid #241c2b",
           borderRadius: "1rem",
           padding: "12px 14px",
           marginBottom: 20,
@@ -285,8 +285,8 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
           style={{
             flex: 1,
             padding: "13px",
-            background: "rgba(36,28,43,0.06)",
-            border: "1px solid rgba(36,28,43,0.15)",
+            background: "#fbf4e3",
+            border: "2px solid #241c2b",
             borderRadius: 999,
             color: "#241c2b",
             fontWeight: 700,

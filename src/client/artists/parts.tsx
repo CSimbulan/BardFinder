@@ -19,7 +19,7 @@ import {
 
 export const cardStyle: CSSProperties = {
   background: "rgba(251,244,227,0.85)",
-  border: "1px solid rgba(156,198,230,0.2)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "1.25rem",
   marginBottom: 14,
@@ -47,7 +47,7 @@ function SocialBtn({
         alignItems: "center",
         gap: 6,
         background: color,
-        border: "1px solid rgba(36,28,43,0.12)",
+        border: "2px solid #241c2b",
         borderRadius: 999,
         padding: "6px 14px",
         color: "#241c2b",
@@ -133,7 +133,7 @@ export function ArtistHeader({
             <span
               style={{
                 background: "rgba(156,198,230,0.1)",
-                border: "1px solid rgba(156,198,230,0.2)",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
                 padding: "2px 10px",
                 fontSize: "11px",
@@ -252,7 +252,7 @@ export function ArtistShows({
               <div
                 style={{
                   background: "rgba(251,244,227,0.5)",
-                  border: "1px solid rgba(36,28,43,0.05)",
+                  border: "2px solid #241c2b",
                   borderRadius: "1rem",
                   padding: "10px 14px",
                   marginBottom: 8,
@@ -352,8 +352,8 @@ function UpcomingShow({
       <Link href={`/venue/${e.venue.id}`} style={{ textDecoration: "none" }}>
         <div
           style={{
-            background: "rgba(36,28,43,0.04)",
-            border: "1px solid rgba(36,28,43,0.08)",
+            background: "#fbf4e3",
+            border: "2px solid #241c2b",
             borderRadius: "0.75rem",
             padding: "8px 12px",
             marginBottom: 10,
@@ -409,7 +409,7 @@ function UpcomingShow({
               flex: 1,
               padding: "9px",
               background: "rgba(242,209,132,0.15)",
-              border: "1px solid rgba(242,209,132,0.3)",
+              border: "2px solid #241c2b",
               borderRadius: 999,
               color: "#8a6410",
               fontWeight: 700,

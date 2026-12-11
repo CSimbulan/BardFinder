@@ -91,7 +91,7 @@ const whenText = (startsAt: string) => `${showDay(startsAt)} · ${showTime(start
 
 const card = {
   background: "rgba(251,244,227,0.9)",
-  border: "1px solid rgba(36,28,43,0.08)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "14px",
   marginBottom: 10,

@@ -13,7 +13,7 @@ export const inputStyle: CSSProperties = {
   width: "100%",
   padding: "11px 14px",
   borderRadius: "0.75rem",
-  border: "1px solid rgba(156,198,230,0.3)",
+  border: "2px solid #241c2b",
   background: "#fbf4e3",
   color: "#241c2b",
   colorScheme: "dark",
@@ -33,7 +33,7 @@ export const labelStyle: CSSProperties = {
 
 export const cardStyle: CSSProperties = {
   background: "rgba(251,244,227,0.85)",
-  border: "1px solid rgba(156,198,230,0.2)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "1.5rem",
   marginBottom: 14,
@@ -169,7 +169,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
       role="alert"
       style={{
         background: "rgba(242,178,166,0.15)",
-        border: "1px solid rgba(242,178,166,0.4)",
+        border: "2px solid #241c2b",
         borderRadius: "0.75rem",
         padding: "10px 14px",
         color: "#a83a2a",

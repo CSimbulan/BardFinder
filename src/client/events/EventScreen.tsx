@@ -42,7 +42,7 @@ import {
 
 const card: CSSProperties = {
   background: "rgba(251,244,227,0.9)",
-  border: "1px solid rgba(156,198,230,0.2)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "1.25rem",
   marginBottom: 14,
@@ -421,8 +421,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           <Link href={`/venue/${event.venue.id}`} style={{ textDecoration: "none" }}>
             <div
               style={{
-                background: "rgba(36,28,43,0.04)",
-                border: "1px solid rgba(36,28,43,0.08)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
                 padding: "8px 12px",
                 margin: "14px 0 10px",
@@ -477,7 +477,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                     flex: 1,
                     padding: "9px",
                     background: "rgba(242,209,132,0.15)",
-                    border: "1px solid rgba(242,209,132,0.3)",
+                    border: "2px solid #241c2b",
                     borderRadius: 999,
                     color: "#8a6410",
                     fontWeight: 700,
@@ -526,7 +526,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             aria-labelledby="event-lineup-title"
             style={{
               background: "rgba(251,244,227,0.85)",
-              border: "1px solid rgba(185,166,227,0.25)",
+              border: "2px solid #241c2b",
               borderRadius: "1.25rem",
               padding: "1rem 1.25rem",
               marginBottom: 14,
@@ -591,7 +591,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               marginBottom: 8,
               padding: "11px",
               background: "rgba(185,166,227,0.15)",
-              border: "1px solid rgba(185,166,227,0.4)",
+              border: "2px solid #241c2b",
               borderRadius: 999,
               color: "#5a4a94",
               fontWeight: 700,
@@ -627,8 +627,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               style={{
                 flex: 1,
                 padding: "11px",
-                background: "rgba(36,28,43,0.05)",
-                border: "1px solid rgba(36,28,43,0.1)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
                 color: "#241c2b",
                 fontWeight: 700,
@@ -686,7 +686,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               width: "100%",
               padding: "11px",
               background: "rgba(166,217,185,0.1)",
-              border: "1px solid rgba(166,217,185,0.35)",
+              border: "2px solid #241c2b",
               borderRadius: 999,
               color: "#2f7048",
               fontWeight: 700,
@@ -709,7 +709,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 width: "100%",
                 padding: "11px",
                 background: "rgba(242,178,166,0.08)",
-                border: "1px solid rgba(242,178,166,0.3)",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
                 color: "#a83a2a",
                 fontWeight: 700,

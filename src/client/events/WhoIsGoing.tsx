@@ -74,7 +74,7 @@ export function GoingChips({
     maxWidth: 150,
     paddingLeft: 4,
     background: "rgba(156,198,230,0.12)",
-    border: "1px solid rgba(156,198,230,0.35)",
+    border: "2px solid #241c2b",
     color: "#2f6584",
     cursor: interactive ? "pointer" : "inherit",
     fontFamily: "inherit",
@@ -122,8 +122,8 @@ export function GoingChips({
           aria-label={crowd.full}
           style={{
             ...chip,
-            background: "rgba(36,28,43,0.05)",
-            border: "1px solid rgba(36,28,43,0.1)",
+            background: "#fbf4e3",
+            border: "2px solid #241c2b",
             color: "#241c2b",
           }}
         >
@@ -190,7 +190,7 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
           display: "flex",
           flexDirection: "column",
           background: "#fbf4e3",
-          border: "1px solid rgba(156,198,230,0.2)",
+          border: "2px solid #241c2b",
           borderBottom: "none",
           borderRadius: "1.25rem 1.25rem 0 0",
           padding: "10px 16px calc(16px + env(safe-area-inset-bottom))",
@@ -225,8 +225,8 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
             onClick={onClose}
             aria-label="Close"
             style={{
-              background: "rgba(36,28,43,0.06)",
-              border: "1px solid rgba(36,28,43,0.1)",
+              background: "#fbf4e3",
+              border: "2px solid #241c2b",
               borderRadius: 999,
               width: 28,
               height: 28,
@@ -272,8 +272,8 @@ function FriendsGoingSheet({ event, onClose }: { event: GoingEvent; onClose: () 
                   gap: 10,
                   padding: "8px 10px",
                   borderRadius: "0.9rem",
-                  background: "rgba(36,28,43,0.04)",
-                  border: "1px solid rgba(36,28,43,0.06)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   textDecoration: "none",
                 }}
               >

@@ -185,7 +185,7 @@ export function CharacterWizard() {
                 marginTop: 12,
                 padding: "10px 14px",
                 background: "rgba(156,198,230,0.06)",
-                border: "1px solid rgba(156,198,230,0.15)",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
               }}
             >
@@ -244,8 +244,8 @@ export function CharacterWizard() {
               style={{
                 flex: 1,
                 padding: "13px",
-                background: "rgba(36,28,43,0.06)",
-                border: "1px solid rgba(36,28,43,0.12)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
                 color: "#241c2b",
                 fontWeight: 700,

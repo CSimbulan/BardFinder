@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
         <div
           style={{
             background: "rgba(185,166,227,0.06)",
-            border: "1px solid rgba(185,166,227,0.2)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 24,

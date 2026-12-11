@@ -66,8 +66,8 @@ export function ErrorScreen({ retry }: { retry: () => void }) {
             onClick={retry}
             style={{
               padding: "13px",
-              background: "rgba(36,28,43,0.05)",
-              border: "1px solid rgba(36,28,43,0.1)",
+              background: "#fbf4e3",
+              border: "2px solid #241c2b",
               borderRadius: 999,
               color: "#241c2b",
               fontWeight: 700,

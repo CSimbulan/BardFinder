@@ -29,7 +29,7 @@ type Tab = "going" | "managing" | "past";
 
 const card: CSSProperties = {
   background: "rgba(251,244,227,0.85)",
-  border: "1px solid rgba(156,198,230,0.12)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "1rem",
   marginBottom: 10,
@@ -251,7 +251,7 @@ export function MyEventsScreen() {
                       aria-label={`Remove ${e.artistName}`}
                       style={{
                         background: "rgba(242,178,166,0.08)",
-                        border: "1px solid rgba(242,178,166,0.2)",
+                        border: "2px solid #241c2b",
                         borderRadius: 999,
                         padding: "4px 10px",
                         color: "#a83a2a",
@@ -390,8 +390,8 @@ export function MyEventsScreen() {
                         style={{
                           flex: 1,
                           padding: "9px",
-                          background: "rgba(36,28,43,0.05)",
-                          border: "1px solid rgba(36,28,43,0.1)",
+                          background: "#fbf4e3",
+                          border: "2px solid #241c2b",
                           borderRadius: 999,
                           color: "#241c2b",
                           fontWeight: 700,

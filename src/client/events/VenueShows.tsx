@@ -89,7 +89,7 @@ function StatPill({
 export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?: ReactNode }) {
   if (events.length === 0) return null;
   return (
-    <section style={{ ...sectionCard, border: "1px solid rgba(156,198,230,0.2)" }}>
+    <section style={{ ...sectionCard, border: "2px solid #241c2b" }}>
       <h2 style={{ ...sectionTitle, margin: "0 0 14px" }}>TONIGHT</h2>
       {events.map((e) => {
         const genre = mainGenre(e);
@@ -189,7 +189,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                       gap: 6,
                       padding: "9px",
                       background: "rgba(30,215,96,0.1)",
-                      border: "1px solid rgba(30,215,96,0.25)",
+                      border: "2px solid #241c2b",
                       borderRadius: "0.75rem",
                       color: "#1ed760",
                       fontWeight: 700,
@@ -213,7 +213,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                       gap: 6,
                       padding: "9px",
                       background: "rgba(225,48,108,0.1)",
-                      border: "1px solid rgba(225,48,108,0.25)",
+                      border: "2px solid #241c2b",
                       borderRadius: "0.75rem",
                       color: "#e1306c",
                       fontWeight: 700,
@@ -242,7 +242,7 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
   const [all, setAll] = useState(false);
   if (events.length === 0) {
     return (
-      <section style={{ ...sectionCard, border: "1px solid rgba(36,28,43,0.07)" }}>
+      <section style={{ ...sectionCard, border: "2px solid #241c2b" }}>
         <h2 style={{ ...sectionTitle, margin: "0 0 8px" }}>FUTURE SHOWS</h2>
         <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>Nothing booked here yet.</p>
       </section>
@@ -252,7 +252,7 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
   return (
     <section
       aria-label="Future shows"
-      style={{ ...sectionCard, border: "1px solid rgba(36,28,43,0.07)" }}
+      style={{ ...sectionCard, border: "2px solid #241c2b" }}
     >
       <h2 style={{ ...sectionTitle, margin: "0 0 12px" }}>FUTURE SHOWS ({events.length})</h2>
       {shown.map((e) => (
@@ -264,7 +264,7 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
             alignItems: "center",
             gap: 10,
             padding: "9px 0",
-            borderBottom: "1px solid rgba(36,28,43,0.04)",
+            borderBottom: "2px solid #241c2b",
           }}
         >
           <Link href={`/event/${e.id}`} style={{ textDecoration: "none", minWidth: 0 }}>
@@ -337,7 +337,7 @@ export function NearbyTonight({
               style={{
                 width: 160,
                 background: "rgba(251,244,227,0.9)",
-                border: "1px solid rgba(36,28,43,0.08)",
+                border: "2px solid #241c2b",
                 borderRadius: "1rem",
                 padding: "12px",
                 transition: "all 0.2s",

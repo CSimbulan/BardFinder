@@ -228,8 +228,8 @@ export function BuskerPost({
                   alignItems: "center",
                   gap: 14,
                   padding: "16px",
-                  background: "rgba(36,28,43,0.04)",
-                  border: "1px solid rgba(36,28,43,0.1)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   borderRadius: "1.25rem",
                   cursor: "pointer",
                   textAlign: "left",
@@ -242,7 +242,7 @@ export function BuskerPost({
                     height: 48,
                     borderRadius: "50%",
                     background: "rgba(156,198,230,0.1)",
-                    border: "1px solid rgba(156,198,230,0.2)",
+                    border: "2px solid #241c2b",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -288,8 +288,8 @@ export function BuskerPost({
               type="button"
               onClick={() => setStep(0)}
               style={{
-                background: "rgba(36,28,43,0.06)",
-                border: "1px solid rgba(36,28,43,0.1)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
                 padding: "5px 12px",
                 color: "#241c2b",

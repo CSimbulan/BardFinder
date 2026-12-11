@@ -163,7 +163,7 @@ export function FriendsScreen() {
       <div
         style={{
           background: "linear-gradient(135deg,rgba(156,198,230,0.1),rgba(185,166,227,0.1))",
-          border: "1px solid rgba(156,198,230,0.25)",
+          border: "2px solid #241c2b",
           borderRadius: "1.25rem",
           padding: "1.25rem",
           marginBottom: 16,
@@ -237,8 +237,8 @@ export function FriendsScreen() {
               minWidth: 0,
               padding: "10px 14px",
               borderRadius: "0.75rem",
-              border: "1px solid rgba(156,198,230,0.3)",
-              background: "rgba(36,28,43,0.06)",
+              border: "2px solid #241c2b",
+              background: "#fbf4e3",
               color: "#241c2b",
               fontSize: "15px",
               outline: "none",
@@ -291,7 +291,7 @@ export function FriendsScreen() {
               gap: 12,
               padding: "10px",
               background: "rgba(156,198,230,0.08)",
-              border: "1px solid rgba(156,198,230,0.2)",
+              border: "2px solid #241c2b",
               borderRadius: "0.75rem",
             }}
           >
@@ -405,7 +405,7 @@ export function FriendsScreen() {
                     aria-label={`Remove ${f.playerName}`}
                     style={{
                       background: "rgba(242,178,166,0.08)",
-                      border: "1px solid rgba(242,178,166,0.2)",
+                      border: "2px solid #241c2b",
                       borderRadius: 999,
                       padding: "5px 10px",
                       color: "#a83a2a",
@@ -421,9 +421,9 @@ export function FriendsScreen() {
                   style={{
                     marginTop: 10,
                     padding: "10px 12px",
-                    background: "rgba(36,28,43,0.03)",
+                    background: "#fbf4e3",
                     borderRadius: "0.75rem",
-                    border: "1px solid rgba(36,28,43,0.05)",
+                    border: "2px solid #241c2b",
                   }}
                 >
                   <p className="section-title" style={{ marginBottom: 6 }}>

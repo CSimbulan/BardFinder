@@ -134,7 +134,7 @@ function XPBar({
         aria-valuenow={Math.round(to)}
         style={{
           height: 10,
-          background: "rgba(36,28,43,0.08)",
+          background: "#fbf4e3",
           borderRadius: 999,
           overflow: "hidden",
           position: "relative",
@@ -282,7 +282,7 @@ export function CheckInReward({
           position: "relative",
           zIndex: 2,
           background: "rgba(251,244,227,0.98)",
-          border: "1px solid rgba(156,198,230,0.3)",
+          border: "2px solid #241c2b",
           borderRadius: "2rem",
           padding: "2.5rem 2rem",
           maxWidth: 360,
@@ -360,7 +360,7 @@ export function CheckInReward({
         <div
           style={{
             background: "linear-gradient(135deg,rgba(242,209,132,0.15),rgba(239,177,135,0.08))",
-            border: "1px solid rgba(242,209,132,0.3)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 20,
@@ -407,7 +407,7 @@ export function CheckInReward({
             className="bf-pop-in"
             style={{
               background: "linear-gradient(135deg,rgba(242,209,132,0.2),rgba(239,177,135,0.15))",
-              border: "1px solid rgba(242,209,132,0.5)",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
               padding: "12px",
               marginBottom: 16,

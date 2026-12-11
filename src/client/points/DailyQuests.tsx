@@ -102,7 +102,7 @@ export function DailyQuests() {
       aria-labelledby="daily-quests-title"
       style={{
         background: "rgba(251,244,227,0.9)",
-        border: "1px solid rgba(242,209,132,0.2)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "1.25rem",
         marginBottom: 14,
@@ -137,7 +137,7 @@ export function DailyQuests() {
         <div
           style={{
             background: "rgba(242,209,132,0.1)",
-            border: "1px solid rgba(242,209,132,0.2)",
+            border: "2px solid #241c2b",
             borderRadius: 999,
             padding: "3px 10px",
           }}
@@ -243,8 +243,8 @@ export function DailyQuests() {
                   width: 40,
                   height: 40,
                   borderRadius: "10px",
-                  background: "rgba(36,28,43,0.05)",
-                  border: "1px solid rgba(36,28,43,0.08)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

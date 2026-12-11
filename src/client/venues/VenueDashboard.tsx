@@ -206,7 +206,7 @@ function HoursEditor({
     <div
       style={{
         background: "rgba(251,244,227,0.9)",
-        border: "1px solid rgba(36,28,43,0.08)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "14px",
       }}
@@ -561,7 +561,7 @@ export function VenueDashboard({ id }: { id: string }) {
                   key={req.id}
                   style={{
                     background: "rgba(251,244,227,0.9)",
-                    border: "1px solid rgba(36,28,43,0.08)",
+                    border: "2px solid #241c2b",
                     borderRadius: "1.25rem",
                     padding: "14px",
                     marginBottom: 10,
@@ -657,7 +657,7 @@ export function VenueDashboard({ id }: { id: string }) {
                         flex: 1,
                         padding: "9px",
                         background: "rgba(242,178,166,0.1)",
-                        border: "1px solid rgba(242,178,166,0.3)",
+                        border: "2px solid #241c2b",
                         borderRadius: "0.75rem",
                         color: "#a83a2a",
                         fontWeight: 700,
@@ -697,7 +697,7 @@ export function VenueDashboard({ id }: { id: string }) {
                   key={req.id}
                   style={{
                     background: "rgba(166,217,185,0.06)",
-                    border: "1px solid rgba(166,217,185,0.2)",
+                    border: "2px solid #241c2b",
                     borderRadius: "1.25rem",
                     padding: "14px",
                     marginBottom: 10,
@@ -727,7 +727,7 @@ export function VenueDashboard({ id }: { id: string }) {
                   <span
                     style={{
                       background: "rgba(166,217,185,0.15)",
-                      border: "1px solid rgba(166,217,185,0.3)",
+                      border: "2px solid #241c2b",
                       borderRadius: 999,
                       padding: "3px 10px",
                       color: "#2f7048",
@@ -770,7 +770,7 @@ export function VenueDashboard({ id }: { id: string }) {
               <div
                 style={{
                   background: "rgba(251,244,227,0.9)",
-                  border: "1px solid rgba(242,209,132,0.3)",
+                  border: "2px solid #241c2b",
                   borderRadius: "1.25rem",
                   padding: "14px",
                   marginBottom: 14,
@@ -964,7 +964,7 @@ export function VenueDashboard({ id }: { id: string }) {
                       <div
                         key={`${a.artistName}-${a.createdAt}`}
                         style={{
-                          background: "rgba(36,28,43,0.03)",
+                          background: "#fbf4e3",
                           borderRadius: "0.75rem",
                           padding: "10px 12px",
                         }}

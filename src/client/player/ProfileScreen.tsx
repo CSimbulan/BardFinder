@@ -1,7 +1,17 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { Edit3, Music, Save, ShoppingBag } from "lucide-react";
+import {
+  BarChart3,
+  ChevronRight,
+  Edit3,
+  Guitar,
+  Music,
+  Save,
+  ShoppingBag,
+  Trophy,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -11,13 +21,13 @@ import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPDATE_PROFILE } from "@/client/operations";
 import { DailyQuests, StreakBadge } from "@/client/points/DailyQuests";
 import type { MeQuery } from "@/gql/graphql";
-import { genreInfo, genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
+import { genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
 import { GenrePicker } from "./GenrePicker";
 import { ACHIEVEMENTS, SHOWS_PER_LEVEL } from "@/lib/progress";
 import { SLOTS, storeItem } from "@/lib/store-catalog";
 
-// The player's own profile, carried over from the old app, with the streak badge and Daily Quests.
-// Left out: the owner dev tools (gone for good) and the paid upgrades (until they work).
+// My Bard, the player's own profile in the H style: the character on stage, a name plate with
+// the level bar, the trophy shelf, Daily Quests, then genres, gear and trophies.
 
 type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 
@@ -34,25 +44,12 @@ export function ProfileScreen() {
   return <Profile profile={profile} />;
 }
 
-const pillButton = (active: boolean): CSSProperties => ({
-  flex: 1,
-  padding: "9px",
-  borderRadius: 999,
-  fontWeight: 700,
-  fontSize: "11px",
-  border: "1px solid",
-  cursor: "pointer",
-  background: active ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
-  color: active ? "#241c2b" : "#5d5163",
-  borderColor: active ? "#9cc6e6" : "rgba(36,28,43,0.1)",
-});
-
 const roundIconButton: CSSProperties = {
-  background: "rgba(36,28,43,0.08)",
-  border: "1px solid rgba(36,28,43,0.12)",
+  background: "#fbf4e3",
+  border: "2px solid #241c2b",
   borderRadius: "50%",
-  width: 28,
-  height: 28,
+  width: 30,
+  height: 30,
   cursor: "pointer",
   display: "flex",
   alignItems: "center",
@@ -86,215 +83,242 @@ function Profile({ profile }: { profile: Profile }) {
     }
   };
 
-  return (
-    <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 700, margin: "0 auto" }}>
-      {toast}
-      <div style={{ padding: "1rem 1rem 0" }}>
-        {/* The character in the city */}
-        <div style={{ position: "relative", marginBottom: 14 }}>
-          <CityAvatar
-            look={profile.character}
-            gear={gear}
-            name={profile.playerName}
-            size={130}
-            fps={8}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: 12,
-              left: 12,
-              zIndex: 20,
-              background: "linear-gradient(135deg,#f2d184,#efb187)",
-              borderRadius: 999,
-              padding: "5px 14px",
-              fontWeight: 900,
-              fontSize: "13px",
-              color: "#241c2b",
-              boxShadow: "0 4px 14px rgba(242,209,132,0.45)",
-              fontFamily: "'Space Mono', monospace",
-            }}
-          >
-            Lvl {level}
-          </div>
-          <Link
-            href="/edit-character"
-            style={{
-              position: "absolute",
-              top: 12,
-              right: 12,
-              zIndex: 20,
-              background: "rgba(251,244,227,0.9)",
-              border: "1px solid rgba(156,198,230,0.6)",
-              borderRadius: 999,
-              padding: "8px 16px",
-              color: "#2f6584",
-              fontWeight: 700,
-              fontSize: "12px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              textDecoration: "none",
-            }}
-          >
-            ✏️ Edit Character
-          </Link>
-        </div>
+  const shelf = earned.slice(-3).reverse();
 
-        {/* Stats */}
-        <div
+  return (
+    <div className="page-enter" style={{ paddingBottom: "7rem", maxWidth: 700, margin: "0 auto" }}>
+      {toast}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 14px 10px" }}>
+        <Link href="/achievements" aria-label="Stat sheet" className="h-stk" style={SQUARE}>
+          <BarChart3 size={22} strokeWidth={2.2} aria-hidden />
+        </Link>
+        <span
+          className="h-lbl"
+          style={{ flex: 1, textAlign: "center", color: "#241c2b", letterSpacing: "0.2em" }}
+        >
+          My bard
+        </span>
+        <Link
+          href="/store"
+          aria-label={`Store, ${profile.points} points`}
+          className="h-stk"
           style={{
-            background: "rgba(251,244,227,0.9)",
-            border: "1px solid rgba(156,198,230,0.18)",
-            borderRadius: "1.25rem",
-            padding: "14px 16px",
-            marginBottom: 14,
+            ...SQUARE,
+            width: "auto",
+            padding: "0 10px",
+            gap: 6,
+            fontSize: 12,
+            fontWeight: 700,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 8,
-              marginBottom: 10,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {editing ? (
-                <input
-                  aria-label="Display Name"
-                  value={form.name}
-                  maxLength={PLAYER_NAME_MAX}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  style={{
-                    fontSize: "1.1rem",
-                    fontWeight: 800,
-                    border: "2px solid #9cc6e6",
-                    borderRadius: 8,
-                    padding: "3px 10px",
-                    fontFamily: "'Space Mono', monospace",
-                    background: "rgba(36,28,43,0.08)",
-                    color: "#241c2b",
-                    outline: "none",
-                    width: 190,
-                  }}
-                />
-              ) : (
-                <h1
-                  style={{
-                    fontFamily: "'Space Mono', monospace",
-                    fontWeight: 900,
-                    fontSize: "1.2rem",
-                    color: "#241c2b",
-                    margin: 0,
-                  }}
-                >
-                  {profile.playerName}
-                </h1>
-              )}
+          <Coin /> {profile.points.toLocaleString()}
+        </Link>
+      </div>
+
+      <div style={{ padding: "0 14px" }}>
+        <CityAvatar look={profile.character} gear={gear} size={120} fps={8} />
+
+        <section
+          className="h-stk"
+          style={{
+            marginTop: 14,
+            padding: "12px 14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {editing ? (
+              <input
+                aria-label="Display Name"
+                value={form.name}
+                maxLength={PLAYER_NAME_MAX}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="dark-input"
+                style={{ width: 190, padding: "6px 10px", fontWeight: 700 }}
+              />
+            ) : (
+              <h1 className="h-disp" style={{ margin: 0, fontSize: 24, lineHeight: 1 }}>
+                {profile.playerName}
+              </h1>
+            )}
+            <button
+              type="button"
+              aria-label={editing ? "Save" : "Edit Profile"}
+              title={editing ? "Save" : "Edit Profile"}
+              onClick={editing ? save : startEditing}
+              disabled={saving}
+              style={roundIconButton}
+            >
+              {editing ? <Save size={14} aria-hidden /> : <Edit3 size={14} aria-hidden />}
+            </button>
+            {editing && (
               <button
                 type="button"
-                aria-label={editing ? "Save" : "Edit Profile"}
-                title={editing ? "Save" : "Edit Profile"}
-                onClick={editing ? save : startEditing}
-                disabled={saving}
+                aria-label="Cancel"
+                title="Cancel"
+                onClick={() => setEditing(false)}
                 style={roundIconButton}
               >
-                {editing ? <Save size={13} /> : <Edit3 size={13} />}
+                <X size={14} aria-hidden />
               </button>
-              {editing && (
-                <button
-                  type="button"
-                  aria-label="Cancel"
-                  title="Cancel"
-                  onClick={() => setEditing(false)}
-                  style={{
-                    ...roundIconButton,
-                    background: "rgba(242,178,166,0.15)",
-                    border: "1px solid rgba(242,178,166,0.3)",
-                    color: "#a83a2a",
-                    fontSize: 13,
-                  }}
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <div style={balancePill("linear-gradient(135deg,#f2d184,#efb187)")}>
-                <span aria-hidden="true">⭐</span> {profile.points.toLocaleString()}
-                <span className="sr-only"> points</span>
-              </div>
-              <div style={balancePill("linear-gradient(135deg,#b9a6e3,#b9a6e3)")}>
-                <span aria-hidden="true">💎</span> {profile.coins.toLocaleString()}
-                <span className="sr-only"> coins</span>
-              </div>
-            </div>
-          </div>
-          <StreakBadge />
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="xp-bar" style={{ flex: 1 }}>
-              <div className="xp-bar-fill" style={{ width: `${progress}%` }} />
-            </div>
-            <span style={{ color: "#5d5163", fontSize: "10px", flexShrink: 0 }}>
-              {SHOWS_PER_LEVEL - (shows % SHOWS_PER_LEVEL)} shows to Lvl {level + 1}
+            )}
+            <span
+              style={{
+                marginLeft: "auto",
+                fontSize: 11,
+                fontWeight: 700,
+                padding: "2px 6px",
+                background: "#241c2b",
+                color: "#f2d184",
+                borderRadius: 3,
+              }}
+            >
+              LV {level}
             </span>
           </div>
-          <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>
-            {shows} shows attended
-          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span
+              style={{
+                flex: 1,
+                height: 12,
+                border: "2.5px solid #241c2b",
+                borderRadius: 7,
+                background: "#f2e8d3",
+                overflow: "hidden",
+              }}
+            >
+              <span
+                style={{
+                  display: "block",
+                  width: `${progress}%`,
+                  height: "100%",
+                  background: "repeating-linear-gradient(90deg, #f2d184 0 10px, #e9c46d 10px 12px)",
+                }}
+              />
+            </span>
+            <span style={{ fontSize: 10, fontWeight: 700 }}>
+              {SHOWS_PER_LEVEL - (shows % SHOWS_PER_LEVEL)} SHOWS TO LV {level + 1}
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 8, fontSize: 11 }}>
+            <span className="h-chip" style={{ height: 28, cursor: "default" }}>
+              {shows} shows
+            </span>
+            <span
+              className="h-chip"
+              style={{ height: 28, cursor: "default", background: "#b9a6e3" }}
+            >
+              {profile.coins.toLocaleString()} coins
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Link
+              href="/edit-character"
+              className="h-btn"
+              style={{ flex: 1, minHeight: 42, fontSize: 12 }}
+            >
+              Change outfit
+            </Link>
+            <Link
+              href="/achievements"
+              className="h-btn h-btn--cream"
+              style={{ flex: 1, minHeight: 42, fontSize: 12 }}
+            >
+              Stat sheet
+            </Link>
+          </div>
+        </section>
+
+        <div style={{ marginTop: 12 }}>
+          <StreakBadge />
         </div>
 
+        <p className="h-lbl" style={{ margin: "18px 2px 8px" }}>
+          Trophy shelf
+        </p>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 10,
+            borderBottom: "6px solid #b07d57",
+            paddingBottom: 6,
+          }}
+        >
+          {[0, 1, 2].map((i) => {
+            const t = shelf[i];
+            return (
+              <div
+                key={i}
+                className="h-stk"
+                style={{
+                  height: 72,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 3,
+                  background: t ? SHELF[i] : "#f2e8d3",
+                  opacity: t ? 1 : 0.6,
+                  textAlign: "center",
+                  padding: "0 4px",
+                }}
+              >
+                <Trophy size={22} strokeWidth={2.2} aria-hidden />
+                <span style={{ fontSize: 10, fontWeight: 700, lineHeight: 1.15 }}>
+                  {t ? t.title : "Empty"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="h-lbl" style={{ margin: "18px 2px 8px" }}>
+          Active quests
+        </p>
         <DailyQuests />
 
         <Link
           href="/profile/artist"
+          className="h-stk"
           style={{
             display: "flex",
             alignItems: "center",
             gap: 12,
             margin: "0 0 16px",
-            padding: "12px 16px",
-            background: "rgba(185,166,227,0.1)",
-            border: "1px solid rgba(185,166,227,0.35)",
-            borderRadius: "1rem",
+            padding: "10px 12px",
             textDecoration: "none",
           }}
         >
-          <span aria-hidden style={{ fontSize: "1.4rem" }}>
-            🎸
+          <span style={{ ...ICON_BOX, background: "#b9a6e3" }}>
+            <Guitar size={19} strokeWidth={2.2} aria-hidden />
           </span>
           <span style={{ flex: 1 }}>
-            <span style={{ display: "block", color: "#241c2b", fontWeight: 800, fontSize: "14px" }}>
-              Artist Profile
-            </span>
-            <span style={{ display: "block", color: "#241c2b", fontSize: "12px" }}>
+            <span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>Artist Profile</span>
+            <span style={{ display: "block", color: "#5d5163", fontSize: 12 }}>
               Play in a band? Get invited to lineups.
             </span>
           </span>
-          <span aria-hidden style={{ color: "#5a4a94" }}>
-            →
-          </span>
+          <ChevronRight size={20} aria-hidden />
         </Link>
 
-        {/* Tabs */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
           {(
             [
-              ["info", "👤 Info"],
-              ["gear", "🎽 Gear"],
-              ["trophies", "🏆 Trophies"],
+              ["info", "Genres"],
+              ["gear", "Gear"],
+              ["trophies", "Trophies"],
             ] as const
           ).map(([t, label]) => (
             <button
               key={t}
               type="button"
+              className="h-chip"
               aria-pressed={tab === t}
               onClick={() => setTab(t)}
-              style={pillButton(tab === t)}
+              style={{ flex: 1, justifyContent: "center" }}
             >
               {label}
             </button>
@@ -302,10 +326,10 @@ function Profile({ profile }: { profile: Profile }) {
         </div>
 
         {tab === "info" && (
-          <div className="game-card" style={{ padding: "1.25rem" }}>
+          <div className="h-stk" style={{ padding: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <Music size={15} color="#2f6584" aria-hidden="true" />
-              <h2 style={cardHeading}>Fave Genres</h2>
+              <Music size={16} aria-hidden="true" />
+              <h2 style={cardHeading}>Fave genres</h2>
               {!editing && profile.favoriteGenres.length > 0 && (
                 <button
                   type="button"
@@ -314,7 +338,7 @@ function Profile({ profile }: { profile: Profile }) {
                   onClick={startEditing}
                   style={{ ...roundIconButton, marginLeft: "auto" }}
                 >
-                  <Edit3 size={13} />
+                  <Edit3 size={14} aria-hidden />
                 </button>
               )}
             </div>
@@ -329,32 +353,16 @@ function Profile({ profile }: { profile: Profile }) {
                     type="button"
                     onClick={save}
                     disabled={saving}
-                    style={{
-                      flex: 1,
-                      background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
-                      border: "none",
-                      borderRadius: 999,
-                      padding: "9px",
-                      color: "#241c2b",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
+                    className="h-btn"
+                    style={{ flex: 1, minHeight: 40 }}
                   >
                     {saving ? "Saving..." : "Save"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditing(false)}
-                    style={{
-                      flex: 1,
-                      background: "rgba(36,28,43,0.06)",
-                      border: "1px solid rgba(36,28,43,0.1)",
-                      borderRadius: 999,
-                      padding: "9px",
-                      color: "#5d5163",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
+                    className="h-btn h-btn--cream"
+                    style={{ flex: 1, minHeight: 40 }}
                   >
                     Cancel
                   </button>
@@ -363,23 +371,25 @@ function Profile({ profile }: { profile: Profile }) {
             ) : (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {profile.favoriteGenres.map((g) => (
-                  <span key={g} className="pill pill-cyan" style={{ textTransform: "capitalize" }}>
-                    <span aria-hidden="true">{genreInfo(g)?.emoji}</span> {genreLabel(g)}
+                  <span
+                    key={g}
+                    className="h-chip"
+                    style={{
+                      height: 30,
+                      cursor: "default",
+                      textTransform: "capitalize",
+                      background: "#9cc6e6",
+                    }}
+                  >
+                    {genreLabel(g)}
                   </span>
                 ))}
                 {profile.favoriteGenres.length === 0 && (
                   <button
                     type="button"
                     onClick={startEditing}
-                    style={{
-                      background: "none",
-                      border: "1px dashed rgba(36,28,43,0.15)",
-                      borderRadius: 999,
-                      padding: "4px 14px",
-                      color: "#5d5163",
-                      fontSize: "12px",
-                      cursor: "pointer",
-                    }}
+                    className="h-chip"
+                    style={{ borderStyle: "dashed" }}
                   >
                     + Add genres
                   </button>
@@ -390,32 +400,18 @@ function Profile({ profile }: { profile: Profile }) {
         )}
 
         {tab === "gear" && (
-          <div className="game-card" style={{ padding: "1.25rem" }}>
+          <div className="h-stk" style={{ padding: 14 }}>
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: 14,
+                marginBottom: 10,
               }}
             >
-              <h2 style={cardHeading}>Equipped Gear</h2>
-              <Link
-                href="/store"
-                style={{
-                  background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
-                  borderRadius: 999,
-                  padding: "5px 12px",
-                  color: "#241c2b",
-                  fontWeight: 700,
-                  fontSize: "11px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4,
-                  textDecoration: "none",
-                }}
-              >
-                <ShoppingBag size={11} aria-hidden="true" /> Shop
+              <h2 style={cardHeading}>Equipped gear</h2>
+              <Link href="/store" className="h-chip" style={{ height: 30, background: "#f2d184" }}>
+                <ShoppingBag size={14} aria-hidden="true" /> Shop
               </Link>
             </div>
             {SLOTS.map((slot) => {
@@ -429,136 +425,98 @@ function Profile({ profile }: { profile: Profile }) {
                     justifyContent: "space-between",
                     alignItems: "center",
                     padding: "9px 0",
-                    borderBottom: "1px solid rgba(36,28,43,0.05)",
+                    borderBottom: "2px dashed rgba(36,28,43,0.25)",
                   }}
                 >
                   <span
                     style={{
-                      fontSize: "12px",
+                      fontSize: 12,
                       color: "#5d5163",
-                      fontWeight: 600,
+                      fontWeight: 700,
                       textTransform: "capitalize",
                     }}
                   >
                     {slot}
                   </span>
                   {item ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div
+                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
                         style={{
                           width: 12,
                           height: 12,
                           borderRadius: 3,
                           background: item.color,
-                          border: "1px solid rgba(36,28,43,0.2)",
+                          border: "2px solid #241c2b",
                         }}
                       />
-                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#241c2b" }}>
-                        {item.name}
-                      </span>
-                    </div>
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        color: "#5d5163",
-                        fontStyle: "italic",
-                      }}
-                    >
-                      Empty
+                      <span style={{ fontSize: 12, fontWeight: 700 }}>{item.name}</span>
                     </span>
+                  ) : (
+                    <span style={{ fontSize: 11, color: "#5d5163" }}>Empty</span>
                   )}
                 </div>
               );
             })}
             <Link
               href="/edit-character"
-              style={{
-                display: "block",
-                textAlign: "center",
-                width: "100%",
-                marginTop: 12,
-                padding: "10px",
-                background: "rgba(156,198,230,0.1)",
-                border: "1px solid rgba(156,198,230,0.3)",
-                borderRadius: "0.875rem",
-                color: "#2f6584",
-                fontWeight: 700,
-                fontSize: "12px",
-                textDecoration: "none",
-                boxSizing: "border-box",
-              }}
+              className="h-btn h-btn--cream"
+              style={{ width: "100%", marginTop: 12, minHeight: 42, fontSize: 12 }}
             >
-              ✏️ Edit &amp; Equip Items
+              Edit &amp; equip items
             </Link>
           </div>
         )}
 
         {tab === "trophies" && (
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <div className="xp-bar" style={{ flex: 1 }}>
-                <div
-                  className="xp-bar-fill"
-                  style={{ width: `${(earned.length / ACHIEVEMENTS.length) * 100}%` }}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+              <span
+                style={{
+                  flex: 1,
+                  height: 12,
+                  border: "2.5px solid #241c2b",
+                  borderRadius: 7,
+                  background: "#f2e8d3",
+                  overflow: "hidden",
+                }}
+              >
+                <span
+                  style={{
+                    display: "block",
+                    width: `${(earned.length / ACHIEVEMENTS.length) * 100}%`,
+                    height: "100%",
+                    background: "#a6d9b9",
+                  }}
                 />
-              </div>
-              <span style={{ color: "#5d5163", fontSize: "12px", fontWeight: 700 }}>
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700 }}>
                 {earned.length}/{ACHIEVEMENTS.length}
               </span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10 }}>
-              {ACHIEVEMENTS.map((a) => {
+              {ACHIEVEMENTS.map((a, i) => {
                 const unlocked = shows >= a.req;
                 return (
                   <div
                     key={a.type}
+                    className="h-stk"
                     style={{
-                      background: unlocked ? `${a.color}12` : "rgba(251,244,227,0.7)",
-                      border: `1px solid ${unlocked ? `${a.color}40` : "#5d5163"}`,
-                      borderRadius: "1rem",
-                      padding: "14px 10px",
+                      padding: "12px 8px",
                       textAlign: "center",
-                      opacity: unlocked ? 1 : 0.5,
+                      background: unlocked ? SHELF[i % SHELF.length] : "#f2e8d3",
+                      opacity: unlocked ? 1 : 0.6,
                     }}
                   >
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: "50%",
-                        margin: "0 auto 8px",
-                        background: unlocked
-                          ? `linear-gradient(135deg,${a.color},${a.color}88)`
-                          : "rgba(36,28,43,0.05)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "1.3rem",
-                      }}
-                    >
-                      {a.icon}
-                    </div>
-                    <p
-                      style={{
-                        color: "#241c2b",
-                        fontWeight: 700,
-                        margin: "0 0 2px",
-                        fontSize: "11px",
-                        fontFamily: "'Space Mono', monospace",
-                      }}
-                    >
-                      {a.title}
+                    <Trophy
+                      size={24}
+                      strokeWidth={2.2}
+                      aria-hidden
+                      style={{ margin: "0 auto 6px" }}
+                    />
+                    <p style={{ fontWeight: 700, margin: "0 0 2px", fontSize: 11 }}>{a.title}</p>
+                    <p style={{ margin: 0, fontSize: 9 }}>
+                      {unlocked ? "Unlocked" : `${a.req} shows`}
                     </p>
-                    <p style={{ color: "#5d5163", margin: 0, fontSize: "9px" }}>{a.req} shows</p>
-                    {unlocked && (
-                      <div
-                        style={{ marginTop: 4, fontSize: "10px", color: a.color, fontWeight: 700 }}
-                      >
-                        ✓ Unlocked
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -570,6 +528,46 @@ function Profile({ profile }: { profile: Profile }) {
   );
 }
 
+const SQUARE = {
+  width: 48,
+  height: 48,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  textDecoration: "none",
+  flexShrink: 0,
+} as const;
+
+const ICON_BOX = {
+  width: 38,
+  height: 38,
+  borderRadius: 10,
+  border: "2px solid #241c2b",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flexShrink: 0,
+} as const;
+
+// The shelf's pastels, in order.
+const SHELF = ["#f2d184", "#eea6bd", "#9cc6e6", "#a6d9b9", "#b9a6e3", "#efb187"];
+
+/** The points coin. */
+function Coin() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="#f2d184" stroke="#241c2b" strokeWidth="2.2" />
+      <path
+        d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"
+        fill="none"
+        stroke="#241c2b"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 const cardHeading: CSSProperties = {
   color: "#241c2b",
   fontFamily: "'Space Mono', monospace",
@@ -577,12 +575,3 @@ const cardHeading: CSSProperties = {
   margin: 0,
   fontSize: "0.95rem",
 };
-
-const balancePill = (background: string): CSSProperties => ({
-  background,
-  borderRadius: 999,
-  padding: "5px 14px",
-  fontWeight: 800,
-  color: "#241c2b",
-  fontSize: "13px",
-});

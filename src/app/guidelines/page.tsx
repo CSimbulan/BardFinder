@@ -156,8 +156,8 @@ export default function CommunityGuidelinesPage() {
         {/* Enforcement */}
         <div
           style={{
-            background: "rgba(36,28,43,0.03)",
-            border: "1px solid rgba(36,28,43,0.08)",
+            background: "#fbf4e3",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginTop: 24,
@@ -198,7 +198,7 @@ export default function CommunityGuidelinesPage() {
         <div
           style={{
             background: "linear-gradient(135deg,rgba(156,198,230,0.08),rgba(185,166,227,0.08))",
-            border: "1px solid rgba(156,198,230,0.2)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginTop: 12,

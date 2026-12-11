@@ -105,7 +105,7 @@ const rowStyle: CSSProperties = {
   alignItems: "center",
   gap: 10,
   padding: "12px 0",
-  borderTop: "1px solid rgba(36,28,43,0.06)",
+  borderTop: "2px solid #241c2b",
   flexWrap: "wrap",
 };
 

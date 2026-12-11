@@ -39,8 +39,8 @@ export function EditCharacterScreen() {
 }
 
 const headerButton: CSSProperties = {
-  background: "rgba(36,28,43,0.06)",
-  border: "1px solid rgba(36,28,43,0.1)",
+  background: "#fbf4e3",
+  border: "2px solid #241c2b",
   borderRadius: 999,
   padding: "6px 14px",
   color: "#241c2b",
@@ -109,7 +109,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
           alignItems: "center",
           justifyContent: "space-between",
           padding: "14px 1rem",
-          borderBottom: "1px solid rgba(36,28,43,0.06)",
+          borderBottom: "2px solid #241c2b",
           background: "rgba(251,244,227,0.95)",
           position: "sticky",
           top: 0,
@@ -190,8 +190,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
             onClick={() => setDraft(draftFrom(profile.character))}
             style={{
               marginTop: 6,
-              background: "rgba(36,28,43,0.05)",
-              border: "1px solid rgba(36,28,43,0.1)",
+              background: "#fbf4e3",
+              border: "2px solid #241c2b",
               borderRadius: 999,
               padding: "4px 14px",
               color: "#5d5163",
@@ -208,7 +208,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
         <div
           style={{
             background: "rgba(251,244,227,0.9)",
-            border: "1px solid rgba(156,198,230,0.15)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "12px 14px",
             marginBottom: 12,
@@ -351,7 +351,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
           <div
             style={{
               background: "rgba(251,244,227,0.95)",
-              border: "1px solid rgba(156,198,230,0.2)",
+              border: "2px solid #241c2b",
               borderRadius: "1.25rem",
               overflow: "hidden",
             }}
@@ -360,7 +360,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
             <div
               style={{
                 display: "flex",
-                borderBottom: "1px solid rgba(36,28,43,0.06)",
+                borderBottom: "2px solid #241c2b",
                 background: "rgba(251,244,227,0.3)",
               }}
             >
@@ -497,7 +497,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                         key={item.id}
                         style={{
                           height: 72,
-                          background: "rgba(36,28,43,0.02)",
+                          background: "#fbf4e3",
                           border: "1px dashed rgba(36,28,43,0.06)",
                           borderRadius: "0.875rem",
                           display: "flex",

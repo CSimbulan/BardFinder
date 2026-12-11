@@ -29,7 +29,7 @@ function VisitHistory({ visits }: { visits: number }) {
     <div
       style={{
         background: "linear-gradient(135deg,rgba(156,198,230,0.08),rgba(185,166,227,0.06))",
-        border: "1px solid rgba(156,198,230,0.2)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "12px 16px",
         marginBottom: 14,
@@ -101,7 +101,7 @@ function HoursCard({ venue }: { venue: VenueDetails }) {
     <div
       style={{
         background: "rgba(251,244,227,0.9)",
-        border: "1px solid rgba(36,28,43,0.07)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "1.25rem",
         marginBottom: 14,
@@ -179,8 +179,8 @@ function HoursCard({ venue }: { venue: VenueDetails }) {
                 justifyContent: "center",
                 gap: 6,
                 padding: "9px",
-                background: "rgba(36,28,43,0.04)",
-                border: "1px solid rgba(36,28,43,0.1)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
                 color: "#241c2b",
                 fontWeight: 700,
@@ -204,7 +204,7 @@ function HoursCard({ venue }: { venue: VenueDetails }) {
                 gap: 6,
                 padding: "9px",
                 background: "rgba(225,48,108,0.1)",
-                border: "1px solid rgba(225,48,108,0.25)",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
                 color: "#e1306c",
                 fontWeight: 700,
@@ -333,7 +333,7 @@ export function VenueScreen({ id }: { id: string }) {
                 <span
                   style={{
                     background: "rgba(242,209,132,0.2)",
-                    border: "1px solid rgba(242,209,132,0.4)",
+                    border: "2px solid #241c2b",
                     borderRadius: 999,
                     padding: "3px 10px",
                     fontSize: "11px",
@@ -348,7 +348,7 @@ export function VenueScreen({ id }: { id: string }) {
                 <span
                   style={{
                     background: "rgba(156,198,230,0.15)",
-                    border: "1px solid rgba(156,198,230,0.3)",
+                    border: "2px solid #241c2b",
                     borderRadius: 999,
                     padding: "3px 10px",
                     fontSize: "11px",
@@ -370,7 +370,7 @@ export function VenueScreen({ id }: { id: string }) {
             role="status"
             style={{
               background: "rgba(242,178,166,0.15)",
-              border: "1px solid rgba(242,178,166,0.4)",
+              border: "2px solid #241c2b",
               borderRadius: "0.75rem",
               padding: "10px 14px",
               color: "#a83a2a",
@@ -428,7 +428,7 @@ export function VenueScreen({ id }: { id: string }) {
             style={{
               padding: "13px",
               background: "rgba(251,244,227,0.9)",
-              border: "1px solid rgba(156,198,230,0.2)",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
               color: "#2f6584",
               fontWeight: 700,
@@ -447,7 +447,7 @@ export function VenueScreen({ id }: { id: string }) {
             style={{
               padding: "13px",
               background: "rgba(251,244,227,0.9)",
-              border: "1px solid rgba(185,166,227,0.3)",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
               color: "#5a4a94",
               fontWeight: 700,
@@ -467,7 +467,7 @@ export function VenueScreen({ id }: { id: string }) {
               style={{
                 padding: "13px",
                 background: "rgba(251,244,227,0.9)",
-                border: "1px solid rgba(36,28,43,0.1)",
+                border: "2px solid #241c2b",
                 borderRadius: "1rem",
                 color: "#241c2b",
                 fontWeight: 700,
@@ -492,7 +492,7 @@ export function VenueScreen({ id }: { id: string }) {
               marginTop: 10,
               padding: "13px",
               background: "rgba(185,166,227,0.1)",
-              border: "1px solid rgba(185,166,227,0.3)",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
               color: "#5a4a94",
               fontWeight: 700,

@@ -121,7 +121,7 @@ export function EventCardSkeleton() {
       aria-hidden
       style={{
         background: "rgba(251,244,227,0.85)",
-        border: "1px solid rgba(36,28,43,0.06)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "1rem",
         marginBottom: 10,

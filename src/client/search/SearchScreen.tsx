@@ -44,7 +44,7 @@ const sectionTitle: CSSProperties = {
 
 const resultRow: CSSProperties = {
   background: "rgba(251,244,227,0.85)",
-  border: "1px solid rgba(156,198,230,0.15)",
+  border: "2px solid #241c2b",
   borderRadius: "1rem",
   padding: "12px 14px",
   marginBottom: 8,
@@ -188,7 +188,7 @@ export function SearchScreen() {
               width: "100%",
               padding: "13px 14px 13px 42px",
               borderRadius: "1rem",
-              border: "1px solid rgba(156,198,230,0.3)",
+              border: "2px solid #241c2b",
               background: "#fbf4e3",
               color: "#241c2b",
               colorScheme: "dark",
@@ -398,7 +398,7 @@ const smallRow: CSSProperties = {
   alignItems: "center",
   gap: 10,
   padding: "8px 4px",
-  borderTop: "1px solid rgba(36,28,43,0.06)",
+  borderTop: "2px solid #241c2b",
   textDecoration: "none",
 };
 
@@ -472,7 +472,7 @@ function Recommended({ suggestions, filter }: { suggestions: Suggestions; filter
       aria-labelledby="recommended-title"
       style={{
         background: "linear-gradient(135deg,rgba(185,166,227,0.12),rgba(156,198,230,0.08))",
-        border: "1px solid rgba(185,166,227,0.3)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "12px 14px 6px",
         marginBottom: 20,

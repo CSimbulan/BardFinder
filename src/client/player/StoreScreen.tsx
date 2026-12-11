@@ -287,7 +287,7 @@ export function StoreScreen() {
                   <span
                     style={{
                       ...badge("rgba(93,81,99,0.3)", "#b9a6e3", 700),
-                      border: "1px solid rgba(93,81,99,0.4)",
+                      border: "2px solid #241c2b",
                     }}
                   >
                     OWNED
@@ -367,7 +367,7 @@ export function StoreScreen() {
         <div
           style={{
             background: "linear-gradient(135deg,rgba(185,166,227,0.08),rgba(238,166,189,0.08))",
-            border: "1px solid rgba(185,166,227,0.18)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "1rem",
             textAlign: "center",

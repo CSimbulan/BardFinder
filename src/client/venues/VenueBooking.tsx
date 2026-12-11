@@ -523,7 +523,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
         <div
           style={{
             background: "rgba(251,244,227,0.9)",
-            border: "1px solid rgba(242,209,132,0.25)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 14,
@@ -545,8 +545,8 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
               <div
                 key={slot.id}
                 style={{
-                  background: "rgba(36,28,43,0.03)",
-                  border: "1px solid rgba(36,28,43,0.08)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   borderRadius: "1rem",
                   padding: "12px 14px",
                 }}
@@ -591,7 +591,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                       style={{
                         padding: "8px 16px",
                         background: "rgba(242,209,132,0.12)",
-                        border: "1px solid rgba(242,209,132,0.4)",
+                        border: "2px solid #241c2b",
                         borderRadius: 999,
                         color: "#8a6410",
                         fontWeight: 700,
@@ -615,7 +615,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
             style={{
               padding: "13px",
               background: "rgba(156,198,230,0.1)",
-              border: "1px solid rgba(156,198,230,0.3)",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
               color: "#2f6584",
               fontWeight: 700,
@@ -711,7 +711,7 @@ export function AdminVenueTools({ venue }: { venue: OwnerVenue & { hidden: boole
       style={{
         marginTop: 10,
         background: "rgba(185,166,227,0.06)",
-        border: "1px solid rgba(185,166,227,0.3)",
+        border: "2px solid #241c2b",
         borderRadius: "1rem",
         padding: "14px",
         display: "flex",

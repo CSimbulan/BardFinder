@@ -1,85 +1,90 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { InboxBell } from "@/client/inbox/InboxBell";
 import type { ReactNode } from "react";
 
-/** The sticky page header with Back, carried over from the old app's PageHeader. */
+/** The H page header: a sky band with the title centred, a Back sticker on the left and the Inbox
+ *  (or `right`) on the right. Sticky, so Back stays in reach. */
 export function PageHeader({
   title,
   subtitle,
   right,
   onBack,
+  noBack = false,
 }: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
   /** What Back does, when it shouldn't leave the page (a form's earlier step). */
   onBack?: () => void;
+  /** For the nav's own screens, which have nowhere to go back to. */
+  noBack?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   return (
     <div
       style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "16px 1rem 12px",
         position: "sticky",
         top: 0,
         zIndex: 50,
-        background: "rgba(251,244,227,0.92)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(36,28,43,0.06)",
+        minHeight: 84,
+        padding: "14px 14px 12px",
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        background: "#a9c8e2",
+        borderBottom: "2.5px solid #241c2b",
       }}
     >
-      {/* Back button */}
-      <button
-        type="button"
-        onClick={() =>
-          onBack ? onBack() : window.history.length > 1 ? router.back() : router.push("/")
-        }
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          background: "rgba(36,28,43,0.07)",
-          border: "1px solid rgba(36,28,43,0.12)",
-          borderRadius: 999,
-          padding: "7px 14px",
-          color: "#241c2b",
-          fontWeight: 700,
-          fontSize: "13px",
-          cursor: "pointer",
-          transition: "all 0.2s",
-        }}
-      >
-        <ArrowLeft size={15} /> Back
-      </button>
-
-      {/* Title */}
-      <div style={{ textAlign: "center", flex: 1 }}>
-        <h1
-          style={{
-            fontFamily: "'Space Mono', monospace",
-            fontWeight: 900,
-            color: "#241c2b",
-            fontSize: "1.1rem",
-            margin: 0,
-            lineHeight: 1.2,
-          }}
-        >
-          {title}
-        </h1>
-        {subtitle && <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>{subtitle}</p>}
+      <div style={{ width: 52, flexShrink: 0 }}>
+        {!noBack && (
+          <button
+            type="button"
+            aria-label="Back"
+            onClick={() =>
+              onBack ? onBack() : window.history.length > 1 ? router.back() : router.push("/")
+            }
+            className="h-stk"
+            style={{
+              width: 48,
+              height: 48,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              padding: 0,
+            }}
+          >
+            <ChevronLeft size={24} strokeWidth={2.6} aria-hidden />
+          </button>
+        )}
       </div>
 
-      {/* Right slot */}
-      <div style={{ minWidth: 64, display: "flex", justifyContent: "flex-end" }}>
-        {right || (pathname === "/inbox" ? null : <InboxBell size={36} />)}
+      <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
+        <h1 className="h-disp" style={{ fontSize: 24, margin: 0, lineHeight: 1.1 }}>
+          {title}
+        </h1>
+        {subtitle && (
+          <p
+            style={{
+              margin: "5px 0 0",
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: "0.12em",
+              textTransform: "uppercase",
+              color: "#241c2b",
+            }}
+          >
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      <div style={{ minWidth: 52, display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
+        {right || (pathname === "/inbox" ? null : <InboxBell size={48} />)}
       </div>
     </div>
   );

@@ -63,8 +63,8 @@ export function CalendarScreen() {
   const listLoading = selectedInMonth ? loading : dayLoading;
 
   const navButton = {
-    background: "rgba(36,28,43,0.05)",
-    border: "1px solid rgba(36,28,43,0.1)",
+    background: "#fbf4e3",
+    border: "2px solid #241c2b",
     borderRadius: "50%",
     width: 36,
     height: 36,
@@ -93,7 +93,7 @@ export function CalendarScreen() {
       <div
         style={{
           background: "rgba(251,244,227,0.85)",
-          border: "1px solid rgba(156,198,230,0.2)",
+          border: "2px solid #241c2b",
           borderRadius: "1.25rem",
           padding: "1.25rem",
           marginBottom: 16,
@@ -235,7 +235,7 @@ export function CalendarScreen() {
           <div
             style={{
               background: "rgba(251,244,227,0.85)",
-              border: "1px solid rgba(36,28,43,0.06)",
+              border: "2px solid #241c2b",
               borderRadius: "1.25rem",
               padding: "2rem",
               textAlign: "center",
@@ -254,7 +254,7 @@ export function CalendarScreen() {
                 <div
                   style={{
                     background: "rgba(251,244,227,0.85)",
-                    border: "1px solid rgba(156,198,230,0.15)",
+                    border: "2px solid #241c2b",
                     borderRadius: "1rem",
                     padding: "12px 14px",
                     marginBottom: 8,
@@ -287,7 +287,7 @@ export function CalendarScreen() {
                       <span
                         style={{
                           background: "rgba(156,198,230,0.1)",
-                          border: "1px solid rgba(156,198,230,0.2)",
+                          border: "2px solid #241c2b",
                           borderRadius: 999,
                           padding: "1px 8px",
                           fontSize: "10px",

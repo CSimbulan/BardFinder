@@ -38,7 +38,7 @@ const rowStyle: CSSProperties = {
   background: "none",
   border: "none",
   textAlign: "left",
-  borderBottom: "1px solid rgba(36,28,43,0.05)",
+  borderBottom: "2px solid #241c2b",
   transition: "background 0.15s",
   color: "inherit",
   textDecoration: "none",
@@ -240,7 +240,7 @@ function AppSection() {
 
 const card: CSSProperties = {
   background: "rgba(251,244,227,0.9)",
-  border: "1px solid rgba(36,28,43,0.07)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   overflow: "hidden",
   marginBottom: 12,
@@ -379,7 +379,7 @@ export function SettingsScreen({
           </button>
           {changingPassword && (
             <div
-              style={{ padding: "4px 16px 16px", borderBottom: "1px solid rgba(36,28,43,0.05)" }}
+              style={{ padding: "4px 16px 16px", borderBottom: "2px solid #241c2b" }}
             >
               <ChangePasswordForm />
             </div>

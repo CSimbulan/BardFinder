@@ -49,7 +49,7 @@ export default function TermsOfServicePage() {
         <div
           style={{
             background: "rgba(156,198,230,0.06)",
-            border: "1px solid rgba(156,198,230,0.2)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 24,

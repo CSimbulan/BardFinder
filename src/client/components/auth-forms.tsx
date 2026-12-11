@@ -225,7 +225,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
       role="status"
       style={{
         background: "rgba(242,209,132,0.12)",
-        borderBottom: "1px solid rgba(242,209,132,0.3)",
+        borderBottom: "2px solid #241c2b",
         color: "#8a6410",
         padding: "10px 1rem",
         fontSize: "13px",
@@ -248,7 +248,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
         onClick={() => startTransition(async () => setState(await resendVerificationAction()))}
         style={{
           background: "rgba(242,209,132,0.15)",
-          border: "1px solid rgba(242,209,132,0.4)",
+          border: "2px solid #241c2b",
           borderRadius: 999,
           padding: "5px 14px",
           color: "#8a6410",
