@@ -27,6 +27,17 @@ export function contactEmail(env: Env = process.env): string {
 }
 
 /**
+ * Where support requests are emailed: SUPPORT_EMAILS (comma-separated), else CONTACT_EMAIL, else
+ * nobody (admins still see requests in their Inbox).
+ */
+export function supportEmails(env: Env = process.env): string[] {
+  const list = env.SUPPORT_EMAILS?.trim() || env.CONTACT_EMAIL?.trim() || "";
+  return [...new Set(list.split(",").map((e) => e.trim().toLowerCase()))].filter((e) =>
+    e.includes("@"),
+  );
+}
+
+/**
  * The site's address for links in emails, e.g. "https://bardfinder.app": AUTH_URL, else the
  * deployment's own Vercel address, else null (the caller falls back to the request's Host,
  * which is only safe locally: a forged Host would put another site's address in the link).

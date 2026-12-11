@@ -1,8 +1,9 @@
 import { graphql, type ExecutionResult } from "graphql";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LINEUP_MAX } from "../src/lib/artists";
 import { addDays, torontoDay } from "../src/lib/toronto-time";
 import { recordSignIn } from "../src/server/auth/accounts";
+import { outbox } from "../src/server/email";
 import { db } from "../src/server/db/client";
 import { seedHandPickedVenues } from "../src/server/db/seed";
 import { createContext } from "../src/server/graphql/context";
@@ -512,5 +513,50 @@ describe("lineup requests in the Inbox", () => {
 
     // The band playing last headlines.
     expect((await ok(HEADLINER, { id: show }, ann)).event.artistName).toBe("Cat Power Trio");
+  });
+
+  it("emails invites and requests, and tells the other side when a band declines, leaves or is taken off", async () => {
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    const cat = await newPlayer("Cat");
+    const show = await newShow(ann);
+    const bobs = await newArtist(bob, "Bob's Band");
+    const cats = await newArtist(cat, "Cat Power Trio");
+    outbox.length = 0;
+
+    // An invite waits in Bob's Inbox and is emailed to him.
+    await ok(INVITE, { eventId: show, artistId: bobs }, ann);
+    await vi.waitFor(() =>
+      expect(outbox.find((e) => e.to === "bob@example.com")?.subject).toBe(
+        "You're invited to play Queen West Punk Night",
+      ),
+    );
+    // Declining tells Ann.
+    const bobInvite = (await ok(INBOX, {}, bob)).myLineupInvites[0];
+    await ok(RESPOND, { slotId: bobInvite.id, accept: false }, bob);
+    expect(await titles(ann)).toEqual(["Bob's Band can't play Queen West Punk Night"]);
+
+    // Cat's request to join is emailed to Ann.
+    const { newEventInviteCode } = await ok(NEW_CODE, { eventId: show }, ann);
+    await ok(ASK, { code: newEventInviteCode.inviteCode }, cat);
+    await vi.waitFor(() =>
+      expect(outbox.find((e) => e.to === "ann@example.com")?.subject).toBe(
+        "Cat Power Trio wants to play Queen West Punk Night",
+      ),
+    );
+    const catSlot = (await ok(INBOX, {}, ann)).myLineupRequests[0];
+    await ok(REVIEW, { slotId: catSlot.id, approve: true }, ann);
+
+    // Ann takes Cat off: Cat hears. Bob joins then leaves: Ann hears.
+    await ok(REMOVE, { slotId: catSlot.id }, ann);
+    expect((await titles(cat)).at(-1)).toBe(
+      "Cat Power Trio is off the lineup for Queen West Punk Night",
+    );
+    await ok(INVITE, { eventId: show, artistId: bobs }, ann);
+    const again = (await ok(INBOX, {}, bob)).myLineupInvites[0];
+    await ok(RESPOND, { slotId: again.id, accept: true }, bob);
+    await ok(REMOVE, { slotId: again.id }, bob);
+    expect((await titles(ann)).at(-1)).toBe("Bob's Band left the lineup for Queen West Punk Night");
+    expect(cats).toBeTruthy();
   });
 });

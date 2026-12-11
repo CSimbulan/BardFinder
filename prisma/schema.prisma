@@ -68,6 +68,8 @@ model User {
   managerInvites     VenueManagerInvite[] @relation("ManagerInvitee")
   managerInvitesSent VenueManagerInvite[] @relation("ManagerInviter")
   sharedLocation     SharedLocation?
+  supportRequests    SupportRequest[]     @relation("SupportRequester")
+  supportHandled     SupportRequest[]     @relation("SupportHandler")
 }
 
 /// Where a player is, kept only while they share their location (Settings → Share My Location,
@@ -283,7 +285,8 @@ model Venue {
   claims         VenueClaim[]
   playRequests   PlayRequest[]
   openSlots      OpenSlot[]
-  managerInvites VenueManagerInvite[]
+  managerInvites  VenueManagerInvite[]
+  supportRequests SupportRequest[]
 
   @@unique([osmType, osmId])
   @@index([active, hidden])
@@ -467,6 +470,45 @@ model VenueManagerInvite {
 
   @@index([userId, status])
   @@index([venueId, status])
+}
+
+enum SupportRequestKind {
+  /// "An admin took my venue off me": names the venue, and an admin can give it back.
+  VENUE_REMOVED
+  /// Anything else, from Settings → Contact BardFinder.
+  GENERAL
+}
+
+enum SupportRequestStatus {
+  /// Sent, no admin has looked yet.
+  OPEN
+  /// An admin is looking into it.
+  LOOKING
+  RESOLVED
+  DECLINED
+}
+
+/// A player asking BardFinder to look at something. Admins see open ones in their Inbox (the
+/// support addresses get an email); the player gets a notice each time its status changes.
+model SupportRequest {
+  id          String               @id @default(cuid())
+  userId      String
+  user        User                 @relation("SupportRequester", fields: [userId], references: [id], onDelete: Cascade)
+  kind        SupportRequestKind
+  venueId     String?
+  venue       Venue?               @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  message     String
+  status      SupportRequestStatus @default(OPEN)
+  /// The admin's answer, shown to the player.
+  adminNote   String?
+  handledById String?
+  handledBy   User?                @relation("SupportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  closedAt    DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// Something to tell a player (a show they're going to changed, a request was answered), shown

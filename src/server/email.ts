@@ -6,7 +6,14 @@
 
 import { BRAND, BRAND_GRADIENT } from "../lib/brand";
 
-export type Email = { to: string; subject: string; text: string; html: string };
+export type Email = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  /** Where replies go, if not the sender: e.g. the player who wrote to support. */
+  replyTo?: string;
+};
 
 /**
  * Emails "sent" without an API key, newest last (at most 20). Kept on globalThis: page code and
@@ -42,6 +49,7 @@ export async function sendEmail(email: Email): Promise<void> {
     body: JSON.stringify({
       sender: parseSender(from),
       to: [{ email: email.to }],
+      ...(email.replyTo ? { replyTo: { email: email.replyTo } } : {}),
       subject: email.subject,
       textContent: email.text,
       htmlContent: email.html,
@@ -83,7 +91,7 @@ function linkEmail(
 <div style="margin-top:10px;font-size:24px;font-weight:800;color:${BRAND.cyanDark}">BardFinder</div>
 </td></tr>
 <tr><td style="padding:16px 32px 28px;font-size:15px;line-height:1.5">
-<p style="margin:0 0 20px">${escapeHtml(intro)}</p>
+<p style="margin:0 0 20px">${escapeHtml(intro).replace(/\n/g, "<br>")}</p>
 <p style="margin:0 0 20px;text-align:center"><a href="${escapeHtml(url)}" style="display:inline-block;padding:11px 22px;background:${BRAND.cyanDark};color:#ffffff;border-radius:6px;text-decoration:none;font-weight:600">${escapeHtml(action)}</a></p>
 <p style="margin:0 0 12px;${muted}">Or paste this link into your browser:<br><span style="word-break:break-all">${escapeHtml(url)}</span></p>
 <p style="margin:0;${muted}">${escapeHtml(outro)}</p>
@@ -125,3 +133,24 @@ export const noticeEmailMessage = (to: string, title: string, body: string, url:
     url,
     "You're getting this because of a show or request on your BardFinder account.",
   );
+
+/**
+ * A support request, to BardFinder's own support addresses. Replies go to the player when
+ * their address is confirmed.
+ */
+export const supportEmailMessage = (
+  to: string,
+  request: { subject: string; lines: string[]; url: string; replyTo: string | null },
+): Email => ({
+  ...linkEmail(
+    to,
+    request.subject,
+    request.lines.join("\n"),
+    "Open in BardFinder",
+    request.url,
+    request.replyTo
+      ? "Reply to this email to write to the player."
+      : "The player hasn't confirmed their email, so answer in BardFinder.",
+  ),
+  ...(request.replyTo ? { replyTo: request.replyTo } : {}),
+});

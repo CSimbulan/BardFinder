@@ -15,7 +15,8 @@ import {
   VENUE_SUBMISSIONS_PER_DAY,
 } from "../../lib/venue-forms";
 import { db } from "../db/client";
-import { notify, notifyAdmins } from "../notify";
+import { venueDeciders } from "../events/access";
+import { emailNotice, notify, notifyAdmins } from "../notify";
 import { validHours } from "../venues/hours";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
@@ -143,6 +144,7 @@ export function addVenueSchema(builder: Builder) {
       createdAt: t.expose("createdAt", { type: "DateTime" }),
       respondedAt: t.expose("respondedAt", { type: "DateTime", nullable: true }),
       playerName: t.string({ nullable: true, resolve: (r) => playerName(r.userId) }),
+      venue: t.relation("venue"),
     }),
   });
 
@@ -545,14 +547,21 @@ export function addVenueSchema(builder: Builder) {
           const s = await tx.venueSubmission.findUniqueOrThrow({ where: { id } });
           const reviewed = { reviewedById: adminId, reviewedAt: new Date() };
           if (!approve) {
+            const reviewNote = note?.trim().slice(0, 300) || null;
+            await notify(
+              [s.submittedById],
+              {
+                kind: "VENUE_REVIEW",
+                title: `${s.name} wasn't added`,
+                body: reviewNote ?? "An admin couldn't add it to the map.",
+                link: "/help",
+              },
+              { tx, email: true },
+            );
             return tx.venueSubmission.update({
               ...query,
               where: { id },
-              data: {
-                ...reviewed,
-                status: "REJECTED",
-                reviewNote: note?.trim().slice(0, 300) || null,
-              },
+              data: { ...reviewed, status: "REJECTED", reviewNote },
             });
           }
           // House shows go on the map at the neighbourhood, not the house.
@@ -572,6 +581,18 @@ export function addVenueSchema(builder: Builder) {
               ownerId: makeManager ? s.submittedById : null,
             },
           });
+          await notify(
+            [s.submittedById],
+            {
+              kind: "VENUE_REVIEW",
+              title: `${s.name} is on the map`,
+              body: makeManager
+                ? `An admin added it, and you run it: post open slots and answer requests from its page.`
+                : "An admin added it. Thanks for helping fill the map.",
+              link: `/venue/${venue.id}`,
+            },
+            { tx, email: true },
+          );
           return tx.venueSubmission.update({
             ...query,
             where: { id },
@@ -642,16 +663,34 @@ export function addVenueSchema(builder: Builder) {
           if (!locked) throw notFound("Claim");
           if (locked.status !== "PENDING") throw badInput("This claim was already reviewed");
           const reviewed = { reviewedById: adminId, reviewedAt: new Date() };
+          const venueName = (
+            await tx.venue.findUniqueOrThrow({
+              where: { id: locked.venueId },
+              select: { name: true },
+            })
+          ).name;
           if (!approve) {
-            return tx.venueClaim.update({
+            const reviewNote = note?.trim().slice(0, 300) || null;
+            const claim = await tx.venueClaim.update({
               ...query,
               where: { id },
-              data: {
-                ...reviewed,
-                status: "REJECTED",
-                reviewNote: note?.trim().slice(0, 300) || null,
-              },
+              data: { ...reviewed, status: "REJECTED", reviewNote },
             });
+            const { userId } = await tx.venueClaim.findUniqueOrThrow({
+              where: { id },
+              select: { userId: true },
+            });
+            await notify(
+              [userId],
+              {
+                kind: "VENUE_MANAGER",
+                title: `Your claim for ${venueName} wasn't approved`,
+                body: reviewNote ?? "An admin couldn't confirm you run it. Tap to ask us about it.",
+                link: "/help",
+              },
+              { tx, email: true },
+            );
+            return claim;
           }
           // Only one claim per venue can win, even when two admins approve at once.
           await tx.$queryRaw`SELECT "id" FROM "Venue" WHERE "id" = ${locked.venueId} FOR UPDATE`;
@@ -662,10 +701,34 @@ export function addVenueSchema(builder: Builder) {
           });
           if (venue.ownerId) throw badInput("This venue already has a manager");
           await tx.venue.update({ where: { id: claim.venueId }, data: { ownerId: claim.userId } });
+          const others = await tx.venueClaim.findMany({
+            where: { venueId: claim.venueId, status: "PENDING", id: { not: id } },
+            select: { userId: true },
+          });
           await tx.venueClaim.updateMany({
             where: { venueId: claim.venueId, status: "PENDING", id: { not: id } },
             data: { ...reviewed, status: "REJECTED", reviewNote: "Another claim was approved" },
           });
+          await notify(
+            [claim.userId],
+            {
+              kind: "VENUE_MANAGER",
+              title: `You run ${venueName} now`,
+              body: "An admin approved your claim. Post open slots and answer requests from its page.",
+              link: `/venue/${claim.venueId}`,
+            },
+            { tx, email: true },
+          );
+          await notify(
+            others.map((o) => o.userId).filter((u) => u !== claim.userId),
+            {
+              kind: "VENUE_MANAGER",
+              title: `Your claim for ${venueName} wasn't approved`,
+              body: "Someone else's claim to run it was approved. Tap to ask us about it.",
+              link: "/help",
+            },
+            { tx },
+          );
           return tx.venueClaim.update({
             ...query,
             where: { id },
@@ -717,7 +780,7 @@ export function addVenueSchema(builder: Builder) {
       resolve: async (query, _root, { venueId, input }, ctx) => {
         const userId = requireUserId(ctx);
         const form = parse(playRequestSchema(torontoDay()), input);
-        return asPlayer(userId, "send requests", async (tx) => {
+        const created = await asPlayer(userId, "send requests", async (tx) => {
           const venue = await tx.venue.findFirst({
             where: { id: venueId, ...VISIBLE_VENUE },
             select: { ownerId: true },
@@ -748,6 +811,21 @@ export function addVenueSchema(builder: Builder) {
             },
           });
         });
+        // The request waits in the venue's Inbox (myVenuePlayRequests); this emails them too.
+        const [deciders, venue] = await Promise.all([
+          venueDeciders(db(), venueId),
+          db().venue.findUniqueOrThrow({ where: { id: venueId }, select: { name: true } }),
+        ]);
+        void emailNotice(
+          deciders.filter((id) => id !== userId),
+          {
+            kind: "PLAY_REQUEST",
+            title: `${form.artistName} wants to play ${venue.name}`,
+            body: "They sent a Request to Play. Say yes or no in your Inbox.",
+            link: "/inbox",
+          },
+        );
+        return created;
       },
     }),
 
@@ -758,7 +836,13 @@ export function addVenueSchema(builder: Builder) {
       resolve: async (query, _root, { id, approve }, ctx) => {
         const request = await db().playRequest.findUnique({
           where: { id },
-          select: { venueId: true, status: true },
+          select: {
+            venueId: true,
+            status: true,
+            userId: true,
+            artistName: true,
+            venue: { select: { name: true } },
+          },
         });
         if (!request) throw notFound("Request");
         await requireManagedVenue(ctx, request.venueId).catch(() => {
@@ -769,6 +853,21 @@ export function addVenueSchema(builder: Builder) {
           data: { status: approve ? "APPROVED" : "DECLINED", respondedAt: new Date() },
         });
         if (!updated.count) throw badInput("This request was already answered");
+        const venue = request.venue.name;
+        await notify(
+          [request.userId],
+          {
+            kind: "PLAY_REQUEST",
+            title: approve
+              ? `${venue} said yes to ${request.artistName}`
+              : `${venue} said no this time`,
+            body: approve
+              ? `${venue} wants to book ${request.artistName}. They'll be in touch to sort out a night.`
+              : `${venue} can't book ${request.artistName} right now. Try another venue or an open slot.`,
+            link: `/venue/${request.venueId}`,
+          },
+          { email: true },
+        );
         return db().playRequest.findUniqueOrThrow({ ...query, where: { id } });
       },
     }),
@@ -881,18 +980,14 @@ export function addVenueSchema(builder: Builder) {
             where: { id: slotId },
             select: { title: true, venueId: true, venue: { select: { name: true } } },
           });
-          if (slot.venue.ownerId) {
-            await notify(
-              [slot.venue.ownerId],
-              {
-                kind: "SLOT_APPLICATION",
-                title: `${form.artistName} applied for ${posted.title}`,
-                body: `A new application for your open slot at ${posted.venue.name}.`,
-                link: `/venue/${posted.venueId}`,
-              },
-              { tx },
-            );
-          }
+          const applied_ = {
+            kind: "SLOT_APPLICATION" as const,
+            title: `${form.artistName} applied for ${posted.title}`,
+            body: `A new application for the open slot at ${posted.venue.name}.`,
+            link: `/venue/${posted.venueId}/dashboard`,
+          };
+          if (slot.venue.ownerId) await notify([slot.venue.ownerId], applied_, { tx, email: true });
+          else await notifyAdmins(applied_, { tx });
           return tx.openSlot.findUniqueOrThrow({ ...query, where: { id: slotId } });
         });
       },

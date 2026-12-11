@@ -897,6 +897,13 @@ export const INBOX_QUERY = graphql(`
         level
       }
     }
+    myVenuePlayRequests {
+      ...PlayRequestFields
+      venue {
+        id
+        name
+      }
+    }
     venueManagerInvites {
       id
       createdAt
@@ -1402,6 +1409,87 @@ export const SHARED_LOCATIONS_QUERY = graphql(`
         id
         playerName
       }
+    }
+  }
+`);
+
+export const SUPPORT_REQUEST_FIELDS = graphql(`
+  fragment SupportRequestFields on SupportRequest {
+    id
+    kind
+    status
+    message
+    adminNote
+    createdAt
+    updatedAt
+    venue {
+      id
+      name
+    }
+  }
+`);
+
+/** The signed-in player's support requests, newest first. */
+export const MY_SUPPORT_REQUESTS_QUERY = graphql(`
+  query MySupportRequests {
+    mySupportRequests {
+      ...SupportRequestFields
+    }
+  }
+`);
+
+/** Admins: support requests still waiting, oldest first. */
+export const ADMIN_SUPPORT_REQUESTS_QUERY = graphql(`
+  query AdminSupportRequests {
+    supportRequests {
+      ...SupportRequestFields
+      from {
+        id
+        playerName
+      }
+      fromAccount {
+        username
+        email
+      }
+      venue {
+        id
+        name
+        owner {
+          id
+          playerName
+        }
+      }
+    }
+  }
+`);
+
+export const SEND_SUPPORT_REQUEST = graphql(`
+  mutation SendSupportRequest($kind: SupportRequestKind!, $venueId: ID, $message: String!) {
+    sendSupportRequest(kind: $kind, venueId: $venueId, message: $message) {
+      ...SupportRequestFields
+    }
+  }
+`);
+
+export const ANSWER_SUPPORT_REQUEST = graphql(`
+  mutation AnswerSupportRequest(
+    $id: ID!
+    $status: SupportRequestStatus!
+    $note: String
+    $giveVenueBack: Boolean
+  ) {
+    answerSupportRequest(id: $id, status: $status, note: $note, giveVenueBack: $giveVenueBack) {
+      ...SupportRequestFields
+    }
+  }
+`);
+
+/** Just a venue's name, for the Ask for a Review form. */
+export const SUPPORT_VENUE_QUERY = graphql(`
+  query SupportVenue($id: ID!) {
+    venue(id: $id) {
+      id
+      name
     }
   }
 `);

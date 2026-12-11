@@ -412,6 +412,18 @@ type Me {
 
 """Every change goes through one of these."""
 type Mutation {
+  """
+  Admins: move a request along: LOOKING (looking into it), RESOLVED or DECLINED. The player gets a notice and an email. giveVenueBack (VENUE_REMOVED, resolving) makes them the venue's manager again.
+  """
+  answerSupportRequest(
+    giveVenueBack: Boolean
+    id: ID!
+
+    """What to tell the player."""
+    note: String
+    status: SupportRequestStatus!
+  ): SupportRequest!
+
   """Apply for an open slot (once per slot; at most 10 a day)."""
   applyToSlot(input: SlotApplicationInput!, slotId: ID!): OpenSlot!
 
@@ -603,6 +615,17 @@ type Mutation {
   sendFriendRequest(code: String!): Player!
 
   """
+  Ask BardFinder to look at something. Admins see it in their Inbox and the support addresses get an email. At most 5 a day and 3 waiting at once.
+  """
+  sendSupportRequest(
+    kind: SupportRequestKind!
+    message: String!
+
+    """VENUE_REMOVED: the venue they lost."""
+    venueId: ID
+  ): SupportRequest!
+
+  """
   Admins: take a profile down (off searches, lineups and its page), or put it back.
   """
   setArtistHidden(hidden: Boolean!, id: ID!): ArtistProfile!
@@ -740,6 +763,7 @@ type PlayRequest {
   respondedAt: DateTime
   spotifyUrl: String
   status: PlayRequestStatus!
+  venue: Venue!
 }
 
 input PlayRequestInput {
@@ -910,6 +934,14 @@ type Query {
   """The signed-in player's Add Venue submissions, newest first."""
   mySubmissions: [VenueSubmission!]!
 
+  """The signed-in player's support requests, newest first (at most 20)."""
+  mySupportRequests: [SupportRequest!]!
+
+  """
+  Requests to Play waiting at venues the signed-in player runs (admins: and venues nobody runs), oldest first.
+  """
+  myVenuePlayRequests: [PlayRequest!]!
+
   """The signed-in player's notices, newest first (at most 50)."""
   notifications: [Notification!]!
 
@@ -961,6 +993,11 @@ type Query {
   Shows waiting for the signed-in player's yes or no: at venues they run, and for admins at venues nobody runs. Soonest first.
   """
   showRequests: [Event!]!
+
+  """
+  Admins: support requests still waiting (open or being looked into), oldest first.
+  """
+  supportRequests: [SupportRequest!]!
 
   """Shows from today on (the next 60 days), earliest first."""
   upcomingEvents: [Event!]!
@@ -1058,6 +1095,46 @@ input SpottedPinInput {
   genre: String!
   latitude: Float!
   longitude: Float!
+}
+
+"""
+A player asking BardFinder to look at something. Its sender and admins only.
+"""
+type SupportRequest {
+  """The admin's answer."""
+  adminNote: String
+  createdAt: DateTime!
+
+  """Who sent it."""
+  from: Player
+
+  """Who sent it, by sign-in details. Admins only."""
+  fromAccount: AdminAccount
+  id: ID!
+  kind: SupportRequestKind!
+  message: String!
+  status: SupportRequestStatus!
+  updatedAt: DateTime!
+  venue: Venue
+}
+
+enum SupportRequestKind {
+  """Anything else."""
+  GENERAL
+
+  """An admin took a venue off them; they ask to have it back."""
+  VENUE_REMOVED
+}
+
+enum SupportRequestStatus {
+  DECLINED
+
+  """An admin is looking into it."""
+  LOOKING
+
+  """Sent; no admin has looked yet."""
+  OPEN
+  RESOLVED
 }
 
 """A place with live music."""
