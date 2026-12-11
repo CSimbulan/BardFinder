@@ -57,8 +57,7 @@ test("claim a free item in the store, then take it off and on in Edit Character"
   page,
 }) => {
   await devSignIn(page, { label: "e2e-store" });
-  await page.getByRole("button", { name: "More", exact: true })
-    .click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /Store/ }).click();
   await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
 

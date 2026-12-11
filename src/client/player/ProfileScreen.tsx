@@ -232,7 +232,12 @@ function Profile({ profile, owned }: { profile: Profile; owned: string[] }) {
               href="/friends#add-friend"
               className="h-chip"
               aria-label={`Your friend code, ${profile.friendCode}`}
-              style={{ height: 28, marginLeft: "auto", textDecoration: "none", letterSpacing: "0.12em" }}
+              style={{
+                height: 28,
+                marginLeft: "auto",
+                textDecoration: "none",
+                letterSpacing: "0.12em",
+              }}
             >
               {profile.friendCode}
             </Link>

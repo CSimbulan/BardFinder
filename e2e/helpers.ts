@@ -35,8 +35,7 @@ export async function devSignIn(
 /** From the map, More → Settings. */
 export async function openSettings(page: Page) {
   await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
-  await page.getByRole("button", { name: "More", exact: true })
-    .click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page
     .getByRole("dialog", { name: "More" })
     .getByRole("link", { name: /Settings/ })

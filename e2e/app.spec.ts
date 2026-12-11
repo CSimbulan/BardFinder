@@ -90,5 +90,5 @@ test("offline: pages that can't load show the offline page", async ({
   await expect(page.getByRole("heading", { name: "You're Offline" })).toBeVisible();
   await context.setOffline(false);
   await page.getByRole("button", { name: "Try Again" }).click();
-  await expect(page.getByRole("heading", { name: /Discover/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tonight" })).toBeVisible();
 });

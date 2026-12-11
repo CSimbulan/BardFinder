@@ -45,17 +45,19 @@ const INK = "#241c2b";
 const PAPER = "#f2e8d3";
 const CREAM = "#fbf4e3";
 // HMap: the streets are sand; every block is a pastel sticker on its own patch of grass.
-const GROUND = "#ecdfc2";
+// Simple rules: ground is cream, grass is green, roads are grey with yellow lines, water is blue,
+// buildings are pastel with one thin line.
+const GROUND = "#f2e8d3";
 const GRASS = "#a6d9b9";
 const PARK = "#a6d9b9";
-const ROAD = "#ecdfc2";
+const ROAD = "#a7a3ad";
 const WATER = "#9cc6e6";
 // The H palette, one per building: pink, lilac, sky, butter, peach, mint.
 // Softened, as the HMap blocks are, so the map is easy on the eyes and the pins stand out.
 const BLOCKS = ["#f5cdd9", "#dacff0", "#c8dff0", "#f5e2ad", "#f4cdb0", "#c9e7d2"];
-// Real-world wall colours (brick, stone, render, concrete) so the raised venues read like the real
-// buildings, a stand-in until the drawn building sprites arrive.
-const LIVE_BLOCKS = ["#b8664c", "#c98f6c", "#d9cbb2", "#a9a39d", "#8a6f62", "#c4a27a"];
+// The H house colours for the raised venues (their real outlines and heights), a stand-in until
+// the drawn building sprites arrive.
+const LIVE_BLOCKS = ["#eea6bd", "#b9a6e3", "#9cc6e6", "#f2d184", "#efb187", "#a6d9b9"];
 
 /** The player as the map draws them. */
 export type MapPlayer = { look: AvatarLook; gear: AvatarGear; name: string };
@@ -163,7 +165,7 @@ const STYLE: StyleSpecification = {
       source: "omt",
       "source-layer": "park",
       minzoom: 13,
-      paint: { "line-color": INK, "line-width": 1.6 },
+      paint: { "line-color": INK, "line-width": 1 },
     },
     {
       id: "water",
@@ -203,52 +205,17 @@ const STYLE: StyleSpecification = {
       source: "omt",
       "source-layer": "transportation",
       minzoom: 15,
-      filter: ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false],
+      filter: [
+        "match",
+        ["get", "class"],
+        ["primary", "secondary", "tertiary", "trunk"],
+        true,
+        false,
+      ],
       paint: {
-        "line-color": "#fbf4e3",
+        "line-color": "#f2d184",
         "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.2, 18, 3],
         "line-dasharray": [3, 3],
-      },
-    },
-    // Grass plots: each building sits on rounded green grass with an ink rim.
-    {
-      id: "plot-edge",
-      type: "line",
-      source: "omt",
-      "source-layer": "building",
-      minzoom: 14,
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": INK, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 16, 16, 18, 30] },
-    },
-    {
-      id: "plot",
-      type: "line",
-      source: "omt",
-      "source-layer": "building",
-      minzoom: 14,
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": GRASS, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 3.5, 16, 12, 18, 25] },
-    },
-    {
-      id: "plot-fill",
-      type: "fill",
-      source: "omt",
-      "source-layer": "building",
-      minzoom: 14,
-      paint: { "fill-color": GRASS },
-    },
-    {
-      // Each building a flat H sticker: a drop shadow, a pastel fill, a thick ink edge.
-      id: "building-shadow",
-      type: "fill",
-      source: "omt",
-      "source-layer": "building",
-      minzoom: 14,
-      paint: {
-        "fill-color": INK,
-        "fill-opacity": 0.85,
-        "fill-translate": [1.5, 3],
-        "fill-translate-anchor": "viewport",
       },
     },
     {
@@ -260,7 +227,15 @@ const STYLE: StyleSpecification = {
       paint: {
         "fill-color": [
           "match",
-          ["%", ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]], 6],
+          [
+            "%",
+            [
+              "+",
+              ["to-number", ["id"], 0],
+              ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]],
+            ],
+            6,
+          ],
           0,
           BLOCKS[0]!,
           1,
@@ -284,7 +259,8 @@ const STYLE: StyleSpecification = {
       layout: { "line-join": "round" },
       paint: {
         "line-color": INK,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.8, 18, 2.6],
+        "line-opacity": 0.8,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 16, 1, 18, 1.6],
       },
     },
     {
@@ -316,7 +292,7 @@ const STYLE: StyleSpecification = {
         "fill-extrusion-color": ["get", "color"],
         "fill-extrusion-height": ["get", "height"],
         "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
-        "fill-extrusion-vertical-gradient": true,
+        "fill-extrusion-vertical-gradient": false,
         "fill-extrusion-opacity": 0.97,
       },
     },
@@ -419,48 +395,79 @@ type Part = { r: number; base: number; height: number; color: string };
  * Toronto's big landmarks, always standing, built from simple stacked shapes at their real size:
  * the CN Tower, the Rogers Centre (SkyDome) and Scotiabank Arena.
  */
-const LANDMARKS: { at: LatLng; parts: Part[]; box?: [number, number, number, string] }[] = [
+type Landmark = {
+  id: string;
+  name: string;
+  at: LatLng;
+  /** The bottom tier: the real building outline, raised this high. */
+  plinth: { height: number; color: string; r: number };
+  /** Round tiers stacked on top. */
+  parts: Part[];
+};
+
+/**
+ * Toronto's big landmarks, always standing: the real outline as the bottom tier (so nothing pokes
+ * out under it), then simple round tiers at their real sizes, in the H colours.
+ */
+const LANDMARKS: Landmark[] = [
   {
+    id: "lm-cn-tower",
+    name: "CN Tower",
     at: [43.642566, -79.387057],
+    plinth: { height: 30, color: "#d6cbee", r: 18 },
     parts: [
-      { r: 16, base: 0, height: 40, color: "#d8d0c2" },
-      { r: 9, base: 40, height: 335, color: "#e4ddd0" },
+      { r: 9, base: 30, height: 335, color: "#fbf4e3" },
       { r: 24, base: 335, height: 350, color: "#c8714f" },
-      { r: 21, base: 350, height: 365, color: "#d8d0c2" },
-      { r: 11, base: 365, height: 450, color: "#e4ddd0" },
+      { r: 21, base: 350, height: 365, color: "#fbf4e3" },
+      { r: 11, base: 365, height: 440, color: "#fbf4e3" },
       { r: 12, base: 440, height: 450, color: "#c8714f" },
-      { r: 3, base: 450, height: 553, color: "#efe9df" },
+      { r: 3, base: 450, height: 553, color: "#fbf4e3" },
     ],
   },
   {
+    id: "lm-rogers-centre",
+    name: "Rogers Centre",
     at: [43.641438, -79.389353],
+    plinth: { height: 36, color: "#9cc6e6", r: 108 },
     parts: [
-      { r: 108, base: 0, height: 36, color: "#d9d4ca" },
-      { r: 104, base: 36, height: 56, color: "#e9e5dc" },
-      { r: 92, base: 56, height: 70, color: "#e9e5dc" },
-      { r: 74, base: 70, height: 80, color: "#f1eee7" },
-      { r: 48, base: 80, height: 86, color: "#f1eee7" },
+      { r: 98, base: 36, height: 56, color: "#fbf4e3" },
+      { r: 86, base: 56, height: 70, color: "#fbf4e3" },
+      { r: 68, base: 70, height: 80, color: "#fbf4e3" },
+      { r: 42, base: 80, height: 86, color: "#fbf4e3" },
     ],
   },
-  { at: [43.643466, -79.379098], parts: [], box: [70, 55, 35, "#b9c6d3"] },
+  {
+    id: "lm-scotiabank-arena",
+    name: "Scotiabank Arena",
+    at: [43.643466, -79.379098],
+    plinth: { height: 35, color: "#b9a6e3", r: 60 },
+    parts: [],
+  },
 ];
 
-function landmarkFeatures() {
-  return LANDMARKS.flatMap(({ at: [lat, lng], parts, box }) => [
+/** The landmarks as map points, so their real outlines can be looked up like a venue's. */
+const LANDMARK_POINTS = LANDMARKS.map((l) => ({
+  id: l.id,
+  name: l.name,
+  latitude: l.at[0],
+  longitude: l.at[1],
+})) as MapVenue[];
+
+function landmarkFeatures(found: Map<string, Footprint>) {
+  return LANDMARKS.flatMap(({ id, at: [lat, lng], plinth, parts }) => [
+    {
+      type: "Feature" as const,
+      properties: { color: plinth.color, base: 0, height: plinth.height },
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: found.get(id)?.coordinates ?? circle(lat, lng, plinth.r),
+      },
+    },
     ...parts.map((p) => ({
       type: "Feature" as const,
       properties: { color: p.color, base: p.base, height: p.height },
       geometry: { type: "Polygon" as const, coordinates: circle(lat, lng, p.r) },
     })),
-    ...(box
-      ? [
-          {
-            type: "Feature" as const,
-            properties: { color: box[3], base: 0, height: box[2] },
-            geometry: { type: "Polygon" as const, coordinates: footprint(lat, lng, box[0]) },
-          },
-        ]
-      : []),
   ]);
 }
 
@@ -757,7 +764,7 @@ export default function VenueMap({
       (map.getSource("live") as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: [
-          ...landmarkFeatures(),
+          ...landmarkFeatures(found),
           ...standing.map((v) => {
             const real = found.get(v.id);
             return {
@@ -854,7 +861,7 @@ export default function VenueMap({
     map.on("moveend", draw);
     // Swap the squares for the real outlines once the building tiles are in.
     const findReal = () => {
-      if (!realFootprints(map, standing, found)) return;
+      if (!realFootprints(map, [...standing, ...LANDMARK_POINTS], found)) return;
       buildings();
       for (const m of shown.values()) {
         const id = m.getElement().dataset.venue;
@@ -919,7 +926,8 @@ export default function VenueMap({
 
   return (
     <div style={{ position: "absolute", inset: 0, background: GROUND }}>
-      <div ref={box} style={{ position: "absolute", inset: 0 }} />
+      {/* Its own layer, so pins far off behind the horizon never draw over the sky band. */}
+      <div ref={box} style={{ position: "absolute", inset: 0, zIndex: 0, isolation: "isolate" }} />
       <MapSky />
     </div>
   );
