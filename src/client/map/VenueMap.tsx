@@ -50,18 +50,14 @@ const GROUND = "#f2e8d3";
 const PARK = "#a6d9b9";
 const ROAD = "#6e6878";
 const HOUSE = "#f6d7c2";
-// Like a radar: colour pools where the music is and the rest of the city is a calm grey.
-const QUIET = "#d2cfd6"; // buildings away from the music
-const QUIET_GROUND = "#e6e4e8";
-const QUIET_PARK = "#d3d9d4";
-const QUIET_WATER = "#c9d0d8";
-const QUIET_ROAD = "#8f8b96";
+// Like a radar: colour pools where the music is and a grey fog lies over the rest of the city.
+const FOG = "rgba(214, 211, 219, 0.82)";
 const RADAR_RING = "#eea6bd";
 /** The colour circle round every venue, and the wider one round tonight's shows (metres). */
 const LIVELY_M = 220;
 const LIVE_GLOW_M = 380;
 /** The H pastel for a building: houses one calm peach, bigger buildings one of the six. */
-const PASTEL = [
+const PASTEL: ExpressionSpecification = [
   "case",
   ["<=", ["coalesce", ["get", "render_height"], 6], 10],
   HOUSE,
@@ -89,51 +85,87 @@ const PASTEL = [
     "#c9e7d2",
   ],
 ];
-/** True for map features inside a venue's colour circle (wider round tonight's shows). */
-function nearMusic(venues: MapVenue[], live: Set<string>) {
-  const pts = (list: MapVenue[]) => ({
-    type: "MultiPoint",
-    coordinates: list.map((v) => [v.longitude, v.latitude]),
-  });
-  const tonight = venues.filter((v) => live.has(v.id));
-  const near: unknown[] = [];
-  if (tonight.length) near.push(["<", ["distance", pts(tonight)], LIVE_GLOW_M]);
-  if (venues.length) near.push(["<", ["distance", pts(venues)], LIVELY_M]);
-  return near.length ? ["any", ...near] : false;
-}
-
-/** Paint the map like a radar: colour inside the circles round the music, grey outside. */
+/**
+ * The radar, drawn once as a picture laid over the map: grey fog with soft clear pools round the
+ * venues (wider round tonight's shows), plus a dashed ring round tonight's. One picture is far
+ * lighter than measuring every building and road against every venue.
+ */
 function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) {
-  const near = nearMusic(venues, live);
-  const pick = (on: unknown, off: unknown) =>
-    (near === false ? off : ["case", near, on, off]) as maplibregl.ExpressionSpecification;
-  map.setPaintProperty("building", "fill-color", pick(PASTEL, QUIET));
-  map.setPaintProperty("park", "fill-color", pick(PARK, QUIET_PARK));
-  map.setPaintProperty("green", "fill-color", pick(PARK, QUIET_PARK));
-  map.setPaintProperty("water", "fill-color", pick(WATER, QUIET_WATER));
-  map.setPaintProperty("road", "line-color", pick(ROAD, QUIET_ROAD));
-  map.setPaintProperty("road-dash", "line-opacity", pick(1, 0));
-  // The cream ground itself, as round pools.
-  const circles = (list: MapVenue[], r: number) =>
-    list.map((v) => ({
-      type: "Feature" as const,
-      properties: { live: live.has(v.id) ? 1 : 0 },
-      geometry: { type: "Polygon" as const, coordinates: circle(v.latitude, v.longitude, r, 48) },
-    }));
-  (map.getSource("radar") as GeoJSONSource | undefined)?.setData({
-    type: "FeatureCollection",
-    features: [
-      ...circles(
-        venues.filter((v) => !live.has(v.id)),
-        LIVELY_M,
-      ),
-      ...circles(
-        venues.filter((v) => live.has(v.id)),
-        LIVE_GLOW_M,
-      ),
+  if (venues.length === 0) return;
+  // The area the fog covers: every venue, with a few kilometres to spare.
+  const pad = 0.05;
+  let west = Infinity,
+    east = -Infinity,
+    south = Infinity,
+    north = -Infinity;
+  for (const v of venues) {
+    west = Math.min(west, v.longitude);
+    east = Math.max(east, v.longitude);
+    south = Math.min(south, v.latitude);
+    north = Math.max(north, v.latitude);
+  }
+  west -= pad;
+  east += pad;
+  south -= pad;
+  north += pad;
+  const mPerLat = 111_320;
+  const mPerLng = mPerLat * Math.cos((((south + north) / 2) * Math.PI) / 180);
+  // About 10 m a pixel, at most 4096 pixels a side.
+  const scale = Math.min(0.1, 4096 / ((east - west) * mPerLng), 4096 / ((north - south) * mPerLat));
+  const w = Math.max(1, Math.round((east - west) * mPerLng * scale));
+  const h = Math.max(1, Math.round((north - south) * mPerLat * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = FOG;
+  g.fillRect(0, 0, w, h);
+  // Clear a soft-edged pool round each venue.
+  g.globalCompositeOperation = "destination-out";
+  for (const v of venues) {
+    const x = (v.longitude - west) * mPerLng * scale;
+    const y = (north - v.latitude) * mPerLat * scale;
+    const r = (live.has(v.id) ? LIVE_GLOW_M : LIVELY_M) * scale;
+    const pool = g.createRadialGradient(x, y, r * 0.55, x, y, r);
+    pool.addColorStop(0, "rgba(0,0,0,1)");
+    pool.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = pool;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  if (map.getLayer("fog")) map.removeLayer("fog");
+  if (map.getSource("fog")) map.removeSource("fog");
+  map.addSource("fog", {
+    type: "canvas",
+    canvas,
+    animate: false,
+    coordinates: [
+      [west, north],
+      [east, north],
+      [east, south],
+      [west, south],
     ],
   });
+  map.addLayer(
+    { id: "fog", type: "raster", source: "fog", paint: { "raster-fade-duration": 0 } },
+    "radar-ring",
+  );
+  (map.getSource("radar") as GeoJSONSource | undefined)?.setData({
+    type: "FeatureCollection",
+    features: venues
+      .filter((v) => live.has(v.id))
+      .map((v) => ({
+        type: "Feature" as const,
+        properties: {},
+        geometry: {
+          type: "Polygon" as const,
+          coordinates: circle(v.latitude, v.longitude, LIVE_GLOW_M * 0.9, 48),
+        },
+      })),
+  });
 }
+
 const WATER = "#9cc6e6";
 // The H house colours for the raised venues (their real outlines and heights), a stand-in until
 // the drawn building sprites arrive.
@@ -224,22 +256,7 @@ const STYLE: StyleSpecification = {
   },
   sky: { "sky-color": "#a9c8e2", "horizon-color": CREAM, "sky-horizon-blend": 0.6 },
   layers: [
-    { id: "ground", type: "background", paint: { "background-color": QUIET_GROUND } },
-    // The warm cream ground inside each venue's circle.
-    { id: "radar", type: "fill", source: "radar", paint: { "fill-color": GROUND } },
-    {
-      // A soft pink ring round tonight's shows, like a radar ping.
-      id: "radar-ring",
-      type: "line",
-      source: "radar",
-      filter: ["==", ["get", "live"], 1],
-      paint: {
-        "line-color": RADAR_RING,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.5, 17, 4],
-        "line-opacity": 0.7,
-        "line-dasharray": [2, 2],
-      },
-    },
+    { id: "ground", type: "background", paint: { "background-color": GROUND } },
     {
       id: "park",
       type: "fill",
@@ -321,8 +338,7 @@ const STYLE: StyleSpecification = {
       "source-layer": "building",
       minzoom: 14,
       paint: {
-        // Quiet grey until we know where the venues are; then lively blocks get colour.
-        "fill-color": QUIET,
+        "fill-color": PASTEL,
       },
     },
     {
@@ -351,6 +367,19 @@ const STYLE: StyleSpecification = {
         "icon-pitch-alignment": "viewport",
         "icon-allow-overlap": true,
         "symbol-placement": "point",
+      },
+    },
+    {
+      // A soft pink ring round tonight's shows, like a radar ping.
+      id: "radar-ring",
+      type: "line",
+      source: "radar",
+      filter: ["==", ["get", "live"], 1],
+      paint: {
+        "line-color": RADAR_RING,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.5, 17, 4],
+        "line-opacity": 0.7,
+        "line-dasharray": [2, 2],
       },
     },
     {
