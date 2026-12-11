@@ -261,7 +261,7 @@ export function InboxScreen() {
                 key={r.id}
                 label={`${r.artistName} at ${r.venue.name}`}
                 busy={busy}
-                title={`🎶 ${r.artistName} wants to play ${r.venue.name}`}
+                title={`${r.artistName} wants to play ${r.venue.name}`}
                 detail={
                   <>
                     {[
@@ -276,7 +276,7 @@ export function InboxScreen() {
                         “{r.message}”
                       </span>
                     ) : null}{" "}
-                    <Link href={`/venue/${r.venue.id}/dashboard`} style={{ color: "#67e8f9" }}>
+                    <Link href={`/venue/${r.venue.id}/dashboard`} style={{ color: "#2f6584" }}>
                       Venue dashboard
                     </Link>
                   </>

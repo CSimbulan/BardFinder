@@ -23,15 +23,15 @@ import { STATUS_COLOR, STATUS_LABEL, stageSteps, type SupportStatus } from "./st
 const MESSAGE_MAX = 1000;
 
 const card = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "rgba(251,244,227,0.9)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "16px",
   marginBottom: 12,
 } as const;
 
 const sectionTitle = {
-  color: "rgba(255,255,255,0.45)",
+  color: "#5d5163",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.12em",
@@ -51,10 +51,10 @@ function Stages({ status }: { status: SupportStatus }) {
           key={step.label}
           style={{
             flex: 1,
-            borderTop: `3px solid ${step.done ? STATUS_COLOR[status] : "rgba(255,255,255,0.12)"}`,
+            borderTop: `3px solid ${step.done ? STATUS_COLOR[status] : "rgba(36,28,43,0.15)"}`,
             paddingTop: 4,
             fontSize: "11px",
-            color: step.done ? "white" : "rgba(255,255,255,0.4)",
+            color: step.done ? "#241c2b" : "#5d5163",
             fontWeight: step.done ? 700 : 500,
           }}
         >
@@ -113,13 +113,13 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 640, margin: "0 auto" }}>
       {toast}
-      <PageHeader title="💬 Contact BardFinder" subtitle="Ask us to look at something" />
+      <PageHeader title="Contact BardFinder" subtitle="Ask us to look at something" />
       <div style={{ padding: "1rem" }}>
         <form onSubmit={submit} style={card} aria-label="New request">
-          <h2 style={{ color: "white", fontSize: "15px", fontWeight: 800, margin: "0 0 4px" }}>
+          <h2 style={{ color: "#241c2b", fontSize: "15px", fontWeight: 800, margin: "0 0 4px" }}>
             {aboutVenue ? `Ask for a Review${venue ? `: ${venue.name}` : ""}` : "New Request"}
           </h2>
-          <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px", margin: "0 0 12px" }}>
+          <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 12px" }}>
             {aboutVenue
               ? "Tell us why you should still run this venue. An admin checks it, and can give it back to you."
               : "Something wrong with a venue, a show or your account? An admin reads every request."}
@@ -138,7 +138,7 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
           />
           <p
             style={{
-              color: "rgba(255,255,255,0.35)",
+              color: "#5d5163",
               fontSize: "11px",
               margin: "4px 0 10px",
               textAlign: "right",
@@ -147,7 +147,7 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
             {message.length}/{MESSAGE_MAX}
           </p>
           {error && (
-            <p role="alert" style={{ color: "#fca5a5", fontSize: "13px", margin: "0 0 10px" }}>
+            <p role="alert" style={{ color: "#b42318", fontSize: "13px", margin: "0 0 10px" }}>
               {error}
             </p>
           )}
@@ -163,7 +163,7 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
           )}
           {data && requests.length === 0 && (
             <div style={{ ...card, textAlign: "center" }}>
-              <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", margin: 0 }}>
+              <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>
                 No requests yet. When you send one, you can follow it here.
               </p>
             </div>
@@ -171,7 +171,7 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
           {requests.map((r) => (
             <article key={r.id} style={card}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <p style={{ color: "white", fontWeight: 700, fontSize: "13px", margin: 0 }}>
+                <p style={{ color: "#241c2b", fontWeight: 700, fontSize: "13px", margin: 0 }}>
                   {r.venue ? `Review: ${r.venue.name}` : "Request"}
                 </p>
                 <span
@@ -187,7 +187,7 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
               </div>
               <p
                 style={{
-                  color: "rgba(255,255,255,0.65)",
+                  color: "#241c2b",
                   fontSize: "12px",
                   margin: "6px 0 0",
                   whiteSpace: "pre-wrap",
@@ -198,19 +198,19 @@ export function HelpScreen({ venueId }: { venueId: string | null }) {
               {r.adminNote && (
                 <p
                   style={{
-                    color: "#a5f3fc",
+                    color: "#241c2b",
                     fontSize: "12px",
                     margin: "8px 0 0",
                     padding: "8px 10px",
                     borderRadius: 10,
-                    background: "rgba(34,211,238,0.08)",
+                    background: "rgba(156,198,230,0.3)",
                   }}
                 >
                   <strong>BardFinder:</strong> {r.adminNote}
                 </p>
               )}
               <Stages status={r.status} />
-              <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: "8px 0 0" }}>
+              <p style={{ color: "#5d5163", fontSize: "11px", margin: "8px 0 0" }}>
                 Sent {noticeAge(r.createdAt)}
               </p>
             </article>

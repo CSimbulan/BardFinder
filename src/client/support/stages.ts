@@ -10,10 +10,10 @@ export const STATUS_LABEL: Record<SupportStatus, string> = {
 };
 
 export const STATUS_COLOR: Record<SupportStatus, string> = {
-  OPEN: "#fbbf24",
-  LOOKING: "#67e8f9",
-  RESOLVED: "#4ade80",
-  DECLINED: "#fca5a5",
+  OPEN: "#8a5a00",
+  LOOKING: "#2f6584",
+  RESOLVED: "#2e7d32",
+  DECLINED: "#b42318",
 };
 
 /** Sent → Looking Into It → Resolved or Declined: which step is reached. */

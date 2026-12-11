@@ -20,8 +20,8 @@ type Request = AdminSupportRequestsQuery["supportRequests"][number];
 type Answer = "LOOKING" | "RESOLVED" | "DECLINED";
 
 const card = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(167,139,250,0.4)",
+  background: "rgba(251,244,227,0.9)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "14px",
   marginBottom: 10,
@@ -67,8 +67,8 @@ function SupportCard({
   return (
     <article style={card} aria-label={label}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: 0 }}>
-          💬 {venue ? `${who} wants ${venue.name} back` : `${who} needs help`}
+        <p style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: 0 }}>
+          {venue ? `${who} wants ${venue.name} back` : `${who} needs help`}
         </p>
         <span
           style={{
@@ -81,14 +81,14 @@ function SupportCard({
           {STATUS_LABEL[request.status]}
         </span>
       </div>
-      <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "11px", margin: "4px 0 0" }}>
+      <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>
         {request.fromAccount
           ? `${request.fromAccount.username} · ${request.fromAccount.email} · `
           : ""}
         {noticeAge(request.createdAt)}
       </p>
       {venue && (
-        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px", margin: "6px 0 0" }}>
+        <p style={{ color: "#241c2b", fontSize: "12px", margin: "6px 0 0" }}>
           {venue.owner
             ? `${venue.owner.playerName} runs ${venue.name} now.`
             : `Nobody runs ${venue.name} now.`}
@@ -96,7 +96,7 @@ function SupportCard({
       )}
       <p
         style={{
-          color: "rgba(255,255,255,0.75)",
+          color: "#241c2b",
           fontSize: "12px",
           margin: "8px 0 10px",
           whiteSpace: "pre-wrap",
@@ -179,7 +179,7 @@ export function SupportQueue({
     <section aria-label="Support requests" style={{ marginBottom: 16 }}>
       <h2
         style={{
-          color: "rgba(255,255,255,0.45)",
+          color: "#5d5163",
           fontSize: "11px",
           fontWeight: 700,
           letterSpacing: "0.12em",
