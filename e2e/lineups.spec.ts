@@ -50,7 +50,7 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   await ann.getByRole("option", { name: /The Horseshoe Tavern/ }).click();
   await ann.getByRole("button", { name: "Create Event →" }).click();
   await expect(ann.getByText("Your event is live. Now invite bands to play.")).toBeVisible();
-  await ann.getByRole("button", { name: "🎸 Invite Bands" }).click();
+  await ann.getByRole("button", { name: "Invite Bands" }).click();
   await expect(ann).toHaveURL(/\/lineup$/);
   await expect(ann.getByRole("heading", { name: /RUNNING ORDER \(0\)/ })).toBeVisible();
 
@@ -72,7 +72,7 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   await expect(invites.getByText("E2E Lineup Night")).toBeVisible();
   await invites.getByRole("button", { name: "Accept" }).click();
   await expect(bob.getByText("You're on the lineup for E2E Lineup Night! 🎸")).toBeVisible();
-  await expect(bob.getByRole("heading", { name: "🎤 MY SHOWS (1)" })).toBeVisible();
+  await expect(bob.getByRole("heading", { name: "MY SHOWS (1)" })).toBeVisible();
 
   // Cat asks with the code; Ann approves.
   const cat = await player(browser, "cat", "Cat Bard");
@@ -101,7 +101,7 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
   await ann.getByRole("button", { name: "Move Cat Scratch Fever Dream earlier" }).click();
   const order = ann.getByRole("region", { name: /RUNNING ORDER/ }).getByRole("listitem");
   await expect(order.first()).toContainText("Cat Scratch Fever Dream");
-  await order.first().getByRole("button", { name: "🕐 Set Time" }).click();
+  await order.first().getByRole("button", { name: "Set Time" }).click();
   await order.first().getByLabel("SET TIME").fill("21:30");
   await order.first().getByLabel("MINUTES").fill("30");
   // Sets have to fit between doors (7 pm) and the end (11 pm).
@@ -111,13 +111,13 @@ test("bands join a show's lineup by invite and by code", async ({ browser }) => 
 
   // Everyone sees the running order on the show's page, linking to each band.
   await bob.goto(ann.url().replace(/\/lineup$/, ""));
-  const lineup = bob.getByRole("region", { name: "🎸 LINEUP" });
+  const lineup = bob.getByRole("region", { name: "LINEUP" });
   await expect(lineup.getByRole("listitem")).toHaveText([
     /Cat Scratch Fever Dream\s*9:30 PM · 30 min/,
     new RegExp(organisers),
     new RegExp(testers),
   ]);
-  await expect(bob.getByRole("link", { name: "🎸 Manage Lineup" })).toBeHidden();
+  await expect(bob.getByRole("link", { name: "Manage Lineup" })).toBeHidden();
   await lineup.getByRole("link", { name: testers }).click();
   await expect(bob.getByRole("heading", { name: testers })).toBeVisible();
   await expect(bob.getByText("Loud and on time.")).toBeVisible();

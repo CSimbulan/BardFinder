@@ -25,7 +25,7 @@ test.describe("with the location at the Horseshoe", () => {
     await pin.click();
 
     const sheet = page.getByRole("dialog", { name: "The Horseshoe Tavern" });
-    await expect(sheet.getByText("📍 370 Queen Street West")).toBeVisible();
+    await expect(sheet.getByText("370 Queen Street West")).toBeVisible();
     // The "You're nearby" card keeps out of the sheet's way.
     await expect(page.getByRole("region", { name: /You're near/ })).toBeHidden();
     await expect(sheet.getByText("10% off drinks for BardFinder users!")).toBeVisible();
@@ -63,22 +63,20 @@ test("only admins can open a venue's printable QR code", async ({ page }) => {
   await expect(page.getByText("+25 points")).toBeVisible();
 });
 
-test("the Friends tab and the More menu lead to Friends; unknown pages say so", async ({
-  page,
-}) => {
+test("the Crew tab and the More menu lead to Crew; unknown pages say so", async ({ page }) => {
   await devSignIn(page);
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Friends" }).click();
-  await expect(page.getByRole("heading", { name: "👥 Friends", level: 1 })).toBeVisible();
+  await nav.getByRole("link", { name: "Crew" }).click();
+  await expect(page.getByRole("heading", { name: "Crew", level: 1 })).toBeVisible();
   await nav.getByRole("link", { name: "Map" }).click();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 
   await nav.getByRole("button", { name: "More" }).click();
   await page
     .getByRole("dialog", { name: "More" })
     .getByRole("link", { name: /Friends/ })
     .click();
-  await expect(page.getByRole("heading", { name: "👥 Friends", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Crew", level: 1 })).toBeVisible();
 
   await page.goto("/not-a-page");
   await expect(page.getByRole("heading", { name: "This page left the stage" })).toBeVisible();

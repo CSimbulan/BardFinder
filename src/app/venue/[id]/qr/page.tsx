@@ -34,7 +34,7 @@ export default async function VenueQrPage({ params }: { params: Promise<{ id: st
     type: "svg",
     margin: 1,
     errorCorrectionLevel: "M",
-    color: { dark: "#0f172a", light: "#ffffff" },
+    color: { dark: "#fbf4e3", light: "#241c2b" },
   });
   return (
     <AppFrame user={user}>

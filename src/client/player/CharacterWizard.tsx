@@ -24,15 +24,15 @@ const LAST_STEP = STEPS.length - 1;
 const nextButton: CSSProperties = {
   flex: 2,
   padding: "13px",
-  background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+  background: "#9cc6e6",
   border: "none",
   borderRadius: 999,
-  color: "white",
+  color: "#241c2b",
   fontWeight: 800,
   fontSize: "14px",
   cursor: "pointer",
-  boxShadow: "0 4px 16px rgba(34,211,238,0.3)",
-  fontFamily: "Poppins,sans-serif",
+  boxShadow: "0 4px 16px rgba(156,198,230,0.3)",
+  fontFamily: "'Space Mono', monospace",
 };
 
 export function CharacterWizard() {
@@ -73,7 +73,7 @@ export function CharacterWizard() {
     <div
       style={{
         minHeight: "100vh",
-        background: "radial-gradient(ellipse at 50% 0%,#1e3a5f 0%,#0f172a 50%,#0a0a1e 100%)",
+        background: "radial-gradient(ellipse at 50% 0%,#b9a6e3 0%,#fbf4e3 50%,#fbf4e3 100%)",
         padding: "1.5rem 1rem 6rem",
         display: "flex",
         flexDirection: "column",
@@ -83,7 +83,7 @@ export function CharacterWizard() {
       <div style={{ textAlign: "center", marginBottom: 20, width: "100%", maxWidth: 460 }}>
         <p
           style={{
-            color: "rgba(255,255,255,0.4)",
+            color: "#5d5163",
             fontSize: "11px",
             fontWeight: 700,
             letterSpacing: "0.15em",
@@ -94,9 +94,9 @@ export function CharacterWizard() {
         </p>
         <h1
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.6rem",
             margin: "0 0 14px",
           }}
@@ -115,7 +115,7 @@ export function CharacterWizard() {
                 width: s === step ? 24 : 8,
                 height: 8,
                 borderRadius: 999,
-                background: s <= step ? "#22d3ee" : "rgba(255,255,255,0.15)",
+                background: s <= step ? "#9cc6e6" : "rgba(36,28,43,0.15)",
                 transition: "all 0.3s",
               }}
             />
@@ -141,7 +141,7 @@ export function CharacterWizard() {
             <WalkingAvatar look={draftToCharacter(draft)} size={72} fps={8} />
             <p
               style={{
-                color: "rgba(255,255,255,0.3)",
+                color: "#5d5163",
                 fontSize: "9px",
                 fontWeight: 700,
                 letterSpacing: "0.1em",
@@ -159,7 +159,7 @@ export function CharacterWizard() {
               htmlFor="player-name"
               style={{
                 display: "block",
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontSize: "13px",
                 marginBottom: 14,
                 lineHeight: 1.6,
@@ -177,28 +177,28 @@ export function CharacterWizard() {
               autoComplete="nickname"
               autoFocus
             />
-            <p style={{ color: "rgba(255,255,255,0.2)", fontSize: "11px", marginTop: 6 }}>
+            <p style={{ color: "#5d5163", fontSize: "11px", marginTop: 6 }}>
               {displayName.length}/{PLAYER_NAME_MAX}
             </p>
             <div
               style={{
                 marginTop: 12,
                 padding: "10px 14px",
-                background: "rgba(34,211,238,0.06)",
-                border: "1px solid rgba(34,211,238,0.15)",
+                background: "rgba(156,198,230,0.06)",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
               }}
             >
               <p
                 style={{
-                  color: "rgba(255,255,255,0.4)",
+                  color: "#5d5163",
                   fontSize: "12px",
                   margin: 0,
                   lineHeight: 1.5,
                 }}
               >
-                🔒 Email and real name are never shown. Friends connect via your display name or
-                friend code.
+                Email and real name are never shown. Friends connect via your display name or friend
+                code.
               </p>
             </div>
           </form>
@@ -214,7 +214,7 @@ export function CharacterWizard() {
           <div className="glow-card" style={{ padding: "1.25rem" }}>
             <p
               style={{
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontSize: "13px",
                 margin: "0 0 14px",
                 lineHeight: 1.6,
@@ -230,7 +230,7 @@ export function CharacterWizard() {
         {error && (
           <p
             role="alert"
-            style={{ color: "#fca5a5", fontSize: "13px", margin: 0, textAlign: "center" }}
+            style={{ color: "#a83a2a", fontSize: "13px", margin: 0, textAlign: "center" }}
           >
             ⚠️ {error}
           </p>
@@ -244,10 +244,10 @@ export function CharacterWizard() {
               style={{
                 flex: 1,
                 padding: "13px",
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                background: "#fbf4e3",
+                border: "2px solid #241c2b",
                 borderRadius: 999,
-                color: "rgba(255,255,255,0.7)",
+                color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "14px",
                 cursor: "pointer",
@@ -276,7 +276,7 @@ export function CharacterWizard() {
               disabled={saving || !canSave}
               style={{ ...nextButton, opacity: canSave ? 1 : 0.4 }}
             >
-              {saving ? "Creating..." : "🎵 Enter BardFinder"}
+              {saving ? "Creating..." : "Enter BardFinder"}
             </button>
           )}
         </div>

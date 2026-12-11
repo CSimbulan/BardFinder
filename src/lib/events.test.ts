@@ -38,9 +38,9 @@ describe("showing shows", () => {
   });
 
   it("colours genres, cyan for unknown ones", () => {
-    expect(genreColor("rock")).toBe("#ef4444");
-    expect(genreColor("polka")).toBe("#22d3ee");
-    expect(genreColor(undefined)).toBe("#22d3ee");
+    expect(genreColor("rock")).toBe("#f2b2a6");
+    expect(genreColor("polka")).toBe("#9cc6e6");
+    expect(genreColor(undefined)).toBe("#9cc6e6");
   });
 });
 

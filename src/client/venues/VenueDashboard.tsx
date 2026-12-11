@@ -34,7 +34,7 @@ import { dayText, ErrorNote, inputStyle } from "./form-ui";
 
 type Tab = "requests" | "approved" | "slots" | "hours";
 
-const genreColor = (genre: string | null | undefined) => GENRE_COLORS[genre ?? ""] ?? "#22d3ee";
+const genreColor = (genre: string | null | undefined) => GENRE_COLORS[genre ?? ""] ?? "#9cc6e6";
 
 const emptySlot = () => ({ title: "", date: "", pay: "", description: "", genres: [] as string[] });
 
@@ -113,21 +113,21 @@ function CancelSlotDialog({
         <h2
           id="cancel-slot-title"
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
-            color: "white",
+            color: "#241c2b",
             fontSize: "1.2rem",
             margin: 0,
           }}
         >
           Cancel This Slot?
         </h2>
-        <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
+        <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
           {slot?.title} comes off the venue page and takes no more applications. This can&apos;t be
           undone.
         </p>
         {error && (
-          <p role="alert" style={{ color: "#fca5a5", fontSize: "13px", margin: 0 }}>
+          <p role="alert" style={{ color: "#a83a2a", fontSize: "13px", margin: 0 }}>
             {error}
           </p>
         )}
@@ -205,15 +205,15 @@ function HoursEditor({
   return (
     <div
       style={{
-        background: "rgba(10,10,30,0.9)",
-        border: "1px solid rgba(255,255,255,0.08)",
+        background: "rgba(251,244,227,0.9)",
+        border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "14px",
       }}
     >
       <p
         style={{
-          color: "rgba(255,255,255,0.6)",
+          color: "#241c2b",
           fontSize: "12px",
           margin: "0 0 12px",
           lineHeight: 1.5,
@@ -242,7 +242,7 @@ function HoursEditor({
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                color: "white",
+                color: "#241c2b",
                 fontSize: "13px",
                 fontWeight: 700,
               }}
@@ -251,7 +251,7 @@ function HoursEditor({
                 type="checkbox"
                 checked={row.open}
                 onChange={(e) => change(i, { open: e.target.checked })}
-                style={{ width: 18, height: 18, accentColor: "#0891b2" }}
+                style={{ width: 18, height: 18, accentColor: "#9cc6e6" }}
               />
               {WEEKDAY_NAMES[i]}
             </label>
@@ -264,7 +264,7 @@ function HoursEditor({
                   onChange={(e) => change(i, { from: e.target.value })}
                   style={{ ...inputStyle, padding: "8px 10px" }}
                 />
-                <span style={{ color: "rgba(255,255,255,0.5)" }}>–</span>
+                <span style={{ color: "#5d5163" }}>–</span>
                 <input
                   type="time"
                   aria-label={`${WEEKDAY_NAMES[i]} Closes`}
@@ -274,7 +274,7 @@ function HoursEditor({
                 />
               </div>
             ) : (
-              <span style={{ color: "rgba(255,255,255,0.45)", fontSize: "13px" }}>Closed</span>
+              <span style={{ color: "#5d5163", fontSize: "13px" }}>Closed</span>
             )}
           </div>
         ))}
@@ -283,7 +283,7 @@ function HoursEditor({
         <p
           role="status"
           style={{
-            color: message.ok ? "#86efac" : "#fca5a5",
+            color: message.ok ? "#2f7048" : "#a83a2a",
             fontSize: "12px",
             margin: "12px 0 0",
           }}
@@ -378,16 +378,14 @@ export function VenueDashboard({ id }: { id: string }) {
             style={{
               width: 40,
               height: 40,
-              border: "4px solid rgba(34,211,238,0.3)",
-              borderTop: "4px solid #22d3ee",
+              border: "4px solid rgba(156,198,230,0.3)",
+              borderTop: "4px solid #9cc6e6",
               borderRadius: "50%",
               animation: "spin 1s linear infinite",
             }}
           />
         ) : (
-          <p style={{ color: "rgba(255,255,255,0.5)" }}>
-            You don&apos;t have access to this venue dashboard.
-          </p>
+          <p style={{ color: "#5d5163" }}>You don&apos;t have access to this venue dashboard.</p>
         )}
       </div>
     );
@@ -427,10 +425,10 @@ export function VenueDashboard({ id }: { id: string }) {
   };
 
   const tabs: [Tab, string][] = [
-    ["requests", `🎸 Requests (${pending.length})`],
-    ["approved", `✅ Approved (${approved.length})`],
-    ["slots", "📋 Open Slots"],
-    ["hours", "🕐 Hours"],
+    ["requests", `Requests (${pending.length})`],
+    ["approved", `Approved (${approved.length})`],
+    ["slots", "Open Slots"],
+    ["hours", "Hours"],
   ];
 
   return (
@@ -448,9 +446,9 @@ export function VenueDashboard({ id }: { id: string }) {
           }}
         >
           {[
-            { label: "REQUESTS", value: pending.length, color: "#22d3ee", icon: "🎸" },
-            { label: "APPROVED", value: approved.length, color: "#22c55e", icon: "✅" },
-            { label: "OPEN SLOTS", value: openSlots.length, color: "#fbbf24", icon: "📋" },
+            { label: "REQUESTS", value: pending.length, color: "#2f6584", icon: "🎸" },
+            { label: "APPROVED", value: approved.length, color: "#2f7048", icon: "✅" },
+            { label: "OPEN SLOTS", value: openSlots.length, color: "#8a6410", icon: "📋" },
           ].map((s) => (
             <div
               key={s.label}
@@ -467,9 +465,9 @@ export function VenueDashboard({ id }: { id: string }) {
               </div>
               <p
                 style={{
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                   fontWeight: 900,
-                  color: "white",
+                  color: "#241c2b",
                   fontSize: "1.3rem",
                   margin: "0 0 2px",
                 }}
@@ -478,7 +476,7 @@ export function VenueDashboard({ id }: { id: string }) {
               </p>
               <p
                 style={{
-                  color: "rgba(255,255,255,0.5)",
+                  color: "#5d5163",
                   fontSize: "9px",
                   fontWeight: 700,
                   letterSpacing: "0.1em",
@@ -495,7 +493,7 @@ export function VenueDashboard({ id }: { id: string }) {
           href={`/venue/${id}`}
           style={{
             display: "block",
-            color: "#22d3ee",
+            color: "#2f6584",
             fontSize: "12px",
             fontWeight: 700,
             marginBottom: 14,
@@ -529,10 +527,9 @@ export function VenueDashboard({ id }: { id: string }) {
                 fontSize: "12px",
                 border: "1px solid",
                 cursor: "pointer",
-                background:
-                  tab === t ? "linear-gradient(135deg,#0891b2,#2563eb)" : "rgba(10,10,30,0.6)",
-                color: tab === t ? "white" : "rgba(255,255,255,0.6)",
-                borderColor: tab === t ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.6)",
+                color: tab === t ? "#241c2b" : "#241c2b",
+                borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
               }}
             >
               {label}
@@ -548,7 +545,7 @@ export function VenueDashboard({ id }: { id: string }) {
                 style={{
                   textAlign: "center",
                   padding: "2rem",
-                  color: "rgba(255,255,255,0.45)",
+                  color: "#5d5163",
                   fontSize: "13px",
                 }}
               >
@@ -562,8 +559,8 @@ export function VenueDashboard({ id }: { id: string }) {
                 <div
                   key={req.id}
                   style={{
-                    background: "rgba(10,10,30,0.9)",
-                    border: "1px solid rgba(255,255,255,0.08)",
+                    background: "rgba(251,244,227,0.9)",
+                    border: "2px solid #241c2b",
                     borderRadius: "1.25rem",
                     padding: "14px",
                     marginBottom: 10,
@@ -571,18 +568,16 @@ export function VenueDashboard({ id }: { id: string }) {
                 >
                   <p
                     style={{
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 800,
-                      color: "white",
+                      color: "#241c2b",
                       fontSize: "15px",
                       margin: "0 0 3px",
                     }}
                   >
                     {req.artistName}
                   </p>
-                  <p
-                    style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 6px" }}
-                  >
+                  <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 6px" }}>
                     {req.preferredDate ? `Would like ${dayText(req.preferredDate)}` : "Any night"}
                     {req.playerName ? ` · from ${req.playerName}` : ""}
                   </p>
@@ -606,7 +601,7 @@ export function VenueDashboard({ id }: { id: string }) {
                   {req.message && (
                     <p
                       style={{
-                        color: "rgba(255,255,255,0.6)",
+                        color: "#241c2b",
                         fontSize: "12px",
                         fontStyle: "italic",
                         margin: "0 0 10px",
@@ -621,7 +616,7 @@ export function VenueDashboard({ id }: { id: string }) {
                       {req.spotifyUrl && (
                         <LinkButton
                           href={req.spotifyUrl}
-                          label="🎧 Spotify"
+                          label="Spotify"
                           color="#1ed760"
                           bg="rgba(30,215,96,0.1)"
                         />
@@ -630,7 +625,7 @@ export function VenueDashboard({ id }: { id: string }) {
                         <LinkButton
                           href={instagramUrl(req.instagram)}
                           label={`📸 ${req.instagram}`}
-                          color="#f472b6"
+                          color="#a8436b"
                           bg="rgba(225,48,108,0.1)"
                         />
                       )}
@@ -643,10 +638,10 @@ export function VenueDashboard({ id }: { id: string }) {
                       style={{
                         flex: 2,
                         padding: "9px",
-                        background: "#15803d",
+                        background: "#a6d9b9",
                         border: "none",
                         borderRadius: "0.75rem",
-                        color: "white",
+                        color: "#241c2b",
                         fontWeight: 700,
                         fontSize: "12px",
                         cursor: "pointer",
@@ -660,10 +655,10 @@ export function VenueDashboard({ id }: { id: string }) {
                       style={{
                         flex: 1,
                         padding: "9px",
-                        background: "rgba(239,68,68,0.1)",
-                        border: "1px solid rgba(239,68,68,0.3)",
+                        background: "rgba(242,178,166,0.1)",
+                        border: "2px solid #241c2b",
                         borderRadius: "0.75rem",
-                        color: "#fca5a5",
+                        color: "#a83a2a",
                         fontWeight: 700,
                         fontSize: "12px",
                         cursor: "pointer",
@@ -686,7 +681,7 @@ export function VenueDashboard({ id }: { id: string }) {
                 style={{
                   textAlign: "center",
                   padding: "2rem",
-                  color: "rgba(255,255,255,0.45)",
+                  color: "#5d5163",
                   fontSize: "13px",
                 }}
               >
@@ -700,8 +695,8 @@ export function VenueDashboard({ id }: { id: string }) {
                 <div
                   key={req.id}
                   style={{
-                    background: "rgba(34,197,94,0.06)",
-                    border: "1px solid rgba(34,197,94,0.2)",
+                    background: "rgba(166,217,185,0.06)",
+                    border: "2px solid #241c2b",
                     borderRadius: "1.25rem",
                     padding: "14px",
                     marginBottom: 10,
@@ -714,27 +709,27 @@ export function VenueDashboard({ id }: { id: string }) {
                   <div>
                     <p
                       style={{
-                        fontFamily: "Poppins,sans-serif",
+                        fontFamily: "'Space Mono', monospace",
                         fontWeight: 800,
-                        color: "white",
+                        color: "#241c2b",
                         fontSize: "14px",
                         margin: "0 0 2px",
                       }}
                     >
                       {req.artistName}
                     </p>
-                    <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: 0 }}>
+                    <p style={{ color: "#241c2b", fontSize: "12px", margin: 0 }}>
                       {req.preferredDate ? dayText(req.preferredDate) : "Any night"}
                       {req.instagram ? ` · ${req.instagram}` : ""}
                     </p>
                   </div>
                   <span
                     style={{
-                      background: "rgba(34,197,94,0.15)",
-                      border: "1px solid rgba(34,197,94,0.3)",
+                      background: "rgba(166,217,185,0.15)",
+                      border: "2px solid #241c2b",
                       borderRadius: 999,
                       padding: "3px 10px",
-                      color: "#86efac",
+                      color: "#2f7048",
                       fontSize: "10px",
                       fontWeight: 700,
                       whiteSpace: "nowrap",
@@ -758,10 +753,10 @@ export function VenueDashboard({ id }: { id: string }) {
               style={{
                 width: "100%",
                 padding: "13px",
-                background: "linear-gradient(135deg,#b45309,#92400e)",
+                background: "#efb187",
                 border: "none",
                 borderRadius: "1rem",
-                color: "white",
+                color: "#241c2b",
                 fontWeight: 800,
                 fontSize: "14px",
                 cursor: "pointer",
@@ -773,8 +768,8 @@ export function VenueDashboard({ id }: { id: string }) {
             {showNewSlot && (
               <div
                 style={{
-                  background: "rgba(10,10,30,0.9)",
-                  border: "1px solid rgba(251,191,36,0.3)",
+                  background: "rgba(251,244,227,0.9)",
+                  border: "2px solid #241c2b",
                   borderRadius: "1.25rem",
                   padding: "14px",
                   marginBottom: 14,
@@ -808,7 +803,7 @@ export function VenueDashboard({ id }: { id: string }) {
                         left: 12,
                         top: "50%",
                         transform: "translateY(-50%)",
-                        color: "rgba(255,255,255,0.6)",
+                        color: "#241c2b",
                         fontWeight: 700,
                         pointerEvents: "none",
                       }}
@@ -857,9 +852,9 @@ export function VenueDashboard({ id }: { id: string }) {
                             fontSize: "11px",
                             fontWeight: 700,
                             cursor: "pointer",
-                            border: `1px solid ${on ? genreColor(g) : "rgba(255,255,255,0.12)"}`,
+                            border: `1px solid ${on ? genreColor(g) : "rgba(36,28,43,0.12)"}`,
                             background: on ? `${genreColor(g)}25` : "transparent",
-                            color: on ? "white" : "rgba(255,255,255,0.6)",
+                            color: on ? "#241c2b" : "#241c2b",
                           }}
                         >
                           {genreLabel(g)}
@@ -884,7 +879,7 @@ export function VenueDashboard({ id }: { id: string }) {
                 style={{
                   textAlign: "center",
                   padding: "1.5rem",
-                  color: "rgba(255,255,255,0.45)",
+                  color: "#5d5163",
                   fontSize: "13px",
                 }}
               >
@@ -895,8 +890,8 @@ export function VenueDashboard({ id }: { id: string }) {
               <div
                 key={slot.id}
                 style={{
-                  background: "rgba(10,10,30,0.9)",
-                  border: `1px solid ${slot.status === "FILLED" ? "rgba(34,197,94,0.25)" : "rgba(255,255,255,0.08)"}`,
+                  background: "rgba(251,244,227,0.9)",
+                  border: `1px solid ${slot.status === "FILLED" ? "rgba(166,217,185,0.25)" : "rgba(36,28,43,0.08)"}`,
                   borderRadius: "1.25rem",
                   padding: "14px",
                   marginBottom: 10,
@@ -905,9 +900,9 @@ export function VenueDashboard({ id }: { id: string }) {
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                   <p
                     style={{
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 800,
-                      color: "white",
+                      color: "#241c2b",
                       fontSize: "14px",
                       margin: "0 0 4px",
                     }}
@@ -917,7 +912,7 @@ export function VenueDashboard({ id }: { id: string }) {
                   {slot.status === "FILLED" && (
                     <span
                       style={{
-                        color: "#86efac",
+                        color: "#2f7048",
                         fontSize: "10px",
                         fontWeight: 800,
                         whiteSpace: "nowrap",
@@ -927,7 +922,7 @@ export function VenueDashboard({ id }: { id: string }) {
                     </span>
                   )}
                 </div>
-                <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 6px" }}>
+                <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 6px" }}>
                   {dayText(slot.date)}
                   {slot.pay ? ` · ${payText(slot.pay)}` : ""}
                   {slot.genres.length ? ` · ${slot.genres.map(genreLabel).join(", ")}` : ""}
@@ -935,7 +930,7 @@ export function VenueDashboard({ id }: { id: string }) {
                 {slot.description && (
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.6)",
+                      color: "#241c2b",
                       fontSize: "12px",
                       margin: "0 0 8px",
                       lineHeight: 1.5,
@@ -953,7 +948,7 @@ export function VenueDashboard({ id }: { id: string }) {
                     background: "none",
                     border: "none",
                     padding: 0,
-                    color: slot.applications.length ? "#22d3ee" : "rgba(255,255,255,0.45)",
+                    color: slot.applications.length ? "#2f6584" : "#5d5163",
                     fontSize: "12px",
                     fontWeight: 700,
                     cursor: slot.applications.length ? "pointer" : "default",
@@ -968,14 +963,14 @@ export function VenueDashboard({ id }: { id: string }) {
                       <div
                         key={`${a.artistName}-${a.createdAt}`}
                         style={{
-                          background: "rgba(255,255,255,0.03)",
+                          background: "#fbf4e3",
                           borderRadius: "0.75rem",
                           padding: "10px 12px",
                         }}
                       >
                         <p
                           style={{
-                            color: "white",
+                            color: "#241c2b",
                             fontWeight: 700,
                             fontSize: "13px",
                             margin: "0 0 2px",
@@ -983,7 +978,7 @@ export function VenueDashboard({ id }: { id: string }) {
                         >
                           {a.artistName}
                           {a.playerName && (
-                            <span style={{ color: "rgba(255,255,255,0.5)", fontWeight: 400 }}>
+                            <span style={{ color: "#5d5163", fontWeight: 400 }}>
                               {" "}
                               · from {a.playerName}
                             </span>
@@ -992,7 +987,7 @@ export function VenueDashboard({ id }: { id: string }) {
                         {a.message && (
                           <p
                             style={{
-                              color: "rgba(255,255,255,0.6)",
+                              color: "#241c2b",
                               fontSize: "12px",
                               fontStyle: "italic",
                               margin: "0 0 8px",
@@ -1006,7 +1001,7 @@ export function VenueDashboard({ id }: { id: string }) {
                             {a.spotifyUrl && (
                               <LinkButton
                                 href={a.spotifyUrl}
-                                label="🎧 Spotify"
+                                label="Spotify"
                                 color="#1ed760"
                                 bg="rgba(30,215,96,0.1)"
                               />
@@ -1015,7 +1010,7 @@ export function VenueDashboard({ id }: { id: string }) {
                               <LinkButton
                                 href={instagramUrl(a.instagram)}
                                 label={`📸 ${a.instagram}`}
-                                color="#f472b6"
+                                color="#a8436b"
                                 bg="rgba(225,48,108,0.1)"
                               />
                             )}
@@ -1039,7 +1034,7 @@ export function VenueDashboard({ id }: { id: string }) {
                     className="bf-button bf-button-outlined"
                     style={{ width: "100%", fontSize: "12px", padding: "8px", marginTop: 12 }}
                   >
-                    ↩ Reopen Slot
+                    Reopen Slot
                   </button>
                 )}
                 {slot.status === "OPEN" && (

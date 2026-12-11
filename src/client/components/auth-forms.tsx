@@ -201,12 +201,12 @@ export function DevSignInForm({ next }: { next: string | null }) {
           display: "flex",
           alignItems: "center",
           gap: 8,
-          color: "rgba(255,255,255,0.6)",
+          color: "#241c2b",
           fontSize: "13px",
           cursor: "pointer",
         }}
       >
-        <input type="checkbox" name="admin" style={{ accentColor: "#22d3ee" }} />
+        <input type="checkbox" name="admin" style={{ accentColor: "#9cc6e6" }} />
         Sign in as an admin
       </label>
       <Submit pending={pending} secondary>
@@ -224,9 +224,9 @@ export function VerifyEmailBanner({ email }: { email: string }) {
     <div
       role="status"
       style={{
-        background: "rgba(251,191,36,0.12)",
-        borderBottom: "1px solid rgba(251,191,36,0.3)",
-        color: "#fde68a",
+        background: "rgba(242,209,132,0.12)",
+        borderBottom: "2px solid #241c2b",
+        color: "#8a6410",
         padding: "10px 1rem",
         fontSize: "13px",
         display: "flex",
@@ -238,7 +238,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
       }}
     >
       <span>
-        Confirm your email: we sent a link to <strong style={{ color: "white" }}>{email}</strong>.
+        Confirm your email: we sent a link to <strong style={{ color: "#241c2b" }}>{email}</strong>.
         {state?.message && <> {state.message}</>}
         {state?.error && <> {state.error}</>}
       </span>
@@ -247,11 +247,11 @@ export function VerifyEmailBanner({ email }: { email: string }) {
         disabled={pending}
         onClick={() => startTransition(async () => setState(await resendVerificationAction()))}
         style={{
-          background: "rgba(251,191,36,0.15)",
-          border: "1px solid rgba(251,191,36,0.4)",
+          background: "rgba(242,209,132,0.15)",
+          border: "2px solid #241c2b",
           borderRadius: 999,
           padding: "5px 14px",
-          color: "#fbbf24",
+          color: "#8a6410",
           fontWeight: 700,
           fontSize: "12px",
           cursor: pending ? "not-allowed" : "pointer",

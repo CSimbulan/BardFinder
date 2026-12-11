@@ -47,7 +47,7 @@ export default function PinPicker({
       style={{ height: 220, width: "100%", borderRadius: "0.75rem" }}
       attributionControl={false}
     >
-      <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png" />
+      <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png" />
       <TapToPin onPick={onPick} />
       <FollowPin pin={pin} />
       {pin && (

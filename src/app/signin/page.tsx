@@ -36,15 +36,15 @@ export default async function SignInPage({
               display: "flex",
               alignItems: "center",
               gap: 10,
-              color: "rgba(255,255,255,0.35)",
+              color: "#5d5163",
               fontSize: "11px",
               fontWeight: 700,
               letterSpacing: "0.1em",
             }}
           >
-            <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.1)" }} />
+            <div style={{ flex: 1, height: 1, background: "rgba(36,28,43,0.1)" }} />
             DEVELOPMENT
-            <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.1)" }} />
+            <div style={{ flex: 1, height: 1, background: "rgba(36,28,43,0.1)" }} />
           </div>
           <DevSignInForm next={next} />
         </>

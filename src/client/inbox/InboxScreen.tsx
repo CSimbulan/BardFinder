@@ -67,13 +67,11 @@ function RequestCard({
   onAnswer: (accept: boolean) => void;
 }) {
   return (
-    <div style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}>
-      <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}>
+    <div style={{ ...card, borderColor: "rgba(242,209,132,0.35)" }}>
+      <p style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}>
         {title}
       </p>
-      <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px", margin: "0 0 10px" }}>
-        {detail}
-      </p>
+      <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 10px" }}>{detail}</p>
       <div style={{ display: "flex", gap: 8 }}>
         <button
           type="button"
@@ -101,8 +99,8 @@ function RequestCard({
 const whenText = (startsAt: string) => `${showDay(startsAt)} · ${showTime(startsAt)}`;
 
 const card = {
-  background: "rgba(10,10,30,0.9)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "rgba(251,244,227,0.9)",
+  border: "2px solid #241c2b",
   borderRadius: "1.25rem",
   padding: "14px",
   marginBottom: 10,
@@ -112,7 +110,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <h2
       style={{
-        color: "rgba(255,255,255,0.45)",
+        color: "#5d5163",
         fontSize: "11px",
         fontWeight: 700,
         letterSpacing: "0.12em",
@@ -188,7 +186,7 @@ export function InboxScreen() {
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 640, margin: "0 auto" }}>
       {toast}
-      <PageHeader title="📬 Inbox" subtitle="Requests and updates" />
+      <PageHeader title="Inbox" subtitle="Requests and updates" />
       <div style={{ padding: "1rem" }}>
         {loading && !data && (
           <div className="skeleton" style={{ height: 160, borderRadius: "1.25rem" }} />
@@ -209,7 +207,7 @@ export function InboxScreen() {
                   <>
                     {e.organiser?.playerName ?? "A player"} wants to put on this show:{" "}
                     {whenText(e.startsAt)}.{" "}
-                    <Link href={`/event/${e.id}`} style={{ color: "#67e8f9" }}>
+                    <Link href={`/event/${e.id}`} style={{ color: "#2f6584" }}>
                       See the show
                     </Link>
                   </>
@@ -229,7 +227,7 @@ export function InboxScreen() {
                 key={slot.id}
                 label={`${slot.artist.name} at ${slot.event.title}`}
                 busy={busy}
-                title={`🎸 Play ${slot.event.title}?`}
+                title={`Play ${slot.event.title}?`}
                 detail={`${slot.artist.name} is invited to play at ${slot.event.venue.name}, ${whenText(slot.event.startsAt)}.`}
                 yes="Accept"
                 no="Decline"
@@ -311,11 +309,13 @@ export function InboxScreen() {
               />
             ))}
             {invites.map((invite) => (
-              <div key={invite.id} style={{ ...card, borderColor: "rgba(251,191,36,0.35)" }}>
-                <p style={{ color: "white", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}>
-                  🏛️ Run {invite.venue.name}?
+              <div key={invite.id} style={{ ...card, borderColor: "rgba(242,209,132,0.35)" }}>
+                <p
+                  style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}
+                >
+                  Run {invite.venue.name}?
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "12px", margin: "0 0 10px" }}>
+                <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 10px" }}>
                   BardFinder asked you to manage this venue: its shows, open slots and hours.
                   {invite.venue.address ? ` 📍 ${invite.venue.address}` : ""}
                 </p>
@@ -352,7 +352,7 @@ export function InboxScreen() {
                 <p style={{ fontSize: "2rem", margin: "0 0 6px" }} aria-hidden>
                   📭
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", margin: 0 }}>
+                <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>
                   Nothing yet. Changes to shows you&apos;re going to show up here.
                 </p>
               </div>
@@ -364,8 +364,8 @@ export function InboxScreen() {
                       ...card,
                       display: "flex",
                       gap: 12,
-                      borderColor: n.read ? "rgba(255,255,255,0.08)" : "rgba(34,211,238,0.4)",
-                      background: n.read ? card.background : "rgba(34,211,238,0.06)",
+                      borderColor: n.read ? "rgba(36,28,43,0.08)" : "rgba(156,198,230,0.4)",
+                      background: n.read ? card.background : "rgba(156,198,230,0.06)",
                     }}
                   >
                     <span aria-hidden style={{ fontSize: "1.3rem", lineHeight: 1.2 }}>
@@ -374,7 +374,7 @@ export function InboxScreen() {
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <p
                         style={{
-                          color: "white",
+                          color: "#241c2b",
                           fontWeight: 700,
                           fontSize: "13px",
                           margin: "0 0 2px",
@@ -387,14 +387,14 @@ export function InboxScreen() {
                       </p>
                       <p
                         style={{
-                          color: "rgba(255,255,255,0.65)",
+                          color: "#241c2b",
                           fontSize: "12px",
                           margin: "0 0 4px",
                         }}
                       >
                         {n.body}
                       </p>
-                      <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
+                      <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>
                         {noticeAge(n.createdAt)}
                       </p>
                     </div>

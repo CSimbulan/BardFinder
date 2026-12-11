@@ -34,8 +34,8 @@ export function GenrePicker({
               borderRadius: "0.875rem",
               cursor: "pointer",
               textAlign: "center",
-              background: on ? `${g.color}22` : "rgba(255,255,255,0.04)",
-              border: `2px solid ${on ? g.color : "rgba(255,255,255,0.07)"}`,
+              background: on ? `${g.color}22` : "#5d5163",
+              border: `2px solid ${on ? g.color : "#5d5163"}`,
               transition: "all 0.15s",
               boxShadow: on ? `0 0 14px ${g.color}40` : "none",
             }}
@@ -45,7 +45,7 @@ export function GenrePicker({
             </div>
             <p
               style={{
-                color: on ? g.color : "rgba(255,255,255,0.5)",
+                color: on ? g.color : "#5d5163",
                 fontWeight: 700,
                 margin: 0,
                 fontSize: "10px",

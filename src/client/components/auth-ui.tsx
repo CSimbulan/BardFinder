@@ -1,46 +1,41 @@
-// Building blocks for the sign-in, sign-up and password screens, in the onboarding screen's
-// style: the same backdrop, glass card, gradient button and the app's dark inputs. Server
+// Building blocks for the sign-in, sign-up and password screens in the H style: paper backdrop,
+// cream ink-outlined card, butter button and outlined inputs. Server
 // components can use them (Field's useId works on both sides).
 import Link from "next/link";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { LogoMark, OnboardingBackdrop, Wordmark } from "./brand-art";
 
-/** The onboarding screen's main button (gradient, Poppins). Works on <button> and <Link>. */
+/** The onboarding screen's main button (H style, Space Mono). Works on <button> and <Link>. */
 export const primaryButtonStyle: CSSProperties = {
   width: "100%",
-  padding: "16px",
-  background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
-  color: "white",
-  border: "none",
-  borderRadius: "1rem",
+  minHeight: 52,
+  padding: "12px 16px",
+  background: "#f2d184",
+  color: "#241c2b",
+  border: "2.5px solid #241c2b",
+  borderRadius: 12,
+  boxShadow: "0 3px 0 #241c2b",
   fontSize: "1rem",
-  fontWeight: 800,
+  fontWeight: 700,
   cursor: "pointer",
-  boxShadow: "0 8px 32px rgba(34,211,238,0.35), inset 0 1px 0 rgba(255,255,255,0.2)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  gap: 12,
-  fontFamily: "Poppins,sans-serif",
-  letterSpacing: "0.02em",
-  transition: "all 0.2s",
+  gap: 10,
+  fontFamily: "'Space Mono', monospace",
   textDecoration: "none",
   boxSizing: "border-box",
 };
 
-/** A quieter companion to the main button, in the app's ghost style. */
+/** The quieter companion: the same sticker in cream. */
 export const secondaryButtonStyle: CSSProperties = {
   ...primaryButtonStyle,
-  padding: "14px",
-  background: "rgba(255,255,255,0.06)",
-  border: "1px solid rgba(255,255,255,0.12)",
-  boxShadow: "none",
-  fontSize: "0.95rem",
+  background: "#fbf4e3",
 };
 
 /** Field labels, as on the old app's forms (small, spaced capitals). */
 export const labelStyle: CSSProperties = {
-  color: "rgba(255,255,255,0.5)",
+  color: "#5d5163",
   fontSize: "11px",
   fontWeight: 700,
   letterSpacing: "0.1em",
@@ -80,21 +75,12 @@ export function AuthShell({
           <LogoMark size={56} />
           <Wordmark as="div" />
         </Link>
-        <div
-          style={{
-            background: "rgba(255,255,255,0.04)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: "1.25rem",
-            padding: "20px",
-            textAlign: "left",
-          }}
-        >
+        <div className="h-stk" style={{ padding: "20px", textAlign: "left" }}>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 800,
-              color: "white",
+              color: "#241c2b",
               margin: "0 0 4px",
               fontSize: "1.25rem",
             }}
@@ -104,7 +90,7 @@ export function AuthShell({
           {subtitle && (
             <p
               style={{
-                color: "rgba(255,255,255,0.45)",
+                color: "#5d5163",
                 fontSize: "13px",
                 margin: "0 0 16px",
                 lineHeight: 1.5,
@@ -138,28 +124,18 @@ export function Notice({
   children: ReactNode;
 }) {
   const colors = {
-    error: {
-      background: "rgba(239,68,68,0.15)",
-      border: "1px solid rgba(239,68,68,0.4)",
-      color: "#fca5a5",
-    },
-    success: {
-      background: "rgba(34,197,94,0.15)",
-      border: "1px solid rgba(34,197,94,0.3)",
-      color: "#86efac",
-    },
-    info: {
-      background: "rgba(34,211,238,0.1)",
-      border: "1px solid rgba(34,211,238,0.3)",
-      color: "#a5f3fc",
-    },
+    error: { background: "#f2b2a6" },
+    success: { background: "#a6d9b9" },
+    info: { background: "#9cc6e6" },
   }[tone];
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
       style={{
         ...colors,
-        borderRadius: "0.75rem",
+        color: "#241c2b",
+        border: "2px solid #241c2b",
+        borderRadius: 10,
         padding: "10px 14px",
         fontSize: "13px",
         lineHeight: 1.5,
@@ -189,7 +165,15 @@ export function AuthLinks({ children }: { children: ReactNode }) {
 
 export function AuthLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} style={{ color: "#22d3ee", fontWeight: 700, textDecoration: "none" }}>
+    <Link
+      href={href}
+      style={{
+        color: "#241c2b",
+        fontWeight: 700,
+        textDecoration: "underline",
+        textUnderlineOffset: 3,
+      }}
+    >
       {children}
     </Link>
   );
@@ -215,10 +199,7 @@ export function Field({
         {...input}
       />
       {helper && (
-        <p
-          id={`${id}-help`}
-          style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: "6px 0 0" }}
-        >
+        <p id={`${id}-help`} style={{ color: "#5d5163", fontSize: "12px", margin: "6px 0 0" }}>
           {helper}
         </p>
       )}

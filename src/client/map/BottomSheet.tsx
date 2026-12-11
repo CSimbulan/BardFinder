@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { VENUE_QUERY } from "@/client/operations";
-import { typeLabel, venueIcon, type MapVenue } from "@/lib/venues";
+import { typeLabel, type MapVenue } from "@/lib/venues";
+import { VenueGlyph } from "@/client/components/VenueGlyph";
 import { SheetExpanded, SheetTonight } from "./SheetShows";
 
 // The panel that slides up when a pin is tapped, carried over from the old map page. Drag it
@@ -20,12 +21,12 @@ function VenueHours({ hours, expanded }: { hours: string | null; expanded: boole
   const status = useOpenStatus(hours);
   if (!hours || !status) {
     return (
-      <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "11px", margin: "2px 0 0" }}>
+      <p style={{ color: "#5d5163", fontSize: "11px", margin: "2px 0 0" }}>
         🕐 {hours ? "Checking hours" : "Hours not listed"}
       </p>
     );
   }
-  const color = status.unknown ? "#fbbf24" : status.isOpen ? "#86efac" : "#fca5a5";
+  const color = status.unknown ? "#8a6410" : status.isOpen ? "#2f7048" : "#a83a2a";
   return (
     <div style={{ marginTop: 2 }}>
       <p style={{ color, fontSize: "12px", fontWeight: 700, margin: 0 }}>🕐 {status.label}</p>
@@ -43,7 +44,7 @@ function VenueHours({ hours, expanded }: { hours: string | null; expanded: boole
             <div key={d.day} style={{ display: "contents" }}>
               <span
                 style={{
-                  color: d.isToday ? "white" : "rgba(255,255,255,0.4)",
+                  color: d.isToday ? "#241c2b" : "#5d5163",
                   fontSize: "11px",
                   fontWeight: d.isToday ? 800 : 600,
                 }}
@@ -52,7 +53,7 @@ function VenueHours({ hours, expanded }: { hours: string | null; expanded: boole
               </span>
               <span
                 style={{
-                  color: d.isToday ? "white" : "rgba(255,255,255,0.4)",
+                  color: d.isToday ? "#241c2b" : "#5d5163",
                   fontSize: "11px",
                   fontWeight: d.isToday ? 800 : 400,
                 }}
@@ -147,7 +148,7 @@ export function BottomSheet({
           position: "fixed",
           inset: 0,
           zIndex: 40,
-          background: expanded ? "rgba(0,0,0,0.4)" : "transparent",
+          background: expanded ? "rgba(251,244,227,0.4)" : "transparent",
           transition: "background 0.3s",
         }}
       />
@@ -162,14 +163,14 @@ export function BottomSheet({
           left: 0,
           right: 0,
           zIndex: 50,
-          background: "rgba(8,8,28,0.98)",
+          background: "rgba(251,244,227,0.98)",
           borderRadius: "1.75rem 1.75rem 0 0",
-          border: "1px solid rgba(34,211,238,0.2)",
+          border: "1px solid rgba(156,198,230,0.2)",
           borderBottom: "none",
           height: `${height}vh`,
           transition: dragging ? "none" : "height 0.35s cubic-bezier(0.22,1,0.36,1)",
           overflowY: expanded ? "auto" : "hidden",
-          boxShadow: "0 -8px 60px rgba(0,0,0,0.7), 0 -1px 0 rgba(34,211,238,0.12)",
+          boxShadow: "0 -8px 60px rgba(251,244,227,0.7), 0 -1px 0 rgba(156,198,230,0.12)",
           animation: "bf-sheet-up 0.35s cubic-bezier(0.22,1,0.36,1)",
           display: "flex",
           flexDirection: "column",
@@ -209,14 +210,14 @@ export function BottomSheet({
               width: dragging ? 56 : 40,
               height: 5,
               borderRadius: 999,
-              background: dragging ? "rgba(34,211,238,0.6)" : "rgba(255,255,255,0.2)",
+              background: dragging ? "rgba(156,198,230,0.6)" : "rgba(36,28,43,0.2)",
               transition: "all 0.2s",
             }}
           />
           <div
             style={{
               fontSize: "10px",
-              color: "rgba(255,255,255,0.2)",
+              color: "#5d5163",
               letterSpacing: "0.05em",
               fontWeight: 700,
             }}
@@ -244,8 +245,8 @@ export function BottomSheet({
                     height: 48,
                     borderRadius: "14px",
                     background:
-                      "linear-gradient(135deg,rgba(34,211,238,0.15),rgba(59,130,246,0.15))",
-                    border: "1px solid rgba(34,211,238,0.2)",
+                      "linear-gradient(135deg,rgba(156,198,230,0.15),rgba(185,166,227,0.15))",
+                    border: "1px solid rgba(156,198,230,0.2)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -253,14 +254,14 @@ export function BottomSheet({
                     flexShrink: 0,
                   }}
                 >
-                  {venueIcon(venue.venueType)}
+                  <VenueGlyph type={venue.venueType} />
                 </div>
                 <div>
                   <h2
                     style={{
-                      fontFamily: "Poppins,sans-serif",
+                      fontFamily: "'Space Mono', monospace",
                       fontWeight: 900,
-                      color: "white",
+                      color: "#241c2b",
                       fontSize: "1.3rem",
                       margin: "0 0 4px",
                       lineHeight: 1.1,
@@ -270,12 +271,12 @@ export function BottomSheet({
                   </h2>
                   <span
                     style={{
-                      background: "rgba(34,211,238,0.1)",
-                      border: "1px solid rgba(34,211,238,0.2)",
+                      background: "rgba(156,198,230,0.1)",
+                      border: "1px solid rgba(156,198,230,0.2)",
                       borderRadius: 999,
                       padding: "2px 10px",
                       fontSize: "10px",
-                      color: "#22d3ee",
+                      color: "#2f6584",
                       fontWeight: 700,
                       textTransform: "capitalize",
                     }}
@@ -285,12 +286,12 @@ export function BottomSheet({
                 </div>
               </div>
               {venue.address && (
-                <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "12px", margin: "0 0 2px" }}>
-                  📍 {venue.address}
+                <p style={{ color: "#5d5163", fontSize: "12px", margin: "0 0 2px" }}>
+                  {venue.address}
                 </p>
               )}
               {venue.phone && (
-                <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "11px", margin: 0 }}>
+                <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>
                   📞{" "}
                   <a href={`tel:${venue.phone}`} style={{ color: "inherit" }}>
                     {venue.phone}
@@ -304,12 +305,12 @@ export function BottomSheet({
               onClick={onClose}
               aria-label="Close"
               style={{
-                background: "rgba(255,255,255,0.07)",
-                border: "1px solid rgba(255,255,255,0.1)",
+                background: "rgba(36,28,43,0.07)",
+                border: "1px solid rgba(36,28,43,0.1)",
                 borderRadius: "50%",
                 width: 34,
                 height: 34,
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 cursor: "pointer",
                 fontSize: "1rem",
                 flexShrink: 0,
@@ -332,22 +333,22 @@ export function BottomSheet({
                 style={{
                   flex: 1,
                   padding: "13px 10px",
-                  background: "linear-gradient(135deg,#a855f7,#ec4899)",
+                  background: "#b9a6e3",
                   border: "none",
                   borderRadius: "1rem",
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 800,
                   fontSize: "13px",
                   cursor: "pointer",
-                  boxShadow: "0 4px 20px rgba(168,85,247,0.4)",
+                  boxShadow: "0 4px 20px rgba(185,166,227,0.4)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 6,
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                 }}
               >
-                📷 Check In · +{venue.points} pts
+                Check In · +{venue.points} pts
               </button>
             )}
             <Link
@@ -355,18 +356,18 @@ export function BottomSheet({
               style={{
                 flex: 1,
                 padding: "13px 10px",
-                background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+                background: "#9cc6e6",
                 borderRadius: "1rem",
-                color: "white",
+                color: "#241c2b",
                 fontWeight: 800,
                 fontSize: "13px",
-                boxShadow: "0 4px 20px rgba(34,211,238,0.3)",
-                fontFamily: "Poppins,sans-serif",
+                boxShadow: "0 4px 20px rgba(156,198,230,0.3)",
+                fontFamily: "'Space Mono', monospace",
                 textAlign: "center",
                 textDecoration: "none",
               }}
             >
-              🎵 View Venue
+              View Venue
             </Link>
           </div>
 
@@ -378,14 +379,14 @@ export function BottomSheet({
             <div
               key={offer}
               style={{
-                background: "rgba(34,197,94,0.08)",
-                border: "1px solid rgba(34,197,94,0.2)",
+                background: "rgba(166,217,185,0.08)",
+                border: "1px solid rgba(166,217,185,0.2)",
                 borderRadius: "0.75rem",
                 padding: "10px 14px",
                 marginBottom: 14,
               }}
             >
-              <p style={{ color: "#86efac", fontWeight: 700, fontSize: "12px", margin: 0 }}>
+              <p style={{ color: "#2f7048", fontWeight: 700, fontSize: "12px", margin: 0 }}>
                 🎁 {offer}
               </p>
             </div>
@@ -403,16 +404,16 @@ export function BottomSheet({
                 justifyContent: "center",
                 gap: 6,
                 padding: "11px",
-                background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                background: "rgba(36,28,43,0.04)",
+                border: "1px solid rgba(36,28,43,0.08)",
                 borderRadius: "0.75rem",
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontWeight: 700,
                 fontSize: "12px",
                 textDecoration: "none",
               }}
             >
-              🌐 Visit Website →
+              Visit Website →
             </a>
           )}
 
@@ -422,14 +423,14 @@ export function BottomSheet({
               style={{
                 marginTop: 16,
                 padding: "12px 14px",
-                background: "rgba(34,211,238,0.06)",
-                border: "1px solid rgba(34,211,238,0.12)",
+                background: "rgba(156,198,230,0.06)",
+                border: "1px solid rgba(156,198,230,0.12)",
                 borderRadius: "0.75rem",
               }}
             >
               <p
                 style={{
-                  color: "rgba(255,255,255,0.35)",
+                  color: "#5d5163",
                   fontSize: "10px",
                   fontWeight: 700,
                   letterSpacing: "0.12em",
@@ -440,16 +441,16 @@ export function BottomSheet({
               </p>
               <p
                 style={{
-                  color: "#22d3ee",
+                  color: "#2f6584",
                   fontWeight: 800,
                   fontSize: "1.2rem",
                   margin: 0,
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                 }}
               >
                 +{venue.points} pts
               </p>
-              <p style={{ color: "rgba(255,255,255,0.3)", fontSize: "11px", margin: "2px 0 0" }}>
+              <p style={{ color: "#5d5163", fontSize: "11px", margin: "2px 0 0" }}>
                 Scan the QR code at this venue to earn
               </p>
             </div>

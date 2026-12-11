@@ -130,7 +130,7 @@ export function BuskerSheet({
               <h2
                 id="busker-sheet-title"
                 style={{
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                   fontWeight: 900,
                   fontSize: "1.2rem",
                   margin: "0 0 4px",
@@ -145,7 +145,7 @@ export function BuskerSheet({
                   borderRadius: 999,
                   padding: "1px 8px",
                   fontSize: "11px",
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 700,
                   textTransform: "capitalize",
                 }}
@@ -161,9 +161,9 @@ export function BuskerSheet({
                 width: 36,
                 height: 36,
                 borderRadius: "50%",
-                border: "1px solid rgba(255,255,255,0.15)",
-                background: "rgba(255,255,255,0.06)",
-                color: "white",
+                border: "2px solid #241c2b",
+                background: "#fbf4e3",
+                color: "#241c2b",
                 cursor: "pointer",
                 flexShrink: 0,
               }}
@@ -175,7 +175,7 @@ export function BuskerSheet({
           {p.description && (
             <p
               style={{
-                color: "rgba(255,255,255,0.7)",
+                color: "#241c2b",
                 fontSize: "13px",
                 margin: "0 0 10px",
                 lineHeight: 1.5,
@@ -184,7 +184,7 @@ export function BuskerSheet({
               {p.description}
             </p>
           )}
-          <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 14px" }}>
+          <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 14px" }}>
             {spotted ? "Spotted by" : "Live now"}
             {spotted ? ` ${p.sightings} ${p.sightings === 1 ? "player" : "players"}` : ""}
             {!spotted && p.sightings > 0 ? ` · seen by ${p.sightings}` : ""} ·{" "}
@@ -202,16 +202,16 @@ export function BuskerSheet({
                 justifyContent: "center",
                 gap: 6,
                 padding: "11px",
-                background: "#15803d",
+                background: "#a6d9b9",
                 borderRadius: "0.875rem",
-                color: "white",
+                color: "#241c2b",
                 fontWeight: 800,
                 fontSize: "14px",
                 textDecoration: "none",
                 marginBottom: 10,
               }}
             >
-              💰 Tip {p.name}
+              Tip {p.name}
               {site ? ` on ${site}` : ""}
             </a>
           )}
@@ -220,7 +220,7 @@ export function BuskerSheet({
             <p
               role={message.ok ? "status" : "alert"}
               style={{
-                color: message.ok ? "#86efac" : "#fca5a5",
+                color: message.ok ? "#2f7048" : "#a83a2a",
                 fontSize: "12px",
                 margin: "0 0 10px",
               }}
@@ -234,7 +234,7 @@ export function BuskerSheet({
               (p.spottedByMe ? (
                 <p
                   style={{
-                    color: "#86efac",
+                    color: "#2f7048",
                     fontSize: "13px",
                     fontWeight: 700,
                     textAlign: "center",
@@ -250,7 +250,7 @@ export function BuskerSheet({
                   disabled={busy}
                   onClick={seeThemToo}
                 >
-                  {busy ? "Finding your location..." : "👀 I See Them Too"}
+                  {busy ? "Finding your location..." : "I See Them Too"}
                 </button>
               ))}
             {p.mine && (
@@ -275,7 +275,7 @@ export function BuskerSheet({
                     flexWrap: "wrap",
                   }}
                 >
-                  <span style={{ color: "rgba(255,255,255,0.7)", fontSize: "12px", flex: 1 }}>
+                  <span style={{ color: "#241c2b", fontSize: "12px", flex: 1 }}>
                     Take this pin off the map for everyone?
                   </span>
                   <button
@@ -301,14 +301,14 @@ export function BuskerSheet({
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#fca5a5",
+                    color: "#a83a2a",
                     fontSize: "12px",
                     fontWeight: 700,
                     cursor: "pointer",
                     padding: 6,
                   }}
                 >
-                  🛡️ Remove Pin (Admin)
+                  Remove Pin (Admin)
                 </button>
               ))}
           </div>

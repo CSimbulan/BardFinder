@@ -39,17 +39,17 @@ export function ArtistProfileScreen({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title="🎸 Artist" />
+      <PageHeader title="Artist" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
         {toast}
         {loading && !data && <EventCardSkeleton />}
 
         {data && !artist && (
           <div style={{ ...cardStyle, textAlign: "center", padding: "2rem" }}>
-            <p style={{ color: "rgba(255,255,255,0.6)", fontWeight: 700, margin: "0 0 12px" }}>
+            <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 12px" }}>
               This artist page isn&apos;t here.
             </p>
-            <Link href="/discover" style={{ color: "#22d3ee", fontWeight: 700 }}>
+            <Link href="/discover" style={{ color: "#2f6584", fontWeight: 700 }}>
               Find shows on Discover
             </Link>
           </div>
@@ -77,15 +77,15 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                       style={{
                         padding: "7px 14px",
                         borderRadius: 999,
-                        background: "rgba(255,255,255,0.06)",
-                        border: "1px solid rgba(255,255,255,0.15)",
-                        color: "white",
+                        background: "#fbf4e3",
+                        border: "2px solid #241c2b",
+                        color: "#241c2b",
                         fontWeight: 700,
                         fontSize: "12px",
                         textDecoration: "none",
                       }}
                     >
-                      ✏️ Edit Profile
+                      Edit Profile
                     </Link>
                   )}
                   {isAdmin && (
@@ -98,9 +98,9 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                       style={{
                         padding: "7px 14px",
                         borderRadius: 999,
-                        background: "rgba(239,68,68,0.08)",
-                        border: "1px solid rgba(239,68,68,0.3)",
-                        color: "#fca5a5",
+                        background: "rgba(242,178,166,0.08)",
+                        border: "2px solid #241c2b",
+                        color: "#a83a2a",
                         fontWeight: 700,
                         fontSize: "12px",
                         cursor: "pointer",
@@ -121,7 +121,7 @@ export function ArtistProfileScreen({ id }: { id: string }) {
             />
             {artist.upcomingShows.length === 0 && artist.pastShows.length === 0 && (
               <div style={{ ...cardStyle, textAlign: "center", padding: "2rem" }}>
-                <p style={{ color: "rgba(255,255,255,0.4)", fontWeight: 700, margin: 0 }}>
+                <p style={{ color: "#5d5163", fontWeight: 700, margin: 0 }}>
                   Not on any lineups yet
                 </p>
               </div>
@@ -132,7 +132,7 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                 <h2
                   id="hide-artist-title"
                   style={{
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 900,
                     fontSize: "1.2rem",
                     margin: 0,
@@ -140,7 +140,7 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                 >
                   Hide This Artist?
                 </h2>
-                <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", margin: 0 }}>
+                <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>
                   It comes off searches and lineups, and only its owner and admins can open this
                   page. You can put it back from the admin page.
                 </p>

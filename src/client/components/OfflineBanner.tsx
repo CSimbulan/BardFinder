@@ -55,19 +55,17 @@ export function OfflineBanner() {
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 9999,
-            background: online
-              ? "linear-gradient(135deg,#15803d,#166534)"
-              : "linear-gradient(135deg,#b91c1c,#991b1b)",
-            color: "white",
+            background: online ? "#a6d9b9" : "#f2b2a6",
+            color: "#241c2b",
             borderRadius: 999,
             padding: "10px 20px",
             fontWeight: 700,
             fontSize: "13px",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+            boxShadow: "0 8px 24px rgba(251,244,227,0.4)",
             display: "flex",
             alignItems: "center",
             gap: 8,
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
           }}
         >
           <span aria-hidden style={{ fontSize: "16px" }}>

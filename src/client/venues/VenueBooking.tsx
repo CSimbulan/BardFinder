@@ -130,16 +130,16 @@ function FormDialog({
           <div>
             <h2
               style={{
-                fontFamily: "Poppins,sans-serif",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
-                color: "white",
+                color: "#241c2b",
                 fontSize: "1.2rem",
                 margin: "0 0 4px",
               }}
             >
               {title}
             </h2>
-            <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: 0 }}>{intro}</p>
+            <p style={{ color: "#241c2b", fontSize: "12px", margin: 0 }}>{intro}</p>
           </div>
           {error && <ErrorNote>{error}</ErrorNote>}
           {children}
@@ -177,18 +177,16 @@ function DoneMessage({
       </div>
       <h2
         style={{
-          fontFamily: "Poppins,sans-serif",
+          fontFamily: "'Space Mono', monospace",
           fontWeight: 900,
-          color: "white",
+          color: "#241c2b",
           fontSize: "1.3rem",
           margin: "0 0 8px",
         }}
       >
         {title}
       </h2>
-      <p style={{ color: "rgba(255,255,255,0.6)", fontSize: "13px", lineHeight: 1.7, margin: 0 }}>
-        {children}
-      </p>
+      <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.7, margin: 0 }}>{children}</p>
     </>
   );
 }
@@ -506,9 +504,9 @@ function ApplyDialog({ slot, onClose }: { slot: Slot | null; onClose: () => void
 }
 
 const REQUEST_STATUS: Record<string, string> = {
-  PENDING: "🎸 Request Sent · Waiting",
-  APPROVED: "✅ Request Approved",
-  DECLINED: "🎸 Request to Play",
+  PENDING: "Request Sent · Waiting",
+  APPROVED: "Request Approved",
+  DECLINED: "Request to Play",
 };
 
 /** Open slots, Request to Play, the claim link and the dashboard link. */
@@ -524,8 +522,8 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
       {venue.openSlots.length > 0 && (
         <div
           style={{
-            background: "rgba(10,10,30,0.9)",
-            border: "1px solid rgba(251,191,36,0.25)",
+            background: "rgba(251,244,227,0.9)",
+            border: "2px solid #241c2b",
             borderRadius: "1.25rem",
             padding: "16px",
             marginBottom: 14,
@@ -533,38 +531,38 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
         >
           <h3
             style={{
-              color: "rgba(255,255,255,0.6)",
+              color: "#241c2b",
               fontSize: "11px",
               fontWeight: 700,
               letterSpacing: "0.1em",
               margin: "0 0 12px",
             }}
           >
-            📋 OPEN SLOTS
+            OPEN SLOTS
           </h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {venue.openSlots.map((slot) => (
               <div
                 key={slot.id}
                 style={{
-                  background: "rgba(255,255,255,0.03)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   borderRadius: "1rem",
                   padding: "12px 14px",
                 }}
               >
                 <p
                   style={{
-                    fontFamily: "Poppins,sans-serif",
+                    fontFamily: "'Space Mono', monospace",
                     fontWeight: 800,
-                    color: "white",
+                    color: "#241c2b",
                     fontSize: "14px",
                     margin: "0 0 2px",
                   }}
                 >
                   {slot.title}
                 </p>
-                <p style={{ color: "rgba(255,255,255,0.55)", fontSize: "12px", margin: "0 0 6px" }}>
+                <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 6px" }}>
                   {dayText(slot.date)}
                   {slot.pay ? ` · ${payText(slot.pay)}` : ""}
                   {slot.genres.length > 0 ? ` · ${slot.genres.map(genreLabel).join(", ")}` : ""}
@@ -572,7 +570,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                 {slot.description && (
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.6)",
+                      color: "#241c2b",
                       fontSize: "12px",
                       margin: "0 0 8px",
                       lineHeight: 1.5,
@@ -583,7 +581,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                 )}
                 {!venue.canManage &&
                   (slot.appliedByMe ? (
-                    <span style={{ color: "#86efac", fontSize: "12px", fontWeight: 700 }}>
+                    <span style={{ color: "#2f7048", fontSize: "12px", fontWeight: 700 }}>
                       ✓ Applied
                     </span>
                   ) : (
@@ -592,16 +590,16 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                       onClick={() => setApplying(slot)}
                       style={{
                         padding: "8px 16px",
-                        background: "rgba(251,191,36,0.12)",
-                        border: "1px solid rgba(251,191,36,0.4)",
+                        background: "rgba(242,209,132,0.12)",
+                        border: "2px solid #241c2b",
                         borderRadius: 999,
-                        color: "#fbbf24",
+                        color: "#8a6410",
                         fontWeight: 700,
                         fontSize: "12px",
                         cursor: "pointer",
                       }}
                     >
-                      🎸 Apply
+                      Apply
                     </button>
                   ))}
               </div>
@@ -616,17 +614,17 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
             href={`/venue/${venue.id}/dashboard`}
             style={{
               padding: "13px",
-              background: "rgba(34,211,238,0.1)",
-              border: "1px solid rgba(34,211,238,0.3)",
+              background: "rgba(156,198,230,0.1)",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
-              color: "#22d3ee",
+              color: "#2f6584",
               fontWeight: 700,
               fontSize: "13px",
               textAlign: "center",
               textDecoration: "none",
             }}
           >
-            🎛️ Venue Dashboard
+            Venue Dashboard
           </Link>
         ) : (
           <button
@@ -636,17 +634,17 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
             style={{
               padding: "11px",
               background:
-                requestStatus === "APPROVED" ? "rgba(34,197,94,0.1)" : "rgba(34,211,238,0.1)",
-              border: `1px solid ${requestStatus === "APPROVED" ? "rgba(34,197,94,0.35)" : "rgba(34,211,238,0.3)"}`,
+                requestStatus === "APPROVED" ? "rgba(166,217,185,0.1)" : "rgba(156,198,230,0.1)",
+              border: `1px solid ${requestStatus === "APPROVED" ? "rgba(166,217,185,0.35)" : "rgba(156,198,230,0.3)"}`,
               borderRadius: "1rem",
-              color: requestStatus === "APPROVED" ? "#86efac" : "#22d3ee",
+              color: requestStatus === "APPROVED" ? "#2f7048" : "#2f6584",
               fontWeight: 700,
               fontSize: "12px",
               cursor: waiting ? "default" : "pointer",
               opacity: waiting ? 0.8 : 1,
             }}
           >
-            {requestStatus ? REQUEST_STATUS[requestStatus] : "🎸 Request to Play"}
+            {requestStatus ? REQUEST_STATUS[requestStatus] : "Request to Play"}
           </button>
         )}
 
@@ -654,13 +652,13 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
           (claimStatus === "PENDING" ? (
             <p
               style={{
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontSize: "12px",
                 textAlign: "center",
                 margin: 0,
               }}
             >
-              🏷️ Your claim on this venue is waiting for review.
+              Your claim on this venue is waiting for review.
             </p>
           ) : (
             <button
@@ -669,14 +667,14 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
               style={{
                 background: "none",
                 border: "none",
-                color: "rgba(255,255,255,0.6)",
+                color: "#241c2b",
                 fontSize: "12px",
                 cursor: "pointer",
                 textDecoration: "underline",
                 padding: 4,
               }}
             >
-              🏷️ Run this venue? Claim it
+              Run this venue? Claim it
             </button>
           ))}
       </div>
@@ -712,8 +710,8 @@ export function AdminVenueTools({ venue }: { venue: OwnerVenue & { hidden: boole
     <div
       style={{
         marginTop: 10,
-        background: "rgba(168,85,247,0.06)",
-        border: "1px solid rgba(168,85,247,0.3)",
+        background: "rgba(185,166,227,0.06)",
+        border: "2px solid #241c2b",
         borderRadius: "1rem",
         padding: "14px",
         display: "flex",
@@ -723,7 +721,7 @@ export function AdminVenueTools({ venue }: { venue: OwnerVenue & { hidden: boole
     >
       <h3
         style={{
-          color: "#d8b4fe",
+          color: "#5a4a94",
           fontSize: "11px",
           fontWeight: 700,
           letterSpacing: "0.1em",
@@ -749,7 +747,7 @@ export function AdminVenueTools({ venue }: { venue: OwnerVenue & { hidden: boole
       {message && (
         <p
           role="status"
-          style={{ color: message.ok ? "#86efac" : "#fca5a5", fontSize: "12px", margin: 0 }}
+          style={{ color: message.ok ? "#2f7048" : "#a83a2a", fontSize: "12px", margin: 0 }}
         >
           {message.text}
         </p>

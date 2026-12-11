@@ -1,36 +1,42 @@
 "use client";
 
+import { Check, Map, QrCode, ShieldCheck, Shirt, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CityIllustration, LogoMark, OnboardingBackdrop, Wordmark } from "./brand-art";
 import { Notice, primaryButtonStyle, secondaryButtonStyle } from "./auth-ui";
 
-// The signed-out landing screen, carried over from the old app's Onboarding page. The only
-// change: "Continue with Google" became BardFinder's own Create Account and Sign In.
+// The signed-out landing screen in the H style: wordmark, the floating-island scene, a feature
+// card you can page through, and Create Account / Sign In.
 
-const FEATURES = [
+const FEATURES: { icon: LucideIcon; color: string; title: string; desc: string }[] = [
   {
-    icon: "🗺️",
+    icon: Map,
+    color: "#9cc6e6",
     title: "Live Music Map",
     desc: "See every venue playing live music in Toronto right now on an interactive map",
   },
   {
-    icon: "📷",
+    icon: QrCode,
+    color: "#f2d184",
     title: "QR Check-ins",
     desc: "Scan at the door to earn points, level up your character, and track your shows",
   },
   {
-    icon: "👥",
+    icon: Users,
+    color: "#eea6bd",
     title: "Friends & Social",
     desc: "See which shows your friends are going to and compare trophies",
   },
   {
-    icon: "📍",
+    icon: ShieldCheck,
+    color: "#a6d9b9",
     title: "Your Location Stays Private",
     desc: "Only you see where you are. Want friends to find you at a show? Turn on Share My Location in Settings (it's off until you do)",
   },
   {
-    icon: "🎭",
+    icon: Shirt,
+    color: "#b9a6e3",
     title: "Your Character",
     desc: "Build a pixel character, pick your fave genres, unlock gear and emotes",
   },
@@ -47,6 +53,7 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
   }, []);
 
   const feature = FEATURES[step]!;
+  const FeatureIcon = feature.icon;
 
   return (
     <OnboardingBackdrop>
@@ -81,27 +88,16 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
         )}
 
         {/* City illustration */}
-        <div
-          style={{
-            marginBottom: 20,
-            borderRadius: "1.5rem",
-            overflow: "hidden",
-            border: "1px solid rgba(34,211,238,0.15)",
-            boxShadow: "0 0 40px rgba(34,211,238,0.08)",
-          }}
-        >
+        <div className="h-stk" style={{ marginBottom: 18, overflow: "hidden", padding: 0 }}>
           <CityIllustration />
         </div>
 
         {/* Features carousel */}
         <div style={{ marginBottom: 16 }}>
           <div
+            className="h-stk"
             style={{
-              background: "rgba(255,255,255,0.04)",
-              backdropFilter: "blur(12px)",
-              border: "1px solid rgba(255,255,255,0.08)",
-              borderRadius: "1.25rem",
-              padding: "16px 20px",
+              padding: "14px 16px",
               marginBottom: 12,
               minHeight: 72,
               display: "flex",
@@ -109,13 +105,27 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
               gap: 14,
             }}
           >
-            <div style={{ fontSize: "2rem", flexShrink: 0 }}>{feature.icon}</div>
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                flexShrink: 0,
+                borderRadius: 12,
+                border: "2.5px solid #241c2b",
+                background: feature.color,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <FeatureIcon size={24} strokeWidth={2.2} aria-hidden />
+            </div>
             <div style={{ textAlign: "left" }}>
               <p
                 style={{
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                   fontWeight: 800,
-                  color: "white",
+                  color: "#241c2b",
                   margin: "0 0 3px",
                   fontSize: "0.95rem",
                 }}
@@ -124,7 +134,7 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
               </p>
               <p
                 style={{
-                  color: "rgba(255,255,255,0.45)",
+                  color: "#5d5163",
                   fontSize: "12px",
                   margin: 0,
                   lineHeight: 1.5,
@@ -144,11 +154,11 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
                 aria-pressed={i === step}
                 onClick={() => setStep(i)}
                 style={{
-                  width: i === step ? 20 : 6,
-                  height: 6,
+                  width: i === step ? 22 : 10,
+                  height: 10,
                   borderRadius: 999,
-                  background: i === step ? "#22d3ee" : "rgba(255,255,255,0.2)",
-                  border: "none",
+                  background: i === step ? "#241c2b" : "#fbf4e3",
+                  border: "2px solid #241c2b",
                   cursor: "pointer",
                   transition: "all 0.3s",
                   padding: 0,
@@ -160,21 +170,9 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
 
         {/* Free badge */}
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
-          <div
-            style={{
-              background: "rgba(34,197,94,0.15)",
-              border: "1px solid rgba(34,197,94,0.35)",
-              borderRadius: 999,
-              padding: "6px 18px",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <span style={{ color: "#86efac", fontWeight: 800, fontSize: "13px" }}>
-              ✓ The basics are free for everyone
-            </span>
-          </div>
+          <span className="h-chip" style={{ background: "#a6d9b9", cursor: "default" }}>
+            <Check size={15} strokeWidth={3} aria-hidden /> The basics are free for everyone
+          </span>
         </div>
 
         {/* Calls to action */}
@@ -185,7 +183,7 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
           Sign In
         </Link>
 
-        <p style={{ color: "rgba(255,255,255,0.2)", fontSize: "11px", lineHeight: 1.6 }}>
+        <p style={{ color: "#5d5163", fontSize: "11px", lineHeight: 1.6 }}>
           Free to start · Toronto
         </p>
       </div>

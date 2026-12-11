@@ -18,15 +18,15 @@ test("say you're going from Discover, then take it back in My Events", async ({ 
   await devSignIn(page);
   const card = await findShow(page, "The Beaches");
   await expect(card.getByText("TONIGHT")).toBeVisible();
-  await card.getByRole("button", { name: "+ Going" }).click();
-  await expect(card.getByRole("button", { name: "✓ Going" })).toBeVisible();
+  await card.getByRole("button", { name: "Going", pressed: false }).click();
+  await expect(card.getByRole("button", { name: "Going", pressed: true })).toBeVisible();
 
   await page.goto("/my-events");
-  await expect(page.getByRole("tab", { name: "✅ Going (1)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Going (1)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The Beaches" })).toBeVisible();
   await page.getByRole("button", { name: "Remove The Beaches" }).click();
   await expect(page.getByText("No upcoming shows")).toBeVisible();
-  await expect(page.getByRole("tab", { name: "✅ Going (0)" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Going (0)" })).toBeVisible();
 });
 
 test("an artist's page lists their shows; the Calendar shows today's", async ({ page }) => {
@@ -39,7 +39,7 @@ test("an artist's page lists their shows; the Calendar shows today's", async ({ 
   await expect(page.getByRole("link", { name: "Spotify" })).toBeVisible();
 
   await page.goto("/calendar");
-  await expect(page.getByRole("heading", { name: /^🎵 TODAY — .* \(\d+ SHOWS\)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^TODAY — .* \(\d+ SHOWS\)$/ })).toBeVisible();
   await expect(page.getByText("The Beaches", { exact: true })).toBeVisible();
 });
 
@@ -72,15 +72,15 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await create.click();
   await expect(page.getByRole("heading", { name: "Event Created!" })).toBeVisible();
   // There's no artist to type: bands are invited to the lineup.
-  await expect(page.getByRole("button", { name: "🎸 Invite Bands" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Invite Bands" })).toBeVisible();
 
-  await page.getByRole("button", { name: "🎤 View Event" }).click();
+  await page.getByRole("button", { name: "View Event" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E Jazz Jam" })).toBeVisible();
   await expect(page.getByText("$12.50")).toBeVisible();
   await expect(page.getByText("Bring your horn.")).toBeVisible();
 
   // Edit: make it free and rename it.
-  await page.getByRole("link", { name: "✏️ Edit" }).click();
+  await page.getByRole("link", { name: "Edit" }).click();
   await expect(page.getByLabel("EVENT NAME *")).toHaveValue("E2E Jazz Jam");
   await expect(page.getByLabel("ADMISSION *")).toHaveValue("PAID");
   await page.getByLabel("EVENT NAME *").fill("E2E Jazz Jam 2");
@@ -94,19 +94,19 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await expect(page.getByText("Free", { exact: true })).toBeVisible();
 
   // Unpublish it to change it, then put it back.
-  await page.getByRole("button", { name: "⏸️ Unpublish to Change" }).click();
+  await page.getByRole("button", { name: "Unpublish to Change" }).click();
   await expect(page.getByText(/^Unpublished: it's off the listings/)).toBeVisible();
-  await page.getByRole("button", { name: "📣 Publish Show" }).click();
+  await page.getByRole("button", { name: "Publish Show" }).click();
   await expect(page.getByText(/^Published ✓/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "⏸️ Unpublish to Change" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unpublish to Change" })).toBeVisible();
 
   // It's on Discover for everyone.
   const card = await findShow(page, "E2E Jazz Jam 2");
-  await expect(card.getByText("📍 The Horseshoe Tavern")).toBeVisible();
+  await expect(card.getByText("The Horseshoe Tavern")).toBeVisible();
 
   // Cancel it from My Shows.
   await page.goto("/my-events");
-  await page.getByRole("tab", { name: "🎤 My Shows (1)" }).click();
+  await page.getByRole("tab", { name: "My Shows (1)" }).click();
   await page.getByRole("button", { name: "Cancel Show" }).click();
   const dialog = page.getByRole("dialog", { name: "Cancel This Show?" });
   await dialog.getByRole("button", { name: "Cancel Show" }).click();
@@ -133,7 +133,7 @@ test("a show at someone else's venue waits for the venue's yes in the Inbox", as
   await ann.getByRole("button", { name: "Create Event →" }).click();
   await expect(ann.getByRole("heading", { name: "Request Sent!" })).toBeVisible();
   await expect(ann.getByText(/We asked The Horseshoe Tavern to say yes/)).toBeVisible();
-  await ann.getByRole("button", { name: "🎤 View Event" }).click();
+  await ann.getByRole("button", { name: "View Event" }).click();
   await expect(ann.getByText(/^Waiting for the venue to say yes/)).toBeVisible();
   const showUrl = ann.url();
 
@@ -142,7 +142,7 @@ test("a show at someone else's venue waits for the venue's yes in the Inbox", as
   await devSignIn(admin, { label: "admin", admin: true });
   await admin.getByRole("link", { name: /^Inbox, \d+ new$/ }).click();
   const requests = admin.getByRole("region", { name: "Requests" });
-  await expect(requests.getByText(`🎤 ${title} at The Horseshoe Tavern?`)).toBeVisible();
+  await expect(requests.getByText(`${title} at The Horseshoe Tavern?`)).toBeVisible();
   await requests.getByRole("button", { name: `Say Yes: ${title}` }).click();
   await expect(admin.getByText(`${title} is on`)).toBeVisible();
 

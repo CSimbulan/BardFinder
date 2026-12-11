@@ -32,7 +32,7 @@ export function ArtistScreen({ name }: { name: string }) {
 
   return (
     <>
-      <PageHeader title="🎤 Artist" />
+      <PageHeader title="Artist" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
         {toast}
 
@@ -46,9 +46,7 @@ export function ArtistScreen({ name }: { name: string }) {
 
         {!loading && events.length === 0 && (
           <div style={{ ...cardStyle, textAlign: "center", padding: "2rem" }}>
-            <p style={{ color: "rgba(255,255,255,0.4)", fontWeight: 700 }}>
-              No shows listed for this artist yet
-            </p>
+            <p style={{ color: "#5d5163", fontWeight: 700 }}>No shows listed for this artist yet</p>
           </div>
         )}
       </div>
@@ -65,7 +63,7 @@ function SameName({ name }: { name: string }) {
     <div style={{ marginTop: 12 }}>
       <p
         style={{
-          color: "rgba(255,255,255,0.5)",
+          color: "#5d5163",
           fontSize: "11px",
           fontWeight: 700,
           letterSpacing: "0.1em",
@@ -79,7 +77,7 @@ function SameName({ name }: { name: string }) {
           <Link
             key={p.id}
             href={`/artists/${p.id}`}
-            style={{ color: "#22d3ee", fontWeight: 700, fontSize: "13px", textDecoration: "none" }}
+            style={{ color: "#2f6584", fontWeight: 700, fontSize: "13px", textDecoration: "none" }}
           >
             🎸 {p.name} · <span style={{ textTransform: "capitalize" }}>{genreLabel(p.genre)}</span>{" "}
             →

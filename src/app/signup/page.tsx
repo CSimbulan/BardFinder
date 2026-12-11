@@ -14,11 +14,11 @@ export default async function SignUpPage() {
       subtitle="The basics are free for everyone. We'll email you a link to confirm your address."
     >
       <SignUpForm />
-      <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "12px", margin: 0, lineHeight: 1.6 }}>
+      <p style={{ color: "#5d5163", fontSize: "12px", margin: 0, lineHeight: 1.6 }}>
         By creating an account you agree to the <AuthLink href="/terms">Terms of Service</AuthLink>{" "}
         and <AuthLink href="/privacy">Privacy Policy</AuthLink>.
       </p>
-      <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "13px", margin: 0 }}>
+      <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
         Have an account? <AuthLink href="/signin">Sign In</AuthLink>
       </p>
     </AuthShell>

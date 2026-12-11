@@ -37,7 +37,7 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await expect(owner.getByRole("button", { name: /Location pinned!/ })).toBeVisible();
   await owner.getByRole("button", { name: "Next: Verify & Submit →" }).click();
   await owner.getByRole("checkbox", { name: /accurate and truthful/ }).click();
-  await owner.getByRole("button", { name: "📍 Submit for Review" }).click();
+  await owner.getByRole("button", { name: "Submit for Review" }).click();
   await expect(owner.getByRole("heading", { name: "Submitted!" })).toBeVisible();
 
   // The map's venue list (here in Create Event's venue picker) doesn't have it yet.
@@ -76,7 +76,7 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await expect(owner.getByText("Venue Manager")).toBeVisible();
   const dashboard = owner.url();
   const venuePath = new URL(dashboard).pathname.replace(/\/dashboard$/, "");
-  await owner.getByRole("tab", { name: "📋 Open Slots" }).click();
+  await owner.getByRole("tab", { name: "Open Slots" }).click();
   await owner.getByRole("button", { name: "+ Post Open Slot" }).click();
   await owner.getByLabel("Slot Title").fill("Opening Act Wanted");
   await owner.getByLabel("Slot Date").fill(torontoDay());
@@ -88,15 +88,15 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   // A band requests to play and applies for the slot.
   const band = await signedIn(browser, { label: "band" });
   await band.goto(venuePath);
-  await band.getByRole("button", { name: "🎸 Request to Play" }).click();
+  await band.getByRole("button", { name: "Request to Play" }).click();
   const request = band.getByRole("dialog", { name: /Request to Play at/ });
   await request.getByLabel("ARTIST / BAND NAME *").fill("The Rest Stops");
   await request.getByLabel("INSTAGRAM (optional)").fill("@reststops");
   await request.getByRole("button", { name: "Send Request" }).click();
   await expect(request.getByRole("heading", { name: "Request Sent!" })).toBeVisible();
   await request.getByRole("button", { name: "Done" }).click();
-  await expect(band.getByRole("button", { name: "🎸 Request Sent · Waiting" })).toBeDisabled();
-  await band.getByRole("button", { name: "🎸 Apply" }).click();
+  await expect(band.getByRole("button", { name: "Request Sent · Waiting" })).toBeDisabled();
+  await band.getByRole("button", { name: "Apply" }).click();
   const apply = band.getByRole("dialog", { name: /Apply: Opening Act Wanted/ });
   await apply.getByLabel("ARTIST / BAND NAME *").fill("The Rest Stops");
   await apply.getByRole("button", { name: "Apply" }).click();
@@ -105,15 +105,15 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
 
   // The manager's open dashboard picks up the request by itself (it checks every 30 s), then
   // approves it; the band sees it approved.
-  await owner.getByRole("tab", { name: "🎸 Requests (1)" }).click({ timeout: 40_000 });
+  await owner.getByRole("tab", { name: "Requests (1)" }).click({ timeout: 40_000 });
   await expect(owner.getByText("@reststops").first()).toBeVisible();
   await owner.getByRole("button", { name: "✓ Approve" }).click();
   await expect(owner.getByText("✓ The Rest Stops approved!")).toBeVisible();
-  await owner.getByRole("tab", { name: "📋 Open Slots" }).click();
+  await owner.getByRole("tab", { name: "Open Slots" }).click();
   await owner.getByRole("button", { name: /1 applicant/ }).click();
   await expect(owner.getByText(/· from /)).toBeVisible();
   await band.reload();
-  await expect(band.getByRole("button", { name: "✅ Request Approved" })).toBeVisible();
+  await expect(band.getByRole("button", { name: "Request Approved" })).toBeVisible();
 });
 
 test("only admins can open the admin page, and players can claim a venue", async ({ page }) => {
@@ -122,7 +122,7 @@ test("only admins can open the admin page, and players can claim a venue", async
   await expect(page.getByRole("heading", { name: "This page left the stage" })).toBeVisible();
 
   await page.goto("/venue/v1");
-  await page.getByRole("button", { name: "🏷️ Run this venue? Claim it" }).click();
+  await page.getByRole("button", { name: "Run this venue? Claim it" }).click();
   const claim = page.getByRole("dialog", { name: /Claim/ });
   await claim.getByRole("button", { name: "Submit Claim" }).click();
   await expect(claim.getByRole("alert")).toHaveText("Enter your name");

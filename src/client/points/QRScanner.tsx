@@ -107,7 +107,7 @@ export function QRScanner({
       style={{
         position: "fixed",
         inset: 0,
-        background: "rgba(0,0,0,0.92)",
+        background: "rgba(251,244,227,0.92)",
         zIndex: 1000,
         display: "flex",
         flexDirection: "column",
@@ -125,7 +125,7 @@ export function QRScanner({
             position: "absolute",
             top: -48,
             right: 0,
-            background: "rgba(255,255,255,0.1)",
+            background: "rgba(36,28,43,0.1)",
             border: "none",
             borderRadius: "50%",
             width: 40,
@@ -134,7 +134,7 @@ export function QRScanner({
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
-            color: "white",
+            color: "#241c2b",
           }}
         >
           <X size={20} />
@@ -142,25 +142,25 @@ export function QRScanner({
 
         <h2
           style={{
-            color: "white",
+            color: "#241c2b",
             textAlign: "center",
             fontWeight: 700,
             fontSize: "1.1rem",
             margin: "0 0 16px",
           }}
         >
-          📷 Scan Venue QR Code
+          Scan Venue QR Code
         </h2>
 
         {cameraError ? (
           <div
             role="alert"
             style={{
-              background: "#fee2e2",
+              background: "#fbf4e3",
               borderRadius: 12,
               padding: 16,
               textAlign: "center",
-              color: "#991b1b",
+              color: "#a83a2a",
             }}
           >
             {cameraError}
@@ -171,8 +171,8 @@ export function QRScanner({
               position: "relative",
               borderRadius: 16,
               overflow: "hidden",
-              border: "3px solid #22d3ee",
-              background: "#000",
+              border: "3px solid #9cc6e6",
+              background: "#fbf4e3",
               minHeight: 200,
             }}
           >
@@ -195,10 +195,10 @@ export function QRScanner({
                     [h]: 12,
                     width: 32,
                     height: 32,
-                    borderTop: v === "top" ? "3px solid #22d3ee" : "none",
-                    borderBottom: v === "bottom" ? "3px solid #22d3ee" : "none",
-                    borderLeft: h === "left" ? "3px solid #22d3ee" : "none",
-                    borderRight: h === "right" ? "3px solid #22d3ee" : "none",
+                    borderTop: v === "top" ? "3px solid #9cc6e6" : "none",
+                    borderBottom: v === "bottom" ? "3px solid #9cc6e6" : "none",
+                    borderLeft: h === "left" ? "3px solid #9cc6e6" : "none",
+                    borderRight: h === "right" ? "3px solid #9cc6e6" : "none",
                   }}
                 />
               ))}
@@ -212,7 +212,7 @@ export function QRScanner({
                     left: 0,
                     right: 0,
                     height: 2,
-                    background: "rgba(34,211,238,0.7)",
+                    background: "rgba(156,198,230,0.7)",
                   }}
                 />
               )}
@@ -225,12 +225,12 @@ export function QRScanner({
             role={error ? "alert" : "status"}
             style={{
               marginTop: 12,
-              background: error ? "#fee2e2" : "rgba(34,211,238,0.1)",
-              border: error ? "none" : "1px solid rgba(34,211,238,0.3)",
+              background: error ? "#fbf4e3" : "rgba(156,198,230,0.1)",
+              border: error ? "none" : "1px solid rgba(156,198,230,0.3)",
               borderRadius: 12,
               padding: 12,
               textAlign: "center",
-              color: error ? "#991b1b" : "#22d3ee",
+              color: error ? "#a83a2a" : "#2f6584",
               fontSize: "13px",
               fontWeight: 600,
             }}
@@ -243,11 +243,11 @@ export function QRScanner({
                 style={{
                   display: "block",
                   margin: "8px auto 0",
-                  background: "#991b1b",
+                  background: "#f2b2a6",
                   border: "none",
                   borderRadius: 999,
                   padding: "6px 16px",
-                  color: "white",
+                  color: "#241c2b",
                   fontWeight: 700,
                   fontSize: "12px",
                   cursor: "pointer",
@@ -261,7 +261,7 @@ export function QRScanner({
 
         <p
           style={{
-            color: "rgba(255,255,255,0.6)",
+            color: "#241c2b",
             textAlign: "center",
             fontSize: "12px",
             marginTop: 12,
@@ -279,17 +279,17 @@ export function QRScanner({
               width: "100%",
               marginTop: 8,
               padding: "12px",
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(34,211,238,0.3)",
+              background: "#fbf4e3",
+              border: "2px solid #241c2b",
               borderRadius: "1rem",
-              color: "#22d3ee",
+              color: "#2f6584",
               fontWeight: 700,
               fontSize: "13px",
               cursor: busy ? "default" : "pointer",
               opacity: busy ? 0.6 : 1,
             }}
           >
-            📍 Use My Location Instead
+            Use My Location Instead
           </button>
         )}
       </div>

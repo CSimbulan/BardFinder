@@ -38,7 +38,7 @@ import {
 
 const PinPicker = dynamic(() => import("./PinPicker"), {
   ssr: false,
-  loading: () => <div style={{ height: 220, borderRadius: "0.75rem", background: "#0a0a1e" }} />,
+  loading: () => <div style={{ height: 220, borderRadius: "0.75rem", background: "#fbf4e3" }} />,
 });
 
 type Form = {
@@ -186,22 +186,22 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
   return (
     <>
       <PageHeader
-        title="📍 Add Venue"
+        title="Add Venue"
         onBack={step > 0 && step < 3 ? () => go(step - 1) : undefined}
       />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 560, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <h1
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
-              color: "white",
+              color: "#241c2b",
               fontSize: "1.8rem",
             }}
           >
-            📍 Add Your Venue
+            Add Your Venue
           </h1>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px" }}>
+          <p style={{ color: "#5d5163", fontSize: "13px" }}>
             Bars, parks, pop-ups, house shows — all welcome
           </p>
         </div>
@@ -230,12 +230,9 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "white",
-                    background:
-                      step >= i
-                        ? "linear-gradient(135deg,#0891b2,#2563eb)"
-                        : "rgba(255,255,255,0.1)",
-                    border: `2px solid ${step >= i ? "#22d3ee" : "rgba(255,255,255,0.15)"}`,
+                    color: "#241c2b",
+                    background: step >= i ? "#9cc6e6" : "rgba(36,28,43,0.1)",
+                    border: `2px solid ${step >= i ? "#9cc6e6" : "rgba(36,28,43,0.15)"}`,
                   }}
                 >
                   {i + 1}
@@ -245,7 +242,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     style={{
                       width: 40,
                       height: 2,
-                      background: step > i ? "#22d3ee" : "rgba(255,255,255,0.1)",
+                      background: step > i ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                       borderRadius: 2,
                     }}
                   />
@@ -265,7 +262,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
           <>
             <div style={cardStyle}>
               <h2 style={{ ...sectionTitle, fontSize: "1.1rem" }}>What kind of space is it?</h2>
-              <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginBottom: 16 }}>
+              <p style={{ color: "#5d5163", fontSize: "13px", marginBottom: 16 }}>
                 Pick the type that best describes your venue
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -283,10 +280,10 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                         padding: "12px 16px",
                         textAlign: "left",
                         cursor: "pointer",
-                        background: "rgba(255,255,255,0.03)",
-                        border: "1px solid rgba(255,255,255,0.08)",
+                        background: "#fbf4e3",
+                        border: "2px solid #241c2b",
                         borderRadius: "0.75rem",
-                        color: "white",
+                        color: "#241c2b",
                         display: "flex",
                         alignItems: "center",
                         gap: 12,
@@ -303,7 +300,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                           style={{
                             display: "block",
                             fontSize: "12px",
-                            color: "rgba(255,255,255,0.5)",
+                            color: "#5d5163",
                           }}
                         >
                           {t.desc}
@@ -312,12 +309,12 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                       {t.secure && (
                         <span
                           style={{
-                            background: "rgba(251,191,36,0.15)",
-                            border: "1px solid rgba(251,191,36,0.3)",
+                            background: "rgba(242,209,132,0.15)",
+                            border: "2px solid #241c2b",
                             borderRadius: 999,
                             padding: "2px 8px",
                             fontSize: "10px",
-                            color: "#fbbf24",
+                            color: "#8a6410",
                             fontWeight: 700,
                             whiteSpace: "nowrap",
                           }}
@@ -325,7 +322,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                           ID required
                         </span>
                       )}
-                      <span aria-hidden style={{ color: "#22d3ee", fontSize: "14px" }}>
+                      <span aria-hidden style={{ color: "#2f6584", fontSize: "14px" }}>
                         →
                       </span>
                     </button>
@@ -342,8 +339,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     <div
                       key={s.id}
                       style={{
-                        background: "rgba(255,255,255,0.03)",
-                        border: "1px solid rgba(255,255,255,0.08)",
+                        background: "#fbf4e3",
+                        border: "2px solid #241c2b",
                         borderRadius: "0.75rem",
                         padding: "10px 14px",
                       }}
@@ -359,22 +356,22 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                         {s.venueId ? (
                           <Link
                             href={`/venue/${s.venueId}`}
-                            style={{ color: "white", fontWeight: 700, fontSize: "14px" }}
+                            style={{ color: "#241c2b", fontWeight: 700, fontSize: "14px" }}
                           >
                             {s.name}
                           </Link>
                         ) : (
-                          <span style={{ color: "white", fontWeight: 700, fontSize: "14px" }}>
+                          <span style={{ color: "#241c2b", fontWeight: 700, fontSize: "14px" }}>
                             {s.name}
                           </span>
                         )}
                         <StatusPill status={s.status} />
                       </div>
-                      <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "12px", margin: 0 }}>
+                      <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>
                         {typeOf(s.venueType)?.label} · {s.address}
                       </p>
                       {s.reviewNote && (
-                        <p style={{ color: "#fca5a5", fontSize: "12px", margin: "4px 0 0" }}>
+                        <p style={{ color: "#a83a2a", fontSize: "12px", margin: "4px 0 0" }}>
                           {s.reviewNote}
                         </p>
                       )}
@@ -392,8 +389,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             {secure && (
               <div
                 style={{
-                  background: "rgba(251,191,36,0.08)",
-                  border: "1px solid rgba(251,191,36,0.25)",
+                  background: "rgba(242,209,132,0.08)",
+                  border: "2px solid #241c2b",
                   borderRadius: "1rem",
                   padding: "12px 16px",
                   marginBottom: 14,
@@ -408,7 +405,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 <div>
                   <p
                     style={{
-                      color: "#fbbf24",
+                      color: "#8a6410",
                       fontWeight: 700,
                       margin: "0 0 2px",
                       fontSize: "13px",
@@ -418,7 +415,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                   </p>
                   <p
                     style={{
-                      color: "rgba(255,255,255,0.5)",
+                      color: "#5d5163",
                       fontSize: "12px",
                       margin: 0,
                       lineHeight: 1.5,
@@ -464,7 +461,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                   label="ADDRESS *"
                   hint={
                     form.venueType === "house_show"
-                      ? "🔒 Exact address won't be shown publicly — only the neighbourhood pin"
+                      ? "Exact address won't be shown publicly — only the neighbourhood pin"
                       : undefined
                   }
                 >
@@ -490,10 +487,10 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                       width: "100%",
                       padding: "10px 14px",
                       marginBottom: 8,
-                      background: pin ? "rgba(34,197,94,0.12)" : "rgba(255,255,255,0.04)",
-                      border: `1px solid ${pin ? "rgba(34,197,94,0.4)" : "rgba(255,255,255,0.1)"}`,
+                      background: pin ? "rgba(166,217,185,0.12)" : "rgba(36,28,43,0.04)",
+                      border: `1px solid ${pin ? "rgba(166,217,185,0.4)" : "rgba(36,28,43,0.1)"}`,
                       borderRadius: "0.75rem",
-                      color: pin ? "#86efac" : "rgba(255,255,255,0.65)",
+                      color: pin ? "#2f7048" : "#241c2b",
                       fontWeight: 700,
                       fontSize: "13px",
                       cursor: "pointer",
@@ -512,9 +509,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                       setForm((f) => ({ ...f, latitude, longitude }))
                     }
                   />
-                  <p
-                    style={{ color: "rgba(255,255,255,0.45)", fontSize: "11px", margin: "4px 0 0" }}
-                  >
+                  <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>
                     Or tap the map where it is. Drag the pin to move it. Map © Stadia Maps ©
                     OpenMapTiles © OpenStreetMap
                   </p>
@@ -604,10 +599,10 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
           <div>
             {secure && (
               <div style={cardStyle}>
-                <h3 style={sectionTitle}>🔗 Social Media Verification</h3>
+                <h3 style={sectionTitle}>Social Media Verification</h3>
                 <p
                   style={{
-                    color: "rgba(255,255,255,0.5)",
+                    color: "#5d5163",
                     fontSize: "13px",
                     marginBottom: 14,
                     lineHeight: 1.5,
@@ -634,8 +629,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             )}
 
             <div style={cardStyle}>
-              <h3 style={sectionTitle}>✅ Confirm Before Submitting</h3>
-              <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginBottom: 14 }}>
+              <h3 style={sectionTitle}>Confirm Before Submitting</h3>
+              <p style={{ color: "#5d5163", fontSize: "13px", marginBottom: 14 }}>
                 Please read and confirm each of the following:
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -670,8 +665,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
 
             <div
               style={{
-                background: "rgba(10,10,30,0.6)",
-                border: "1px solid rgba(255,255,255,0.06)",
+                background: "rgba(251,244,227,0.6)",
+                border: "2px solid #241c2b",
                 borderRadius: "1rem",
                 padding: "14px 16px",
                 marginBottom: 14,
@@ -679,25 +674,22 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             >
               <p
                 style={{
-                  color: "rgba(255,255,255,0.5)",
+                  color: "#5d5163",
                   fontSize: "12px",
                   margin: 0,
                   lineHeight: 1.6,
                 }}
               >
-                🔒{" "}
-                <strong style={{ color: "rgba(255,255,255,0.65)" }}>
-                  Your submission is recorded.
-                </strong>{" "}
-                We keep your account and the exact time of this submission as a record. This is
-                never shown publicly.
+                🔒 <strong style={{ color: "#241c2b" }}>Your submission is recorded.</strong> We
+                keep your account and the exact time of this submission as a record. This is never
+                shown publicly.
               </p>
             </div>
 
             <div
               style={{
-                background: "rgba(34,211,238,0.06)",
-                border: "1px solid rgba(34,211,238,0.15)",
+                background: "rgba(156,198,230,0.06)",
+                border: "2px solid #241c2b",
                 borderRadius: "1rem",
                 padding: "14px 16px",
                 marginBottom: 14,
@@ -705,7 +697,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             >
               <p
                 style={{
-                  color: "rgba(255,255,255,0.5)",
+                  color: "#5d5163",
                   fontSize: "12px",
                   margin: 0,
                   lineHeight: 1.6,
@@ -724,7 +716,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
               disabled={loading || !verified}
               style={gradientButton(canSubmit && verified && !loading)}
             >
-              {loading ? "Submitting..." : "📍 Submit for Review"}
+              {loading ? "Submitting..." : "Submit for Review"}
             </button>
           </div>
         )}
@@ -737,8 +729,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             </div>
             <h2
               style={{
-                color: "white",
-                fontFamily: "Poppins,sans-serif",
+                color: "#241c2b",
+                fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
                 marginBottom: 8,
                 fontSize: "1.4rem",
@@ -748,17 +740,18 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             </h2>
             <p
               style={{
-                color: "rgba(255,255,255,0.6)",
+                color: "#241c2b",
                 fontSize: "13px",
                 marginBottom: 6,
                 lineHeight: 1.6,
               }}
             >
-              <strong style={{ color: "white" }}>{form.name}</strong> has been submitted for review.
+              <strong style={{ color: "#241c2b" }}>{form.name}</strong> has been submitted for
+              review.
             </p>
             <p
               style={{
-                color: "rgba(255,255,255,0.5)",
+                color: "#5d5163",
                 fontSize: "13px",
                 marginBottom: 20,
                 lineHeight: 1.6,
@@ -770,15 +763,15 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             </p>
             <div
               style={{
-                background: "rgba(34,211,238,0.08)",
-                border: "1px solid rgba(34,211,238,0.2)",
+                background: "rgba(156,198,230,0.08)",
+                border: "2px solid #241c2b",
                 borderRadius: "0.75rem",
                 padding: "10px 16px",
                 marginBottom: 24,
                 display: "inline-block",
               }}
             >
-              <p style={{ color: "#22d3ee", fontWeight: 700, fontSize: "12px", margin: 0 }}>
+              <p style={{ color: "#2f6584", fontWeight: 700, fontSize: "12px", margin: 0 }}>
                 {type?.label} · {form.address}
               </p>
             </div>
@@ -788,7 +781,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 onClick={() => router.push("/")}
                 style={{ ...gradientButton(true), fontSize: "14px" }}
               >
-                🗺️ Back to Map
+                Back to Map
               </button>
               <button
                 type="button"
@@ -798,10 +791,10 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 }}
                 style={{
                   padding: "13px",
-                  background: "rgba(255,255,255,0.05)",
-                  border: "1px solid rgba(255,255,255,0.1)",
+                  background: "#fbf4e3",
+                  border: "2px solid #241c2b",
                   borderRadius: 999,
-                  color: "rgba(255,255,255,0.7)",
+                  color: "#241c2b",
                   fontWeight: 700,
                   fontSize: "14px",
                   cursor: "pointer",

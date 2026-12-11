@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { venueIcon } from "@/lib/venues";
+import { VenueGlyph } from "@/client/components/VenueGlyph";
 
 // The printable check-in card, carried over from the old app's VenueQR.jsx. The QR image is now
 // made on our server (the old one came from Google's retired chart service), and printing the
@@ -44,13 +44,13 @@ export function VenueQrCard({
       <div className="bf-no-print" style={{ textAlign: "center", marginBottom: 24 }}>
         <h1
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
             color: "white",
             fontSize: "1.8rem",
           }}
         >
-          📷 Venue QR Code
+          Venue QR Code
         </h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>
           Print this and display it at your venue
@@ -68,10 +68,12 @@ export function VenueQrCard({
           boxShadow: "0 8px 40px rgba(0,0,0,0.4)",
         }}
       >
-        <div style={{ fontSize: "2rem", marginBottom: 8 }}>{venueIcon(venueType)}</div>
+        <div style={{ fontSize: "2rem", marginBottom: 8 }}>
+          <VenueGlyph type={venueType} />
+        </div>
         <h2
           style={{
-            fontFamily: "Poppins,sans-serif",
+            fontFamily: "'Space Mono', monospace",
             fontWeight: 900,
             color: "#0f172a",
             fontSize: "1.4rem",
@@ -109,7 +111,7 @@ export function VenueQrCard({
               fontWeight: 800,
               fontSize: "1rem",
               margin: "0 0 4px",
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
             }}
           >
             Scan to Check In
@@ -125,7 +127,7 @@ export function VenueQrCard({
               width: 28,
               height: 28,
               borderRadius: "50%",
-              background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+              background: "#22d3ee",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -136,7 +138,7 @@ export function VenueQrCard({
           </div>
           <span
             style={{
-              fontFamily: "Poppins,sans-serif",
+              fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
               color: "#0f172a",
               fontSize: "1rem",
@@ -219,7 +221,7 @@ export function VenueQrCard({
                   fontWeight: 800,
                   fontSize: "1.1rem",
                   margin: "0 0 2px",
-                  fontFamily: "Poppins,sans-serif",
+                  fontFamily: "'Space Mono', monospace",
                 }}
               >
                 {pts}

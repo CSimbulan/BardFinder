@@ -64,7 +64,7 @@ test.describe("standing at the Horseshoe", () => {
   }) => {
     // An admin, so the show they put on needs no venue's yes.
     await devSignIn(page, { admin: true });
-    await expect(page.getByText("⭐ 0")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Store, 0 points" })).toBeVisible();
     await showOnNow(page, "v1", "E2E Nearby Night");
     await page.reload();
 
@@ -78,12 +78,12 @@ test.describe("standing at the Horseshoe", () => {
     await expect(screen).toBeHidden();
     // The card doesn't come back for a venue you've checked in at today.
     await expect(nearby).toBeHidden();
-    await expect(page.getByText("⭐ 10")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Store, 10 points" })).toBeVisible();
 
     // Profile: three daily quests, and the 1-week streak.
     await page
       .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Profile" })
+      .getByRole("link", { name: "My Bard" })
       .click();
     const quests = page.getByRole("region", { name: "Quests" });
     await expect(quests.getByRole("listitem")).toHaveCount(3);
@@ -117,7 +117,7 @@ test.describe("on a venue's page", () => {
     await page.getByRole("button", { name: /I'm Here — Check In/ }).click();
     const scanner = page.getByRole("dialog", { name: "Scan Venue QR Code" });
     await expect(scanner.getByText(/check in while the show is on/)).toBeVisible();
-    const useLocation = scanner.getByRole("button", { name: "📍 Use My Location Instead" });
+    const useLocation = scanner.getByRole("button", { name: "Use My Location Instead" });
 
     // Too far away.
     await useLocation.click();
