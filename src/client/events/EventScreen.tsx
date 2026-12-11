@@ -53,52 +53,52 @@ const NOTICES = {
     "This show was cancelled.",
     "rgba(242,178,166,0.15)",
     "rgba(242,178,166,0.4)",
-    "#f2b2a6",
+    "#a3392b",
   ],
   HIDDEN: [
     "An admin took this show down. Only you can see it.",
     "rgba(242,178,166,0.15)",
     "rgba(242,178,166,0.4)",
-    "#f2b2a6",
+    "#a3392b",
   ],
   // The organiser sees the first; whoever answers for the venue sees the second.
   PENDING: [
     "Waiting for the venue to say yes. Only you can see it for now: invite bands meanwhile.",
     "rgba(242,209,132,0.12)",
     "rgba(242,209,132,0.35)",
-    "#f2d184",
+    "#8a6410",
   ],
   REQUEST: [
     "This show wants to go on at your venue. Say yes to list it, or no.",
     "rgba(242,209,132,0.12)",
     "rgba(242,209,132,0.35)",
-    "#f2d184",
+    "#8a6410",
   ],
   DECLINED: [
     "The venue said no. Edit the show to pick another venue, and we'll ask them.",
     "rgba(242,178,166,0.15)",
     "rgba(242,178,166,0.4)",
-    "#f2b2a6",
+    "#a3392b",
   ],
   // Whoever runs the show sees the first; people going see the second.
   DRAFT: [
-    "Unpublished: it's off the listings while you change it. People going see it's on hold.",
+    "Unpublished: it's off the listings while you make fixes. Publish it again when you're done. People going see it's on hold.",
     "rgba(242,209,132,0.12)",
     "rgba(242,209,132,0.35)",
-    "#f2d184",
+    "#8a6410",
   ],
   ON_HOLD: [
     "On hold: the organiser took this show off the listings for now. We'll tell you when it's back.",
     "rgba(242,209,132,0.12)",
     "rgba(242,209,132,0.35)",
-    "#f2d184",
+    "#8a6410",
   ],
   // Only admins can open these.
   REMOVED: [
     "Ticketmaster stopped listing this show, so it's off the app.",
     "rgba(242,178,166,0.15)",
     "rgba(242,178,166,0.4)",
-    "#f2b2a6",
+    "#a3392b",
   ],
 } as const;
 
@@ -650,7 +650,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                   )
                 : change(
                     () => unpublishEvent({ variables: { id } }),
-                    "Unpublished. People going see it's on hold",
+                    "Unpublished. Make your fixes, then publish again",
                   )
             }
             style={{
@@ -666,7 +666,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               cursor: "pointer",
             }}
           >
-            {event.status === "DRAFT" ? "Publish Show" : "Unpublish to Change"}
+            {event.status === "DRAFT" ? "Publish Show" : "Unpublish to Make Fixes"}
           </button>
         )}
 

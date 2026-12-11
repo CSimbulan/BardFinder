@@ -93,12 +93,12 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "E2E Jazz Jam 2" })).toBeVisible();
   await expect(page.getByText("Free", { exact: true })).toBeVisible();
 
-  // Unpublish it to change it, then put it back.
-  await page.getByRole("button", { name: "Unpublish to Change" }).click();
+  // Unpublish it to make fixes, then put it back.
+  await page.getByRole("button", { name: "Unpublish to Make Fixes" }).click();
   await expect(page.getByText(/^Unpublished: it's off the listings/)).toBeVisible();
   await page.getByRole("button", { name: "Publish Show" }).click();
   await expect(page.getByText(/^Published ✓/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Unpublish to Change" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unpublish to Make Fixes" })).toBeVisible();
 
   // It's on Discover for everyone.
   const card = await findShow(page, "E2E Jazz Jam 2");
