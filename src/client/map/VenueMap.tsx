@@ -54,6 +54,8 @@ const HOUSE = "#f6d7c2";
 const FOG_RGB = "214, 211, 219";
 const FOG_OPACITY = 0.82;
 const FOG = `rgba(${FOG_RGB}, ${FOG_OPACITY})`;
+// Outer space round BardFinder's square planet.
+const SPACE = "#1d1830";
 const RADAR_RING = "#eea6bd";
 /** The colour circle round every venue, and the wider one round tonight's shows (metres). */
 const LIVELY_M = 220;
@@ -87,6 +89,154 @@ const PASTEL: ExpressionSpecification = [
     "#c9e7d2",
   ],
 ];
+/** BardFinder's area on each map, once the venues are in. */
+const AREA = new WeakMap<
+  maplibregl.Map,
+  { west: number; east: number; south: number; north: number }
+>();
+const ISLAND = new WeakMap<maplibregl.Map, SVGSVGElement>();
+
+// The rocky underside hanging below the square, as fractions of the front edge's width (x) and
+// the island's depth (y): stepped ledges down to a point, like a floating chunk of earth.
+const ROCK: [number, number][] = [
+  [0, 0],
+  [-0.015, 0.1],
+  [0.03, 0.13],
+  [0.045, 0.27],
+  [0.11, 0.3],
+  [0.12, 0.46],
+  [0.22, 0.5],
+  [0.24, 0.66],
+  [0.34, 0.7],
+  [0.37, 0.84],
+  [0.45, 0.88],
+  [0.5, 1],
+  [0.56, 0.86],
+  [0.63, 0.83],
+  [0.65, 0.68],
+  [0.76, 0.64],
+  [0.79, 0.48],
+  [0.88, 0.44],
+  [0.9, 0.29],
+  [0.96, 0.25],
+  [0.97, 0.12],
+  [1.015, 0.09],
+  [1, 0],
+];
+// Cracks: short zigzags down the rock face.
+const CRACKS: [number, number][][] = [
+  [
+    [0.2, 0.08],
+    [0.23, 0.2],
+    [0.2, 0.3],
+    [0.24, 0.42],
+  ],
+  [
+    [0.52, 0.12],
+    [0.49, 0.3],
+    [0.54, 0.44],
+    [0.5, 0.62],
+    [0.53, 0.78],
+  ],
+  [
+    [0.78, 0.1],
+    [0.75, 0.22],
+    [0.8, 0.34],
+  ],
+  [
+    [0.36, 0.5],
+    [0.4, 0.6],
+    [0.37, 0.7],
+  ],
+];
+// Earth layers from the top down: grass lip, soil, clay, then stone.
+const STRATA: [number, string][] = [
+  [0.06, "#a6d9b9"],
+  [0.3, "#b98a63"],
+  [0.55, "#9a6e52"],
+  [1.01, "#7d7290"],
+];
+
+/** Draw (or move) the floating-earth underside under the square's front edge. */
+function drawIsland(map: maplibregl.Map) {
+  const area = AREA.get(map);
+  if (!area) return;
+  let svg = ISLAND.get(map);
+  if (!svg) {
+    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    Object.assign(svg.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      pointerEvents: "none",
+      overflow: "visible",
+    });
+    // Over the map picture, under the pins and your bard.
+    map.getCanvas().after(svg);
+    ISLAND.set(map, svg);
+  }
+  const l = map.project([area.west, area.south]);
+  const r = map.project([area.east, area.south]);
+  const w = r.x - l.x;
+  const d = w * 0.5;
+  const at = ([x, y]: [number, number]) =>
+    `${(l.x + x * w).toFixed(1)},${(l.y + (r.y - l.y) * x + y * d).toFixed(1)}`;
+  const outline = ROCK.map(at).join(" ");
+  const bands = STRATA.map(([to, colour], i) => {
+    const from = i === 0 ? 0 : STRATA[i - 1]![0];
+    return `<rect x="${l.x - w}" y="${l.y + from * d}" width="${w * 3}" height="${(to - from) * d + 1}" fill="${colour}"/>`;
+  }).join("");
+  const cracks = CRACKS.map(
+    (c) =>
+      `<polyline points="${c.map(at).join(" ")}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+  ).join("");
+  svg.innerHTML =
+    `<defs><clipPath id="bf-rock"><polygon points="${outline}"/></clipPath></defs>` +
+    `<g clip-path="url(#bf-rock)">${bands}${cracks}</g>` +
+    `<polygon points="${outline}" fill="none" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+}
+
+/** One tile of night sky: dark space with a scatter of small stars, a few twinkly ones. */
+function starField() {
+  const size = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  g.fillStyle = SPACE;
+  g.fillRect(0, 0, size, size);
+  let seed = 11;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  for (let n = 0; n < 46; n++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const big = rand() < 0.12;
+    g.fillStyle = rand() < 0.2 ? "#f2d184" : "#fbf4e3";
+    g.globalAlpha = big ? 1 : 0.5 + rand() * 0.5;
+    if (big) {
+      // A little four-point sparkle.
+      g.beginPath();
+      g.moveTo(x, y - 6);
+      g.lineTo(x + 1.6, y - 1.6);
+      g.lineTo(x + 6, y);
+      g.lineTo(x + 1.6, y + 1.6);
+      g.lineTo(x, y + 6);
+      g.lineTo(x - 1.6, y + 1.6);
+      g.lineTo(x - 6, y);
+      g.lineTo(x - 1.6, y - 1.6);
+      g.closePath();
+      g.fill();
+    } else {
+      g.beginPath();
+      g.arc(x, y, rand() < 0.3 ? 1.8 : 1.1, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  return g.getImageData(0, 0, size, size);
+}
+
 /**
  * The radar, drawn once as a picture laid over the map: grey fog with soft clear pools round the
  * venues (wider round tonight's shows), plus a dashed ring round tonight's. One picture is far
@@ -136,13 +286,23 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   }
-  for (const id of ["fog", "fog-outer"]) {
+  for (const id of ["fog", "space", "space-edge", "coming-soon"]) {
     if (map.getLayer(id)) map.removeLayer(id);
+  }
+  for (const id of ["fog", "space", "coming-soon"]) {
     if (map.getSource(id)) map.removeSource(id);
   }
-  // The same fog everywhere past the picture's edge, so there's no box: the world with the
-  // picture's area cut out.
-  map.addSource("fog-outer", {
+  // BardFinder's area is a square planet floating in space: everything past its edge is night
+  // sky with stars, and a note that more areas are coming.
+  const edge = [
+    [west, south],
+    [west, north],
+    [east, north],
+    [east, south],
+    [west, south],
+  ];
+  if (!map.hasImage("stars")) map.addImage("stars", starField(), { pixelRatio: 2 });
+  map.addSource("space", {
     type: "geojson",
     data: {
       type: "Feature",
@@ -157,30 +317,72 @@ function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) 
             [-179, 85],
             [-179, -85],
           ],
-          [
-            [west, south],
-            [west, north],
-            [east, north],
-            [east, south],
-            [west, south],
-          ],
+          edge,
         ],
       },
     },
   });
   map.addLayer(
     {
-      id: "fog-outer",
+      id: "space",
       type: "fill",
-      source: "fog-outer",
-      paint: {
-        "fill-color": `rgb(${FOG_RGB})`,
-        "fill-opacity": FOG_OPACITY,
-        "fill-antialias": false,
-      },
+      source: "space",
+      // A repeating star field: the same size on screen at every zoom.
+      paint: { "fill-pattern": "stars", "fill-antialias": false },
     },
-    "radar-ring",
+    "live",
   );
+  map.addLayer(
+    {
+      id: "space-edge",
+      type: "line",
+      source: "space",
+      paint: { "line-color": INK, "line-width": 5 },
+    },
+    "live",
+  );
+  // "More areas coming soon", out in the empty space on each side.
+  const midX = (west + east) / 2;
+  const midY = (south + north) / 2;
+  const note = (x: number, y: number) => ({
+    type: "Feature" as const,
+    properties: {},
+    geometry: { type: "Point" as const, coordinates: [x, y] },
+  });
+  map.addSource("coming-soon", {
+    type: "geojson",
+    data: {
+      type: "FeatureCollection",
+      features: [note(midX, north + 0.07), note(west - 0.12, midY), note(east + 0.12, midY)],
+    },
+  });
+  map.addLayer({
+    id: "coming-soon",
+    type: "symbol",
+    source: "coming-soon",
+    layout: {
+      "text-field": "MORE AREAS\nCOMING SOON",
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 16,
+      "text-letter-spacing": 0.15,
+      "text-allow-overlap": true,
+    },
+    paint: { "text-color": "#f2d184", "text-halo-color": SPACE, "text-halo-width": 2 },
+  });
+  // Street names only on the planet, not floating in space.
+  map.setFilter("street-names", [
+    "all",
+    ROADS,
+    ["within", { type: "Polygon", coordinates: [edge] }],
+  ] as ExpressionSpecification);
+  AREA.set(map, { west, east, south, north });
+  drawIsland(map);
+  // Keep the camera near the planet, so the map doesn't load streets far outside it.
+  const spread = 0.5;
+  map.setMaxBounds([
+    [west - spread, south - spread],
+    [east + spread, north + spread],
+  ]);
   map.addSource("fog", {
     type: "canvas",
     canvas,
@@ -858,6 +1060,7 @@ export default function VenueMap({
     map.on("movestart", pause);
     map.on("moveend", animate);
     map.on("move", lift);
+    map.on("move", () => drawIsland(map));
     map.on("rotate", () => onBearingRef.current(-map.getBearing()));
     map.on("styleimagemissing", (e) => {
       if (e.id === "tree" && !map.hasImage("tree"))
