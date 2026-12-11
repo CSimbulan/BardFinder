@@ -287,7 +287,7 @@ export function BottomSheet({
               </div>
               {venue.address && (
                 <p style={{ color: "#5d5163", fontSize: "12px", margin: "0 0 2px" }}>
-                  📍 {venue.address}
+                  {venue.address}
                 </p>
               )}
               {venue.phone && (
@@ -333,7 +333,7 @@ export function BottomSheet({
                 style={{
                   flex: 1,
                   padding: "13px 10px",
-                  background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
+                  background: "#b9a6e3",
                   border: "none",
                   borderRadius: "1rem",
                   color: "#241c2b",
@@ -348,7 +348,7 @@ export function BottomSheet({
                   fontFamily: "'Space Mono', monospace",
                 }}
               >
-                📷 Check In · +{venue.points} pts
+                Check In · +{venue.points} pts
               </button>
             )}
             <Link
@@ -356,7 +356,7 @@ export function BottomSheet({
               style={{
                 flex: 1,
                 padding: "13px 10px",
-                background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+                background: "#9cc6e6",
                 borderRadius: "1rem",
                 color: "#241c2b",
                 fontWeight: 800,
@@ -367,7 +367,7 @@ export function BottomSheet({
                 textDecoration: "none",
               }}
             >
-              🎵 View Venue
+              View Venue
             </Link>
           </div>
 
@@ -413,7 +413,7 @@ export function BottomSheet({
                 textDecoration: "none",
               }}
             >
-              🌐 Visit Website →
+              Visit Website →
             </a>
           )}
 

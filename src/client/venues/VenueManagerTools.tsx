@@ -111,7 +111,7 @@ export function VenueManagerTools({ venue }: { venue: OwnerVenue }) {
           }}
         >
           <span style={{ flex: "1 1 160px" }}>
-            ⏳ Waiting for {pending.to?.playerName ?? "a player"}{" "}
+            Waiting for {pending.to?.playerName ?? "a player"}{" "}
             <span style={{ color: "#5d5163" }}>{accountText(pending.toAccount)}</span>
           </span>
           <button

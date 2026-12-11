@@ -145,9 +145,7 @@ function XPBar({
             height: "100%",
             borderRadius: 999,
             width: `${Math.min(width, 100)}%`,
-            background: leveledUp
-              ? "linear-gradient(90deg,#f2d184,#efb187)"
-              : "linear-gradient(90deg,#9cc6e6,#b9a6e3)",
+            background: leveledUp ? "#f2d184" : "#9cc6e6",
             boxShadow: leveledUp
               ? "0 0 12px rgba(242,209,132,0.6)"
               : "0 0 12px rgba(156,198,230,0.5)",
@@ -315,7 +313,7 @@ export function CheckInReward({
             width: 90,
             height: 90,
             borderRadius: "50%",
-            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+            background: "#9cc6e6",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -383,7 +381,7 @@ export function CheckInReward({
                 fontSize: "3rem",
                 fontFamily: "'Space Mono', monospace",
                 fontWeight: 900,
-                background: "linear-gradient(135deg,#f2d184,#efb187)",
+                background: "#f2d184",
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
                 WebkitTextFillColor: "transparent",
@@ -422,7 +420,7 @@ export function CheckInReward({
                 margin: 0,
               }}
             >
-              🎉 LEVEL UP! → {level}
+              LEVEL UP! → {level}
               {coinsEarned > 0 && (
                 <span style={{ color: "#5a4a94", marginLeft: 10, whiteSpace: "nowrap" }}>
                   +{coinsEarned} 💎
@@ -456,7 +454,7 @@ export function CheckInReward({
           style={{
             width: "100%",
             padding: "14px",
-            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+            background: "#9cc6e6",
             border: "none",
             borderRadius: 999,
             color: "#241c2b",

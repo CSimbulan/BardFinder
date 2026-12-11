@@ -294,7 +294,7 @@ export function DailyQuests() {
                     disabled={claiming !== null}
                     aria-label={`Complete ${q.title}`}
                     style={{
-                      background: "linear-gradient(135deg,#f2d184,#efb187)",
+                      background: "#f2d184",
                       border: "none",
                       borderRadius: 999,
                       padding: "3px 10px",
@@ -333,7 +333,7 @@ export function DailyQuests() {
   );
 }
 
-/** "🔥 3 weeks streak" beside the level bar; nothing until there's a streak. */
+/** "3 weeks streak" beside the level bar; nothing until there's a streak. */
 export function StreakBadge() {
   const { data } = useQuery(DAILY_QUESTS_QUERY, { fetchPolicy: "cache-only" });
   const streak = data?.me?.profile?.weekStreak ?? 0;

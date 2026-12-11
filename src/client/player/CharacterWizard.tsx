@@ -24,7 +24,7 @@ const LAST_STEP = STEPS.length - 1;
 const nextButton: CSSProperties = {
   flex: 2,
   padding: "13px",
-  background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+  background: "#9cc6e6",
   border: "none",
   borderRadius: 999,
   color: "#241c2b",
@@ -197,8 +197,8 @@ export function CharacterWizard() {
                   lineHeight: 1.5,
                 }}
               >
-                🔒 Email and real name are never shown. Friends connect via your display name or
-                friend code.
+                Email and real name are never shown. Friends connect via your display name or friend
+                code.
               </p>
             </div>
           </form>
@@ -276,7 +276,7 @@ export function CharacterWizard() {
               disabled={saving || !canSave}
               style={{ ...nextButton, opacity: canSave ? 1 : 0.4 }}
             >
-              {saving ? "Creating..." : "🎵 Enter BardFinder"}
+              {saving ? "Creating..." : "Enter BardFinder"}
             </button>
           )}
         </div>

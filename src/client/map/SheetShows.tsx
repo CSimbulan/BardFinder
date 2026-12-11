@@ -132,7 +132,7 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
                 flexShrink: 0,
               }}
             >
-              {priceText(e, "🆓 Free")}
+              {priceText(e, "Free")}
             </span>
           </div>
         ))}
@@ -208,7 +208,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
+                background: "#b9a6e3",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -249,10 +249,10 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
           >
             {(
               [
-                ["🕐 Doors", e.doorsAt ? showTime(e.doorsAt) : "TBA"],
-                ["🎵 Show", showTime(e.startsAt)],
-                ["🎟️ Tickets", priceText(e, "Free")],
-                ["🎭 Genre", mainGenre(e) ? genreLabel(mainGenre(e)!) : "Live Music"],
+                ["Doors", e.doorsAt ? showTime(e.doorsAt) : "TBA"],
+                ["Show", showTime(e.startsAt)],
+                ["Tickets", priceText(e, "Free")],
+                ["Genre", mainGenre(e) ? genreLabel(mainGenre(e)!) : "Live Music"],
               ] as const
             ).map(([label, value]) => (
               <div
@@ -297,7 +297,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 rel="noreferrer"
                 style={linkButton("rgba(242,209,132,0.1)", "rgba(242,209,132,0.25)", "#f2d184")}
               >
-                🎟️ Buy Tickets
+                Buy Tickets
               </a>
             )}
             {e.links.spotify && (
@@ -307,7 +307,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 rel="noreferrer"
                 style={linkButton("rgba(30,215,96,0.1)", "rgba(30,215,96,0.25)", "#1ed760")}
               >
-                🎧 Listen on Spotify
+                Listen on Spotify
               </a>
             )}
             {e.links.instagram && (
@@ -317,7 +317,7 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                 rel="noreferrer"
                 style={linkButton("rgba(225,48,108,0.1)", "rgba(225,48,108,0.25)", "#e1306c")}
               >
-                📸 Artist Instagram
+                Artist Instagram
               </a>
             )}
           </div>

@@ -182,7 +182,7 @@ function InviteArtists({
   return (
     <section style={cardStyle} aria-labelledby={`invite-title-${eventId}`}>
       <h2 id={`invite-title-${eventId}`} style={smallTitle}>
-        🎸 INVITE ARTISTS
+        INVITE ARTISTS
       </h2>
       <label htmlFor="artist-search" style={{ ...smallTitle, display: "block", margin: "0 0 6px" }}>
         SEARCH BY NAME
@@ -232,7 +232,7 @@ function InviteArtists({
                 type="button"
                 disabled={full && status !== "REQUESTED"}
                 onClick={() => onInvite(artist.id, artist.name, artist.mine)}
-                style={pill("linear-gradient(135deg,#9cc6e6,#b9a6e3)", "#241c2b")}
+                style={pill("#9cc6e6", "#241c2b")}
               >
                 {status === "REQUESTED" ? "Approve" : artist.mine ? "Add Me" : "Invite"}
               </button>
@@ -285,7 +285,7 @@ export function LineupScreen({ id }: { id: string }) {
   if (loading && !data) {
     return (
       <>
-        <PageHeader title="🎸 Lineup" />
+        <PageHeader title="Lineup" />
         <div style={{ padding: "1rem", maxWidth: 600, margin: "0 auto" }}>
           <EventCardSkeleton />
         </div>
@@ -296,7 +296,7 @@ export function LineupScreen({ id }: { id: string }) {
   if (!event || !event.canManageLineup) {
     return (
       <>
-        <PageHeader title="🎸 Lineup" />
+        <PageHeader title="Lineup" />
         <div style={{ padding: "1rem", maxWidth: 600, margin: "0 auto" }}>
           <div style={{ ...cardStyle, textAlign: "center" }}>
             <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 12px" }}>
@@ -319,7 +319,7 @@ export function LineupScreen({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title="🎸 Lineup" subtitle={event.title} />
+      <PageHeader title="Lineup" subtitle={event.title} />
       <div
         className="page-enter"
         style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}
@@ -364,7 +364,7 @@ export function LineupScreen({ id }: { id: string }) {
                 }
                 style={pill("rgba(242,209,132,0.15)", "#f2d184", "1px solid rgba(242,209,132,0.3)")}
               >
-                📋 Copy
+                Copy
               </button>
               <button
                 type="button"
@@ -393,7 +393,7 @@ export function LineupScreen({ id }: { id: string }) {
         {requests.length > 0 && (
           <section style={cardStyle} aria-labelledby="requests-title">
             <h2 id="requests-title" style={smallTitle}>
-              📨 ASKING TO JOIN ({requests.length})
+              ASKING TO JOIN ({requests.length})
             </h2>
             {requests.map((slot) => (
               <div key={slot.id} style={rowStyle}>
@@ -435,7 +435,7 @@ export function LineupScreen({ id }: { id: string }) {
         {/* The running order */}
         <section style={cardStyle} aria-labelledby="lineup-title">
           <h2 id="lineup-title" style={smallTitle}>
-            🎤 RUNNING ORDER ({lineup.length})
+            RUNNING ORDER ({lineup.length})
           </h2>
           {lineup.length === 0 && (
             <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
@@ -504,7 +504,7 @@ export function LineupScreen({ id }: { id: string }) {
                     onClick={() => setEditingTime(editingTime === slot.id ? null : slot.id)}
                     style={quietPill}
                   >
-                    🕐 Set Time
+                    Set Time
                   </button>
                   <button
                     type="button"

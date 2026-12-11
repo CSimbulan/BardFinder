@@ -9,7 +9,7 @@ test("imported shows send people to Ticketmaster for tickets, at venues the impo
 }) => {
   await devSignIn(page);
   await page.goto("/artist/Northern%20Static");
-  await expect(page.getByRole("link", { name: "🎟️ Tickets on Ticketmaster" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Tickets on Ticketmaster" })).toHaveAttribute(
     "href",
     "https://www.ticketmaster.ca/event/vvG1sample01",
   );

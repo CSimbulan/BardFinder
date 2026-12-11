@@ -82,7 +82,7 @@ export function NearbyCheckIn({
             width: 48,
             height: 48,
             borderRadius: "50%",
-            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+            background: "#9cc6e6",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -136,7 +136,7 @@ export function NearbyCheckIn({
           style={{
             flex: 2,
             padding: "11px",
-            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+            background: "#9cc6e6",
             border: "none",
             borderRadius: "1rem",
             color: "#241c2b",

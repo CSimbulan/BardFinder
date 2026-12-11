@@ -25,9 +25,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
     >
       {title}
     </h2>
-    <div style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.8 }}>
-      {children}
-    </div>
+    <div style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.8 }}>{children}</div>
   </div>
 );
 

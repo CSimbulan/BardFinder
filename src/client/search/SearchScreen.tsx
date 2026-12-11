@@ -152,7 +152,7 @@ export function SearchScreen() {
 
   return (
     <>
-      <PageHeader title="🔍 Search" subtitle="Venues, shows and artists" />
+      <PageHeader title="Search" subtitle="Venues, shows and artists" />
       <div
         className="page-enter"
         style={{ padding: "1rem 1rem 6rem", maxWidth: 700, margin: "0 auto" }}
@@ -292,7 +292,7 @@ export function SearchScreen() {
           <Section id="venues-title" title="VENUES" count={venues.length} max={SEARCH_VENUES_MAX}>
             {venues.map((v) => (
               <Link key={v.id} href={`/venue/${v.id}`} style={resultRow}>
-                <Initial background="linear-gradient(135deg,#b9a6e3,#eea6bd)">
+                <Initial background="#b9a6e3">
                   <VenueGlyph type={v.venueType} />
                 </Initial>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -345,7 +345,7 @@ export function SearchScreen() {
           >
             {artists.map((a) => (
               <Link key={a.id} href={`/artists/${a.id}`} style={resultRow}>
-                <Initial background="linear-gradient(135deg,#b9a6e3,#eea6bd)">🎤</Initial>
+                <Initial background="#b9a6e3">🎤</Initial>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p
                     style={{
@@ -479,7 +479,7 @@ function Recommended({ suggestions, filter }: { suggestions: Suggestions; filter
       }}
     >
       <h2 id="recommended-title" style={{ ...sectionTitle, color: "#5a4a94", margin: 0 }}>
-        ✨ RECOMMENDED THIS WEEK
+        RECOMMENDED THIS WEEK
       </h2>
       {events.length > 0 && (
         <>

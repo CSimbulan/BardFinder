@@ -504,9 +504,9 @@ function ApplyDialog({ slot, onClose }: { slot: Slot | null; onClose: () => void
 }
 
 const REQUEST_STATUS: Record<string, string> = {
-  PENDING: "🎸 Request Sent · Waiting",
-  APPROVED: "✅ Request Approved",
-  DECLINED: "🎸 Request to Play",
+  PENDING: "Request Sent · Waiting",
+  APPROVED: "Request Approved",
+  DECLINED: "Request to Play",
 };
 
 /** Open slots, Request to Play, the claim link and the dashboard link. */
@@ -538,7 +538,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
               margin: "0 0 12px",
             }}
           >
-            📋 OPEN SLOTS
+            OPEN SLOTS
           </h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {venue.openSlots.map((slot) => (
@@ -599,7 +599,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                         cursor: "pointer",
                       }}
                     >
-                      🎸 Apply
+                      Apply
                     </button>
                   ))}
               </div>
@@ -624,7 +624,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
               textDecoration: "none",
             }}
           >
-            🎛️ Venue Dashboard
+            Venue Dashboard
           </Link>
         ) : (
           <button
@@ -644,7 +644,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
               opacity: waiting ? 0.8 : 1,
             }}
           >
-            {requestStatus ? REQUEST_STATUS[requestStatus] : "🎸 Request to Play"}
+            {requestStatus ? REQUEST_STATUS[requestStatus] : "Request to Play"}
           </button>
         )}
 
@@ -658,7 +658,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                 margin: 0,
               }}
             >
-              🏷️ Your claim on this venue is waiting for review.
+              Your claim on this venue is waiting for review.
             </p>
           ) : (
             <button
@@ -674,7 +674,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
                 padding: 4,
               }}
             >
-              🏷️ Run this venue? Claim it
+              Run this venue? Claim it
             </button>
           ))}
       </div>

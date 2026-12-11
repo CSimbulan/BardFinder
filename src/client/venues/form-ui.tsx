@@ -52,7 +52,7 @@ export function gradientButton(enabled: boolean): CSSProperties {
   return {
     width: "100%",
     padding: "13px",
-    background: enabled ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(36,28,43,0.1)",
+    background: enabled ? "#9cc6e6" : "rgba(36,28,43,0.1)",
     border: "none",
     borderRadius: 999,
     color: "#241c2b",

@@ -186,7 +186,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
   return (
     <>
       <PageHeader
-        title="📍 Add Venue"
+        title="Add Venue"
         onBack={step > 0 && step < 3 ? () => go(step - 1) : undefined}
       />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 560, margin: "0 auto" }}>
@@ -199,7 +199,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
               fontSize: "1.8rem",
             }}
           >
-            📍 Add Your Venue
+            Add Your Venue
           </h1>
           <p style={{ color: "#5d5163", fontSize: "13px" }}>
             Bars, parks, pop-ups, house shows — all welcome
@@ -231,8 +231,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     alignItems: "center",
                     justifyContent: "center",
                     color: "#241c2b",
-                    background:
-                      step >= i ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(36,28,43,0.1)",
+                    background: step >= i ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                     border: `2px solid ${step >= i ? "#9cc6e6" : "rgba(36,28,43,0.15)"}`,
                   }}
                 >
@@ -462,7 +461,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                   label="ADDRESS *"
                   hint={
                     form.venueType === "house_show"
-                      ? "🔒 Exact address won't be shown publicly — only the neighbourhood pin"
+                      ? "Exact address won't be shown publicly — only the neighbourhood pin"
                       : undefined
                   }
                 >
@@ -600,7 +599,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
           <div>
             {secure && (
               <div style={cardStyle}>
-                <h3 style={sectionTitle}>🔗 Social Media Verification</h3>
+                <h3 style={sectionTitle}>Social Media Verification</h3>
                 <p
                   style={{
                     color: "#5d5163",
@@ -630,7 +629,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
             )}
 
             <div style={cardStyle}>
-              <h3 style={sectionTitle}>✅ Confirm Before Submitting</h3>
+              <h3 style={sectionTitle}>Confirm Before Submitting</h3>
               <p style={{ color: "#5d5163", fontSize: "13px", marginBottom: 14 }}>
                 Please read and confirm each of the following:
               </p>
@@ -717,7 +716,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
               disabled={loading || !verified}
               style={gradientButton(canSubmit && verified && !loading)}
             >
-              {loading ? "Submitting..." : "📍 Submit for Review"}
+              {loading ? "Submitting..." : "Submit for Review"}
             </button>
           </div>
         )}
@@ -782,7 +781,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 onClick={() => router.push("/")}
                 style={{ ...gradientButton(true), fontSize: "14px" }}
               >
-                🗺️ Back to Map
+                Back to Map
               </button>
               <button
                 type="button"

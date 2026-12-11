@@ -76,9 +76,9 @@ export function MyEventsScreen() {
   const myEvents = data?.myCreatedEvents ?? [];
 
   const tabs: [Tab, string][] = [
-    ["going", `✅ Going (${upcomingRSVPs.length})`],
-    ["managing", `🎤 My Shows (${myEvents.length})`],
-    ["past", `📅 Past (${pastRSVPs.length})`],
+    ["going", `Going (${upcomingRSVPs.length})`],
+    ["managing", `My Shows (${myEvents.length})`],
+    ["past", `Past (${pastRSVPs.length})`],
   ];
 
   return (
@@ -109,7 +109,7 @@ export function MyEventsScreen() {
             margin: "0 0 4px",
           }}
         >
-          🎵 My Events
+          My Events
         </h1>
         <p style={{ color: "#5d5163", fontSize: "11px" }}>Pull down to refresh</p>
       </div>
@@ -131,8 +131,7 @@ export function MyEventsScreen() {
               fontSize: "11px",
               border: "1px solid",
               cursor: "pointer",
-              background:
-                tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+              background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.6)",
               color: tab === t ? "#241c2b" : "#5d5163",
               borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
             }}
@@ -168,7 +167,7 @@ export function MyEventsScreen() {
               type="button"
               onClick={() => router.push("/discover")}
               style={{
-                background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+                background: "#9cc6e6",
                 border: "none",
                 borderRadius: 999,
                 padding: "11px 22px",
@@ -208,7 +207,7 @@ export function MyEventsScreen() {
                     {cancelled && <span style={CANCELLED_BADGE}>CANCELLED</span>}
                     {onHold && <span style={ON_HOLD_BADGE}>ON HOLD</span>}
                     {tonight && !cancelled && !onHold && (
-                      <span style={badge("linear-gradient(135deg,#f2d184,#efb187)")}>TONIGHT</span>
+                      <span style={badge("#f2d184")}>TONIGHT</span>
                     )}
                     <Link
                       href={headlinerPath(e)}
@@ -276,7 +275,7 @@ export function MyEventsScreen() {
                       width: "100%",
                       marginTop: 10,
                       padding: "11px",
-                      background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
+                      background: "#b9a6e3",
                       border: "none",
                       borderRadius: 999,
                       color: "#241c2b",
@@ -290,7 +289,7 @@ export function MyEventsScreen() {
                       boxShadow: "0 4px 20px rgba(185,166,227,0.4)",
                     }}
                   >
-                    📷 I&apos;m Here — Scan QR to Check In
+                    I&apos;m Here — Scan QR to Check In
                   </button>
                 )}
               </div>
@@ -307,7 +306,7 @@ export function MyEventsScreen() {
             style={{
               width: "100%",
               padding: "13px",
-              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+              background: "#9cc6e6",
               border: "none",
               borderRadius: 999,
               color: "#241c2b",
@@ -372,7 +371,7 @@ export function MyEventsScreen() {
                         style={{
                           flex: 1,
                           padding: "9px",
-                          background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+                          background: "#9cc6e6",
                           border: "none",
                           borderRadius: 999,
                           color: "#241c2b",

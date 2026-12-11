@@ -380,6 +380,7 @@ export function EventCard({
               <i />
             </span>
           )}
+          {tonight && <span className="sr-only">Tonight </span>}
           {showTime(e.startsAt)}
           {!tonight && <span style={{ display: "block", fontSize: 9 }}>{showDay(e.startsAt)}</span>}
         </span>

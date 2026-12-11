@@ -136,9 +136,7 @@ export function CustomiseLook({
                   fontWeight: 700,
                   border: "1px solid",
                   cursor: "pointer",
-                  background: on
-                    ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)"
-                    : "rgba(36,28,43,0.05)",
+                  background: on ? "#9cc6e6" : "rgba(36,28,43,0.05)",
                   color: on ? "#241c2b" : "#5d5163",
                   borderColor: on ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                   transition: "all 0.15s",

@@ -44,7 +44,7 @@ function VisitHistory({ visits }: { visits: number }) {
           width: 44,
           height: 44,
           borderRadius: "50%",
-          background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+          background: "#9cc6e6",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -188,7 +188,7 @@ function HoursCard({ venue }: { venue: VenueDetails }) {
                 textDecoration: "none",
               }}
             >
-              🌐 Website
+              Website
             </a>
           )}
           {instagramUrl && (
@@ -212,7 +212,7 @@ function HoursCard({ venue }: { venue: VenueDetails }) {
                 textDecoration: "none",
               }}
             >
-              📸 Instagram
+              Instagram
             </a>
           )}
         </div>
@@ -270,29 +270,35 @@ export function VenueScreen({ id }: { id: string }) {
       <div
         style={{
           position: "relative",
-          height: 160,
-          background: "linear-gradient(135deg, #22d3ee22, rgba(251,244,227,0.9))",
-          borderBottom: "1px solid #22d3ee30",
+          minHeight: 120,
+          margin: "14px 14px 0",
+          background: "#fbf4e3",
+          border: "2.5px solid #241c2b",
+          borderRadius: 12,
+          boxShadow: "0 3px 0 #241c2b",
           display: "flex",
           alignItems: "flex-end",
-          padding: "0 1rem 16px",
+          padding: "14px",
           overflow: "hidden",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            opacity: 0.04,
-            backgroundImage:
-              "repeating-linear-gradient(45deg,rgba(36,28,43,0.08) 0,rgba(36,28,43,0.08) 1px,transparent 0,transparent 50%)",
-            backgroundSize: "20px 20px",
-          }}
-        />
         <div style={{ position: "relative" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <span style={{ fontSize: "2rem" }}>
-              <VenueGlyph type={venue.venueType} />
+            <span
+              style={{
+                width: 52,
+                height: 52,
+                flexShrink: 0,
+                borderRadius: "50%",
+                background: liveTonight ? "#f2d184" : "#9cc6e6",
+                border: "2.5px solid #241c2b",
+                boxShadow: "0 3px 0 #241c2b",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <VenueGlyph type={venue.venueType} size={26} />
             </span>
             <div>
               <h2
@@ -308,7 +314,7 @@ export function VenueScreen({ id }: { id: string }) {
                 {venue.name}
               </h2>
               {venue.address && (
-                <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>📍 {venue.address}</p>
+                <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>{venue.address}</p>
               )}
               {venue.owner && (
                 <div
@@ -341,7 +347,7 @@ export function VenueScreen({ id }: { id: string }) {
                     color: "#8a6410",
                   }}
                 >
-                  🔥 Live Tonight
+                  Live Tonight
                 </span>
               )}
               {venue.myCheckIns >= REGULAR_VISITS && (
@@ -356,7 +362,7 @@ export function VenueScreen({ id }: { id: string }) {
                     color: "#2f6584",
                   }}
                 >
-                  ⭐ Regular
+                  Regular
                 </span>
               )}
             </div>
@@ -394,7 +400,7 @@ export function VenueScreen({ id }: { id: string }) {
                 style={{
                   width: "100%",
                   padding: "14px",
-                  background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
+                  background: "#b9a6e3",
                   border: "none",
                   borderRadius: "1rem",
                   color: "#241c2b",
@@ -409,7 +415,7 @@ export function VenueScreen({ id }: { id: string }) {
                   gap: 8,
                 }}
               >
-                📷 I&apos;m Here — Check In · +{venue.points} pts
+                I&apos;m Here — Check In · +{venue.points} pts
               </button>
             )
           }
@@ -440,7 +446,7 @@ export function VenueScreen({ id }: { id: string }) {
               textDecoration: "none",
             }}
           >
-            🗺️ Get Directions
+            Get Directions
           </a>
           <Link
             href={`/?venue=${encodeURIComponent(venue.id)}`}
@@ -459,7 +465,7 @@ export function VenueScreen({ id }: { id: string }) {
               textDecoration: "none",
             }}
           >
-            📌 Show on Map
+            Show on Map
           </Link>
           {venue.phone && (
             <a
@@ -479,7 +485,7 @@ export function VenueScreen({ id }: { id: string }) {
                 textDecoration: "none",
               }}
             >
-              📞 Call Venue
+              Call Venue
             </a>
           )}
         </div>
@@ -504,7 +510,7 @@ export function VenueScreen({ id }: { id: string }) {
               textDecoration: "none",
             }}
           >
-            📷 Venue QR Code
+            Venue QR Code
           </Link>
         )}
         {meData?.me?.isAdmin && <AdminVenueTools venue={venue} />}

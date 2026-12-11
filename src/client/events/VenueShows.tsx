@@ -197,7 +197,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                       textDecoration: "none",
                     }}
                   >
-                    🎧 Spotify
+                    Spotify
                   </a>
                 )}
                 {e.links.instagram && (
@@ -221,7 +221,7 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                       textDecoration: "none",
                     }}
                   >
-                    📸 Instagram
+                    Instagram
                   </a>
                 )}
               </div>
@@ -250,10 +250,7 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
   }
   const shown = all ? events : events.slice(0, UPCOMING_SHOWN);
   return (
-    <section
-      aria-label="Future shows"
-      style={{ ...sectionCard, border: "2px solid #241c2b" }}
-    >
+    <section aria-label="Future shows" style={{ ...sectionCard, border: "2px solid #241c2b" }}>
       <h2 style={{ ...sectionTitle, margin: "0 0 12px" }}>FUTURE SHOWS ({events.length})</h2>
       {shown.map((e) => (
         <div

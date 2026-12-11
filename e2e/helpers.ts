@@ -17,7 +17,7 @@ export async function skipTutorial(page: Page) {
   const tutorial = page.getByRole("dialog", { name: "Find Live Music Tonight" });
   await tutorial.getByRole("button", { name: "Skip" }).click();
   await expect(tutorial).toBeHidden();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 }
 
 /** A new dev sign-in account with its character made, on the map. */
@@ -34,7 +34,7 @@ export async function devSignIn(
 
 /** From the map, More → Settings. */
 export async function openSettings(page: Page) {
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("button", { name: "More" })

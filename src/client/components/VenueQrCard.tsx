@@ -50,7 +50,7 @@ export function VenueQrCard({
             fontSize: "1.8rem",
           }}
         >
-          📷 Venue QR Code
+          Venue QR Code
         </h1>
         <p style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>
           Print this and display it at your venue
@@ -127,7 +127,7 @@ export function VenueQrCard({
               width: 28,
               height: 28,
               borderRadius: "50%",
-              background: "linear-gradient(135deg,#22d3ee,#3b82f6)",
+              background: "#22d3ee",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",

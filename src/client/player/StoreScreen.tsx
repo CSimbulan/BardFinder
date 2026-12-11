@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { PageHeader } from "@/client/components/PageHeader";
 import { useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { CityAvatar } from "@/client/avatar/CityAvatar";
@@ -15,11 +16,11 @@ import { SLOTS, STORE_ITEMS, type Slot, type StoreItem } from "@/lib/store-catal
 // balance; the page only asks. Left out: the dev "Get Rich" button and the paid upgrade cards.
 
 const SLOT_LABELS: Record<Slot, string> = {
-  hat: "🎩 Hats",
-  shirt: "👕 Shirts",
-  pants: "👖 Pants",
-  shoes: "👟 Shoes",
-  accessory: "🎸 Accessories",
+  hat: "Hats",
+  shirt: "Shirts",
+  pants: "Pants",
+  shoes: "Shoes",
+  accessory: "Accessories",
 };
 
 const slotEnum = (slot: Slot) =>
@@ -122,7 +123,7 @@ export function StoreScreen() {
       };
     if (item.currency === "free")
       return {
-        label: "🎁 Get Free",
+        label: "Get Free",
         bg: "rgba(166,217,185,0.15)",
         color: "#2f7048",
         border: "rgba(166,217,185,0.4)",
@@ -149,24 +150,8 @@ export function StoreScreen() {
     >
       {toast}
 
+      <PageHeader title="Store" subtitle="Tap to preview · tap again to equip" />
       <div style={{ padding: "1rem 1rem 0" }}>
-        <div style={{ textAlign: "center", marginBottom: 16 }}>
-          <h1
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontWeight: 900,
-              color: "#241c2b",
-              fontSize: "1.8rem",
-              margin: "0 0 4px",
-            }}
-          >
-            🛍️ The Drop
-          </h1>
-          <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
-            Hover to preview · Click to equip
-          </p>
-        </div>
-
         {/* Balances */}
         <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "stretch" }}>
           <Balance icon="⭐" label="POINTS" value={points} color="#8a6410" tint="251,191,36" />
@@ -178,7 +163,7 @@ export function StoreScreen() {
           <CityAvatar
             look={profile?.character}
             gear={previewGear}
-            name={previewItem ? `👀 ${previewItem.name}` : (profile?.playerName ?? "")}
+            name={previewItem ? previewItem.name : (profile?.playerName ?? "")}
             size={130}
             fps={8}
           />
@@ -209,9 +194,7 @@ export function StoreScreen() {
                   cursor: "pointer",
                   whiteSpace: "nowrap",
                   flexShrink: 0,
-                  background: on
-                    ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)"
-                    : "rgba(251,244,227,0.8)",
+                  background: on ? "#9cc6e6" : "rgba(251,244,227,0.8)",
                   color: on ? "#241c2b" : "#5d5163",
                   borderColor: on ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                   transition: "all 0.2s",

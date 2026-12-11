@@ -42,9 +42,7 @@ const Rule = ({
         {title}
       </h3>
     </div>
-    <p style={{ color: "#241c2b", fontSize: "13px", margin: 0, lineHeight: 1.7 }}>
-      {children}
-    </p>
+    <p style={{ color: "#241c2b", fontSize: "13px", margin: 0, lineHeight: 1.7 }}>{children}</p>
   </div>
 );
 
@@ -186,9 +184,7 @@ export default function CommunityGuidelinesPage() {
             tips can be reported by any user. Violations may result in content removal, account
             suspension, or permanent ban depending on severity.
           </p>
-          <p
-            style={{ color: "#5d5163", fontSize: "13px", lineHeight: 1.7, margin: 0 }}
-          >
+          <p style={{ color: "#5d5163", fontSize: "13px", lineHeight: 1.7, margin: 0 }}>
             We're a small team and we genuinely care about this community. If you see something
             wrong, report it — we'll handle it personally.
           </p>
@@ -216,7 +212,7 @@ export default function CommunityGuidelinesPage() {
             style={{
               display: "inline-block",
               padding: "8px 20px",
-              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+              background: "#9cc6e6",
               borderRadius: 999,
               color: "#241c2b",
               fontWeight: 700,

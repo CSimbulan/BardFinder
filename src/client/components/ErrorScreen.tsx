@@ -7,7 +7,7 @@ export function ErrorScreen({ retry }: { retry: () => void }) {
     <div
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(160deg, #fbf4e3 0%, #fbf4e3 100%)",
+        background: "#fbf4e3",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -49,7 +49,7 @@ export function ErrorScreen({ retry }: { retry: () => void }) {
             }}
             style={{
               padding: "13px",
-              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+              background: "#9cc6e6",
               border: "none",
               borderRadius: 999,
               color: "#241c2b",
@@ -59,7 +59,7 @@ export function ErrorScreen({ retry }: { retry: () => void }) {
               fontFamily: "'Space Mono', monospace",
             }}
           >
-            🔄 Reload App
+            Reload App
           </button>
           <button
             type="button"

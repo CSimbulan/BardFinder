@@ -239,18 +239,18 @@ export function AdminScreen() {
   const stats = data?.adminStats;
 
   const tabs: [Tab, string][] = [
-    ["venues", `📍 Venues (${submissions.length})`],
-    ["claims", `🏷️ Claims (${claims.length})`],
-    ["shows", `🎤 Shows (${pendingShows.length})`],
-    ["owners", "🏛️ Owners"],
-    ["hidden", `🙈 Hidden (${hidden.length + hiddenArtists.length + hiddenShows.length})`],
-    ["buskers", `🎵 Buskers (${buskers.length})`],
+    ["venues", `Venues (${submissions.length})`],
+    ["claims", `Claims (${claims.length})`],
+    ["shows", `Shows (${pendingShows.length})`],
+    ["owners", "Owners"],
+    ["hidden", `Hidden (${hidden.length + hiddenArtists.length + hiddenShows.length})`],
+    ["buskers", `Buskers (${buskers.length})`],
   ];
 
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 760, margin: "0 auto" }}>
       {toast}
-      <PageHeader title="🛡️ Admin" subtitle="BardFinder control panel" />
+      <PageHeader title="Admin" subtitle="BardFinder control panel" />
       <div style={{ padding: "1rem" }}>
         <div
           style={{
@@ -325,8 +325,7 @@ export function AdminScreen() {
                 fontSize: "12px",
                 border: "1px solid",
                 cursor: "pointer",
-                background:
-                  tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+                background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.6)",
                 color: tab === t ? "#241c2b" : "#241c2b",
                 borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
               }}
@@ -818,7 +817,7 @@ export function AdminScreen() {
               >
                 <div style={{ minWidth: 0 }}>
                   <p style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: 0 }}>
-                    {b.kind === "SPOTTED" ? "👀 Spotted busker" : `🎵 ${b.name}`}
+                    {b.kind === "SPOTTED" ? "Spotted busker" : `🎵 ${b.name}`}
                   </p>
                   <p style={{ ...small, margin: 0 }}>
                     {b.genre}

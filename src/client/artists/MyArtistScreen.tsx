@@ -32,7 +32,7 @@ import { showDay, showTime } from "@/lib/events";
 import { firstProblem } from "@/lib/venue-forms";
 import { ArtistHeader } from "./parts";
 
-// The artist's own page ("🎸 Artist Profile"): make or edit the profile, answer invites from
+// The artist's own page ("Artist Profile"): make or edit the profile, answer invites from
 // organisers, ask to join a show with its invite code, and see the shows you're playing.
 
 const smallTitle: CSSProperties = {
@@ -163,7 +163,7 @@ function ArtistForm({
           margin: "0 0 16px",
         }}
       >
-        {artist ? "✏️ Edit Artist Profile" : "🎸 Make Your Artist Profile"}
+        {artist ? "Edit Artist Profile" : "Make Your Artist Profile"}
       </h2>
       {!artist && (
         <p style={{ color: "#241c2b", fontSize: "13px", margin: "0 0 16px" }}>
@@ -332,12 +332,7 @@ function JoinByCode({ onAsked }: { onAsked: (title: string) => void }) {
       {found && (
         <div style={{ ...rowStyle, marginTop: 10 }}>
           <ShowLine event={found} />
-          <button
-            type="button"
-            disabled={asking}
-            onClick={join}
-            style={pill("linear-gradient(135deg,#9cc6e6,#b9a6e3)", "#241c2b")}
-          >
+          <button type="button" disabled={asking} onClick={join} style={pill("#9cc6e6", "#241c2b")}>
             Ask to Join
           </button>
         </div>
@@ -370,7 +365,7 @@ export function MyArtistScreen() {
 
   return (
     <>
-      <PageHeader title="🎸 Artist Profile" subtitle="Your band page and lineups" />
+      <PageHeader title="Artist Profile" subtitle="Your band page and lineups" />
       <div
         className="page-enter"
         style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}
@@ -415,7 +410,7 @@ export function MyArtistScreen() {
                   onClick={() => setEditing(true)}
                   style={pill("rgba(36,28,43,0.06)", "#241c2b", "1px solid rgba(36,28,43,0.15)")}
                 >
-                  ✏️ Edit Profile
+                  Edit Profile
                 </button>
               </div>
             </ArtistHeader>
@@ -424,7 +419,7 @@ export function MyArtistScreen() {
             {(artist.invites?.length ?? 0) > 0 && (
               <section style={cardStyle} aria-labelledby="invites-title">
                 <h2 id="invites-title" style={smallTitle}>
-                  📨 INVITES ({artist.invites!.length})
+                  INVITES ({artist.invites!.length})
                 </h2>
                 {artist.invites!.map((invite) => (
                   <div key={invite.id} style={rowStyle}>
@@ -501,7 +496,7 @@ export function MyArtistScreen() {
             {/* Shows they're on the lineup for */}
             <section style={cardStyle} aria-labelledby="shows-title">
               <h2 id="shows-title" style={smallTitle}>
-                🎤 MY SHOWS ({artist.upcomingShows.length})
+                MY SHOWS ({artist.upcomingShows.length})
               </h2>
               {artist.upcomingShows.length === 0 ? (
                 <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>

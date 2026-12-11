@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { PageHeader } from "@/client/components/PageHeader";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -37,17 +38,6 @@ export function EditCharacterScreen() {
   if (!me?.profile) return <div style={{ minHeight: "100vh", background: "#fbf4e3" }} />;
   return <EditCharacter profile={me.profile} owned={me.ownedItemIds} />;
 }
-
-const headerButton: CSSProperties = {
-  background: "#fbf4e3",
-  border: "2px solid #241c2b",
-  borderRadius: 999,
-  padding: "6px 14px",
-  color: "#241c2b",
-  fontWeight: 700,
-  fontSize: "13px",
-  cursor: "pointer",
-};
 
 function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }) {
   const router = useRouter();
@@ -99,56 +89,25 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
   const storageInfo = SLOT_INFO.find((s) => s.key === storage)!;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#fbf4e3", paddingBottom: "2rem" }}>
+    <div style={{ minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }}>
       {toast}
 
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "14px 1rem",
-          borderBottom: "2px solid #241c2b",
-          background: "rgba(251,244,227,0.95)",
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-        }}
-      >
-        <button type="button" onClick={back} style={headerButton}>
-          ← Back
-        </button>
-        <h1
-          style={{
-            fontFamily: "'Space Mono', monospace",
-            fontWeight: 900,
-            color: "#241c2b",
-            fontSize: "1.1rem",
-            margin: 0,
-          }}
-        >
-          Edit Character
-        </h1>
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving || !canSave}
-          style={{
-            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
-            border: "none",
-            borderRadius: 999,
-            padding: "6px 16px",
-            color: "#241c2b",
-            fontWeight: 800,
-            fontSize: "13px",
-            cursor: "pointer",
-            opacity: saving || !canSave ? 0.6 : 1,
-          }}
-        >
-          {saving ? "Saving..." : "Save ✓"}
-        </button>
-      </div>
+      <PageHeader
+        title="Bag"
+        subtitle="Your look and gear"
+        onBack={back}
+        right={
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving || !canSave}
+            className="h-btn"
+            style={{ minHeight: 48, padding: "0 12px", fontSize: 13 }}
+          >
+            {saving ? "Saving" : "Save"}
+          </button>
+        }
+      />
 
       <div style={{ maxWidth: 480, margin: "0 auto", padding: "0 1rem" }}>
         {/* The character on stage */}
@@ -200,7 +159,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
               cursor: "pointer",
             }}
           >
-            ↩ Revert Look
+            Revert Look
           </button>
         </div>
 
@@ -306,8 +265,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
         <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
           {(
             [
-              ["look", "🎨 Change Look"],
-              ["clothes", "👕 Change Clothes"],
+              ["look", "Change Look"],
+              ["clothes", "Change Clothes"],
             ] as const
           ).map(([t, label]) => (
             <button
@@ -323,8 +282,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                 fontSize: "13px",
                 border: "1px solid",
                 cursor: "pointer",
-                background:
-                  tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.7)",
+                background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.7)",
                 color: tab === t ? "#241c2b" : "#5d5163",
                 borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                 fontFamily: "'Space Mono', monospace",

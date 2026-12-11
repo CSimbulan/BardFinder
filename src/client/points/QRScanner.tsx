@@ -149,7 +149,7 @@ export function QRScanner({
             margin: "0 0 16px",
           }}
         >
-          📷 Scan Venue QR Code
+          Scan Venue QR Code
         </h2>
 
         {cameraError ? (
@@ -289,7 +289,7 @@ export function QRScanner({
               opacity: busy ? 0.6 : 1,
             }}
           >
-            📍 Use My Location Instead
+            Use My Location Instead
           </button>
         )}
       </div>

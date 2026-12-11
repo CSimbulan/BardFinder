@@ -37,12 +37,12 @@ test("a new account makes its character before anything else", async ({ page }) 
   // The dots jump straight to a step.
   await tutorial.getByRole("button", { name: "Step 7: Free to Use" }).click();
   await expect(tutorial.getByText("7 of 7")).toBeVisible();
-  await tutorial.getByRole("button", { name: "🎵 Let's Go!" }).click();
+  await tutorial.getByRole("button", { name: "Let's Go!" }).click();
   await expect(tutorial).toBeHidden();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
   // The account remembers: it doesn't come back.
   await page.reload();
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // The profile shows them; the wizard can't be done twice.
@@ -50,7 +50,7 @@ test("a new account makes its character before anything else", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Night Owl" })).toBeVisible();
   await expect(page.getByText("shoegaze")).toBeVisible();
   await page.goto("/character");
-  await expect(page.getByRole("button", { name: /OVERVIEW/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 });
 
 test("claim a free item in the store, then take it off and on in Edit Character", async ({
@@ -62,13 +62,13 @@ test("claim a free item in the store, then take it off and on in Edit Character"
     .getByRole("button", { name: "More" })
     .click();
   await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /Store/ }).click();
-  await expect(page.getByRole("heading", { name: "🛍️ The Drop" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
 
   // Shirts first. New accounts have no points, so only the free one can be had.
   await page.getByRole("button", { name: "Band Tee: ⭐ 100" }).click();
   await expect(page.getByText("Need 100 pts!")).toBeVisible();
   await page.getByRole("button", { name: "Black Tee: 🎁 Get Free" }).click();
-  await expect(page.getByText("🎁 Black Tee claimed & equipped!")).toBeVisible();
+  await expect(page.getByText("Black Tee claimed & equipped!")).toBeVisible();
   await expect(page.getByRole("button", { name: "Black Tee: ✓ Equipped" })).toBeVisible();
 
   // Edit Character: the top slot has it; tapping the owned item takes it off and puts it back.
@@ -83,11 +83,11 @@ test("claim a free item in the store, then take it off and on in Edit Character"
   await expect(page.getByText("✓ Black Tee equipped!")).toBeVisible();
 
   // A new look is saved with Save, back on the profile.
-  await page.getByRole("button", { name: "🎨 Change Look" }).click();
+  await page.getByRole("button", { name: "Change Look" }).click();
   await page.getByRole("button", { name: "Curly" }).click();
-  await page.getByRole("button", { name: "Save ✓" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await page.getByRole("button", { name: "🎽 Gear" }).click();
+  await page.getByRole("button", { name: "Gear" }).click();
   await expect(page.getByText("Black Tee")).toBeVisible();
 });
 

@@ -211,7 +211,7 @@ export function BuskerSheet({
                 marginBottom: 10,
               }}
             >
-              💰 Tip {p.name}
+              Tip {p.name}
               {site ? ` on ${site}` : ""}
             </a>
           )}
@@ -250,7 +250,7 @@ export function BuskerSheet({
                   disabled={busy}
                   onClick={seeThemToo}
                 >
-                  {busy ? "Finding your location..." : "👀 I See Them Too"}
+                  {busy ? "Finding your location..." : "I See Them Too"}
                 </button>
               ))}
             {p.mine && (
@@ -308,7 +308,7 @@ export function BuskerSheet({
                     padding: 6,
                   }}
                 >
-                  🛡️ Remove Pin (Admin)
+                  Remove Pin (Admin)
                 </button>
               ))}
           </div>

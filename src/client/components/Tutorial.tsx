@@ -313,7 +313,7 @@ export function Tutorial({ open, onDone }: { open: boolean; onDone: () => void }
             boxShadow: `0 6px 20px ${current.color}35`,
           }}
         >
-          {isLast ? "🎵 Let's Go!" : "Next →"}
+          {isLast ? "Let's Go!" : "Next →"}
         </button>
       </div>
       <p

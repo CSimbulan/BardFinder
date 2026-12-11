@@ -9,7 +9,7 @@ export function NotFoundScreen() {
     <div
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(160deg, #fbf4e3 0%, #fbf4e3 50%, #fbf4e3 100%)",
+        background: "#fbf4e3",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -45,7 +45,7 @@ export function NotFoundScreen() {
             fontWeight: 900,
             fontSize: "6rem",
             margin: "0 0 0",
-            background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+            background: "#9cc6e6",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             lineHeight: 1,
@@ -82,7 +82,7 @@ export function NotFoundScreen() {
             onClick={() => router.push("/")}
             style={{
               padding: "13px",
-              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+              background: "#9cc6e6",
               border: "none",
               borderRadius: 999,
               color: "#241c2b",
@@ -93,7 +93,7 @@ export function NotFoundScreen() {
               boxShadow: "0 8px 24px rgba(156,198,230,0.3)",
             }}
           >
-            🗺️ Back to Map
+            Back to Map
           </button>
           <button
             type="button"

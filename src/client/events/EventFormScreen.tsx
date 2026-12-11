@@ -129,7 +129,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
 
   return (
     <>
-      <PageHeader title="🎤 Create Event" />
+      <PageHeader title="Create Event" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
         <div style={{ textAlign: "center", marginBottom: 24 }}>
           <h1
@@ -140,7 +140,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
               fontSize: "1.8rem",
             }}
           >
-            🎤 Create Event
+            Create Event
           </h1>
           <p style={{ color: "#5d5163", fontSize: "13px" }}>Set up your show</p>
         </div>
@@ -163,8 +163,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                   width: 32,
                   height: 32,
                   borderRadius: "50%",
-                  background:
-                    step >= s ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(36,28,43,0.1)",
+                  background: step >= s ? "#9cc6e6" : "rgba(36,28,43,0.1)",
                   border: `2px solid ${step >= s ? "#9cc6e6" : "rgba(36,28,43,0.2)"}`,
                   display: "flex",
                   alignItems: "center",
@@ -215,7 +214,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                 onClick={() => router.push(`/event/${created.id}/lineup`)}
                 style={{
                   padding: "12px",
-                  background: "linear-gradient(135deg,#b9a6e3,#b9a6e3)",
+                  background: "#b9a6e3",
                   border: "none",
                   borderRadius: 999,
                   color: "#241c2b",
@@ -224,14 +223,14 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                   cursor: "pointer",
                 }}
               >
-                🎸 Invite Bands
+                Invite Bands
               </button>
               <button
                 type="button"
                 onClick={() => router.push(`/event/${created.id}`)}
                 style={{
                   padding: "12px",
-                  background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+                  background: "#9cc6e6",
                   border: "none",
                   borderRadius: 999,
                   color: "#241c2b",
@@ -240,7 +239,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                   cursor: "pointer",
                 }}
               >
-                🎤 View Event
+                View Event
               </button>
               <button
                 type="button"
@@ -256,7 +255,7 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
                   cursor: "pointer",
                 }}
               >
-                🗺️ Back to Map
+                Back to Map
               </button>
             </div>
           </div>
@@ -337,7 +336,7 @@ export function EditEventScreen({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title="✏️ Edit Event" />
+      <PageHeader title="Edit Event" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>{body}</div>
     </>
   );
@@ -692,7 +691,7 @@ function EventForm({
           marginTop: 20,
           width: "100%",
           padding: "12px",
-          background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+          background: "#9cc6e6",
           border: "none",
           borderRadius: 999,
           color: "#241c2b",

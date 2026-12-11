@@ -39,7 +39,7 @@ export function ArtistProfileScreen({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader title="🎸 Artist" />
+      <PageHeader title="Artist" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
         {toast}
         {loading && !data && <EventCardSkeleton />}
@@ -85,7 +85,7 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                         textDecoration: "none",
                       }}
                     >
-                      ✏️ Edit Profile
+                      Edit Profile
                     </Link>
                   )}
                   {isAdmin && (

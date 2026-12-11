@@ -149,7 +149,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   if (!event) {
     return (
       <div style={{ padding: "0 0 2rem", textAlign: "center" }}>
-        <PageHeader title="🎤 Event" />
+        <PageHeader title="Event" />
         {loading ? (
           <div style={{ padding: "1rem", maxWidth: 600, margin: "0 auto" }}>
             <div className="skeleton" style={{ height: 320, borderRadius: "1.25rem" }} />
@@ -202,7 +202,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
 
   return (
     <>
-      <PageHeader title="🎤 Event" />
+      <PageHeader title="Event" />
       <div
         className="page-enter"
         style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}
@@ -269,7 +269,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           {isTonight(event, today) && active && (
             <span
               style={{
-                background: "linear-gradient(135deg,#f2d184,#efb187)",
+                background: "#f2d184",
                 borderRadius: 999,
                 padding: "2px 8px",
                 fontSize: "10px",
@@ -455,9 +455,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 style={{
                   flex: 1,
                   padding: "9px",
-                  background: event.isGoing
-                    ? "linear-gradient(135deg,#a6d9b9,#a6d9b9)"
-                    : "rgba(36,28,43,0.05)",
+                  background: event.isGoing ? "#a6d9b9" : "rgba(36,28,43,0.05)",
                   border: `1px solid ${event.isGoing ? "rgba(166,217,185,0.5)" : "rgba(36,28,43,0.12)"}`,
                   borderRadius: 999,
                   color: "#241c2b",
@@ -542,7 +540,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 margin: "0 0 8px",
               }}
             >
-              🎸 LINEUP
+              LINEUP
             </h2>
             <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {event.lineup.map((slot, index) => (
@@ -600,7 +598,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               textAlign: "center",
             }}
           >
-            🎸 Manage Lineup
+            Manage Lineup
           </Link>
         )}
         {canChange && (
@@ -610,7 +608,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               style={{
                 flex: 1,
                 padding: "11px",
-                background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+                background: "#9cc6e6",
                 borderRadius: 999,
                 color: "#241c2b",
                 fontWeight: 700,
@@ -619,7 +617,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 textAlign: "center",
               }}
             >
-              ✏️ Edit
+              Edit
             </Link>
             <button
               type="button"
@@ -659,10 +657,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               marginTop: 10,
               width: "100%",
               padding: "11px",
-              background:
-                event.status === "DRAFT"
-                  ? "linear-gradient(135deg,#a6d9b9,#a6d9b9)"
-                  : "rgba(242,209,132,0.08)",
+              background: event.status === "DRAFT" ? "#a6d9b9" : "rgba(242,209,132,0.08)",
               border: event.status === "DRAFT" ? "none" : "1px solid rgba(242,209,132,0.3)",
               borderRadius: 999,
               color: event.status === "DRAFT" ? "#241c2b" : "#8a6410",
@@ -671,7 +666,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               cursor: "pointer",
             }}
           >
-            {event.status === "DRAFT" ? "📣 Publish Show" : "⏸️ Unpublish to Change"}
+            {event.status === "DRAFT" ? "Publish Show" : "Unpublish to Change"}
           </button>
         )}
 
@@ -694,7 +689,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               cursor: "pointer",
             }}
           >
-            🛡️ Put Back
+            Put Back
           </button>
         )}
 
@@ -717,7 +712,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                 cursor: "pointer",
               }}
             >
-              🛡️ Hide Event
+              Hide Event
             </button>
             <dialog ref={hideDialog} aria-labelledby="hide-event-title" className="bf-dialog">
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

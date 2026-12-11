@@ -425,10 +425,10 @@ export function VenueDashboard({ id }: { id: string }) {
   };
 
   const tabs: [Tab, string][] = [
-    ["requests", `🎸 Requests (${pending.length})`],
-    ["approved", `✅ Approved (${approved.length})`],
-    ["slots", "📋 Open Slots"],
-    ["hours", "🕐 Hours"],
+    ["requests", `Requests (${pending.length})`],
+    ["approved", `Approved (${approved.length})`],
+    ["slots", "Open Slots"],
+    ["hours", "Hours"],
   ];
 
   return (
@@ -527,8 +527,7 @@ export function VenueDashboard({ id }: { id: string }) {
                 fontSize: "12px",
                 border: "1px solid",
                 cursor: "pointer",
-                background:
-                  tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+                background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.6)",
                 color: tab === t ? "#241c2b" : "#241c2b",
                 borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
               }}
@@ -617,7 +616,7 @@ export function VenueDashboard({ id }: { id: string }) {
                       {req.spotifyUrl && (
                         <LinkButton
                           href={req.spotifyUrl}
-                          label="🎧 Spotify"
+                          label="Spotify"
                           color="#1ed760"
                           bg="rgba(30,215,96,0.1)"
                         />
@@ -754,7 +753,7 @@ export function VenueDashboard({ id }: { id: string }) {
               style={{
                 width: "100%",
                 padding: "13px",
-                background: "linear-gradient(135deg,#efb187,#efb187)",
+                background: "#efb187",
                 border: "none",
                 borderRadius: "1rem",
                 color: "#241c2b",
@@ -1002,7 +1001,7 @@ export function VenueDashboard({ id }: { id: string }) {
                             {a.spotifyUrl && (
                               <LinkButton
                                 href={a.spotifyUrl}
-                                label="🎧 Spotify"
+                                label="Spotify"
                                 color="#1ed760"
                                 bg="rgba(30,215,96,0.1)"
                               />
@@ -1035,7 +1034,7 @@ export function VenueDashboard({ id }: { id: string }) {
                     className="bf-button bf-button-outlined"
                     style={{ width: "100%", fontSize: "12px", padding: "8px", marginTop: 12 }}
                   >
-                    ↩ Reopen Slot
+                    Reopen Slot
                   </button>
                 )}
                 {slot.status === "OPEN" && (

@@ -55,9 +55,7 @@ export function OfflineBanner() {
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 9999,
-            background: online
-              ? "linear-gradient(135deg,#a6d9b9,#a6d9b9)"
-              : "linear-gradient(135deg,#f2b2a6,#f2b2a6)",
+            background: online ? "#a6d9b9" : "#f2b2a6",
             color: "#241c2b",
             borderRadius: 999,
             padding: "10px 20px",

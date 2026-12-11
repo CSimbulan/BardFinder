@@ -32,7 +32,7 @@ export function ArtistScreen({ name }: { name: string }) {
 
   return (
     <>
-      <PageHeader title="🎤 Artist" />
+      <PageHeader title="Artist" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
         {toast}
 

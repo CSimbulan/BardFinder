@@ -84,7 +84,7 @@ export function CalendarScreen() {
             fontSize: "1.8rem",
           }}
         >
-          📅 Calendar
+          Calendar
         </h1>
         <p style={{ color: "#5d5163", fontSize: "13px" }}>Toronto live music schedule</p>
       </div>
@@ -224,7 +224,7 @@ export function CalendarScreen() {
             marginBottom: 10,
           }}
         >
-          {selectedDay === today ? "🎵 TODAY — " : ""}
+          {selectedDay === today ? "TODAY — " : ""}
           {showLongDay(noonOf(selectedDay)).toUpperCase()}
           {listLoading ? "" : ` (${selectedEvents.length} SHOWS)`}
         </h2>
@@ -310,7 +310,7 @@ export function CalendarScreen() {
                         fontSize: "14px",
                       }}
                     >
-                      {priceText(e, "🆓 Free")}
+                      {priceText(e, "Free")}
                     </p>
                     <span style={{ color: "#2f6584", fontSize: "12px" }}>→</span>
                   </div>

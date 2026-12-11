@@ -68,8 +68,8 @@ function RowContent({
           width: 36,
           height: 36,
           borderRadius: "10px",
-          background: danger ? "#ef444420" : `${color}18`,
-          border: `1px solid ${danger ? "#ef444430" : `${color}30`}`,
+          background: danger ? "#f2b2a6" : `${color}18`,
+          border: `1px solid ${danger ? "#241c2b" : `${color}30`}`,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -291,7 +291,7 @@ export function SettingsScreen({
                   width: 48,
                   height: 48,
                   borderRadius: "50%",
-                  background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+                  background: "#9cc6e6",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -378,9 +378,7 @@ export function SettingsScreen({
             <RowContent icon={KeyRound} label="Change Password" chevron={!changingPassword} />
           </button>
           {changingPassword && (
-            <div
-              style={{ padding: "4px 16px 16px", borderBottom: "2px solid #241c2b" }}
-            >
+            <div style={{ padding: "4px 16px 16px", borderBottom: "2px solid #241c2b" }}>
               <ChangePasswordForm />
             </div>
           )}

@@ -105,7 +105,7 @@ export function ArtistHeader({
             height: 64,
             borderRadius: "50%",
             flexShrink: 0,
-            background: "linear-gradient(135deg,#b9a6e3,#eea6bd)",
+            background: "#b9a6e3",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -314,7 +314,7 @@ function UpcomingShow({
           {tonight && (
             <span
               style={{
-                background: "linear-gradient(135deg,#f2d184,#efb187)",
+                background: "#f2d184",
                 borderRadius: 999,
                 padding: "2px 8px",
                 fontSize: "10px",
@@ -343,7 +343,7 @@ function UpcomingShow({
         </div>
         <div style={{ textAlign: "right" }}>
           <p style={{ color: priceColor(e), fontWeight: 800, fontSize: "1rem", margin: 0 }}>
-            {priceText(e, "🆓 Free")}
+            {priceText(e, "Free")}
           </p>
         </div>
       </div>
@@ -383,7 +383,7 @@ function UpcomingShow({
           style={{
             flex: 1,
             padding: "9px",
-            background: going ? "linear-gradient(135deg,#a6d9b9,#a6d9b9)" : "rgba(36,28,43,0.05)",
+            background: going ? "#a6d9b9" : "rgba(36,28,43,0.05)",
             border: `1px solid ${going ? "rgba(166,217,185,0.5)" : "rgba(36,28,43,0.12)"}`,
             borderRadius: 999,
             color: "#241c2b",

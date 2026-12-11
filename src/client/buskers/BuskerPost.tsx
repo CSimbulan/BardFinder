@@ -186,7 +186,7 @@ export function BuskerPost({
               textAlign: "center",
             }}
           >
-            🎵 Live Music Nearby
+            Live Music Nearby
           </h2>
           <p
             style={{
@@ -309,7 +309,7 @@ export function BuskerPost({
                 margin: 0,
               }}
             >
-              {kind === "PERFORMING" ? "🎸 Your Performance" : "👀 Spotted Busker"}
+              {kind === "PERFORMING" ? "Your Performance" : "Spotted Busker"}
             </h2>
           </div>
 
@@ -437,7 +437,7 @@ export function BuskerPost({
             style={{
               width: "100%",
               padding: "14px",
-              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+              background: "#9cc6e6",
               border: "none",
               borderRadius: "1rem",
               color: "#241c2b",
@@ -454,8 +454,8 @@ export function BuskerPost({
               : posting === "posting"
                 ? "Posting..."
                 : kind === "PERFORMING"
-                  ? "🎵 Go Live on the Map"
-                  : "📍 Drop the Pin"}
+                  ? "Go Live on the Map"
+                  : "Drop the Pin"}
           </button>
         </>
       )}

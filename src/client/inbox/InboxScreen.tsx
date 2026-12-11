@@ -173,7 +173,7 @@ export function InboxScreen() {
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 640, margin: "0 auto" }}>
       {toast}
-      <PageHeader title="📬 Inbox" subtitle="Requests and updates" />
+      <PageHeader title="Inbox" subtitle="Requests and updates" />
       <div style={{ padding: "1rem" }}>
         {loading && !data && (
           <div className="skeleton" style={{ height: 160, borderRadius: "1.25rem" }} />
@@ -212,7 +212,7 @@ export function InboxScreen() {
                 key={slot.id}
                 label={`${slot.artist.name} at ${slot.event.title}`}
                 busy={busy}
-                title={`🎸 Play ${slot.event.title}?`}
+                title={`Play ${slot.event.title}?`}
                 detail={`${slot.artist.name} is invited to play at ${slot.event.venue.name}, ${whenText(slot.event.startsAt)}.`}
                 yes="Accept"
                 no="Decline"
@@ -263,7 +263,7 @@ export function InboxScreen() {
                 <p
                   style={{ color: "#241c2b", fontWeight: 800, fontSize: "14px", margin: "0 0 4px" }}
                 >
-                  🏛️ Run {invite.venue.name}?
+                  Run {invite.venue.name}?
                 </p>
                 <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 10px" }}>
                   BardFinder asked you to manage this venue: its shows, open slots and hours.

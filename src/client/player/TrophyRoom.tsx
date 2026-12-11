@@ -158,7 +158,7 @@ export function TrophyRoom() {
 
   return (
     <div className="page-enter" style={{ padding: "0 0 6rem", maxWidth: 700, margin: "0 auto" }}>
-      <PageHeader title="🏆 Trophy Room" />
+      <PageHeader title="Trophy Room" />
 
       <div style={{ padding: "1rem" }}>
         <div style={{ textAlign: "center", marginBottom: 32 }}>
@@ -204,17 +204,6 @@ export function TrophyRoom() {
               />
             </svg>
           </div>
-          <h1
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontWeight: 900,
-              color: "#241c2b",
-              fontSize: "2rem",
-              margin: "0 0 4px",
-            }}
-          >
-            Trophy Room
-          </h1>
           <p style={{ color: "#5d5163", fontSize: "13px", margin: "0 0 16px" }}>
             {earned.length} of {ACHIEVEMENTS.length} unlocked
           </p>

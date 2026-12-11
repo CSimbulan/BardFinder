@@ -542,6 +542,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           <button
             type="button"
             className="h-chip"
+            aria-label="Filter by Genre"
             aria-pressed={showGenres || selectedGenres.length > 0}
             aria-expanded={showGenres}
             onClick={() => setShowGenres(!showGenres)}
@@ -608,6 +609,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
               type="button"
               className="h-chip"
               aria-expanded={showEvents}
+              aria-label={`${todayEvents.length} Live Now`}
               aria-controls="bf-live-now"
               onClick={() => setShowEvents(!showEvents)}
               style={{ background: "#f2d184", boxShadow: "0 3px 0 #241c2b" }}

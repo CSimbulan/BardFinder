@@ -39,7 +39,7 @@ const pillButton = (background: string, color = "#241c2b", border = "none") =>
     whiteSpace: "nowrap",
   }) as const;
 
-const blueButton = pillButton("linear-gradient(135deg,#9cc6e6,#b9a6e3)");
+const blueButton = pillButton("#9cc6e6");
 const redButton = pillButton(
   "rgba(242,178,166,0.15)",
   "#f2b2a6",
@@ -139,25 +139,8 @@ export function FriendsScreen() {
   return (
     <div className="page-enter" style={{ padding: "0 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
       {toast}
-      <PageHeader title="👥 Friends" subtitle="See who's going to shows" />
-      {/* The old page's big title, as text: the header above is the page's heading. */}
-      <div style={{ textAlign: "center", margin: "16px 0 24px" }}>
-        <p
-          aria-hidden
-          style={{
-            fontFamily: "'Space Mono', monospace",
-            fontWeight: 900,
-            color: "#241c2b",
-            fontSize: "2rem",
-            margin: "0 0 4px",
-          }}
-        >
-          👥 Friends
-        </p>
-        <p style={{ color: "#5d5163", fontSize: "13px", margin: 0 }}>
-          See who&apos;s going to the same shows
-        </p>
-      </div>
+      <PageHeader noBack title="Crew" subtitle="See who's going to shows" />
+      <div style={{ height: 16 }} />
 
       {/* My friend code */}
       <div
@@ -189,9 +172,8 @@ export function FriendsScreen() {
               fontFamily: "'Space Mono', monospace",
               fontWeight: 900,
               fontSize: "2rem",
-              color: "#2f6584",
+              color: "#241c2b",
               letterSpacing: "0.2em",
-              textShadow: "0 0 20px rgba(156,198,230,0.5)",
             }}
           >
             {myCode}
@@ -210,7 +192,7 @@ export function FriendsScreen() {
               cursor: "pointer",
             }}
           >
-            {copied ? "✓ Copied!" : "📋 Copy"}
+            {copied ? "✓ Copied!" : "Copy"}
           </button>
         </div>
         <p style={{ color: "#5d5163", fontSize: "11px", margin: "8px 0 0" }}>
@@ -258,7 +240,7 @@ export function FriendsScreen() {
             disabled={!typed || lookup.loading}
             style={{
               padding: "10px 16px",
-              background: "linear-gradient(135deg,#9cc6e6,#b9a6e3)",
+              background: "#9cc6e6",
               border: "none",
               borderRadius: "0.75rem",
               color: "#241c2b",
@@ -311,8 +293,8 @@ export function FriendsScreen() {
       <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 14 }}>
         {(
           [
-            ["friends", `🎵 Friends (${friends.length})`],
-            ["requests", `📨 Requests (${incoming.length})`],
+            ["friends", `Friends (${friends.length})`],
+            ["requests", `Requests (${incoming.length})`],
           ] as [Tab, string][]
         ).map(([t, label]) => (
           <button
@@ -329,8 +311,7 @@ export function FriendsScreen() {
               fontSize: "12px",
               border: "1px solid",
               cursor: "pointer",
-              background:
-                tab === t ? "linear-gradient(135deg,#9cc6e6,#b9a6e3)" : "rgba(251,244,227,0.6)",
+              background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.6)",
               color: tab === t ? "#241c2b" : "#241c2b",
               borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
             }}

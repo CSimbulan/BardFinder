@@ -30,6 +30,9 @@ export function PageHeader({
         position: "sticky",
         top: 0,
         zIndex: 50,
+        // Full width even inside a page's padded, centred column.
+        marginLeft: "calc(50% - 50vw)",
+        marginRight: "calc(50% - 50vw)",
         minHeight: 84,
         padding: "14px 14px 12px",
         display: "flex",
