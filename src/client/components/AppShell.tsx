@@ -2,18 +2,17 @@
 
 import { useQuery } from "@apollo/client/react";
 import {
+  Map as MapIcon,
+  Ticket,
   Backpack,
   Building2,
   Calendar,
   CalendarDays,
   ChevronDown,
   ChevronUp,
-  Compass,
   Guitar,
   Inbox,
-  Map,
   MapPinPlus,
-  MoreHorizontal,
   Pencil,
   ScanLine,
   Search,
@@ -36,12 +35,13 @@ import { INBOX_POLL_MS } from "@/lib/inbox";
 // The signed-in app's frame in the H style: a cream bottom nav with ink line icons, the round Map
 // button raised in the middle, and the More drawer.
 
-// As in the H design: Map, Crew, the raised SCAN (check in) in the middle, Bag and My Bard.
+// The bar: the map, tonight's shows, the raised SCAN (check in), friends and your bard. Everything
+// else is in the More menu (the ☰ sticker on the map, and My Bard).
 const NAV = [
-  { label: "Map", icon: Map, path: "/" },
-  { label: "Crew", icon: Users, path: "/friends" },
+  { label: "Home", icon: MapIcon, path: "/" },
+  { label: "Shows", icon: Ticket, path: "/discover" },
   { label: "Scan", icon: ScanLine, path: "/?scan=1", center: true },
-  { label: "Bag", icon: Backpack, path: "/edit-character" },
+  { label: "Friends", icon: Users, path: "/friends" },
   { label: "My Bard", icon: User, path: "/profile" },
 ];
 
@@ -50,11 +50,11 @@ type Action = { icon: LucideIcon; label: string; path: string; color: string; de
 // Each action's icon sits on one of the H pastels.
 const ACTIONS: Action[] = [
   {
-    icon: Compass,
-    label: "Discover",
-    path: "/discover",
-    color: "#f2d184",
-    desc: "Tonight's shows as a list",
+    icon: Backpack,
+    label: "Bag",
+    path: "/edit-character",
+    color: "#a6d9b9",
+    desc: "Your look and gear",
   },
   {
     icon: Users,
@@ -130,6 +130,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     fetchPolicy: "cache-and-network",
   });
   const unread = inbox?.inboxUnread ?? 0;
+  // The More drawer opens from the map's menu sticker and from My Bard ("bf-more").
+  useEffect(() => {
+    const open = () => setDrawerOpen(true);
+    window.addEventListener("bf-more", open);
+    return () => window.removeEventListener("bf-more", open);
+  }, []);
 
   return (
     <div style={{ minHeight: "100vh", background: "#f2e8d3" }}>
@@ -174,23 +180,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-expanded={drawerOpen}
-            aria-label={unread > 0 ? `More, ${unread} new in your Inbox` : "More"}
-            className="h-tab"
-          >
-            <span className="h-tab__ic">
-              {unread > 0 && (
-                <span aria-hidden className="h-badge">
-                  {unread > 9 ? "9+" : unread}
-                </span>
-              )}
-              <MoreHorizontal size={22} strokeWidth={2.2} aria-hidden />
-            </span>
-            More
-          </button>
         </div>
       </nav>
     </div>

@@ -1,16 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import {
-  Compass,
-  Guitar,
-  LocateFixed,
-  Map as MapIcon,
-  Mic,
-  Music,
-  Search,
-  ZoomIn,
-} from "lucide-react";
+import { Eye, Guitar, LocateFixed, Map as MapIcon, Menu, Search, ZoomIn } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,11 +27,12 @@ import { BUSKER_POLL_MS } from "@/lib/buskers";
 import { genreLabel } from "@/lib/character";
 import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
+import { SHOWS_PER_LEVEL } from "@/lib/progress";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
 import { InboxBell } from "@/client/inbox/InboxBell";
-import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
+import type { LatLng, MapControls, MapPlayer, VenueSign } from "./VenueMap";
 
 // The map page in the H style: the BARDFINDER wordmark centred at the top with how many venues
 // have a show tonight, square sticker buttons down the right, the player card bottom left and a
@@ -51,6 +43,32 @@ const VenueMap = dynamic(() => import("./VenueMap"), {
   ssr: false,
   loading: () => <div style={{ position: "absolute", inset: 0, background: "#fbf4e3" }} />,
 });
+
+/** The compass sticker's face: a dashed ring and a needle that turns with the map. */
+function CompassRose({ bearing }: { bearing: number }) {
+  return (
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 46 46">
+      <circle
+        cx="23"
+        cy="23"
+        r="19"
+        fill="none"
+        stroke="#241c2b"
+        strokeWidth="1.5"
+        strokeDasharray="2 4"
+      />
+      <g
+        transform={`rotate(${-bearing} 23 23)`}
+        stroke="#241c2b"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      >
+        <path d="M23 6 L28 23 L18 23 Z" fill="#c8714f" />
+        <path d="M23 40 L28 23 L18 23 Z" fill="#fbf4e3" />
+      </g>
+    </svg>
+  );
+}
 
 function Fab({
   onClick,
@@ -199,6 +217,20 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     );
     return venues?.filter((v) => ids.has(v.id)) ?? null;
   }, [todayEvents, venues]);
+  // Roof signs: dancing bars where a show is on now, else the first start time tonight.
+  const venueSigns = useMemo(() => {
+    const signs = new Map<string, VenueSign>();
+    const onNow = new Set(onNowVenues?.map((v) => v.id) ?? []);
+    const byStart = [...todayEvents].sort((a, b) => +new Date(a.startsAt) - +new Date(b.startsAt));
+    for (const e of byStart) {
+      if (signs.has(e.venueId)) continue;
+      signs.set(e.venueId, {
+        playing: onNow.has(e.venueId),
+        time: showTime(e.startsAt).replace(":00", "").replace(/\s/g, "").toUpperCase(),
+      });
+    }
+    return signs;
+  }, [todayEvents, onNowVenues]);
   // The genres playing tonight, in the usual order (any others after).
   const allGenres = useMemo(() => {
     const tonight = new Set(todayEvents.flatMap((e) => e.genres));
@@ -276,6 +308,10 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
 
   // The banner (confirm your email) sits above everything; the panels move down to make room.
   const top = banner ? 60 : 16;
+  // How far through this level, from shows attended (a level is every SHOWS_PER_LEVEL shows).
+  const xpPercent = Math.round(
+    (((profile?.checkInCount ?? 0) % SHOWS_PER_LEVEL) / SHOWS_PER_LEVEL) * 100,
+  );
 
   return (
     // Pinned to the window (under the nav), so the page never scrolls and phones' address bars
@@ -305,6 +341,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           <VenueMap
             venues={filteredVenues}
             liveVenueIds={liveVenueIds}
+            venueSigns={venueSigns}
             userLocation={userLocation}
             player={player}
             onSelect={setSelected}
@@ -347,61 +384,159 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </div>
       )}
 
-      {/* Top left: the Inbox */}
-      <div style={{ position: "absolute", top, left: 14, zIndex: 20 }}>
-        <InboxBell size={48} />
-      </div>
-
-      {/* Centre top: the wordmark and how many venues have a show tonight */}
+      {/* Top left: the compass, then More and the Inbox */}
       <div
         style={{
           position: "absolute",
           top,
+          left: 14,
+          zIndex: 20,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
+        <Fab onClick={() => controls.current?.reset()} label="Face North" size={52}>
+          <CompassRose bearing={bearing} />
+        </Fab>
+        <Fab onClick={() => window.dispatchEvent(new Event("bf-more"))} label="More">
+          <Menu size={22} strokeWidth={2.2} aria-hidden />
+        </Fab>
+        <InboxBell size={48} />
+      </div>
+
+      {/* Centre top: the wordmark, and how many venues have a show tonight (opens the list) */}
+      <div
+        style={{
+          position: "absolute",
+          top: top - 2,
           left: "50%",
           transform: "translateX(-50%)",
           zIndex: 20,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 6,
-          pointerEvents: "none",
         }}
       >
         <h1
-          className="h-stk"
           style={{
             margin: 0,
-            padding: "6px 14px",
-            fontSize: 22,
+            fontSize: 24,
+            lineHeight: 1,
             fontWeight: 700,
             letterSpacing: "0.02em",
+            padding: "4px 10px",
+            background: "#fbf4e3",
+            border: "2.5px solid #241c2b",
+            borderRadius: 10,
+            boxShadow: "0 3px 0 #241c2b",
           }}
         >
           BARDFINDER
         </h1>
-        <span
-          className="h-stk"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 7,
-            padding: "3px 10px",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.12em",
-            whiteSpace: "nowrap",
-            background: liveVenueIds.size > 0 ? "#f2d184" : "#fbf4e3",
-          }}
-        >
-          {liveVenueIds.size > 0 && (
-            <span className="eq" aria-hidden style={{ height: 10 }}>
-              <i />
-              <i />
-              <i />
+        <div style={{ position: "relative", marginTop: 6 }}>
+          <button
+            type="button"
+            aria-expanded={showEvents}
+            aria-label={`${todayEvents.length} Live Now`}
+            aria-controls="bf-live-now"
+            onClick={() => setShowEvents(!showEvents)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontFamily: "inherit",
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              padding: "3px 8px",
+              background: "#241c2b",
+              color: "#f2d184",
+              border: 0,
+              borderRadius: 3,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span className="eq" aria-hidden style={{ height: 10, gap: 1.5 }}>
+              <i style={{ width: 2, background: "#f2d184" }} />
+              <i style={{ width: 2, background: "#f2d184" }} />
+              <i style={{ width: 2, background: "#f2d184" }} />
             </span>
+            TORONTO · {liveVenueIds.size} LIVE TONIGHT
+          </button>
+          {showEvents && (
+            <div
+              id="bf-live-now"
+              className="h-stk"
+              style={{
+                position: "absolute",
+                top: 30,
+                left: "50%",
+                transform: "translateX(-50%)",
+                padding: 10,
+                width: 290,
+                maxWidth: "calc(100vw - 2rem)",
+                maxHeight: 260,
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              {todayEvents.map((e) => {
+                const genre = mainGenre(e);
+                return (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => openVenue(e.venueId)}
+                    style={{
+                      width: "100%",
+                      textAlign: "left",
+                      cursor: "pointer",
+                      padding: "8px 10px",
+                      borderRadius: 10,
+                      background: "#f2e8d3",
+                      border: "2px solid #241c2b",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 8,
+                      fontFamily: "inherit",
+                      color: "#241c2b",
+                    }}
+                  >
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontWeight: 700, fontSize: 12 }}>
+                        {e.artistName}
+                      </span>
+                      <span style={{ display: "block", color: "#5d5163", fontSize: 10 }}>
+                        {e.venue.name} · {showTime(e.startsAt)}
+                      </span>
+                    </span>
+                    {genre && (
+                      <span
+                        style={{
+                          background: "#9cc6e6",
+                          border: "2px solid #241c2b",
+                          borderRadius: 999,
+                          padding: "1px 8px",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          textTransform: "capitalize",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {genreLabel(genre)}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           )}
-          TORONTO · {liveVenueIds.size} LIVE TONIGHT
-        </span>
+        </div>
       </div>
 
       {/* Top right: points (to the Store), then the map buttons */}
@@ -422,7 +557,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           aria-label={`Store, ${profile?.points ?? 0} points`}
           className="h-stk"
           style={{
-            height: 48,
+            height: 52,
             padding: "0 10px",
             display: "flex",
             alignItems: "center",
@@ -444,19 +579,74 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           </svg>
           {(profile?.points ?? 0).toLocaleString()}
         </Link>
-        <Fab onClick={() => controls.current?.reset()} label="Face North">
-          <Compass
-            size={22}
-            strokeWidth={2.2}
-            aria-hidden
-            style={{ transform: `rotate(${-bearing - 45}deg)`, transition: "transform 0.15s" }}
-          />
-        </Fab>
         <Fab onClick={() => controls.current?.reset()} label="My Location">
           <LocateFixed size={22} strokeWidth={2.2} aria-hidden />
         </Fab>
         <Fab onClick={() => router.push("/search")} label="Search">
           <Search size={22} strokeWidth={2.2} aria-hidden />
+        </Fab>
+        <div style={{ position: "relative" }}>
+          <Fab
+            onClick={() => setShowGenres(!showGenres)}
+            label="Filter by Genre"
+            pressed={showGenres || selectedGenres.length > 0}
+            background={selectedGenres.length > 0 ? "#b9a6e3" : "#fbf4e3"}
+          >
+            <Guitar size={22} strokeWidth={2.2} aria-hidden />
+          </Fab>
+          {showGenres && (
+            <div
+              className="h-stk"
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 58,
+                padding: 10,
+                width: 220,
+                maxHeight: 260,
+                overflowY: "auto",
+              }}
+            >
+              <p className="h-lbl" style={{ margin: "0 0 8px" }}>
+                Filter by genre
+              </p>
+              {allGenres.length === 0 && (
+                <p style={{ fontSize: 11, margin: 0 }}>No shows tonight yet.</p>
+              )}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {allGenres.map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    className="h-chip"
+                    aria-pressed={selectedGenres.includes(g)}
+                    onClick={() => toggleGenre(g)}
+                    style={{
+                      height: 28,
+                      fontSize: 11,
+                      padding: "0 9px",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {genreLabel(g)}
+                  </button>
+                ))}
+              </div>
+              {selectedGenres.length > 0 && (
+                <button
+                  type="button"
+                  className="h-btn h-btn--cream"
+                  onClick={() => setSelectedGenres([])}
+                  style={{ marginTop: 10, width: "100%", minHeight: 34, fontSize: 12 }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <Fab onClick={() => setShowBuskerPost(true)} label="Live Music Nearby" background="#eea6bd">
+          <Eye size={22} strokeWidth={2.2} aria-hidden />
         </Fab>
         <Fab
           onClick={toggleOverview}
@@ -533,188 +723,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         onClose={() => setBuskerId(null)}
       />
 
-      {/* Above the bottom row: genre filter, Live Now, and post a busker */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 178,
-          left: 14,
-          right: 14,
-          zIndex: 20,
-          display: "flex",
-          gap: 8,
-          alignItems: "flex-end",
-        }}
-      >
-        <div style={{ position: "relative" }}>
-          <button
-            type="button"
-            className="h-chip"
-            aria-label="Filter by Genre"
-            aria-pressed={showGenres || selectedGenres.length > 0}
-            aria-expanded={showGenres}
-            onClick={() => setShowGenres(!showGenres)}
-            style={{ boxShadow: "0 3px 0 #241c2b" }}
-          >
-            <Guitar size={15} strokeWidth={2.4} aria-hidden />
-            {selectedGenres.length > 0 ? `GENRE · ${selectedGenres.length}` : "GENRE"}
-          </button>
-          {showGenres && (
-            <div
-              className="h-stk"
-              style={{
-                position: "absolute",
-                bottom: 46,
-                left: 0,
-                padding: 10,
-                width: 220,
-                maxHeight: 260,
-                overflowY: "auto",
-              }}
-            >
-              <p className="h-lbl" style={{ margin: "0 0 8px" }}>
-                Filter by genre
-              </p>
-              {allGenres.length === 0 && (
-                <p style={{ fontSize: 11, margin: 0 }}>No shows tonight yet.</p>
-              )}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                {allGenres.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    className="h-chip"
-                    aria-pressed={selectedGenres.includes(g)}
-                    onClick={() => toggleGenre(g)}
-                    style={{
-                      height: 28,
-                      fontSize: 11,
-                      padding: "0 9px",
-                      textTransform: "capitalize",
-                    }}
-                  >
-                    {genreLabel(g)}
-                  </button>
-                ))}
-              </div>
-              {selectedGenres.length > 0 && (
-                <button
-                  type="button"
-                  className="h-btn h-btn--cream"
-                  onClick={() => setSelectedGenres([])}
-                  style={{ marginTop: 10, width: "100%", minHeight: 34, fontSize: 12 }}
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {todayEvents.length > 0 && (
-          <div style={{ position: "relative" }}>
-            <button
-              type="button"
-              className="h-chip"
-              aria-expanded={showEvents}
-              aria-label={`${todayEvents.length} Live Now`}
-              aria-controls="bf-live-now"
-              onClick={() => setShowEvents(!showEvents)}
-              style={{ background: "#f2d184", boxShadow: "0 3px 0 #241c2b" }}
-            >
-              <span className="eq" aria-hidden style={{ height: 12 }}>
-                <i />
-                <i />
-                <i />
-              </span>
-              {todayEvents.length} LIVE
-            </button>
-            {showEvents && (
-              <div
-                id="bf-live-now"
-                className="h-stk"
-                style={{
-                  position: "absolute",
-                  bottom: 46,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  padding: 10,
-                  width: 290,
-                  maxWidth: "calc(100vw - 2rem)",
-                  maxHeight: 260,
-                  overflowY: "auto",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                }}
-              >
-                {todayEvents.map((e) => {
-                  const genre = mainGenre(e);
-                  return (
-                    <button
-                      key={e.id}
-                      type="button"
-                      onClick={() => openVenue(e.venueId)}
-                      style={{
-                        width: "100%",
-                        textAlign: "left",
-                        cursor: "pointer",
-                        padding: "8px 10px",
-                        borderRadius: 10,
-                        background: "#f2e8d3",
-                        border: "2px solid #241c2b",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 8,
-                        fontFamily: "inherit",
-                        color: "#241c2b",
-                      }}
-                    >
-                      <span style={{ minWidth: 0 }}>
-                        <span style={{ display: "block", fontWeight: 700, fontSize: 12 }}>
-                          {e.artistName}
-                        </span>
-                        <span style={{ display: "block", color: "#5d5163", fontSize: 10 }}>
-                          {e.venue.name} · {showTime(e.startsAt)}
-                        </span>
-                      </span>
-                      {genre && (
-                        <span
-                          style={{
-                            background: "#9cc6e6",
-                            border: "2px solid #241c2b",
-                            borderRadius: 999,
-                            padding: "1px 8px",
-                            fontSize: 10,
-                            fontWeight: 700,
-                            textTransform: "capitalize",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {genreLabel(genre)}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="h-chip"
-          onClick={() => setShowBuskerPost(true)}
-          aria-label="Live Music Nearby"
-          style={{ marginLeft: "auto", background: "#eea6bd", boxShadow: "0 3px 0 #241c2b" }}
-        >
-          <Mic size={15} strokeWidth={2.4} aria-hidden />
-          BUSKER
-        </button>
-      </div>
-
       {/* Bottom left: the player card, to their profile */}
       <Link
         href="/profile"
@@ -723,7 +731,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         style={{
           position: "absolute",
           left: 14,
-          bottom: 104,
+          bottom: 106,
           zIndex: 20,
           width: 196,
           height: 62,
@@ -774,6 +782,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
               LV {profile?.level ?? 1}
             </span>
           </span>
+          <span style={{ height: 4, background: "#c8714f", borderTop: "2px solid #241c2b" }} />
           <span
             style={{
               height: 22,
@@ -787,8 +796,26 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
               fontWeight: 700,
             }}
           >
-            <Music size={12} strokeWidth={2.6} aria-hidden />
-            {profile?.coins ?? 0} COINS
+            <span
+              style={{
+                flex: 1,
+                height: 8,
+                border: "2px solid #241c2b",
+                borderRadius: 5,
+                background: "#fbf4e3",
+                overflow: "hidden",
+              }}
+            >
+              <span
+                style={{
+                  display: "block",
+                  width: `${xpPercent}%`,
+                  height: "100%",
+                  background: "#f2d184",
+                }}
+              />
+            </span>
+            {xpPercent}%
           </span>
         </span>
       </Link>
@@ -800,8 +827,8 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         className="h-stk"
         style={{
           position: "absolute",
-          right: 14,
-          bottom: 110,
+          right: 12,
+          bottom: 112,
           zIndex: 20,
           display: "flex",
           padding: 0,

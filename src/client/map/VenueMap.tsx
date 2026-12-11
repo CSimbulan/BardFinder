@@ -31,14 +31,15 @@ export type MapControls = {
 
 export const CITY_HALL: LatLng = [43.6532, -79.3832];
 const OVERVIEW_CENTER: LatLng = [43.665, -79.39];
-const ZOOM = 14.5;
-const PITCH = 55;
+const ZOOM = 16;
+const PITCH = 58;
 /** Pins stop clustering from this zoom. */
 const CLUSTER_MAX_ZOOM = 14;
 /** Pins move only from this zoom in (see venue-map.css). */
 const ANIMATE_FROM_ZOOM = 13;
-/** How tall a venue with a show today stands, in metres. */
-const LIVE_HEIGHT = 34;
+/** How tall venues stand, in metres: taller with a show today. Everything else is flat. */
+const LIVE_HEIGHT = 26;
+const VENUE_HEIGHT = 13;
 
 const INK = "#241c2b";
 const PAPER = "#f2e8d3";
@@ -63,12 +64,17 @@ export type MapBusker = {
   sightings: number;
 };
 
+/** What a venue's roof sign shows: bars while a show is on, else tonight's start time. */
+export type VenueSign = { playing: boolean; time: string };
+
 export type MapFriend = { id: string; name: string; latitude: number; longitude: number };
 
 type Props = {
   venues: MapVenue[];
   /** Venues with a show today: they rise as buildings with dancing bars. */
   liveVenueIds: Set<string>;
+  /** Roof signs for the venues with a show today. */
+  venueSigns: Map<string, VenueSign>;
   userLocation: LatLng | null;
   /** Drawn at their location; null shows a plain dot. */
   player: MapPlayer | null;
@@ -159,15 +165,6 @@ const STYLE: StyleSpecification = {
       paint: { "line-color": INK, "line-width": 1.6 },
     },
     {
-      id: "path",
-      type: "line",
-      source: "omt",
-      "source-layer": "transportation",
-      minzoom: 15,
-      filter: ["match", ["get", "class"], ["path", "track"], true, false],
-      paint: { "line-color": CREAM, "line-width": 1.5, "line-dasharray": [2, 2] },
-    },
-    {
       id: "rail",
       type: "line",
       source: "omt",
@@ -194,24 +191,16 @@ const STYLE: StyleSpecification = {
       paint: { "line-color": PAPER, "line-width": casing },
     },
     {
-      id: "building-edge",
-      type: "line",
-      source: "omt",
-      "source-layer": "building",
-      minzoom: 14,
-      paint: { "line-color": INK, "line-width": 1.2, "line-opacity": 0.8 },
-    },
-    {
+      // Flat pastel blocks with ink edges, like the H toy town; only venues stand up.
       id: "building",
-      type: "fill-extrusion",
+      type: "fill",
       source: "omt",
       "source-layer": "building",
       minzoom: 13,
       paint: {
-        // Toy blocks: every height capped low, so the city stays a toy town (and no tall towers).
-        "fill-extrusion-color": [
+        "fill-color": [
           "match",
-          ["%", ["floor", ["coalesce", ["get", "render_height"], 6]], 5],
+          ["%", ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 3]], 5],
           0,
           BLOCKS[0]!,
           1,
@@ -222,9 +211,32 @@ const STYLE: StyleSpecification = {
           BLOCKS[3]!,
           BLOCKS[4]!,
         ],
-        "fill-extrusion-height": ["min", ["coalesce", ["get", "render_height"], 6], 22],
-        "fill-extrusion-opacity": 0.95,
-        "fill-extrusion-vertical-gradient": false,
+      },
+    },
+    {
+      id: "building-edge",
+      type: "line",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 14,
+      paint: {
+        "line-color": INK,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 17, 2],
+      },
+    },
+    {
+      id: "trees",
+      type: "symbol",
+      source: "omt",
+      "source-layer": "park",
+      minzoom: 14,
+      layout: {
+        "icon-image": "tree",
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 14, 0.5, 18, 1],
+        "icon-anchor": "bottom",
+        "icon-pitch-alignment": "viewport",
+        "icon-allow-overlap": true,
+        "symbol-placement": "point",
       },
     },
     {
@@ -239,7 +251,7 @@ const STYLE: StyleSpecification = {
       source: "live",
       paint: {
         "fill-extrusion-color": ["get", "color"],
-        "fill-extrusion-height": LIVE_HEIGHT,
+        "fill-extrusion-height": ["get", "height"],
         "fill-extrusion-vertical-gradient": false,
       },
     },
@@ -249,23 +261,71 @@ const STYLE: StyleSpecification = {
       source: "omt",
       "source-layer": "transportation_name",
       minzoom: 14,
+      filter: ROADS,
       layout: {
-        "symbol-placement": "line",
+        "symbol-placement": "line-center",
         "text-field": ["upcase", ["coalesce", ["get", "name:en"], ["get", "name"]]],
         "text-font": ["Noto Sans Bold"],
-        "text-size": 10,
-        "text-letter-spacing": 0.08,
+        "text-size": 12,
+        "text-letter-spacing": 0.1,
         "text-max-angle": 30,
+        "icon-image": "sign",
+        "icon-text-fit": "both",
+        "icon-text-fit-padding": [3, 6, 3, 6],
+        "symbol-spacing": 400,
       },
-      paint: { "text-color": "#5d5163", "text-halo-color": PAPER, "text-halo-width": 2 },
+      paint: { "text-color": INK },
     },
   ],
 };
 
-/** A square footprint around a venue, about 28 m across, for its tall building. */
-function footprint(lat: number, lng: number) {
-  const dLat = 14 / 111_320;
-  const dLng = 14 / (111_320 * Math.cos((lat * Math.PI) / 180));
+/** A round tree for the parks, drawn once (ink outline, two greens). */
+function treeImage() {
+  const c = document.createElement("canvas");
+  c.width = 56;
+  c.height = 72;
+  const g = c.getContext("2d")!;
+  g.lineWidth = 4;
+  g.strokeStyle = INK;
+  g.fillStyle = "#8a6a4a";
+  g.fillRect(24, 44, 8, 24);
+  g.strokeRect(24, 44, 8, 24);
+  g.beginPath();
+  g.arc(28, 28, 22, 0, Math.PI * 2);
+  g.fillStyle = "#8fbf86";
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.arc(21, 22, 7, 0, Math.PI * 2);
+  g.fillStyle = "#a9cf96";
+  g.fill();
+  return g.getImageData(0, 0, 56, 72);
+}
+
+/** The cream sticker behind street names (stretches to fit the name). */
+function signImage() {
+  const c = document.createElement("canvas");
+  c.width = 40;
+  c.height = 30;
+  const g = c.getContext("2d")!;
+  g.fillStyle = INK;
+  g.beginPath();
+  g.roundRect(1, 3, 38, 26, 6);
+  g.fill();
+  g.fillStyle = "#f2d184";
+  g.strokeStyle = INK;
+  g.lineWidth = 3;
+  g.beginPath();
+  g.roundRect(2, 1, 36, 24, 6);
+  g.fill();
+  g.stroke();
+  return g.getImageData(0, 0, 40, 30);
+}
+
+/** A square footprint around a venue, `half` metres from centre to side, for its building. */
+function footprint(lat: number, lng: number, half: number) {
+  const dLat = half / 111_320;
+  const dLng = half / (111_320 * Math.cos((lat * Math.PI) / 180));
   return [
     [
       [lng - dLng, lat - dLat],
@@ -290,7 +350,11 @@ function liftPx(map: maplibregl.Map, metres: number) {
   return metres * perMetre * Math.sin((map.getPitch() * Math.PI) / 180);
 }
 
-function venuePin(venue: MapVenue, live: boolean) {
+const CLOCK =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#241c2b" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
+
+function venuePin(venue: MapVenue, sign: VenueSign | undefined) {
+  const live = sign !== undefined;
   const el = document.createElement("button");
   el.type = "button";
   el.className = "bf-pin-btn";
@@ -299,13 +363,13 @@ function venuePin(venue: MapVenue, live: boolean) {
   if (live) {
     const color = LIVE_BLOCKS[hash(venue.id) % LIVE_BLOCKS.length]!;
     el.innerHTML =
-      `<div class="bf-pin bf-pin--live bf-pin--sign" aria-hidden="true">` +
+      `<div class="bf-pin bf-pin--live bf-pin--sign${sign.playing ? " bf-pin--playing" : ""}" aria-hidden="true">` +
       `<div class="bf-pin__badge"><span class="bf-pin__disc" style="background:${color}">` +
-      '<span class="eq"><i></i><i></i><i></i><i></i></span></span></div>' +
+      (sign.playing ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : CLOCK) +
+      "</span></div>" +
       '<div class="bf-pin__tag"></div><div class="bf-pin__stem"></div></div>';
-    el.querySelector(".bf-pin__tag")!.textContent = Array.from(venue.name.toUpperCase())
-      .slice(0, 16)
-      .join("");
+    const name = Array.from(venue.name.toUpperCase()).slice(0, 14).join("");
+    el.querySelector(".bf-pin__tag")!.textContent = sign.playing ? name : `${name} · ${sign.time}`;
   } else {
     el.innerHTML =
       `<div class="bf-pin" aria-hidden="true">` +
@@ -404,6 +468,7 @@ type ClusterProps = { live: number };
 export default function VenueMap({
   venues,
   liveVenueIds,
+  venueSigns,
   userLocation,
   player,
   onSelect,
@@ -447,11 +512,26 @@ export default function VenueMap({
     const el = map.getContainer();
     const animate = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
     const pause = () => el.classList.remove("bf-animate");
-    const lift = () => el.style.setProperty("--bf-lift", `${liftPx(map, LIVE_HEIGHT)}px`);
+    const lift = () => {
+      el.style.setProperty("--bf-lift", `${liftPx(map, LIVE_HEIGHT)}px`);
+      el.style.setProperty("--bf-lift-low", `${liftPx(map, VENUE_HEIGHT)}px`);
+    };
     map.on("movestart", pause);
     map.on("moveend", animate);
     map.on("move", lift);
     map.on("rotate", () => onBearingRef.current(-map.getBearing()));
+    map.on("styleimagemissing", (e) => {
+      if (e.id === "tree" && !map.hasImage("tree"))
+        map.addImage("tree", treeImage(), { pixelRatio: 2 });
+      if (e.id === "sign" && !map.hasImage("sign")) {
+        map.addImage("sign", signImage(), {
+          pixelRatio: 2,
+          stretchX: [[10, 30]],
+          stretchY: [[10, 20]],
+          content: [8, 6, 32, 24],
+        });
+      }
+    });
     map.on("load", () => {
       animate();
       lift();
@@ -488,13 +568,20 @@ export default function VenueMap({
     if (!map || !ready) return;
     (map.getSource("live") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: venues
-        .filter((v) => liveVenueIds.has(v.id))
-        .map((v) => ({
+      features: venues.map((v) => {
+        const live = liveVenueIds.has(v.id);
+        return {
           type: "Feature",
-          properties: { color: LIVE_BLOCKS[hash(v.id) % LIVE_BLOCKS.length] },
-          geometry: { type: "Polygon", coordinates: footprint(v.latitude, v.longitude) },
-        })),
+          properties: {
+            color: LIVE_BLOCKS[hash(v.id) % LIVE_BLOCKS.length],
+            height: live ? LIVE_HEIGHT : VENUE_HEIGHT,
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: footprint(v.latitude, v.longitude, live ? 14 : 10),
+          },
+        };
+      }),
     });
 
     const byId = new Map(venues.map((v) => [v.id, v]));
@@ -545,7 +632,7 @@ export default function VenueMap({
         } else {
           const venue = byId.get(p.id!)!;
           live = liveVenueIds.has(venue.id);
-          el = venuePin(venue, live);
+          el = venuePin(venue, venueSigns.get(venue.id));
           el.addEventListener("click", (e) => {
             e.stopPropagation();
             onSelectRef.current(venue);
@@ -573,7 +660,7 @@ export default function VenueMap({
       map.off("moveend", draw);
       for (const marker of shown.values()) marker.remove();
     };
-  }, [venues, liveVenueIds, ready]);
+  }, [venues, liveVenueIds, venueSigns, ready]);
 
   // The player where they are.
   const playerKey = player ? JSON.stringify(player) : "";

@@ -3,12 +3,11 @@
 import { useQuery } from "@apollo/client/react";
 import { Check, Music, Plus, Search, Ticket, X } from "lucide-react";
 import Link from "next/link";
-import { PageHeader } from "@/client/components/PageHeader";
 import { useState, type ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
 import { genreLabel } from "@/lib/character";
-import { EVENT_GENRES, genreColor, showDay, showTime } from "@/lib/events";
+import { EVENT_GENRES, genreColor, showDay, showIsOn, showTime } from "@/lib/events";
 import { addDays, torontoDay } from "@/lib/toronto-time";
 import {
   headlinerPath,
@@ -31,8 +30,8 @@ import { GoingChips } from "./WhoIsGoing";
 type DateFilter = "all" | "today" | "tomorrow" | "free";
 
 const DATE_FILTERS: [DateFilter, string][] = [
-  ["all", "All"],
   ["today", "Tonight"],
+  ["all", "All"],
   ["tomorrow", "Tomorrow"],
   ["free", "Free"],
 ];
@@ -75,11 +74,26 @@ export function DiscoverScreen() {
   const isSearching = q.length > 0 || activeGenre !== null || dateFilter !== "all";
   const todayEvents = events.filter((e) => isTonight(e, today));
   const featuredEvents = events.filter((e) => e.isFeatured);
-  const freeEvents = events.filter((e) => e.priceMinCents === 0);
   const favGenreEvents =
     favoriteGenres.length > 0
       ? events.filter((e) => e.genres.some((g) => favoriteGenres.includes(g)))
       : [];
+
+  const points = meData?.me?.profile?.points ?? 0;
+  const dayLine = new Date()
+    .toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" })
+    .replace(/\./g, "")
+    .toUpperCase()
+    .replace(/,? /, " · ");
+  const isOn = (e: ShowEvent) =>
+    showIsOn({
+      startsAt: new Date(e.startsAt),
+      doorsAt: e.doorsAt ? new Date(e.doorsAt) : null,
+      endsAt: e.endsAt ? new Date(e.endsAt) : null,
+    });
+  const playingNow = todayEvents.filter(isOn);
+  const laterTonight = todayEvents.filter((e) => !isOn(e));
+  const comingUp = events.filter((e) => !isTonight(e, today));
 
   const card = (e: ShowEvent, options: { featured?: boolean; highlight?: boolean } = {}) => (
     <EventCard key={e.id} event={e} today={today} onToggleGoing={toggleRsvp} {...options} />
@@ -90,27 +104,68 @@ export function DiscoverScreen() {
       {toast}
       {refreshing && <RefreshingIndicator />}
 
-      <PageHeader
-        noBack
-        title={isSearching ? "Results" : "Discover"}
-        subtitle={
-          loading
+      {/* HList header: the day in big type on the sky band, points on the right */}
+      <header
+        style={{
+          position: "relative",
+          height: 96,
+          background: "#a9c8e2",
+          borderBottom: "2.5px solid #241c2b",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Link
+          href="/search"
+          aria-label="Search venues, shows and artists"
+          className="h-stk"
+          style={{ ...SQUARE, position: "absolute", left: 14, top: 20, width: 52, height: 52 }}
+        >
+          <Search size={22} strokeWidth={2.2} aria-hidden />
+        </Link>
+        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
+          {isSearching ? "Results" : "Tonight"}
+        </h1>
+        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
+          {loading
             ? " "
             : isSearching
-              ? `${filtered.length} show${filtered.length !== 1 ? "s" : ""} found`
-              : `Toronto · ${todayEvents.length} live tonight`
-        }
-        right={
-          <Link
-            href="/search"
-            aria-label="Search venues, shows and artists"
-            className="h-stk"
-            style={SQUARE}
-          >
-            <Search size={22} strokeWidth={2.2} aria-hidden />
-          </Link>
-        }
-      />
+              ? `${filtered.length} SHOW${filtered.length !== 1 ? "S" : ""} FOUND`
+              : `${dayLine} · ${playingNow.length} LIVE NOW`}
+        </span>
+        <Link
+          href="/store"
+          aria-label={`Store, ${points} points`}
+          className="h-stk"
+          style={{
+            position: "absolute",
+            right: 14,
+            top: 20,
+            height: 52,
+            padding: "0 10px",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            textDecoration: "none",
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" fill="#f2d184" stroke="#241c2b" strokeWidth="2.2" />
+            <path
+              d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"
+              fill="none"
+              stroke="#241c2b"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+          {points.toLocaleString()}
+        </Link>
+      </header>
 
       <div style={{ padding: "16px 16px 7rem", maxWidth: 700, margin: "0 auto" }}>
         <div
@@ -223,13 +278,14 @@ export function DiscoverScreen() {
           )
         ) : (
           <>
-            {todayEvents.length > 0 && (
-              <Section
-                title="Live tonight"
-                count={todayEvents.length}
-                onSeeAll={() => setDateFilter("today")}
-              >
-                {todayEvents.slice(0, 5).map((e) => card(e, { highlight: true }))}
+            {playingNow.length > 0 && (
+              <Section title="Playing now" count={playingNow.length}>
+                {playingNow.map((e) => card(e))}
+              </Section>
+            )}
+            {laterTonight.length > 0 && (
+              <Section title="Later tonight" count={laterTonight.length}>
+                {laterTonight.map((e) => card(e))}
               </Section>
             )}
             {favGenreEvents.length > 0 && (
@@ -242,16 +298,12 @@ export function DiscoverScreen() {
                 {featuredEvents.map((e) => card(e, { featured: true }))}
               </Section>
             )}
-            {freeEvents.length > 0 && (
-              <Section
-                title="Free shows"
-                count={freeEvents.length}
-                onSeeAll={() => setDateFilter("free")}
-              >
-                {freeEvents.slice(0, 4).map((e) => card(e))}
+            {comingUp.length > 0 && (
+              <Section title="Coming up" count={comingUp.length}>
+                {comingUp.slice(0, 12).map((e) => card(e))}
               </Section>
             )}
-            {todayEvents.length === 0 && featuredEvents.length === 0 && freeEvents.length === 0 && (
+            {todayEvents.length === 0 && comingUp.length === 0 && (
               <Empty title="Quiet night in Toronto" text="Check back soon for upcoming shows!" />
             )}
           </>
@@ -351,46 +403,78 @@ export function EventCard({
   const genre = mainGenre(e);
   const tickets = ticketLink(e);
   const tonight = isTonight(e, today);
+  const playing =
+    tonight &&
+    showIsOn({
+      startsAt: new Date(e.startsAt),
+      doorsAt: e.doorsAt ? new Date(e.doorsAt) : null,
+      endsAt: e.endsAt ? new Date(e.endsAt) : null,
+    });
+  const color = genreColor(genre);
+  const friendsGoing = e.friendsGoing.length > 0;
 
   return (
-    <article className="h-stk" style={{ padding: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <span
-          style={{
-            width: 58,
-            flexShrink: 0,
-            textAlign: "center",
-            fontSize: 11,
-            fontWeight: 700,
-            padding: "6px 0",
-            background: tonight ? "#f2d184" : genreColor(genre),
-            border: "2px solid #241c2b",
-            borderRadius: 6,
-            lineHeight: 1.25,
-          }}
-        >
-          {tonight && (
+    <article className="h-stk" style={{ padding: "8px 10px 8px 8px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 48 }}>
+        {playing ? (
+          <span
+            aria-hidden
+            style={{
+              width: 48,
+              height: 48,
+              flex: "none",
+              borderRadius: "50%",
+              background: "#fbf4e3",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <span
-              className="eq"
-              aria-hidden
-              style={{ height: 10, display: "flex", justifyContent: "center", marginBottom: 2 }}
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: "50%",
+                background: color,
+                border: "2px solid #241c2b",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
             >
-              <i />
-              <i />
-              <i />
+              <span className="eq" style={{ height: 13, gap: 1.5 }}>
+                <i style={{ width: 2.5 }} />
+                <i style={{ width: 2.5 }} />
+                <i style={{ width: 2.5 }} />
+              </span>
             </span>
-          )}
-          {tonight && <span className="sr-only">Tonight </span>}
-          {showTime(e.startsAt)}
-          {!tonight && <span style={{ display: "block", fontSize: 9 }}>{showDay(e.startsAt)}</span>}
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
+          </span>
+        ) : (
+          <span
+            style={{
+              width: 52,
+              flex: "none",
+              textAlign: "center",
+              fontSize: 12,
+              fontWeight: 700,
+              padding: "5px 0",
+              background: color,
+              border: "2px solid #241c2b",
+              borderRadius: 4,
+              lineHeight: 1.25,
+            }}
+          >
+            {!tonight && <span style={{ display: "block" }}>{showDay(e.startsAt)}</span>}
+            {showTime(e.startsAt).replace(":00", "").replace(/\s/g, "")}
+          </span>
+        )}
+        {tonight && <span className="sr-only">TONIGHT</span>}
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <Link
             href={headlinerPath(e)}
             style={{
-              display: "block",
               fontWeight: 700,
-              fontSize: 15,
+              fontSize: 16,
               color: "#241c2b",
               textDecoration: "none",
               overflow: "hidden",
@@ -403,8 +487,7 @@ export function EventCard({
           <Link
             href={`/venue/${e.venue.id}`}
             style={{
-              display: "block",
-              fontSize: 12,
+              fontSize: 13,
               color: "#5d5163",
               textDecoration: "none",
               overflow: "hidden",
@@ -415,47 +498,72 @@ export function EventCard({
             {e.venue.name}
             {genre && <span style={{ textTransform: "capitalize" }}> · {genreLabel(genre)}</span>}
           </Link>
-          {(featured || going) && (
-            <span style={{ display: "flex", gap: 5, marginTop: 4 }}>
-              {featured && <Tag background="#f2d184">FEATURED</Tag>}
-              {going && <Tag background="#a6d9b9">GOING</Tag>}
-            </span>
-          )}
         </div>
-        <span style={{ fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{priceText(e, "FREE")}</span>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 5,
+            flex: "none",
+          }}
+        >
+          {playing ? (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: "3px 7px",
+                background: "#241c2b",
+                color: "#f2d184",
+                borderRadius: 3,
+              }}
+            >
+              LIVE
+            </span>
+          ) : (
+            <span style={{ fontSize: 13, fontWeight: 700 }}>{priceText(e, "FREE")}</span>
+          )}
+          {featured && <Tag background="#f2d184">FEATURED</Tag>}
+          <button
+            type="button"
+            aria-pressed={going}
+            onClick={() => onToggleGoing(e)}
+            className="h-chip"
+            style={{
+              height: 30,
+              padding: "0 9px",
+              fontSize: 12,
+              background: going ? "#a6d9b9" : "#fbf4e3",
+            }}
+          >
+            {going ? (
+              <Check size={13} strokeWidth={3} aria-hidden />
+            ) : (
+              <Plus size={13} strokeWidth={3} aria-hidden />
+            )}
+            Going
+          </button>
+        </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <GoingChips event={e} />
-        </div>
-        <button
-          type="button"
-          aria-pressed={going}
-          onClick={() => onToggleGoing(e)}
-          className="h-chip"
-          style={{ height: 32, background: going ? "#a6d9b9" : "#fbf4e3" }}
-        >
-          {going ? (
-            <Check size={14} strokeWidth={3} aria-hidden />
-          ) : (
-            <Plus size={14} strokeWidth={3} aria-hidden />
+      {(friendsGoing || tickets) && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>{friendsGoing && <GoingChips event={e} />}</div>
+          {tickets && (
+            <a
+              href={tickets}
+              target="_blank"
+              rel="noreferrer"
+              className="h-chip"
+              style={{ height: 30, fontSize: 12, background: "#f2d184" }}
+            >
+              <Ticket size={13} strokeWidth={2.6} aria-hidden />
+              {ticketLabel(e)}
+            </a>
           )}
-          Going
-        </button>
-        {tickets && (
-          <a
-            href={tickets}
-            target="_blank"
-            rel="noreferrer"
-            className="h-chip"
-            style={{ height: 32, background: "#f2d184" }}
-          >
-            <Ticket size={14} strokeWidth={2.6} aria-hidden />
-            {ticketLabel(e)}
-          </a>
-        )}
-      </div>
+        </div>
+      )}
     </article>
   );
 }

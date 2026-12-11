@@ -6,12 +6,10 @@ import { NearbyTonight, VenueTonight, VenueUpcoming } from "@/client/events/Venu
 import { isTonight } from "@/client/events/shared";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
-import { FriendAvatar } from "@/client/friends/shared";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { AdminVenueTools, VenueBooking } from "@/client/venues/VenueBooking";
-import { typeLabel } from "@/lib/venues";
-import { VenueGlyph } from "@/client/components/VenueGlyph";
 import { PageHeader } from "./PageHeader";
+import { VenueHero } from "./VenueHero";
 
 // A venue's page, carried over from the old app's Venue.jsx: hours, tonight's shows with the
 // Check In button, your visits, upcoming shows, other venues live tonight, and directions. The old
@@ -256,119 +254,31 @@ export function VenueScreen({ id }: { id: string }) {
   const tonightEverywhere = todayData?.eventsToday ?? [];
   const tonight = venue.upcomingEvents.filter((e) => isTonight(e));
   const later = venue.upcomingEvents.filter((e) => !isTonight(e));
-  const liveTonight = tonight.length > 0 || tonightEverywhere.some((e) => e.venueId === venue.id);
   const directions = `https://maps.google.com/?q=${encodeURIComponent(
     `${venue.name} ${venue.address || `${venue.latitude},${venue.longitude}`}`,
   )}`;
 
   return (
-    <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 700, margin: "0 auto" }}>
+    <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 560, margin: "0 auto" }}>
       {checkIn.ui}
-      <PageHeader title={venue.name} subtitle={typeLabel(venue.venueType)} />
-
-      {/* Hero banner */}
-      <div
-        style={{
-          position: "relative",
-          minHeight: 120,
-          margin: "14px 14px 0",
-          background: "#fbf4e3",
-          border: "2.5px solid #241c2b",
-          borderRadius: 12,
-          boxShadow: "0 3px 0 #241c2b",
-          display: "flex",
-          alignItems: "flex-end",
-          padding: "14px",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ position: "relative" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <span
-              style={{
-                width: 52,
-                height: 52,
-                flexShrink: 0,
-                borderRadius: "50%",
-                background: liveTonight ? "#f2d184" : "#9cc6e6",
-                border: "2.5px solid #241c2b",
-                boxShadow: "0 3px 0 #241c2b",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+      <VenueHero
+        venue={venue}
+        event={tonight[0] ?? later[0] ?? null}
+        playing={Boolean(venue.showOnNow)}
+        directions={directions}
+        checkInButton={
+          // Check-ins open while a show is on here (doors to end).
+          venue.showOnNow && (
+            <button
+              type="button"
+              className="h-btn h-btn--lilac"
+              onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
             >
-              <VenueGlyph type={venue.venueType} size={26} />
-            </span>
-            <div>
-              <h2
-                style={{
-                  fontFamily: "'Space Mono', monospace",
-                  fontWeight: 900,
-                  color: "#241c2b",
-                  fontSize: "1.5rem",
-                  margin: 0,
-                  lineHeight: 1.1,
-                }}
-              >
-                {venue.name}
-              </h2>
-              {venue.address && (
-                <p style={{ color: "#5d5163", fontSize: "12px", margin: 0 }}>{venue.address}</p>
-              )}
-              {venue.owner && (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    color: "#241c2b",
-                    fontSize: "12px",
-                    margin: "4px 0 0",
-                  }}
-                >
-                  <FriendAvatar player={venue.owner} size={18} />
-                  Run by <strong style={{ color: "#241c2b" }}>{venue.owner.playerName}</strong>
-                </div>
-              )}
-            </div>
-          </div>
-          {(liveTonight || venue.myCheckIns >= REGULAR_VISITS) && (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {liveTonight && (
-                <span
-                  style={{
-                    background: "rgba(242,209,132,0.2)",
-                    border: "2px solid #241c2b",
-                    borderRadius: 999,
-                    padding: "3px 10px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    color: "#8a6410",
-                  }}
-                >
-                  Live Tonight
-                </span>
-              )}
-              {venue.myCheckIns >= REGULAR_VISITS && (
-                <span
-                  style={{
-                    background: "rgba(156,198,230,0.15)",
-                    border: "2px solid #241c2b",
-                    borderRadius: 999,
-                    padding: "3px 10px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    color: "#2f6584",
-                  }}
-                >
-                  Regular
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+              I&apos;m Here — Check In · +{venue.points} pts
+            </button>
+          )
+        }
+      />
 
       <div style={{ padding: "1rem" }}>
         {venue.hidden && (
@@ -389,37 +299,7 @@ export function VenueScreen({ id }: { id: string }) {
         )}
         <HoursCard venue={venue} />
 
-        <VenueTonight
-          events={tonight}
-          footer={
-            // Check-ins open while a show is on here (doors to end).
-            venue.showOnNow && (
-              <button
-                type="button"
-                onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
-                style={{
-                  width: "100%",
-                  padding: "14px",
-                  background: "#b9a6e3",
-                  border: "none",
-                  borderRadius: "1rem",
-                  color: "#241c2b",
-                  fontWeight: 800,
-                  fontSize: "14px",
-                  cursor: "pointer",
-                  fontFamily: "'Space Mono', monospace",
-                  boxShadow: "0 8px 24px rgba(185,166,227,0.4)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                }}
-              >
-                I&apos;m Here — Check In · +{venue.points} pts
-              </button>
-            )
-          }
-        />
+        <VenueTonight events={tonight} />
         <VisitHistory visits={venue.myCheckIns} />
         <VenueUpcoming events={later} />
         <NearbyTonight venue={venue} tonight={tonightEverywhere} />

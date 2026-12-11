@@ -876,7 +876,7 @@
   }
   .h-lbl {
     font:
-      700 11px "Space Mono",
+      700 12px "Space Mono",
       monospace;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -886,13 +886,13 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 34px;
+    height: 38px;
     padding: 0 12px;
     border: 2.5px solid var(--ink);
     border-radius: 999px;
     background: var(--cream);
     font:
-      700 12px "Space Mono",
+      700 13px "Space Mono",
       monospace;
     color: var(--ink);
     white-space: nowrap;
@@ -973,7 +973,7 @@
     text-decoration: none;
     color: var(--ink);
     font:
-      700 10px "Space Mono",
+      700 12px "Space Mono",
       monospace;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1012,7 +1012,7 @@
     text-decoration: none;
     color: var(--ink);
     font:
-      700 9px "Space Mono",
+      700 11px "Space Mono",
       monospace;
   }
   .h-center[aria-current="page"] {
