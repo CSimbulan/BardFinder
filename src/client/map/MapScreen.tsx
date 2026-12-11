@@ -32,7 +32,7 @@ import { XP_PER_LEVEL, xpInLevel } from "@/lib/progress";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
-import { InboxBell } from "@/client/inbox/InboxBell";
+import { NotificationBell } from "@/client/inbox/NotificationBell";
 import type { LatLng, MapControls, MapPlayer, VenueSign } from "./VenueMap";
 
 // The map page in the H style: the BARDFINDER wordmark centred at the top with how many venues
@@ -45,7 +45,31 @@ const VenueMap = dynamic(() => import("./VenueMap"), {
   loading: () => <div style={{ position: "absolute", inset: 0, background: "#fbf4e3" }} />,
 });
 
-/** The compass sticker's face: a dashed ring and a needle that turns with the map. */
+/** Compass direction (degrees from north) from one place to another. */
+function headingTo(from: LatLng, to: LatLng) {
+  const r = Math.PI / 180;
+  const [la1, lo1] = [from[0] * r, from[1] * r];
+  const [la2, lo2] = [to[0] * r, to[1] * r];
+  const y = Math.sin(lo2 - lo1) * Math.cos(la2);
+  const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(lo2 - lo1);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+
+// City Hall, where the map starts (kept here so the map library loads only with the map).
+const START: LatLng = [43.6532, -79.3832];
+
+const POINTS = [
+  "north",
+  "northeast",
+  "east",
+  "southeast",
+  "south",
+  "southwest",
+  "west",
+  "northwest",
+];
+
+/** The compass sticker's face: a dashed ring and a needle (north, or the way to a venue). */
 function CompassRose({ bearing }: { bearing: number }) {
   return (
     <svg aria-hidden="true" width="40" height="40" viewBox="0 0 46 46">
@@ -395,13 +419,38 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           gap: 10,
         }}
       >
-        <Fab onClick={() => controls.current?.reset()} label="Face North" size={52}>
-          <CompassRose bearing={bearing} />
-        </Fab>
+        {(() => {
+          // The map doesn't turn, so the compass shows the way: to the venue you picked, from
+          // where you are (or City Hall until we know), and north otherwise.
+          const way = selected
+            ? headingTo(userLocation ?? START, [selected.latitude, selected.longitude])
+            : 0;
+          const label = selected
+            ? `${selected.name} is ${POINTS[Math.round(way / 45) % 8]} of you`
+            : "Compass, pointing north";
+          return (
+            <div
+              role="img"
+              aria-label={label}
+              title={label}
+              className="h-stk"
+              style={{
+                width: 52,
+                height: 52,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: selected ? "#f2d184" : "#fbf4e3",
+              }}
+            >
+              <CompassRose bearing={bearing - way} />
+            </div>
+          );
+        })()}
         <Fab onClick={() => window.dispatchEvent(new Event("bf-more"))} label="More">
           <Menu size={22} strokeWidth={2.2} aria-hidden />
         </Fab>
-        <InboxBell size={48} />
+        <NotificationBell size={48} />
       </div>
 
       {/* Centre top: the wordmark, and how many venues have a show tonight (opens the list) */}

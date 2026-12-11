@@ -1039,10 +1039,12 @@
     gap: 3px;
     text-decoration: none;
     color: var(--ink);
+    /* Seven tabs on a phone: small caps labels, still bold. */
     font:
-      700 12px "Space Mono",
+      700 10px "Space Mono",
       monospace;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
     text-transform: uppercase;
     background: none;
     border: none;
@@ -1050,7 +1052,7 @@
     position: relative;
   }
   .h-tab__ic {
-    width: 46px;
+    width: 40px;
     height: 32px;
     display: flex;
     align-items: center;
@@ -1064,9 +1066,9 @@
     box-shadow: 0 0 0 2.5px var(--ink);
   }
   .h-center {
-    flex: 0 0 70px;
-    height: 70px;
-    margin: -40px 4px 0;
+    flex: 0 0 68px;
+    height: 68px;
+    margin: -40px 2px 0;
     border-radius: 50%;
     background: var(--butter);
     border: 3px solid var(--ink);

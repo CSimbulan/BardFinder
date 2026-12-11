@@ -12,6 +12,7 @@ import {
   ChevronUp,
   Guitar,
   Inbox,
+  Mail,
   MapPinPlus,
   Pencil,
   ScanLine,
@@ -35,12 +36,14 @@ import { INBOX_POLL_MS } from "@/lib/inbox";
 // The signed-in app's frame in the H style: a cream bottom nav with ink line icons, the round Map
 // button raised in the middle, and the More drawer.
 
-// The bar: the map, tonight's shows, the raised SCAN (check in), friends and your bard. Everything
-// else is in the More menu (the ☰ sticker on the map, and My Bard).
-const NAV = [
+// The bar: the map, tonight's shows, the store, the raised SCAN (check in) in the middle, then
+// your mail (the Inbox), friends and your bard. Everything else is in the More menu.
+const NAV: { label: string; icon: LucideIcon; path: string; center?: boolean }[] = [
   { label: "Home", icon: MapIcon, path: "/" },
   { label: "Shows", icon: Ticket, path: "/discover" },
+  { label: "Store", icon: ShoppingBag, path: "/store" },
   { label: "Scan", icon: ScanLine, path: "/?scan=1", center: true },
+  { label: "Inbox", icon: Mail, path: "/inbox" },
   { label: "Friends", icon: Users, path: "/friends" },
   { label: "My Bard", icon: User, path: "/profile" },
 ];
@@ -171,10 +174,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={path}
                 href={path}
                 aria-current={active ? "page" : undefined}
+                aria-label={path === "/inbox" && unread > 0 ? `Inbox, ${unread} new` : undefined}
                 className="h-tab"
               >
                 <span className="h-tab__ic">
                   <Icon size={22} strokeWidth={2.2} aria-hidden />
+                  {path === "/inbox" && unread > 0 && (
+                    <span className="h-badge" aria-hidden>
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  )}
                 </span>
                 {label}
               </Link>

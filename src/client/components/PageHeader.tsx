@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { InboxBell } from "@/client/inbox/InboxBell";
+import { NotificationBell } from "@/client/inbox/NotificationBell";
 import type { ReactNode } from "react";
 
 /** The H page header: a sky band with the title centred, a Back sticker on the left and the Inbox
@@ -87,7 +87,7 @@ export function PageHeader({
       </div>
 
       <div style={{ minWidth: 52, display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
-        {right || (pathname === "/inbox" ? null : <InboxBell size={48} />)}
+        {right || <NotificationBell size={48} />}
       </div>
     </div>
   );
