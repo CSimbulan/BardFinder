@@ -45,6 +45,7 @@ export function buildSchema() {
       characterCreated: t.exposeBoolean("characterCreated"),
       points: t.exposeInt("points"),
       coins: t.exposeInt("coins"),
+      xp: t.exposeInt("xp", { description: "Experience; never spent. A level is every 500." }),
       level: t.exposeInt("level"),
     }),
   });

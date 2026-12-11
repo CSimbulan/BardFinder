@@ -13,6 +13,7 @@ export const PROFILE_FIELDS = graphql(`
     level
     points
     coins
+    xp
     checkInCount
     favoriteGenres
     character {
@@ -390,6 +391,8 @@ export const CHECK_IN_REWARD_FIELDS = graphql(`
     points
     previousPoints
     checkInCount
+    xp
+    previousXp
     previousLevel
     level
     coinsEarned
@@ -1401,6 +1404,31 @@ export const SHARED_LOCATIONS_QUERY = graphql(`
       player {
         id
         playerName
+      }
+    }
+  }
+`);
+
+export const STAT_SHEET_QUERY = graphql(`
+  query StatSheet {
+    me {
+      id
+      profile {
+        id
+        stats {
+          since
+          gigs
+          venues
+          hours
+          genres {
+            genre
+            count
+          }
+          months {
+            month
+            count
+          }
+        }
       }
     }
   }

@@ -308,7 +308,7 @@
 .bf-pin--sign {
   width: auto;
   height: auto;
-  transform: translateY(calc(-1 * var(--bf-lift, 0px)));
+  transform: translateY(calc(-1 * var(--bf-h, 26) * var(--bf-px-m, 0px)));
 }
 .bf-pin--sign .bf-pin__badge {
   width: 40px;
@@ -386,5 +386,5 @@
 
 /* Every venue stands as a building; its pin sits on the roof. */
 .bf-pin:not(.bf-pin--sign) {
-  transform: translateY(calc(-1 * var(--bf-lift-low, 0px)));
+  transform: translateY(calc(-1 * var(--bf-h, 13) * var(--bf-px-m, 0px)));
 }

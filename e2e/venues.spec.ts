@@ -12,9 +12,7 @@ async function signedIn(browser: Browser, options: { admin?: boolean; label: str
 }
 
 async function openDrawerLink(page: Page, name: string | RegExp) {
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "More" })
+  await page.getByRole("button", { name: "More", exact: true })
     .click();
   await page.getByRole("dialog", { name: "More" }).getByRole("link", { name }).click();
 }
@@ -66,9 +64,7 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   // The player now has the venue's dashboard, and posts an open slot.
   // Venues you run are folded into the More menu's My Venues group.
   await owner.goto("/");
-  await owner
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "More" })
+  await owner.getByRole("button", { name: "More", exact: true })
     .click();
   const more = owner.getByRole("dialog", { name: "More" });
   await more.getByRole("button", { name: /My Venues \(1\)/ }).click();

@@ -57,15 +57,13 @@ test("claim a free item in the store, then take it off and on in Edit Character"
   page,
 }) => {
   await devSignIn(page, { label: "e2e-store" });
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "More" })
+  await page.getByRole("button", { name: "More", exact: true })
     .click();
   await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /Store/ }).click();
   await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
 
   // Shirts first. New accounts have no points, so only the free one can be had.
-  await page.getByRole("button", { name: "Band Tee: ⭐ 100" }).click();
+  await page.getByRole("button", { name: "Band Tee: 100 pts" }).click();
   await expect(page.getByText("Need 100 pts!")).toBeVisible();
   await page.getByRole("button", { name: "Black Tee: Get Free" }).click();
   await expect(page.getByText("Black Tee claimed & equipped!")).toBeVisible();

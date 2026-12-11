@@ -30,6 +30,7 @@ const PAGES = [
   "/event/e1",
   "/artist/The%20Beaches",
   "/edit-character",
+  "/stats",
   "/add-venue",
   "/admin",
   "/venue/v1/dashboard",

@@ -17,11 +17,11 @@ describe("the character rules", () => {
     expect(playerNameSchema.parse("  JazzHunter  ")).toBe("JazzHunter");
   });
 
-  it("start bards bare: the base outfit is their skin tone until they pick a colour", () => {
+  it("bards are bare: the base body is always their skin tone, colour comes from clothes", () => {
     expect(DEFAULT_CHARACTER.outfit).toBe("skin");
     expect(outfitColor(DEFAULT_CHARACTER)).toBe(SKIN_TONES[0]);
     expect(outfitColor({ skin: SKIN_TONES[3], outfit: "skin" })).toBe(SKIN_TONES[3]);
-    expect(outfitColor({ skin: SKIN_TONES[3], outfit: "#e94560" })).toBe("#e94560");
+    expect(outfitColor({ skin: SKIN_TONES[3], outfit: "#e94560" })).toBe(SKIN_TONES[3]);
     expect(outfitColor(null)).toBe(SKIN_TONES[0]);
   });
 

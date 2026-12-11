@@ -9,7 +9,7 @@ import {
 } from "../../lib/check-ins";
 import { parseCheckInCode } from "../../lib/check-in-code";
 import { showIsOn, showTime, showWindow } from "../../lib/events";
-import { levelFor } from "../../lib/progress";
+import { CHECKIN_XP, levelForXp } from "../../lib/progress";
 import {
   periodStart,
   pickQuests,
@@ -18,6 +18,7 @@ import {
   type Cadence,
   type Quest,
 } from "../../lib/quests";
+import { statSheet, type StatSheet } from "../../lib/stat-sheet";
 import { dayAsDate, torontoDay } from "../../lib/toronto-time";
 import { distanceMeters, venuePoints } from "../../lib/venues";
 import { Prisma, type CheckInMethod, type Event, type Venue } from "../../generated/prisma/client";
@@ -40,6 +41,8 @@ type Reward = {
   points: number;
   previousPoints: number;
   checkInCount: number;
+  xp: number;
+  previousXp: number;
   previousLevel: number;
   level: number;
   coinsEarned: number;
@@ -143,7 +146,8 @@ async function recordCheckIn(
         },
       });
       const checkInCount = await tx.checkIn.count({ where: { userId } });
-      const level = Math.max(levelFor(checkInCount), profile.level);
+      const xp = profile.xp + CHECKIN_XP;
+      const level = Math.max(levelForXp(xp), profile.level);
       const coinsEarned = level - profile.level;
       await tx.pointEntry.create({
         data: { userId, amount: points, currency: "POINTS", reason: "CHECKIN", refId: checkIn.id },
@@ -161,7 +165,12 @@ async function recordCheckIn(
       }
       await tx.profile.update({
         where: { userId },
-        data: { points: { increment: points }, coins: { increment: coinsEarned }, level },
+        data: {
+          points: { increment: points },
+          coins: { increment: coinsEarned },
+          xp: { increment: CHECKIN_XP },
+          level,
+        },
       });
       return {
         venueId: venue.id,
@@ -170,6 +179,8 @@ async function recordCheckIn(
         points,
         previousPoints: profile.points,
         checkInCount,
+        xp,
+        previousXp: profile.xp,
         previousLevel: profile.level,
         level,
         coinsEarned,
@@ -228,6 +239,8 @@ export function addPointsSchema(builder: Builder) {
       checkInCount: t.exposeInt("checkInCount", {
         description: "Check-ins so far, this one included.",
       }),
+      xp: t.exposeInt("xp", { description: "XP afterwards." }),
+      previousXp: t.exposeInt("previousXp"),
       previousLevel: t.exposeInt("previousLevel"),
       level: t.exposeInt("level"),
       coinsEarned: t.exposeInt("coinsEarned", { description: "One for each new level." }),
@@ -255,7 +268,60 @@ export function addPointsSchema(builder: Builder) {
     }),
   });
 
+  const GenreCountRef = builder
+    .objectRef<{ genre: string; count: number }>("GenreCount")
+    .implement({
+      fields: (t) => ({ genre: t.exposeString("genre"), count: t.exposeInt("count") }),
+    });
+  const MonthCountRef = builder
+    .objectRef<{ month: string; count: number }>("MonthCount")
+    .implement({
+      fields: (t) => ({
+        month: t.exposeString("month", { description: "Three letters, e.g. NOV." }),
+        count: t.exposeInt("count"),
+      }),
+    });
+  const StatSheetRef = builder.objectRef<StatSheet>("StatSheet").implement({
+    description: "The Stat Sheet: what the player's check-ins add up to.",
+    fields: (t) => ({
+      since: t.exposeString("since", { nullable: true, description: "First check-in day." }),
+      gigs: t.exposeInt("gigs"),
+      venues: t.exposeInt("venues"),
+      hours: t.exposeInt("hours"),
+      genres: t.field({ type: [GenreCountRef], resolve: (s) => s.genres }),
+      months: t.field({
+        type: [MonthCountRef],
+        description: "Gigs in each of the last nine months, oldest first.",
+        resolve: (s) => s.months,
+      }),
+    }),
+  });
+
   builder.prismaObjectFields("Profile", (t) => ({
+    stats: t.field({
+      type: StatSheetRef,
+      description: "The Stat Sheet, from their check-ins.",
+      resolve: async (profile) => {
+        const rows = await db().checkIn.findMany({
+          where: { userId: profile.userId },
+          select: {
+            day: true,
+            venueId: true,
+            event: { select: { genres: true, startsAt: true, endsAt: true } },
+          },
+        });
+        return statSheet(
+          rows.map((r) => ({
+            day: r.day.toISOString().slice(0, 10),
+            venueId: r.venueId,
+            genres: r.event?.genres ?? [],
+            startsAt: r.event?.startsAt ?? null,
+            endsAt: r.event?.endsAt ?? null,
+          })),
+          torontoDay(),
+        );
+      },
+    }),
     weekStreak: t.int({
       description: "Weeks in a row with a check-in (this week, or last week while this has none).",
       resolve: async (profile) => {
@@ -402,9 +468,28 @@ export function addPointsSchema(builder: Builder) {
                 refId: completion.id,
               },
             });
+            // A quest pays its number twice over: that much XP and that many store points.
+            const level = Math.max(levelForXp(profile.xp + quest.xp), profile.level);
+            const coinsEarned = level - profile.level;
+            if (coinsEarned > 0) {
+              await tx.pointEntry.create({
+                data: {
+                  userId,
+                  amount: coinsEarned,
+                  currency: "COINS",
+                  reason: "LEVEL_UP",
+                  refId: completion.id,
+                },
+              });
+            }
             await tx.profile.update({
               where: { userId },
-              data: { points: { increment: quest.xp } },
+              data: {
+                points: { increment: quest.xp },
+                xp: { increment: quest.xp },
+                coins: { increment: coinsEarned },
+                level,
+              },
             });
           });
         } catch (err) {

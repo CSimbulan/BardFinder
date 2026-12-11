@@ -1,0 +1,101 @@
+/* ============================================================
+   BardFinder · YOUR ART GOES HERE
+   The only file to touch to swap in your own art.
+   1. Put a PNG (transparent background) in public/art/.
+   2. Set the matching line below to url(/art/your-file.png).
+   Anything left as "none" keeps the drawn placeholder.
+   ============================================================ */
+:root {
+  /* --- Your bard (map, My Bard, Bag preview) --------------------
+     Still image: --bard-frames: 1. Sprite sheet: all frames in ONE row,
+     left to right, equal size, each frame 120 x 172 px (2x of 60 x 86). */
+  --bard-art: none;
+  --bard-frames: 1;
+  --bard-loop: 1s;
+  --bard-fallback: block; /* set to none once your bard art is in */
+
+  /* --- Venue buildings on the map, 512 x 512 PNG ------------------
+     Drawn from the map camera: looking down about 58 degrees from straight
+     overhead (so about 32 degrees above the ground), front facing south. */
+  --building-art: none;
+  --building-fallback: block; /* set to none once your buildings are in */
+
+  /* --- Outfit pieces (Bag and Store), 256 x 256 PNG --------------- */
+  --item-hat_beanie: none;
+  --item-hat_cap: none;
+  --item-hat_cowboy: none;
+  --item-hat_tophat: none;
+  --item-hat_crown: none;
+  --item-hat_bucket: none;
+  --item-hat_beret: none;
+  --item-hat_halo: none;
+  --item-shirt_black: none;
+  --item-shirt_band: none;
+  --item-shirt_flannel: none;
+  --item-shirt_denim: none;
+  --item-shirt_leather: none;
+  --item-shirt_hoodie: none;
+  --item-shirt_neon: none;
+  --item-shirt_suit: none;
+  --item-pants_black: none;
+  --item-pants_ripped: none;
+  --item-pants_cargos: none;
+  --item-pants_plaid: none;
+  --item-pants_leather: none;
+  --item-pants_track: none;
+  --item-shoes_sneaker: none;
+  --item-shoes_boots: none;
+  --item-shoes_hightop: none;
+  --item-shoes_chelsea: none;
+  --item-shoes_platform: none;
+  --item-shoes_slides: none;
+  --item-acc_guitar: none;
+  --item-acc_chain: none;
+  --item-acc_shades: none;
+  --item-acc_headphones: none;
+  --item-acc_camera: none;
+  --item-acc_vinyl: none;
+  --item-acc_baton: none;
+  --item-acc_cape: none;
+  --items-fallback: flex; /* set to none once your icons are in */
+}
+
+/* How the slots are used. No need to edit below. */
+.bard-stage {
+  position: relative;
+}
+.bard-fallback {
+  display: var(--bard-fallback);
+}
+.bard-art {
+  position: absolute;
+  inset: 0;
+  background-image: var(--bard-art);
+  background-repeat: no-repeat;
+  background-size: calc(var(--bard-frames) * 100%) 100%;
+  pointer-events: none;
+  animation: bard-frames var(--bard-loop) steps(var(--bard-frames)) infinite;
+}
+@keyframes bard-frames {
+  to {
+    background-position-x: 100%;
+  }
+}
+.item-fallback {
+  display: var(--items-fallback);
+  align-items: center;
+  justify-content: center;
+}
+.item-art {
+  position: absolute;
+  inset: 8%;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bard-art {
+    animation: none;
+  }
+}

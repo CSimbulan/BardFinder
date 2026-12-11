@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { StoreLink } from "@/client/components/StoreLink";
 import { Eye, Guitar, LocateFixed, Map as MapIcon, Menu, Search, ZoomIn } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -27,7 +28,7 @@ import { BUSKER_POLL_MS } from "@/lib/buskers";
 import { genreLabel } from "@/lib/character";
 import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
-import { SHOWS_PER_LEVEL } from "@/lib/progress";
+import { XP_PER_LEVEL, xpInLevel } from "@/lib/progress";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet } from "./BottomSheet";
 import { useMapVenues } from "./use-map-venues";
@@ -308,10 +309,8 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
 
   // The banner (confirm your email) sits above everything; the panels move down to make room.
   const top = banner ? 60 : 16;
-  // How far through this level, from shows attended (a level is every SHOWS_PER_LEVEL shows).
-  const xpPercent = Math.round(
-    (((profile?.checkInCount ?? 0) % SHOWS_PER_LEVEL) / SHOWS_PER_LEVEL) * 100,
-  );
+  // How far through this level, in XP (check-ins and quests add to it).
+  const xpPercent = Math.round((xpInLevel(profile?.xp ?? 0) / XP_PER_LEVEL) * 100);
 
   return (
     // Pinned to the window (under the nav), so the page never scrolls and phones' address bars
@@ -552,33 +551,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           gap: 10,
         }}
       >
-        <Link
-          href="/store"
-          aria-label={`Store, ${profile?.points ?? 0} points`}
-          className="h-stk"
-          style={{
-            height: 52,
-            padding: "0 10px",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            textDecoration: "none",
-            fontSize: 12,
-            fontWeight: 700,
-          }}
-        >
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" fill="#f2d184" stroke="#241c2b" strokeWidth="2.2" />
-            <path
-              d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"
-              fill="none"
-              stroke="#241c2b"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          {(profile?.points ?? 0).toLocaleString()}
-        </Link>
+        <StoreLink points={profile?.points ?? 0} />
         <Fab onClick={() => controls.current?.reset()} label="My Location">
           <LocateFixed size={22} strokeWidth={2.2} aria-hidden />
         </Fab>

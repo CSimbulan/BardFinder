@@ -14,7 +14,7 @@ import Supercluster, { type ClusterProperties } from "supercluster";
 import { playerColor, walkSprite, type AvatarGear, type AvatarLook } from "@/client/avatar/draw";
 import { genreColor } from "@/lib/events";
 import { venueGlyphSvg } from "@/lib/venue-glyphs";
-import type { MapVenue } from "@/lib/venues";
+import { standsUp, type MapVenue } from "@/lib/venues";
 import { MapSky } from "./MapSky";
 
 export type LatLng = [number, number];
@@ -44,11 +44,18 @@ const VENUE_HEIGHT = 13;
 const INK = "#241c2b";
 const PAPER = "#f2e8d3";
 const CREAM = "#fbf4e3";
-const GROUND = "#c3dcaa";
-const PARK = "#a9cf96";
+// HMap: the streets are sand; every block is a pastel sticker on its own patch of grass.
+const GROUND = "#ecdfc2";
+const GRASS = "#a6d9b9";
+const PARK = "#a6d9b9";
+const ROAD = "#ecdfc2";
 const WATER = "#9cc6e6";
-const BLOCKS = ["#f1c3d1", "#bfd8ec", "#d2c6ec", "#f1dfa9", "#efc9ab"];
-const LIVE_BLOCKS = ["#eea6bd", "#b9a6e3", "#9cc6e6", "#f2d184", "#efb187"];
+// The H palette, one per building: pink, lilac, sky, butter, peach, mint.
+// Softened, as the HMap blocks are, so the map is easy on the eyes and the pins stand out.
+const BLOCKS = ["#f5cdd9", "#dacff0", "#c8dff0", "#f5e2ad", "#f4cdb0", "#c9e7d2"];
+// Real-world wall colours (brick, stone, render, concrete) so the raised venues read like the real
+// buildings, a stand-in until the drawn building sprites arrive.
+const LIVE_BLOCKS = ["#b8664c", "#c98f6c", "#d9cbb2", "#a9a39d", "#8a6f62", "#c4a27a"];
 
 /** The player as the map draws them. */
 export type MapPlayer = { look: AvatarLook; gear: AvatarGear; name: string };
@@ -116,7 +123,7 @@ const roadWidth = (extra: number): ExpressionSpecification => [
   12,
   ["+", ["*", ROAD_SIZE, 0.5], extra * 0.4],
   18,
-  ["+", ["*", ROAD_SIZE, 9], extra],
+  ["+", ["*", ROAD_SIZE, 14], extra],
 ];
 const casing = roadWidth(0);
 
@@ -151,6 +158,14 @@ const STYLE: StyleSpecification = {
       paint: { "fill-color": PARK },
     },
     {
+      id: "park-edge",
+      type: "line",
+      source: "omt",
+      "source-layer": "park",
+      minzoom: 13,
+      paint: { "line-color": INK, "line-width": 1.6 },
+    },
+    {
       id: "water",
       type: "fill",
       source: "omt",
@@ -173,34 +188,79 @@ const STYLE: StyleSpecification = {
       paint: { "line-color": INK, "line-width": 1.2, "line-dasharray": [3, 3] },
     },
     {
-      id: "road-edge",
-      type: "line",
-      source: "omt",
-      "source-layer": "transportation",
-      filter: ROADS,
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": INK, "line-width": roadWidth(3) },
-    },
-    {
       id: "road",
       type: "line",
       source: "omt",
       "source-layer": "transportation",
       filter: ROADS,
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": PAPER, "line-width": casing },
+      paint: { "line-color": ROAD, "line-width": casing },
     },
     {
-      // Flat pastel blocks with ink edges, like the H toy town; only venues stand up.
+      // The dashed line down the middle of the bigger streets.
+      id: "road-dash",
+      type: "line",
+      source: "omt",
+      "source-layer": "transportation",
+      minzoom: 15,
+      filter: ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false],
+      paint: {
+        "line-color": "#fbf4e3",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15, 1.2, 18, 3],
+        "line-dasharray": [3, 3],
+      },
+    },
+    // Grass plots: each building sits on rounded green grass with an ink rim.
+    {
+      id: "plot-edge",
+      type: "line",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 14,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": INK, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 16, 16, 18, 30] },
+    },
+    {
+      id: "plot",
+      type: "line",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 14,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": GRASS, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 3.5, 16, 12, 18, 25] },
+    },
+    {
+      id: "plot-fill",
+      type: "fill",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 14,
+      paint: { "fill-color": GRASS },
+    },
+    {
+      // Each building a flat H sticker: a drop shadow, a pastel fill, a thick ink edge.
+      id: "building-shadow",
+      type: "fill",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: 14,
+      paint: {
+        "fill-color": INK,
+        "fill-opacity": 0.85,
+        "fill-translate": [1.5, 3],
+        "fill-translate-anchor": "viewport",
+      },
+    },
+    {
       id: "building",
       type: "fill",
       source: "omt",
       "source-layer": "building",
-      minzoom: 13,
+      minzoom: 14,
       paint: {
         "fill-color": [
           "match",
-          ["%", ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 3]], 5],
+          ["%", ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]], 6],
           0,
           BLOCKS[0]!,
           1,
@@ -209,7 +269,9 @@ const STYLE: StyleSpecification = {
           BLOCKS[2]!,
           3,
           BLOCKS[3]!,
+          4,
           BLOCKS[4]!,
+          BLOCKS[5]!,
         ],
       },
     },
@@ -219,9 +281,10 @@ const STYLE: StyleSpecification = {
       source: "omt",
       "source-layer": "building",
       minzoom: 14,
+      layout: { "line-join": "round" },
       paint: {
         "line-color": INK,
-        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 17, 2],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.8, 16, 1.8, 18, 2.6],
       },
     },
     {
@@ -252,7 +315,9 @@ const STYLE: StyleSpecification = {
       paint: {
         "fill-extrusion-color": ["get", "color"],
         "fill-extrusion-height": ["get", "height"],
-        "fill-extrusion-vertical-gradient": false,
+        "fill-extrusion-base": ["coalesce", ["get", "base"], 0],
+        "fill-extrusion-vertical-gradient": true,
+        "fill-extrusion-opacity": 0.97,
       },
     },
     {
@@ -335,6 +400,122 @@ function footprint(lat: number, lng: number, half: number) {
       [lng - dLng, lat - dLat],
     ],
   ];
+}
+
+/** A circle of `r` metres as a polygon ring, for round landmarks. */
+function circle(lat: number, lng: number, r: number, n = 28) {
+  const dLat = r / 111_320;
+  const dLng = r / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const ring = Array.from({ length: n + 1 }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)];
+  });
+  return [ring];
+}
+
+type Part = { r: number; base: number; height: number; color: string };
+
+/**
+ * Toronto's big landmarks, always standing, built from simple stacked shapes at their real size:
+ * the CN Tower, the Rogers Centre (SkyDome) and Scotiabank Arena.
+ */
+const LANDMARKS: { at: LatLng; parts: Part[]; box?: [number, number, number, string] }[] = [
+  {
+    at: [43.642566, -79.387057],
+    parts: [
+      { r: 16, base: 0, height: 40, color: "#d8d0c2" },
+      { r: 9, base: 40, height: 335, color: "#e4ddd0" },
+      { r: 24, base: 335, height: 350, color: "#c8714f" },
+      { r: 21, base: 350, height: 365, color: "#d8d0c2" },
+      { r: 11, base: 365, height: 450, color: "#e4ddd0" },
+      { r: 12, base: 440, height: 450, color: "#c8714f" },
+      { r: 3, base: 450, height: 553, color: "#efe9df" },
+    ],
+  },
+  {
+    at: [43.641438, -79.389353],
+    parts: [
+      { r: 108, base: 0, height: 36, color: "#d9d4ca" },
+      { r: 104, base: 36, height: 56, color: "#e9e5dc" },
+      { r: 92, base: 56, height: 70, color: "#e9e5dc" },
+      { r: 74, base: 70, height: 80, color: "#f1eee7" },
+      { r: 48, base: 80, height: 86, color: "#f1eee7" },
+    ],
+  },
+  { at: [43.643466, -79.379098], parts: [], box: [70, 55, 35, "#b9c6d3"] },
+];
+
+function landmarkFeatures() {
+  return LANDMARKS.flatMap(({ at: [lat, lng], parts, box }) => [
+    ...parts.map((p) => ({
+      type: "Feature" as const,
+      properties: { color: p.color, base: p.base, height: p.height },
+      geometry: { type: "Polygon" as const, coordinates: circle(lat, lng, p.r) },
+    })),
+    ...(box
+      ? [
+          {
+            type: "Feature" as const,
+            properties: { color: box[3], base: 0, height: box[2] },
+            geometry: { type: "Polygon" as const, coordinates: footprint(lat, lng, box[0]) },
+          },
+        ]
+      : []),
+  ]);
+}
+
+/** Does the point sit inside the ring? (ray casting) */
+function inRing(x: number, y: number, ring: number[][]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export type Footprint = { coordinates: number[][][]; height: number };
+
+/**
+ * Each venue's real building outline and height from the map's building data, for the venues
+ * whose tiles are loaded. Venues with no building under them keep the square stand-in.
+ */
+function realFootprints(map: maplibregl.Map, venues: MapVenue[], found: Map<string, Footprint>) {
+  const todo = venues.filter((v) => !found.has(v.id));
+  if (todo.length === 0) return false;
+  let added = false;
+  for (const f of map.querySourceFeatures("omt", { sourceLayer: "building" })) {
+    const g = f.geometry;
+    const polys =
+      g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    for (const poly of polys) {
+      const outer = poly[0] as number[][];
+      let minX = Infinity,
+        minY = Infinity,
+        maxX = -Infinity,
+        maxY = -Infinity;
+      for (const [x, y] of outer) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      for (const v of todo) {
+        if (found.has(v.id)) continue;
+        const x = v.longitude,
+          y = v.latitude;
+        if (x < minX || x > maxX || y < minY || y > maxY || !inRing(x, y, outer)) continue;
+        const h = Number(f.properties?.render_height) || VENUE_HEIGHT;
+        found.set(v.id, {
+          coordinates: poly as number[][][],
+          height: Math.min(Math.max(h, 8), 90),
+        });
+        added = true;
+      }
+    }
+  }
+  return added;
 }
 
 function hash(s: string) {
@@ -513,8 +694,7 @@ export default function VenueMap({
     const animate = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
     const pause = () => el.classList.remove("bf-animate");
     const lift = () => {
-      el.style.setProperty("--bf-lift", `${liftPx(map, LIVE_HEIGHT)}px`);
-      el.style.setProperty("--bf-lift-low", `${liftPx(map, VENUE_HEIGHT)}px`);
+      el.style.setProperty("--bf-px-m", `${liftPx(map, 1)}px`);
     };
     map.on("movestart", pause);
     map.on("moveend", animate);
@@ -566,23 +746,37 @@ export default function VenueMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    (map.getSource("live") as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features: venues.map((v) => {
-        const live = liveVenueIds.has(v.id);
-        return {
-          type: "Feature",
-          properties: {
-            color: LIVE_BLOCKS[hash(v.id) % LIVE_BLOCKS.length],
-            height: live ? LIVE_HEIGHT : VENUE_HEIGHT,
-          },
-          geometry: {
-            type: "Polygon",
-            coordinates: footprint(v.latitude, v.longitude, live ? 14 : 10),
-          },
-        };
-      }),
-    });
+    const found = new Map<string, Footprint>();
+    const standing = venues.filter((v) => standsUp(v.venueType, liveVenueIds.has(v.id)));
+    const stands = new Set(standing.map((v) => v.id));
+    const heightOf = (id: string) =>
+      !stands.has(id)
+        ? 0
+        : (found.get(id)?.height ?? (liveVenueIds.has(id) ? LIVE_HEIGHT : VENUE_HEIGHT));
+    const buildings = () =>
+      (map.getSource("live") as GeoJSONSource | undefined)?.setData({
+        type: "FeatureCollection",
+        features: [
+          ...landmarkFeatures(),
+          ...standing.map((v) => {
+            const real = found.get(v.id);
+            return {
+              type: "Feature" as const,
+              properties: {
+                color: LIVE_BLOCKS[hash(v.id) % LIVE_BLOCKS.length],
+                height: heightOf(v.id),
+              },
+              geometry: {
+                type: "Polygon" as const,
+                coordinates:
+                  real?.coordinates ??
+                  footprint(v.latitude, v.longitude, liveVenueIds.has(v.id) ? 14 : 10),
+              },
+            };
+          }),
+        ],
+      });
+    buildings();
 
     const byId = new Map(venues.map((v) => [v.id, v]));
     const index = new Supercluster<VenueProps, ClusterProps>({
@@ -633,6 +827,8 @@ export default function VenueMap({
           const venue = byId.get(p.id!)!;
           live = liveVenueIds.has(venue.id);
           el = venuePin(venue, venueSigns.get(venue.id));
+          el.dataset.venue = venue.id;
+          el.style.setProperty("--bf-h", String(heightOf(venue.id)));
           el.addEventListener("click", (e) => {
             e.stopPropagation();
             onSelectRef.current(venue);
@@ -656,7 +852,19 @@ export default function VenueMap({
     };
     draw();
     map.on("moveend", draw);
+    // Swap the squares for the real outlines once the building tiles are in.
+    const findReal = () => {
+      if (!realFootprints(map, standing, found)) return;
+      buildings();
+      for (const m of shown.values()) {
+        const id = m.getElement().dataset.venue;
+        if (id) m.getElement().style.setProperty("--bf-h", String(heightOf(id)));
+      }
+    };
+    findReal();
+    map.on("idle", findReal);
     return () => {
+      map.off("idle", findReal);
       map.off("moveend", draw);
       for (const marker of shown.values()) marker.remove();
     };

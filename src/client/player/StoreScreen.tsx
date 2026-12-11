@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { PageHeader } from "@/client/components/PageHeader";
+import { ArrowLeft, Gem } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { CityAvatar } from "@/client/avatar/CityAvatar";
@@ -10,7 +11,15 @@ import { ItemIcon } from "@/client/avatar/ItemIcon";
 import { useToast } from "@/client/components/Toast";
 import { BUY_ITEM, ME_QUERY, UNEQUIP_ITEM } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
-import { SLOTS, STORE_ITEMS, type Slot, type StoreItem } from "@/lib/store-catalog";
+import {
+  EMOTES,
+  SLOTS,
+  STORE_ITEMS,
+  type Emote,
+  type Slot,
+  type StoreItem,
+} from "@/lib/store-catalog";
+import { EmoteIcon } from "./Emotes";
 
 // The store ("The Drop"), carried over from the old app. The server checks every price and
 // balance; the page only asks. Left out: the dev "Get Rich" button and the paid upgrade cards.
@@ -29,10 +38,11 @@ const slotEnum = (slot: Slot) =>
 type Button = { label: string; bg: string; color: string; border: string };
 
 export function StoreScreen() {
+  const router = useRouter();
   const { data } = useQuery(ME_QUERY);
   const me = data?.me;
   const profile = me?.profile;
-  const [activeSlot, setActiveSlot] = useState<Slot>("shirt");
+  const [activeSlot, setActiveSlot] = useState<Slot | "emote">("shirt");
   const [buying, setBuying] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<StoreItem | null>(null);
   const { show, toast } = useToast();
@@ -51,6 +61,30 @@ export function StoreScreen() {
     ? { ...gear, [previewItem.slot]: { id: previewItem.id, color: previewItem.color } }
     : gear;
   const slotItems = STORE_ITEMS.filter((i) => i.slot === activeSlot);
+
+  const buyEmote = async (emote: Emote) => {
+    if (!profile || buying) return;
+    if (owned.includes(emote.id)) {
+      show(`Play ${emote.name} on My Bard`, "blue");
+      return;
+    }
+    if (points < emote.price) {
+      soundError();
+      show(`Need ${emote.price} pts!`, "red");
+      return;
+    }
+    setBuying(emote.id);
+    try {
+      await buyItem({ variables: { itemId: emote.id } });
+      soundBuy();
+      show(`${emote.name} unlocked! Play it on My Bard`);
+    } catch (err) {
+      soundError();
+      show(errorMessage(err), "red");
+    } finally {
+      setBuying(null);
+    }
+  };
 
   const handleClick = async (item: StoreItem) => {
     if (!profile || buying) return;
@@ -78,7 +112,7 @@ export function StoreScreen() {
     }
     if (item.currency === "coins" && coins < item.price) {
       soundError();
-      show(`Need ${item.price} coins!`, "red");
+      show(`Need ${item.price} gems!`, "red");
       return;
     }
 
@@ -130,13 +164,13 @@ export function StoreScreen() {
       };
     if (item.currency === "coins")
       return {
-        label: `💎 ${item.price}`,
+        label: `${item.price} gems`,
         bg: "rgba(185,166,227,0.15)",
         color: "#5a4a94",
         border: "rgba(185,166,227,0.4)",
       };
     return {
-      label: `⭐ ${item.price}`,
+      label: `${item.price} pts`,
       bg: "rgba(242,209,132,0.15)",
       color: "#8a6410",
       border: "rgba(242,209,132,0.4)",
@@ -146,35 +180,69 @@ export function StoreScreen() {
   return (
     <div
       className="page-enter"
-      style={{ paddingBottom: "6rem", maxWidth: 700, margin: "0 auto", overflow: "hidden" }}
+      style={{ paddingBottom: "7rem", minHeight: "100vh", background: "#f2e8d3" }}
     >
       {toast}
 
-      <PageHeader title="Store" subtitle="Tap to preview · tap again to equip" />
-      <div style={{ padding: "1rem 1rem 0" }}>
-        {/* Balances */}
-        <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "stretch" }}>
-          <Balance icon="⭐" label="POINTS" value={points} color="#8a6410" tint="251,191,36" />
-          <Balance icon="💎" label="COINS" value={coins} color="#5a4a94" tint="168,85,247" />
-        </div>
-
-        {/* The character trying things on */}
-        <div style={{ marginBottom: 14 }}>
-          <CityAvatar
-            look={profile?.character}
-            gear={previewGear}
-            name={previewItem ? previewItem.name : (profile?.playerName ?? "")}
-            size={130}
-            fps={8}
-          />
-        </div>
-
-        {/* Slot tabs */}
-        <div
-          style={{ display: "flex", gap: 6, marginBottom: 12, overflowX: "auto", paddingBottom: 2 }}
-          className="no-scrollbar"
+      {/* HStore header: peach band, Back, title, your points and coins */}
+      <header
+        style={{
+          position: "relative",
+          height: 96,
+          background: "#efb187",
+          borderBottom: "2.5px solid #241c2b",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+          className="h-stk"
+          style={{
+            position: "absolute",
+            left: 14,
+            top: 20,
+            width: 52,
+            height: 52,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            color: "#241c2b",
+          }}
         >
-          {SLOTS.map((slot) => {
+          <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
+        </button>
+        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
+          Store
+        </h1>
+        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
+          {points.toLocaleString()} PTS · {coins.toLocaleString()} GEMS
+        </span>
+      </header>
+
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 0" }}>
+        {/* Your bard trying things on */}
+        <CityAvatar
+          look={profile?.character}
+          gear={previewGear}
+          name={previewItem ? previewItem.name : (profile?.playerName ?? "")}
+          size={120}
+          fps={0}
+        />
+
+        {/* What kind of thing */}
+        <div
+          role="group"
+          aria-label="Store sections"
+          className="h-stk"
+          style={{ display: "flex", overflow: "hidden", padding: 0, margin: "16px 0 14px" }}
+        >
+          {[...SLOTS, "emote" as const].map((slot, i) => {
             const on = activeSlot === slot;
             return (
               <button
@@ -186,50 +254,84 @@ export function StoreScreen() {
                   setPreviewItem(null);
                 }}
                 style={{
-                  borderRadius: 999,
-                  padding: "5px 12px",
-                  fontSize: "11px",
+                  flex: 1,
+                  minWidth: 0,
+                  padding: "12px 0",
+                  fontSize: 12,
                   fontWeight: 700,
-                  border: "1px solid",
+                  fontFamily: "inherit",
+                  textTransform: "uppercase",
+                  border: 0,
+                  borderLeft: i ? "2.5px solid #241c2b" : 0,
+                  background: on ? "#f2d184" : "transparent",
+                  color: "#241c2b",
                   cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                  background: on ? "#9cc6e6" : "rgba(251,244,227,0.8)",
-                  color: on ? "#241c2b" : "#5d5163",
-                  borderColor: on ? "#9cc6e6" : "rgba(36,28,43,0.1)",
-                  transition: "all 0.2s",
-                  position: "relative",
                 }}
               >
-                {SLOT_LABELS[slot]}
-                {gear[slot] && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 3,
-                      right: 3,
-                      width: 5,
-                      height: 5,
-                      borderRadius: "50%",
-                      background: "#9cc6e6",
-                    }}
-                  />
-                )}
+                {slot === "emote" ? "Emotes" : SLOT_LABELS[slot]}
               </button>
             );
           })}
         </div>
 
-        {/* Items */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill,minmax(120px,1fr))",
-            gap: 10,
-            marginBottom: 14,
-          }}
-        >
-          {slotItems.map((item) => {
+        {activeSlot === "emote" && (
+          <div
+            style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}
+          >
+            {EMOTES.map((emote) => {
+              const has = owned.includes(emote.id);
+              return (
+                <button
+                  key={emote.id}
+                  type="button"
+                  aria-label={`${emote.name}: ${has ? "OWNED" : `${emote.price} pts`}`}
+                  onClick={() => buyEmote(emote)}
+                  className="h-stk"
+                  style={{
+                    minHeight: 150,
+                    padding: 0,
+                    display: "flex",
+                    flexDirection: "column",
+                    overflow: "hidden",
+                    cursor: "pointer",
+                    font: "inherit",
+                    color: "#241c2b",
+                    textAlign: "left",
+                    minWidth: 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      position: "relative",
+                      flex: 1,
+                      minHeight: 84,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      background: has ? "#d2c6ec" : "#eea6bd",
+                      borderBottom: "2.5px solid #241c2b",
+                    }}
+                  >
+                    <EmoteIcon move={emote.move} size={40} />
+                    {has && <span style={badge("#241c2b", "#f2d184", 700)}>OWNED</span>}
+                  </span>
+                  <span
+                    style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 2 }}
+                  >
+                    <span style={{ fontSize: 13, fontWeight: 700 }}>{emote.name}</span>
+                    <span aria-hidden style={{ fontSize: 12, fontWeight: 700, color: "#5d5163" }}>
+                      {buying === emote.id ? "..." : has ? "OWNED" : `${emote.price} pts`}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Items: three across, picture on top, name and price under */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+          {(activeSlot === "emote" ? [] : slotItems).map((item) => {
             const ownedItem = owned.includes(item.id);
             const on = isEquipped(item);
             const previewing = previewItem?.id === item.id;
@@ -244,193 +346,96 @@ export function StoreScreen() {
                 onFocus={() => setPreviewItem(item)}
                 onBlur={() => !buying && setPreviewItem(null)}
                 onClick={() => handleClick(item)}
+                className="h-stk"
                 style={{
-                  background: on
-                    ? `linear-gradient(145deg,${item.color}20,rgba(251,244,227,0.95))`
-                    : previewing
-                      ? `${item.color}12`
-                      : "rgba(251,244,227,0.9)",
-                  border: `${on ? "2px" : "1px"} solid ${on ? `${item.color}80` : previewing ? `${item.color}50` : "#5d5163"}`,
-                  borderRadius: "1rem",
-                  padding: "0.85rem 0.6rem",
-                  textAlign: "center",
-                  cursor: "pointer",
-                  transition: "all 0.15s",
-                  position: "relative",
+                  minHeight: 150,
+                  padding: 0,
+                  display: "flex",
+                  flexDirection: "column",
                   overflow: "hidden",
-                  boxShadow: on ? `0 0 16px ${item.color}30` : "none",
-                  opacity: ownedItem && !on && !previewing ? 0.75 : 1,
+                  cursor: "pointer",
                   font: "inherit",
-                  color: "inherit",
+                  color: "#241c2b",
+                  textAlign: "left",
                   minWidth: 0,
+                  outline: previewing ? "3px solid #c8714f" : undefined,
+                  outlineOffset: 2,
                 }}
               >
-                {on && <span style={badge("#9cc6e6", "#241c2b", 800)}>ON</span>}
-                {ownedItem && !on && (
-                  <span
-                    style={{
-                      ...badge("rgba(93,81,99,0.3)", "#b9a6e3", 700),
-                      border: "2px solid #241c2b",
-                    }}
-                  >
-                    OWNED
-                  </span>
-                )}
-                {item.currency === "free" && !ownedItem && (
-                  <span
-                    style={{
-                      ...badge("rgba(166,217,185,0.2)", "#a6d9b9", 800),
-                      right: "auto",
-                      left: 5,
-                    }}
-                  >
-                    FREE
-                  </span>
-                )}
-
-                <div
+                <span
                   style={{
-                    margin: "0 auto 7px",
-                    transition: "transform 0.15s",
-                    transform: previewing ? "scale(1.1)" : "scale(1)",
+                    position: "relative",
+                    flex: 1,
+                    minHeight: 84,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    background: on ? "#a6d9b9" : ownedItem ? "#d2c6ec" : "#a9c8e2",
+                    borderBottom: "2.5px solid #241c2b",
                   }}
                 >
-                  <ItemIcon id={item.id} color={item.color} size={44} />
-                </div>
-                <span
-                  style={{
-                    display: "block",
-                    fontFamily: "'Space Mono', monospace",
-                    fontWeight: 800,
-                    color: "#241c2b",
-                    fontSize: "0.75rem",
-                    margin: "0 0 3px",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {item.name}
+                  <span className="item-fallback">
+                    <ItemIcon id={item.id} color={item.color} size={48} />
+                  </span>
+                  <span
+                    className="item-art"
+                    style={{ backgroundImage: `var(--item-${item.id})` }}
+                  />
+                  {(on || ownedItem) && (
+                    <span style={badge("#241c2b", "#f2d184", 700)}>{on ? "ON" : "OWNED"}</span>
+                  )}
                 </span>
                 <span
-                  style={{
-                    display: "block",
-                    color: "#5d5163",
-                    fontSize: "9px",
-                    margin: "0 0 7px",
-                    lineHeight: 1.3,
-                    minHeight: 20,
-                  }}
+                  style={{ padding: "6px 8px", display: "flex", flexDirection: "column", gap: 2 }}
                 >
-                  {item.desc}
-                </span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    display: "block",
-                    padding: "4px 6px",
-                    borderRadius: 999,
-                    fontSize: "9px",
-                    fontWeight: 700,
-                    background: btn.bg,
-                    color: btn.color,
-                    border: `1px solid ${btn.border}`,
-                  }}
-                >
-                  {btn.label}
+                  <span
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 700,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {item.name}
+                  </span>
+                  <span aria-hidden style={{ fontSize: 12, fontWeight: 700, color: "#5d5163" }}>
+                    {btn.label}
+                  </span>
                 </span>
               </button>
             );
           })}
         </div>
 
-        <div
+        <section
+          className="h-stk"
           style={{
-            background: "linear-gradient(135deg,rgba(185,166,227,0.08),rgba(238,166,189,0.08))",
-            border: "2px solid #241c2b",
-            borderRadius: "1.25rem",
-            padding: "1rem",
-            textAlign: "center",
+            marginTop: 20,
+            padding: "12px 14px",
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            background: "#b9a6e3",
           }}
         >
-          <div aria-hidden="true" style={{ fontSize: "1.5rem", marginBottom: 4 }}>
-            🎭
-          </div>
-          <h2
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontWeight: 800,
-              color: "#241c2b",
-              margin: "0 0 3px",
-              fontSize: "0.95rem",
-            }}
+          <Gem size={30} strokeWidth={2.2} aria-hidden style={{ flex: "none" }} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <strong style={{ display: "block", fontSize: 15 }}>Gems</strong>
+            <span style={{ fontSize: 13 }}>For the rarest pieces. Bought with real money.</span>
+          </span>
+          <button
+            type="button"
+            className="h-btn h-btn--cream"
+            style={{ minHeight: 44, fontSize: 13, padding: "0 12px" }}
+            onClick={() => show("Buying gems is coming soon", "blue")}
           >
-            Emotes &amp; App Skins Coming Soon
-          </h2>
-          <p style={{ color: "#5d5163", fontSize: "11px", margin: 0 }}>
-            Air guitar, headbang, mic drop — and full UI themes
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
+            Get gems
+          </button>
+        </section>
 
-function Balance({
-  icon,
-  label,
-  value,
-  color,
-  tint,
-}: {
-  icon: string;
-  label: string;
-  value: number;
-  color: string;
-  /** The tile's colour as "r,g,b". */
-  tint: string;
-}) {
-  return (
-    <div
-      style={{
-        flex: 1,
-        background: `rgba(${tint},0.1)`,
-        border: `1px solid rgba(${tint},0.25)`,
-        borderRadius: "1rem",
-        padding: "10px 14px",
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-      }}
-    >
-      <span aria-hidden="true" style={{ fontSize: "1.1rem" }}>
-        {icon}
-      </span>
-      <div>
-        <p
-          style={{
-            color: "#5d5163",
-            fontSize: "9px",
-            fontWeight: 700,
-            letterSpacing: "0.1em",
-            margin: 0,
-          }}
-        >
-          {label}
-        </p>
-        <p
-          style={{
-            color,
-            fontWeight: 900,
-            fontSize: "1.1rem",
-            margin: 0,
-            fontFamily: "'Space Mono', monospace",
-          }}
-        >
-          {value.toLocaleString()}
+        <p style={{ margin: "14px 2px 0", fontSize: 13, color: "#5d5163", lineHeight: 1.4 }}>
+          Tap a piece to try it on, tap again to get it. Points come from check-ins and quests.
         </p>
       </div>
     </div>

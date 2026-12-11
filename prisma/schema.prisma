@@ -142,7 +142,9 @@ model Profile {
   /// Balances; CHECK constraints keep them at 0 or more. Changed only with a PointEntry.
   points           Int       @default(0)
   coins            Int       @default(0)
-  /// floor(check-ins / 5) + 1, stored so a level-up (worth a coin) can be noticed.
+  /// Experience from check-ins (100 each) and finished quests; never spent.
+  xp               Int       @default(0)
+  /// floor(xp / 500) + 1, stored so a level-up (worth a coin) can be noticed.
   level            Int       @default(1)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt

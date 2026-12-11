@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@apollo/client/react";
+import { StoreLink } from "@/client/components/StoreLink";
 import { Check, Music, Plus, Search, Ticket, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -135,36 +136,7 @@ export function DiscoverScreen() {
               ? `${filtered.length} SHOW${filtered.length !== 1 ? "S" : ""} FOUND`
               : `${dayLine} · ${playingNow.length} LIVE NOW`}
         </span>
-        <Link
-          href="/store"
-          aria-label={`Store, ${points} points`}
-          className="h-stk"
-          style={{
-            position: "absolute",
-            right: 14,
-            top: 20,
-            height: 52,
-            padding: "0 10px",
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            textDecoration: "none",
-            fontSize: 13,
-            fontWeight: 700,
-          }}
-        >
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" fill="#f2d184" stroke="#241c2b" strokeWidth="2.2" />
-            <path
-              d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"
-              fill="none"
-              stroke="#241c2b"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          {points.toLocaleString()}
-        </Link>
+        <StoreLink points={points} style={{ position: "absolute", right: 14, top: 20 }} />
       </header>
 
       <div style={{ padding: "16px 16px 7rem", maxWidth: 700, margin: "0 auto" }}>

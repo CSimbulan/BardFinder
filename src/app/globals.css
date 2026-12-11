@@ -505,6 +505,73 @@
     }
   }
 
+  /* ── An idle bard breathes: a slow, small stretch from the feet ── */
+  .bf-breathe {
+    transform-origin: 50% 100%;
+    animation: bf-breathe 4s ease-in-out infinite;
+  }
+  @keyframes bf-breathe {
+    0%,
+    100% {
+      transform: rotate(-1.5deg) scaleY(1);
+    }
+    25% {
+      transform: rotate(0deg) scaleY(1.04);
+    }
+    50% {
+      transform: rotate(1.5deg) scaleY(1);
+    }
+    75% {
+      transform: rotate(0deg) scaleY(1.04);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bf-breathe {
+      animation: none;
+    }
+  }
+
+  /* ── Emotes on My Bard: each plays once on the bard (swap for sprite sheets later) ── */
+  .bf-emote-wave .bard-stage {
+    transform-origin: 50% 100%;
+    animation: bf-emote-wave 0.4s ease-in-out 4 alternate;
+  }
+  @keyframes bf-emote-wave {
+    from {
+      transform: rotate(-6deg);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+  .bf-emote-headbang .bard-stage {
+    transform-origin: 50% 100%;
+    animation: bf-emote-headbang 0.2s ease-in 8 alternate;
+  }
+  @keyframes bf-emote-headbang {
+    from {
+      transform: translateY(0) rotate(0);
+    }
+    to {
+      transform: translateY(6px) rotate(4deg);
+    }
+  }
+  .bf-emote-jump .bard-stage {
+    animation: bf-emote-jump 0.5s cubic-bezier(0.3, 0, 0.4, 1) 3;
+  }
+  @keyframes bf-emote-jump {
+    0%,
+    100% {
+      transform: translateY(0) scaleY(1);
+    }
+    15% {
+      transform: translateY(0) scaleY(0.9);
+    }
+    50% {
+      transform: translateY(-46px) scaleY(1.05);
+    }
+  }
+
   /* ── Check-ins (points milestone): from the old CheckInReward, QRScanner and GPSCheckIn ── */
   .bf-spin-in {
     animation: bf-spin-in 0.5s cubic-bezier(0.22, 1, 0.36, 1);

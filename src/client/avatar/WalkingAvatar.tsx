@@ -39,7 +39,8 @@ export function WalkingAvatar({
       frame = (frame + 1) % 4;
     };
     draw();
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // fps 0 stands the character still (idle).
+    if (fps <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(draw, 1000 / fps);
     return () => clearInterval(timer);
   }, [key, fps]);

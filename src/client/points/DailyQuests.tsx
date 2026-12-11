@@ -279,8 +279,9 @@ export function DailyQuests() {
                   flexShrink: 0,
                 }}
               >
-                <span style={{ color: "#8a6410", fontWeight: 800, fontSize: "12px" }}>
-                  +{q.xp} XP
+                <span style={{ fontWeight: 800, fontSize: "13px" }}>+{q.xp} XP</span>
+                <span style={{ color: "#8a6410", fontWeight: 800, fontSize: "13px" }}>
+                  +{q.xp} pts
                 </span>
                 {done && (
                   <span style={{ color: "#5d5163", fontSize: "10px", fontWeight: 700 }}>
