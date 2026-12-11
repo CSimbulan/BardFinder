@@ -307,8 +307,9 @@ const STYLE: StyleSpecification = {
         "symbol-placement": "line-center",
         "text-field": ["upcase", ["coalesce", ["get", "name:en"], ["get", "name"]]],
         "text-font": ["Noto Sans Bold"],
-        "text-size": 12,
-        "text-letter-spacing": 0.1,
+        // Along the road, a little bigger and bolder than before so they read easily.
+        "text-size": 13,
+        "text-letter-spacing": 0.06,
         "text-max-angle": 30,
         "icon-image": "sign",
         "icon-text-fit": "both",
@@ -353,7 +354,7 @@ function signImage() {
   g.beginPath();
   g.roundRect(1, 3, 38, 26, 6);
   g.fill();
-  g.fillStyle = "#f2d184";
+  g.fillStyle = "#d9ecfa";
   g.strokeStyle = INK;
   g.lineWidth = 3;
   g.beginPath();
@@ -881,12 +882,14 @@ export default function VenueMap({
   const playerKey = player ? JSON.stringify(player) : "";
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !userLocation) return;
+    if (!map || !ready) return;
+    // Your bard always stands on the map, as in H: where you are, or City Hall until we know.
+    const at = userLocation ?? CITY_HALL;
     const marker = new maplibregl.Marker({
       element: playerEl(playerKey ? (JSON.parse(playerKey) as MapPlayer) : null),
       anchor: player ? "bottom" : "center",
     })
-      .setLngLat([userLocation[1], userLocation[0]])
+      .setLngLat([at[1], at[0]])
       .addTo(map);
     marker.getElement().style.zIndex = "5";
     return () => {
