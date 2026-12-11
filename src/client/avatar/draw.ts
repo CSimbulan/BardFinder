@@ -1,5 +1,6 @@
 // Draws the walking pixel character on a 32×56 canvas, one of four walk frames at a time. Carried
 // over unchanged from the old app's UserAvatarMarker (drawFrame), with types.
+import { outfitColor } from "@/lib/character";
 import { SLOTS, storeItem, type Slot } from "@/lib/store-catalog";
 
 export const AVATAR_WIDTH = 32;
@@ -30,7 +31,15 @@ export function gearFor(equipped: Partial<Record<string, unknown>> | null | unde
 
 /** The colour that stands for the player (their shirt, else their outfit), as the old app used. */
 export const playerColor = (look: AvatarLook | null | undefined, gear: AvatarGear) =>
-  gear.shirt?.color ?? look?.outfit ?? "#1e40af";
+  gear.shirt?.color ?? outfitColor(look);
+
+/** A colour darkened by `amount` (0-1), for bare feet and shading. */
+function darker(hex: string, amount: number) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  if (Number.isNaN(n) || hex.length !== 7) return hex;
+  const f = (shift: number) => Math.round(((n >> shift) & 255) * (1 - amount));
+  return `rgb(${f(16)},${f(8)},${f(0)})`;
+}
 
 /** Draw walk frame `frame` (0-3) of the character, filling the 32×56 canvas. */
 export function drawAvatarFrame(
@@ -54,9 +63,11 @@ function drawFigure(
 ) {
   const skin = char.skin || "#EDB98A";
   const hairCol = char.hairColor || "#2a1a0a";
-  const outfit = equipped.shirt?.color || char.outfit || "#1e40af";
-  const pants = equipped.pants?.color || "#1e293b";
-  const shoe = equipped.shoes?.color || "#0f172a";
+  // Clothes from the store, else the base outfit (bare skin by default) top to toe.
+  const base = outfitColor({ ...char, skin });
+  const outfit = equipped.shirt?.color || base;
+  const pants = equipped.pants?.color || base;
+  const shoe = equipped.shoes?.color || darker(base, 0.25);
   const hairType = char.hair || "short";
   const hatCol = equipped.hat?.color || null;
   const hatId = equipped.hat?.id || "";

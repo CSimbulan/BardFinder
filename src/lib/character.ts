@@ -23,8 +23,13 @@ export const HAIR_STYLES = [
   { id: "bald", label: "Bald", emoji: "🧑‍🦲" },
 ] as const;
 
+/**
+ * The base outfit every bard starts in: "skin" (bare, the default: the bard's own skin tone, as
+ * plain as it gets) or a colour. Clothes from the store cover it, in their own colours.
+ */
+export const BARE_OUTFIT = "skin";
 // prettier-ignore
-export const OUTFIT_COLORS = ["#1a1a2e", "#16213e", "#0f3460", "#533483", "#e94560", "#f5a623", "#22d3ee", "#2ecc71", "#e74c3c", "#ffffff"] as const;
+export const OUTFIT_COLORS = [BARE_OUTFIT, "#1a1a2e", "#16213e", "#0f3460", "#533483", "#e94560", "#f5a623", "#22d3ee", "#2ecc71", "#e74c3c", "#ffffff"] as const;
 
 /**
  * Genres a player can pick as favourites (when making their character and on their profile).
@@ -103,8 +108,12 @@ export const DEFAULT_CHARACTER: Character = {
   skin: SKIN_TONES[0],
   hair: "short",
   hairColor: HAIR_COLORS[0],
-  outfit: OUTFIT_COLORS[0],
+  outfit: BARE_OUTFIT,
 };
+
+/** The colour the base outfit is drawn in: the skin tone when it's bare. */
+export const outfitColor = (look: { skin?: string; outfit?: string } | null | undefined) =>
+  !look?.outfit || look.outfit === BARE_OUTFIT ? (look?.skin ?? SKIN_TONES[0]) : look.outfit;
 
 /** A stored character, or null if there isn't a valid one. */
 export function parseCharacter(value: unknown): Character | null {

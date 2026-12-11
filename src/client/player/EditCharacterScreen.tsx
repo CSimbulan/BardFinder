@@ -339,7 +339,13 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
 
         {tab === "look" && (
           <div className="glow-card" style={{ padding: "1.25rem" }}>
-            <CustomiseLook draft={draft} onChange={setDraft} />
+            <CustomiseLook
+              draft={draft}
+              onChange={setDraft}
+              coveredBy={(["shirt", "pants"] as const)
+                .map((slot) => gear[slot] && STORE_ITEMS.find((i) => i.id === gear[slot]!.id)?.name)
+                .filter((name): name is string => !!name)}
+            />
           </div>
         )}
 

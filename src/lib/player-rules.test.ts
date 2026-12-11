@@ -4,6 +4,8 @@ import {
   DEFAULT_CHARACTER,
   favoriteGenresSchema,
   playerNameSchema,
+  outfitColor,
+  SKIN_TONES,
 } from "./character";
 import { itemIconSvg } from "./item-icons";
 import { ACHIEVEMENTS, earnedAchievements, levelFor } from "./progress";
@@ -13,6 +15,14 @@ describe("the character rules", () => {
   it("accept the default look and trim names", () => {
     expect(characterSchema.parse(DEFAULT_CHARACTER)).toEqual(DEFAULT_CHARACTER);
     expect(playerNameSchema.parse("  JazzHunter  ")).toBe("JazzHunter");
+  });
+
+  it("start bards bare: the base outfit is their skin tone until they pick a colour", () => {
+    expect(DEFAULT_CHARACTER.outfit).toBe("skin");
+    expect(outfitColor(DEFAULT_CHARACTER)).toBe(SKIN_TONES[0]);
+    expect(outfitColor({ skin: SKIN_TONES[3], outfit: "skin" })).toBe(SKIN_TONES[3]);
+    expect(outfitColor({ skin: SKIN_TONES[3], outfit: "#e94560" })).toBe("#e94560");
+    expect(outfitColor(null)).toBe(SKIN_TONES[0]);
   });
 
   it("keep favourite genres from the list, once each", () => {

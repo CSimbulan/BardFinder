@@ -66,7 +66,9 @@ export function DailyQuests() {
     WEEKLY: me.weeklyQuests,
     MONTHLY: me.monthlyQuests,
   };
-  const quests = lists[tab];
+  // Finished quests stay on the list, greyed out, below the rest until the period resets.
+  const quests = [...lists[tab]].sort((a, b) => Number(a.completed) - Number(b.completed));
+  const resetsIn = untilReset(tab, now);
   const current = TABS.find((t) => t.cadence === tab)!;
   const allDone = quests.every((q) => q.completed);
   const readyIn = (cadence: Cadence) =>
@@ -195,8 +197,8 @@ export function DailyQuests() {
         })}
       </div>
 
-      {allDone ? (
-        <div style={{ textAlign: "center", padding: "1rem" }}>
+      {allDone && (
+        <div style={{ textAlign: "center", padding: "0.5rem 1rem 1rem" }}>
           <div aria-hidden="true" style={{ fontSize: "2rem", marginBottom: 8 }}>
             🎉
           </div>
@@ -214,109 +216,117 @@ export function DailyQuests() {
             {current.doneNext}
           </p>
         </div>
-      ) : (
-        <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0 }}>
-          {quests.map((q) => {
-            const done = q.completed;
-            const ready = !done && q.progress >= q.goal;
-            return (
-              <li
-                key={q.id}
+      )}
+      <ul style={{ display: "flex", flexDirection: "column", gap: 8, margin: 0, padding: 0 }}>
+        {quests.map((q) => {
+          const done = q.completed;
+          const ready = !done && q.progress >= q.goal;
+          return (
+            <li
+              key={q.id}
+              style={{
+                listStyle: "none",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                padding: "10px 12px",
+                background: done ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.03)",
+                border: `1px solid ${done ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.06)"}`,
+                borderRadius: "0.875rem",
+                transition: "all 0.3s",
+                // Greyed out until it resets.
+                filter: done ? "grayscale(1)" : undefined,
+                opacity: done ? 0.45 : 1,
+              }}
+            >
+              <div
+                aria-hidden="true"
                 style={{
-                  listStyle: "none",
+                  width: 40,
+                  height: 40,
+                  borderRadius: "10px",
+                  background: "rgba(255,255,255,0.05)",
+                  border: "1px solid rgba(255,255,255,0.08)",
                   display: "flex",
                   alignItems: "center",
-                  gap: 12,
-                  padding: "10px 12px",
-                  background: done ? "rgba(34,197,94,0.08)" : "rgba(255,255,255,0.03)",
-                  border: `1px solid ${done ? "rgba(34,197,94,0.3)" : "rgba(255,255,255,0.06)"}`,
-                  borderRadius: "0.875rem",
-                  transition: "all 0.3s",
+                  justifyContent: "center",
+                  fontSize: "1.1rem",
+                  flexShrink: 0,
+                  color: "rgba(255,255,255,0.7)",
                 }}
               >
-                <div
-                  aria-hidden="true"
+                {done ? "✓" : q.icon}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p
                   style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: "10px",
-                    background: done ? "rgba(34,197,94,0.2)" : "rgba(255,255,255,0.05)",
-                    border: `1px solid ${done ? "rgba(34,197,94,0.4)" : "rgba(255,255,255,0.08)"}`,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "1.1rem",
-                    flexShrink: 0,
-                    color: "#86efac",
+                    color: done ? "rgba(255,255,255,0.6)" : "white",
+                    fontWeight: 700,
+                    margin: "0 0 2px",
+                    fontSize: "13px",
+                    textDecoration: done ? "line-through" : "none",
                   }}
                 >
-                  {done ? "✓" : q.icon}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p
+                  {q.title}
+                  {done && <span className="sr-only"> (completed)</span>}
+                </p>
+                <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
+                  {q.description}
+                </p>
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-end",
+                  gap: 4,
+                  flexShrink: 0,
+                }}
+              >
+                <span style={{ color: "#fbbf24", fontWeight: 800, fontSize: "12px" }}>
+                  +{q.xp} XP
+                </span>
+                {done && (
+                  <span
+                    style={{ color: "rgba(255,255,255,0.5)", fontSize: "10px", fontWeight: 700 }}
+                  >
+                    Back in {resetsIn}
+                  </span>
+                )}
+                {ready && (
+                  <button
+                    type="button"
+                    onClick={() => complete(q.id)}
+                    disabled={claiming !== null}
+                    aria-label={`Complete ${q.title}`}
                     style={{
-                      color: done ? "#86efac" : "white",
+                      background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
+                      border: "none",
+                      borderRadius: 999,
+                      padding: "3px 10px",
+                      color: "white",
                       fontWeight: 700,
-                      margin: "0 0 2px",
-                      fontSize: "13px",
-                      textDecoration: done ? "line-through" : "none",
-                      opacity: done ? 0.7 : 1,
+                      fontSize: "10px",
+                      cursor: "pointer",
+                      opacity: claiming === q.id ? 0.7 : 1,
                     }}
                   >
-                    {q.title}
-                    {done && <span className="sr-only"> (completed)</span>}
-                  </p>
-                  <p style={{ color: "rgba(255,255,255,0.35)", fontSize: "11px", margin: 0 }}>
-                    {q.description}
-                  </p>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "flex-end",
-                    gap: 4,
-                    flexShrink: 0,
-                  }}
-                >
-                  <span style={{ color: "#fbbf24", fontWeight: 800, fontSize: "12px" }}>
-                    +{q.xp} XP
+                    Complete
+                  </button>
+                )}
+                {!done && !ready && (
+                  <span
+                    aria-label={`${q.progress} of ${q.goal} done`}
+                    style={{ color: "rgba(255,255,255,0.35)", fontSize: "10px", fontWeight: 700 }}
+                  >
+                    {q.progress}/{q.goal}
                   </span>
-                  {ready && (
-                    <button
-                      type="button"
-                      onClick={() => complete(q.id)}
-                      disabled={claiming !== null}
-                      aria-label={`Complete ${q.title}`}
-                      style={{
-                        background: "linear-gradient(135deg,#fbbf24,#f59e0b)",
-                        border: "none",
-                        borderRadius: 999,
-                        padding: "3px 10px",
-                        color: "white",
-                        fontWeight: 700,
-                        fontSize: "10px",
-                        cursor: "pointer",
-                        opacity: claiming === q.id ? 0.7 : 1,
-                      }}
-                    >
-                      Complete
-                    </button>
-                  )}
-                  {!done && !ready && (
-                    <span
-                      aria-label={`${q.progress} of ${q.goal} done`}
-                      style={{ color: "rgba(255,255,255,0.35)", fontSize: "10px", fontWeight: 700 }}
-                    >
-                      {q.progress}/{q.goal}
-                    </span>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
       {error && (
         <p
           role="alert"
