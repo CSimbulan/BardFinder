@@ -68,8 +68,8 @@ export function CancelEventDialog({
           Cancel This Show?
         </h2>
         <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
-          {event?.title} comes off Discover, the map and the calendar. People going see that
-          it&apos;s cancelled. This can&apos;t be undone.
+          {event?.title} comes off Discover, the map and the calendar. Everyone going and the bands
+          playing get a notice in their Inbox and an email. This can&apos;t be undone.
         </p>
         {error && (
           <p role="alert" style={{ color: "#a83a2a", fontSize: "13px", margin: 0 }}>

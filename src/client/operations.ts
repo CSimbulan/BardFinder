@@ -837,6 +837,14 @@ export const REMOVE_VENUE_MANAGER = graphql(`
 export const INBOX_UNREAD_QUERY = graphql(`
   query InboxUnread {
     inboxUnread
+    latestNotice {
+      id
+      kind
+      title
+      body
+      link
+      createdAt
+    }
   }
 `);
 

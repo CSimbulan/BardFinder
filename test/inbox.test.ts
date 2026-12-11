@@ -174,6 +174,27 @@ describe("notices", () => {
     expect((await refused(INBOX, {}, null)).code).toBe("UNAUTHENTICATED");
   });
 
+  it("pop up the newest unread one while the app is open", async () => {
+    const ann = await newUser("ann");
+    const LATEST = `{ latestNotice { title link } }`;
+    expect((await ok(LATEST, {}, ann)).latestNotice).toBeNull();
+    expect((await ok(LATEST, {}, null)).latestNotice).toBeNull();
+    await notify([ann], { kind: "EVENT_CHANGED", title: "Older", body: "One" });
+    await new Promise((r) => setTimeout(r, 5));
+    await notify([ann], {
+      kind: "EVENT_CANCELLED",
+      title: "Punk Night is cancelled",
+      body: "Two",
+      link: "/event/e1",
+    });
+    expect((await ok(LATEST, {}, ann)).latestNotice).toEqual({
+      title: "Punk Night is cancelled",
+      link: "/event/e1",
+    });
+    await ok(`mutation { markInboxRead }`, {}, ann);
+    expect((await ok(LATEST, {}, ann)).latestNotice).toBeNull();
+  });
+
   it("email only players with a confirmed address", async () => {
     const ann = await newUser("ann");
     const bob = await newUser("bob");

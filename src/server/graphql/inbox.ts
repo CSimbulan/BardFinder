@@ -226,6 +226,20 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
           take: INBOX_SIZE,
         }),
     }),
+    latestNotice: t.prismaField({
+      type: "Notification",
+      nullable: true,
+      description:
+        "The signed-in player's newest unread notice, for the pop-up while the app is open.",
+      resolve: (query, _root, _args, ctx) =>
+        ctx.userId
+          ? db().notification.findFirst({
+              ...query,
+              where: { userId: ctx.userId, readAt: null },
+              orderBy: { createdAt: "desc" },
+            })
+          : null,
+    }),
     inboxUnread: t.int({
       description: "Unread notices plus every request waiting for an answer: the Inbox badge.",
       resolve: async (_root, _args, ctx) => {

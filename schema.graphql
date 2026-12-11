@@ -904,6 +904,11 @@ type Query {
   """
   inboxUnread: Int!
 
+  """
+  The signed-in player's newest unread notice, for the pop-up while the app is open.
+  """
+  latestNotice: Notification
+
   """Venues the signed-in player manages."""
   managedVenues: [Venue!]!
 

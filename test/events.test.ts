@@ -1,8 +1,9 @@
 import { graphql, type ExecutionResult } from "graphql";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordSignIn } from "../src/server/auth/accounts";
 import { db } from "../src/server/db/client";
 import { seedHandPickedVenues, seedSampleEvents } from "../src/server/db/seed";
+import { outbox } from "../src/server/email";
 import { createContext } from "../src/server/graphql/context";
 import { schema } from "../src/server/graphql/schema";
 import { addDays, torontoDay, torontoTime } from "../src/lib/toronto-time";
@@ -422,8 +423,19 @@ describe("editing and cancelling", () => {
     expect(sets.find((s) => s.id === early.id)?.setStartsAt).not.toBeNull();
     expect(sets.find((s) => s.id === late.id)?.setStartsAt).toBeNull();
 
+    // Cancelling tells everyone going and every confirmed band, in their Inbox and by email.
+    outbox.length = 0;
     await ok(CANCEL, { id: event.id }, ann);
     expect((await inboxOf(bob))[0]).toBe("New Name is cancelled");
+    expect((await inboxOf(band))[0]).toBe("New Name is cancelled");
+    expect((await inboxOf(otherBand))[0]).toBe("New Name is cancelled");
+    expect((await inboxOf(ann))[0]).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(outbox.map((e) => e.to).sort()).toEqual(
+        ["band@example.com", "bob@example.com", "other@example.com"].sort(),
+      ),
+    );
+    expect(outbox.every((e) => e.subject === "New Name is cancelled")).toBe(true);
   });
 
   it("unpublishes a show to change it, with people going seeing it on hold", async () => {
