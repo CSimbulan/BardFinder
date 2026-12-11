@@ -48,12 +48,93 @@ const CREAM = "#fbf4e3";
 // buildings are pastel with one thin line.
 const GROUND = "#f2e8d3";
 const PARK = "#a6d9b9";
-const ROAD = "#a7a3ad";
+const ROAD = "#6e6878";
 const HOUSE = "#f6d7c2";
+// Like a radar: colour pools where the music is and the rest of the city is a calm grey.
+const QUIET = "#d2cfd6"; // buildings away from the music
+const QUIET_GROUND = "#e6e4e8";
+const QUIET_PARK = "#d3d9d4";
+const QUIET_WATER = "#c9d0d8";
+const QUIET_ROAD = "#8f8b96";
+const RADAR_RING = "#eea6bd";
+/** The colour circle round every venue, and the wider one round tonight's shows (metres). */
+const LIVELY_M = 220;
+const LIVE_GLOW_M = 380;
+/** The H pastel for a building: houses one calm peach, bigger buildings one of the six. */
+const PASTEL = [
+  "case",
+  ["<=", ["coalesce", ["get", "render_height"], 6], 10],
+  HOUSE,
+  [
+    "match",
+    [
+      "%",
+      [
+        "+",
+        ["to-number", ["id"], 0],
+        ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]],
+      ],
+      6,
+    ],
+    0,
+    "#f5cdd9",
+    1,
+    "#dacff0",
+    2,
+    "#c8dff0",
+    3,
+    "#f5e2ad",
+    4,
+    "#f4cdb0",
+    "#c9e7d2",
+  ],
+];
+/** True for map features inside a venue's colour circle (wider round tonight's shows). */
+function nearMusic(venues: MapVenue[], live: Set<string>) {
+  const pts = (list: MapVenue[]) => ({
+    type: "MultiPoint",
+    coordinates: list.map((v) => [v.longitude, v.latitude]),
+  });
+  const tonight = venues.filter((v) => live.has(v.id));
+  const near: unknown[] = [];
+  if (tonight.length) near.push(["<", ["distance", pts(tonight)], LIVE_GLOW_M]);
+  if (venues.length) near.push(["<", ["distance", pts(venues)], LIVELY_M]);
+  return near.length ? ["any", ...near] : false;
+}
+
+/** Paint the map like a radar: colour inside the circles round the music, grey outside. */
+function paintRadar(map: maplibregl.Map, venues: MapVenue[], live: Set<string>) {
+  const near = nearMusic(venues, live);
+  const pick = (on: unknown, off: unknown) =>
+    (near === false ? off : ["case", near, on, off]) as maplibregl.ExpressionSpecification;
+  map.setPaintProperty("building", "fill-color", pick(PASTEL, QUIET));
+  map.setPaintProperty("park", "fill-color", pick(PARK, QUIET_PARK));
+  map.setPaintProperty("green", "fill-color", pick(PARK, QUIET_PARK));
+  map.setPaintProperty("water", "fill-color", pick(WATER, QUIET_WATER));
+  map.setPaintProperty("road", "line-color", pick(ROAD, QUIET_ROAD));
+  map.setPaintProperty("road-dash", "line-opacity", pick(1, 0));
+  // The cream ground itself, as round pools.
+  const circles = (list: MapVenue[], r: number) =>
+    list.map((v) => ({
+      type: "Feature" as const,
+      properties: { live: live.has(v.id) ? 1 : 0 },
+      geometry: { type: "Polygon" as const, coordinates: circle(v.latitude, v.longitude, r, 48) },
+    }));
+  (map.getSource("radar") as GeoJSONSource | undefined)?.setData({
+    type: "FeatureCollection",
+    features: [
+      ...circles(
+        venues.filter((v) => !live.has(v.id)),
+        LIVELY_M,
+      ),
+      ...circles(
+        venues.filter((v) => live.has(v.id)),
+        LIVE_GLOW_M,
+      ),
+    ],
+  });
+}
 const WATER = "#9cc6e6";
-// The H palette, one per building: pink, lilac, sky, butter, peach, mint.
-// Softened, as the HMap blocks are, so the map is easy on the eyes and the pins stand out.
-const BLOCKS = ["#f5cdd9", "#dacff0", "#c8dff0", "#f5e2ad", "#f4cdb0", "#c9e7d2"];
 // The H house colours for the raised venues (their real outlines and heights), a stand-in until
 // the drawn building sprites arrive.
 const LIVE_BLOCKS = ["#eea6bd", "#b9a6e3", "#9cc6e6", "#f2d184", "#efb187", "#a6d9b9"];
@@ -139,10 +220,26 @@ const STYLE: StyleSpecification = {
         '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
     },
     live: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+    radar: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
   },
   sky: { "sky-color": "#a9c8e2", "horizon-color": CREAM, "sky-horizon-blend": 0.6 },
   layers: [
-    { id: "ground", type: "background", paint: { "background-color": GROUND } },
+    { id: "ground", type: "background", paint: { "background-color": QUIET_GROUND } },
+    // The warm cream ground inside each venue's circle.
+    { id: "radar", type: "fill", source: "radar", paint: { "fill-color": GROUND } },
+    {
+      // A soft pink ring round tonight's shows, like a radar ping.
+      id: "radar-ring",
+      type: "line",
+      source: "radar",
+      filter: ["==", ["get", "live"], 1],
+      paint: {
+        "line-color": RADAR_RING,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.5, 17, 4],
+        "line-opacity": 0.7,
+        "line-dasharray": [2, 2],
+      },
+    },
     {
       id: "park",
       type: "fill",
@@ -224,36 +321,8 @@ const STYLE: StyleSpecification = {
       "source-layer": "building",
       minzoom: 14,
       paint: {
-        // Houses (low buildings) in one calm colour so streets read as blocks; bigger buildings in
-        // the H pastels.
-        "fill-color": [
-          "case",
-          ["<=", ["coalesce", ["get", "render_height"], 6], 10],
-          HOUSE,
-          [
-            "match",
-            [
-              "%",
-              [
-                "+",
-                ["to-number", ["id"], 0],
-                ["floor", ["*", ["coalesce", ["get", "render_height"], 6], 7]],
-              ],
-              6,
-            ],
-            0,
-            BLOCKS[0]!,
-            1,
-            BLOCKS[1]!,
-            2,
-            BLOCKS[2]!,
-            3,
-            BLOCKS[3]!,
-            4,
-            BLOCKS[4]!,
-            BLOCKS[5]!,
-          ],
-        ],
+        // Quiet grey until we know where the venues are; then lively blocks get colour.
+        "fill-color": QUIET,
       },
     },
     {
@@ -793,6 +862,7 @@ export default function VenueMap({
         ],
       });
     buildings();
+    paintRadar(map, venues, liveVenueIds);
 
     const byId = new Map(venues.map((v) => [v.id, v]));
     const index = new Supercluster<VenueProps, ClusterProps>({
