@@ -605,7 +605,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         <Fab onClick={() => controls.current?.reset()} label="My Location">
           <LocateFixed size={22} strokeWidth={2.2} aria-hidden />
         </Fab>
-        <Fab onClick={() => router.push("/search")} label="Search">
+        <Fab onClick={() => router.push("/discover?focus=1")} label="Search">
           <Search size={22} strokeWidth={2.2} aria-hidden />
         </Fab>
         <div style={{ position: "relative" }}>

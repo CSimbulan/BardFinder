@@ -63,10 +63,20 @@ export function FollowingScreen() {
           <p style={{ color: "#5d5163", fontSize: 13, margin: "0 0 14px" }}>
             Tap Follow + on a band&apos;s page to hear when they play or host a show.
           </p>
-          <Link href="/discover" className="h-chip" style={{ background: "#f2d184" }}>
-            Find shows
+          <Link href="/discover?focus=1" className="h-chip" style={{ background: "#f2d184" }}>
+            Find bands
           </Link>
         </div>
+      )}
+
+      {bands.length > 0 && (
+        <Link
+          href="/discover?focus=1"
+          className="h-chip"
+          style={{ background: "#f2d184", marginBottom: 14 }}
+        >
+          Find more bands
+        </Link>
       )}
 
       {bands.length > 0 && (

@@ -2,20 +2,10 @@
 
 import { useMutation, useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
-import {
-  Menu,
-  BarChart3,
-  ChevronRight,
-  Edit3,
-  Guitar,
-  Music,
-  Save,
-  ShoppingBag,
-  Trophy,
-  X,
-} from "lucide-react";
+import { Menu, BarChart3, ChevronRight, Edit3, Guitar, Music, Save, Trophy, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { EditCharacterScreen } from "./EditCharacterScreen";
 import { errorMessage } from "@/client/apollo/errors";
 import { CityAvatar } from "@/client/avatar/CityAvatar";
 import { gearFor } from "@/client/avatar/draw";
@@ -26,7 +16,7 @@ import type { MeQuery } from "@/gql/graphql";
 import { genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
 import { GenrePicker } from "./GenrePicker";
 import { ACHIEVEMENTS, XP_PER_LEVEL, xpInLevel } from "@/lib/progress";
-import { SLOTS, storeItem, type Emote } from "@/lib/store-catalog";
+import type { Emote } from "@/lib/store-catalog";
 import { EmoteBar } from "./Emotes";
 
 // My Bard, the player's own profile in the H style: the character on stage, a name plate with
@@ -34,7 +24,7 @@ import { EmoteBar } from "./Emotes";
 
 type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 
-export function ProfileScreen() {
+export function ProfileScreen({ startTab = "info" }: { startTab?: ProfileTab } = {}) {
   const { data } = useQuery(ME_QUERY);
   const profile = data?.me?.profile;
   if (!profile) {
@@ -44,7 +34,7 @@ export function ProfileScreen() {
       </div>
     );
   }
-  return <Profile profile={profile} owned={data?.me?.ownedItemIds ?? []} />;
+  return <Profile profile={profile} owned={data?.me?.ownedItemIds ?? []} startTab={startTab} />;
 }
 
 const roundIconButton: CSSProperties = {
@@ -60,10 +50,27 @@ const roundIconButton: CSSProperties = {
   color: "#241c2b",
 };
 
-function Profile({ profile, owned }: { profile: Profile; owned: string[] }) {
+function Profile({
+  profile,
+  owned,
+  startTab,
+}: {
+  profile: Profile;
+  owned: string[];
+  startTab: ProfileTab;
+}) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: "", genres: [] as string[] });
-  const [tab, setTab] = useState<"info" | "gear" | "trophies">("info");
+  const [tab, setTab] = useState<ProfileTab>(startTab);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const openBag = () => {
+    setTab("bag");
+    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  // Opened at the Bag (from /edit-character or a "new gear" note): scroll down to it.
+  useEffect(() => {
+    if (startTab === "bag") tabsRef.current?.scrollIntoView({ block: "start" });
+  }, [startTab]);
   const { show, toast } = useToast(3000);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE);
 
@@ -243,13 +250,14 @@ function Profile({ profile, owned }: { profile: Profile; owned: string[] }) {
             </Link>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <Link
-              href="/edit-character"
+            <button
+              type="button"
+              onClick={openBag}
               className="h-btn"
               style={{ flex: 1, minHeight: 42, fontSize: 12 }}
             >
               Change outfit
-            </Link>
+            </button>
             <Link
               href="/stats"
               className="h-btn h-btn--cream"
@@ -338,11 +346,14 @@ function Profile({ profile, owned }: { profile: Profile; owned: string[] }) {
           <ChevronRight size={20} aria-hidden />
         </Link>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <div
+          ref={tabsRef}
+          style={{ display: "flex", gap: 8, marginBottom: 12, scrollMarginTop: 12 }}
+        >
           {(
             [
               ["info", "Genres"],
-              ["gear", "Gear"],
+              ["bag", "Bag"],
               ["trophies", "Trophies"],
             ] as const
           ).map(([t, label]) => (
@@ -433,73 +444,7 @@ function Profile({ profile, owned }: { profile: Profile; owned: string[] }) {
           </div>
         )}
 
-        {tab === "gear" && (
-          <div className="h-stk" style={{ padding: 14 }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 10,
-              }}
-            >
-              <h2 style={cardHeading}>Equipped gear</h2>
-              <Link href="/store" className="h-chip" style={{ height: 30, background: "#f2d184" }}>
-                <ShoppingBag size={14} aria-hidden="true" /> Shop
-              </Link>
-            </div>
-            {SLOTS.map((slot) => {
-              const id = profile.equipped[slot];
-              const item = id ? storeItem(id) : undefined;
-              return (
-                <div
-                  key={slot}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "9px 0",
-                    borderBottom: "2px dashed rgba(36,28,43,0.25)",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 12,
-                      color: "#5d5163",
-                      fontWeight: 700,
-                      textTransform: "capitalize",
-                    }}
-                  >
-                    {slot}
-                  </span>
-                  {item ? (
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span
-                        style={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: 3,
-                          background: item.color,
-                          border: "2px solid #241c2b",
-                        }}
-                      />
-                      <span style={{ fontSize: 12, fontWeight: 700 }}>{item.name}</span>
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: 11, color: "#5d5163" }}>Empty</span>
-                  )}
-                </div>
-              );
-            })}
-            <Link
-              href="/edit-character"
-              className="h-btn h-btn--cream"
-              style={{ width: "100%", marginTop: 12, minHeight: 42, fontSize: 12 }}
-            >
-              Edit &amp; equip items
-            </Link>
-          </div>
-        )}
+        {tab === "bag" && <EditCharacterScreen embedded />}
 
         {tab === "trophies" && (
           <div>
@@ -595,3 +540,5 @@ const cardHeading: CSSProperties = {
   margin: 0,
   fontSize: "0.95rem",
 };
+
+export type ProfileTab = "info" | "bag" | "trophies";

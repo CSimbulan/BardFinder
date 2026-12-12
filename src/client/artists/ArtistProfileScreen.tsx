@@ -17,6 +17,7 @@ import {
 } from "@/client/operations";
 import { ErrorNote } from "@/client/venues/form-ui";
 import { torontoDay } from "@/lib/toronto-time";
+import { ArtistInfo } from "./ArtistInfo";
 import { ArtistHeader, ArtistShows, cardStyle } from "./parts";
 
 // An artist profile's public page: the header card with bio and music links, and the shows
@@ -123,9 +124,6 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                         Follow +
                       </Link>
                     ))}
-                  <span style={{ color: "#5d5163", fontSize: 12, fontWeight: 700 }}>
-                    {artist.followerCount} {artist.followerCount === 1 ? "follower" : "followers"}
-                  </span>
                 </div>
               )}
               {(artist.mine || isAdmin) && (
@@ -171,6 +169,17 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                 </div>
               )}
             </ArtistHeader>
+
+            {!artist.hidden && (
+              <ArtistInfo
+                next={artist.upcomingShows[0]}
+                upcomingCount={artist.upcomingShows.length}
+                pastShowCount={artist.pastShowCount}
+                followerCount={artist.followerCount}
+                venuesPlayed={artist.venuesPlayed}
+                today={torontoDay()}
+              />
+            )}
 
             <ArtistShows
               upcoming={artist.upcomingShows}

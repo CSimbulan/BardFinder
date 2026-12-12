@@ -2,11 +2,13 @@
 
 import { useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
-import { Check, Music, Plus, Search, Ticket, X } from "lucide-react";
+import { Check, Heart, Music, Plus, Search, Ticket, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
+import { MyEventsScreen } from "./MyEventsScreen";
+import { SearchMatches } from "./SearchMatches";
 import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, genreColor, isFree, showDay, showIsOn, showTime } from "@/lib/events";
 import { addDays, torontoDay } from "@/lib/toronto-time";
@@ -38,12 +40,28 @@ const DATE_FILTERS: [DateFilter, string][] = [
   ["free", "Free"],
 ];
 
-export function DiscoverScreen() {
+/**
+ * The Shows page, and the app's one search: typing finds shows here, and bands and venues above
+ * them (SearchMatches). `startQuery` and `focus` come from links that open it to search.
+ */
+export function DiscoverScreen({
+  startQuery = "",
+  focus = false,
+  startView = "all",
+}: { startQuery?: string; focus?: boolean; startView?: View } = {}) {
+  // All shows, or the player's own (going, put on, been to).
+  const [view, setView] = useState<View>(startView);
+  const pick = (next: View) => {
+    setView(next);
+    window.history.replaceState(null, "", next === "mine" ? "/discover?view=mine" : "/discover");
+  };
   const { data, loading, refetch } = useQuery(UPCOMING_EVENTS_QUERY);
   const { data: meData } = useQuery(ME_QUERY);
   const { show, toast } = useToast();
   const toggleRsvp = useRsvp((message) => show(message, "red"));
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(startQuery);
+  // Shows by bands whose name matches the search, from SearchMatches.
+  const [bandShowIds, setBandShowIds] = useState<string[]>([]);
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const { refreshing, handlers } = usePullToRefresh(() => refetch());
@@ -56,6 +74,7 @@ export function DiscoverScreen() {
   const filtered = events.filter((e) => {
     const matchesQuery =
       !q ||
+      bandShowIds.includes(e.id) ||
       e.artistName.toLowerCase().includes(q) ||
       e.title.toLowerCase().includes(q) ||
       e.genres.some((g) => g.includes(q)) ||
@@ -120,15 +139,15 @@ export function DiscoverScreen() {
         }}
       >
         <Link
-          href="/search"
-          aria-label="Search venues, shows and artists"
+          href="/following"
+          aria-label="Bands you follow"
           className="h-stk"
           style={{ ...SQUARE, position: "absolute", left: 14, top: 20, width: 52, height: 52 }}
         >
-          <Search size={22} strokeWidth={2.2} aria-hidden />
+          <Heart size={22} strokeWidth={2.2} aria-hidden />
         </Link>
         <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          {isSearching ? "Results" : "Tonight"}
+          {view === "mine" ? "My Shows" : isSearching ? "Results" : "Tonight"}
         </h1>
         <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
           {loading
@@ -140,148 +159,157 @@ export function DiscoverScreen() {
         <StoreLink points={points} style={{ position: "absolute", right: 14, top: 20 }} />
       </header>
 
-      <div style={{ padding: "16px 16px 7rem", maxWidth: 700, margin: "0 auto" }}>
-        <div
-          role="search"
-          className="h-stk"
-          style={{
-            height: 48,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "0 12px",
-            marginBottom: 12,
-          }}
-        >
-          <Search size={18} strokeWidth={2.4} aria-hidden />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search gigs, bands, venues"
-            aria-label="Search shows"
-            type="search"
+      <ViewToggle view={view} onPick={pick} />
+
+      {view === "mine" ? (
+        <MyEventsScreen embedded onBrowse={() => pick("all")} />
+      ) : (
+        <div style={{ padding: "16px 16px 7rem", maxWidth: 700, margin: "0 auto" }}>
+          <div
+            role="search"
+            className="h-stk"
             style={{
-              flex: 1,
-              minWidth: 0,
-              border: 0,
-              background: "transparent",
-              fontFamily: "inherit",
-              color: "#241c2b",
-              outline: "none",
+              height: 48,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "0 12px",
+              marginBottom: 12,
             }}
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setQuery("")}
+          >
+            <Search size={18} strokeWidth={2.4} aria-hidden />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search gigs, bands, venues"
+              aria-label="Search shows"
+              type="search"
+              autoFocus={focus}
               style={{
-                background: "none",
+                flex: 1,
+                minWidth: 0,
                 border: 0,
-                padding: 4,
-                cursor: "pointer",
+                background: "transparent",
+                fontFamily: "inherit",
                 color: "#241c2b",
-                display: "flex",
+                outline: "none",
               }}
-            >
-              <X size={18} strokeWidth={2.6} aria-hidden />
-            </button>
-          )}
-        </div>
-
-        <div
-          className="no-scrollbar"
-          style={{
-            display: "flex",
-            gap: 8,
-            marginBottom: 20,
-            overflowX: "auto",
-            padding: "2px 0 6px",
-          }}
-        >
-          {DATE_FILTERS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className="h-chip"
-              aria-pressed={dateFilter === value}
-              onClick={() => setDateFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
-          {EVENT_GENRES.slice(0, 8).map((g) => {
-            const active = activeGenre === g;
-            return (
-              <button
-                key={g}
-                type="button"
-                className="h-chip"
-                aria-pressed={active}
-                onClick={() => setActiveGenre(active ? null : g)}
-                style={{ textTransform: "capitalize" }}
-              >
-                {genreLabel(g)}
-              </button>
-            );
-          })}
-        </div>
-
-        {loading ? (
-          Array.from({ length: 5 }).map((_, i) => <EventCardSkeleton key={i} />)
-        ) : isSearching ? (
-          filtered.length === 0 ? (
-            <Empty title="No shows found" text="Try a different search or filter">
+            />
+            {query && (
               <button
                 type="button"
-                className="h-btn h-btn--cream"
-                onClick={() => {
-                  setQuery("");
-                  setActiveGenre(null);
-                  setDateFilter("all");
+                aria-label="Clear search"
+                onClick={() => setQuery("")}
+                style={{
+                  background: "none",
+                  border: 0,
+                  padding: 4,
+                  cursor: "pointer",
+                  color: "#241c2b",
+                  display: "flex",
                 }}
               >
-                Clear filters
+                <X size={18} strokeWidth={2.6} aria-hidden />
               </button>
-            </Empty>
+            )}
+          </div>
+
+          <div
+            className="no-scrollbar"
+            style={{
+              display: "flex",
+              gap: 8,
+              marginBottom: 20,
+              overflowX: "auto",
+              padding: "2px 0 6px",
+            }}
+          >
+            {DATE_FILTERS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className="h-chip"
+                aria-pressed={dateFilter === value}
+                onClick={() => setDateFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+            {EVENT_GENRES.slice(0, 8).map((g) => {
+              const active = activeGenre === g;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  className="h-chip"
+                  aria-pressed={active}
+                  onClick={() => setActiveGenre(active ? null : g)}
+                  style={{ textTransform: "capitalize" }}
+                >
+                  {genreLabel(g)}
+                </button>
+              );
+            })}
+          </div>
+
+          <SearchMatches typed={query} onBandShows={setBandShowIds} />
+
+          {loading ? (
+            Array.from({ length: 5 }).map((_, i) => <EventCardSkeleton key={i} />)
+          ) : isSearching ? (
+            filtered.length === 0 ? (
+              <Empty title="No shows found" text="Try a different search or filter">
+                <button
+                  type="button"
+                  className="h-btn h-btn--cream"
+                  onClick={() => {
+                    setQuery("");
+                    setActiveGenre(null);
+                    setDateFilter("all");
+                  }}
+                >
+                  Clear filters
+                </button>
+              </Empty>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {filtered.map((e) => card(e))}
+              </div>
+            )
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {filtered.map((e) => card(e))}
-            </div>
-          )
-        ) : (
-          <>
-            {playingNow.length > 0 && (
-              <Section title="Playing now" count={playingNow.length}>
-                {playingNow.map((e) => card(e))}
-              </Section>
-            )}
-            {laterTonight.length > 0 && (
-              <Section title="Later tonight" count={laterTonight.length}>
-                {laterTonight.map((e) => card(e))}
-              </Section>
-            )}
-            {favGenreEvents.length > 0 && (
-              <Section title="Your genres" count={favGenreEvents.length}>
-                {favGenreEvents.slice(0, 4).map((e) => card(e))}
-              </Section>
-            )}
-            {featuredEvents.length > 0 && (
-              <Section title="Featured" count={featuredEvents.length}>
-                {featuredEvents.map((e) => card(e, { featured: true }))}
-              </Section>
-            )}
-            {comingUp.length > 0 && (
-              <Section title="Coming up" count={comingUp.length}>
-                {comingUp.slice(0, 12).map((e) => card(e))}
-              </Section>
-            )}
-            {todayEvents.length === 0 && comingUp.length === 0 && (
-              <Empty title="Quiet night in Toronto" text="Check back soon for upcoming shows!" />
-            )}
-          </>
-        )}
-      </div>
+            <>
+              {playingNow.length > 0 && (
+                <Section title="Playing now" count={playingNow.length}>
+                  {playingNow.map((e) => card(e))}
+                </Section>
+              )}
+              {laterTonight.length > 0 && (
+                <Section title="Later tonight" count={laterTonight.length}>
+                  {laterTonight.map((e) => card(e))}
+                </Section>
+              )}
+              {favGenreEvents.length > 0 && (
+                <Section title="Your genres" count={favGenreEvents.length}>
+                  {favGenreEvents.slice(0, 4).map((e) => card(e))}
+                </Section>
+              )}
+              {featuredEvents.length > 0 && (
+                <Section title="Featured" count={featuredEvents.length}>
+                  {featuredEvents.map((e) => card(e, { featured: true }))}
+                </Section>
+              )}
+              {comingUp.length > 0 && (
+                <Section title="Coming up" count={comingUp.length}>
+                  {comingUp.slice(0, 12).map((e) => card(e))}
+                </Section>
+              )}
+              {todayEvents.length === 0 && comingUp.length === 0 && (
+                <Empty title="Quiet night in Toronto" text="Check back soon for upcoming shows!" />
+              )}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -558,5 +586,72 @@ function Tag({ background, children }: { background: string; children: ReactNode
     >
       {children}
     </span>
+  );
+}
+
+type View = "all" | "mine";
+
+/** The slider under the header: every show, or just yours. */
+function ViewToggle({ view, onPick }: { view: View; onPick: (view: View) => void }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "center", padding: "14px 16px 0" }}>
+      <div
+        role="tablist"
+        aria-label="Which shows"
+        className="h-stk"
+        style={{
+          position: "relative",
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          width: "100%",
+          maxWidth: 360,
+          padding: 4,
+          borderRadius: 999,
+        }}
+      >
+        <span
+          aria-hidden
+          style={{
+            position: "absolute",
+            top: 4,
+            bottom: 4,
+            left: 4,
+            width: "calc(50% - 4px)",
+            borderRadius: 999,
+            background: "#b9a6e3",
+            border: "2px solid #241c2b",
+            transform: view === "mine" ? "translateX(100%)" : "none",
+            transition: "transform 0.2s ease",
+          }}
+        />
+        {(
+          [
+            ["all", "All shows"],
+            ["mine", "My shows"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={view === value}
+            onClick={() => onPick(value)}
+            style={{
+              position: "relative",
+              border: 0,
+              background: "transparent",
+              padding: "8px 0",
+              fontFamily: "inherit",
+              fontWeight: 700,
+              fontSize: 13,
+              color: "#241c2b",
+              cursor: "pointer",
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -60,16 +60,24 @@ type ArtistProfile {
   mine: Boolean!
   name: String!
 
-  """Their last 10 shows on a lineup, latest first."""
+  """How many listed shows they've played or hosted, before today."""
+  pastShowCount: Int!
+
+  """Their last 10 shows they played or hosted, latest first."""
   pastShows: [Event!]!
 
   """Its owner only: shows they asked to join that haven't answered yet."""
   requests: [LineupSlot!]
 
   """
-  Listed shows from today on where they're on the lineup, earliest first.
+  Listed shows from today on that they play or host, earliest first (the first is their next show).
   """
   upcomingShows: [Event!]!
+
+  """
+  The venues they've played or hosted at before today, most shows first (at most 8).
+  """
+  venuesPlayed: [VenuePlayed!]!
 }
 
 input ArtistProfileInput {
@@ -1357,6 +1365,15 @@ type VenueManagerInvite {
   """Who was asked, by sign-in details. Admins only."""
   toAccount: AdminAccount
   venue: Venue!
+}
+
+"""A venue a band has played or hosted at, and how often."""
+type VenuePlayed {
+  """Their latest show there."""
+  lastAt: DateTime!
+  name: String!
+  shows: Int!
+  venueId: ID!
 }
 
 """A venue a player asked to add. Seen by them and by admins."""

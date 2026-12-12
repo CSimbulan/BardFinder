@@ -47,7 +47,7 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
   // An admin, so it goes on without waiting for the venue (the next test covers that).
   await devSignIn(page, { admin: true });
   await page.goto("/my-events");
-  await page.getByRole("tab", { name: /My Shows/ }).click();
+  await page.getByRole("tab", { name: /Hosting/ }).click();
   await page.getByRole("button", { name: "+ Create New Event" }).click();
   await expect(page).toHaveURL(/\/create-event$/);
 
@@ -106,11 +106,11 @@ test("create an event, edit it, then cancel it", async ({ page }) => {
 
   // Cancel it from My Shows.
   await page.goto("/my-events");
-  await page.getByRole("tab", { name: "My Shows (1)" }).click();
+  await page.getByRole("tab", { name: "Hosting (1)" }).click();
   await page.getByRole("link", { name: /^View Event/ }).click();
   await expect(page).toHaveURL(/\/event\/[^/]+$/);
   await page.goBack();
-  await page.getByRole("tab", { name: "My Shows (1)" }).click();
+  await page.getByRole("tab", { name: "Hosting (1)" }).click();
   await page.getByRole("button", { name: "Cancel Show" }).click();
   const dialog = page.getByRole("dialog", { name: "Cancel This Show?" });
   await dialog.getByRole("button", { name: "Cancel Show" }).click();

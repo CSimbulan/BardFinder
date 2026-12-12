@@ -17,7 +17,6 @@ import {
   Heart,
   Pencil,
   ScanLine,
-  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -57,7 +56,7 @@ const ACTIONS: Action[] = [
   {
     icon: Backpack,
     label: "Bag",
-    path: "/edit-character",
+    path: "/profile?tab=bag",
     color: "#a6d9b9",
     desc: "Your look and gear",
   },
@@ -76,13 +75,6 @@ const ACTIONS: Action[] = [
     desc: "Bands you follow",
   },
   {
-    icon: Search,
-    label: "Search",
-    path: "/search",
-    color: "#9cc6e6",
-    desc: "Venues, shows and artists",
-  },
-  {
     icon: ShoppingBag,
     label: "Store",
     path: "/store",
@@ -98,10 +90,10 @@ const ACTIONS: Action[] = [
   },
   {
     icon: CalendarDays,
-    label: "My Events",
-    path: "/my-events",
+    label: "My Shows",
+    path: "/discover?view=mine",
     color: "#efb187",
-    desc: "Shows you're attending",
+    desc: "Going, hosting and past",
   },
   {
     icon: MapPinPlus,
@@ -426,7 +418,7 @@ function RightDrawer({
 
         <div style={{ padding: "8px 12px 16px" }}>
           <Link
-            href="/edit-character"
+            href="/profile?tab=bag"
             onClick={onClose}
             className="h-btn"
             style={{ width: "100%" }}

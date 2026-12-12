@@ -50,6 +50,15 @@ const startOfToday = () => torontoDayRange().gte;
 /** Profiles anyone may see. */
 const SHOWN_ARTIST: Prisma.ArtistProfileWhereInput = { hidden: false };
 
+/** Listed shows a band plays (confirmed on the lineup) or hosts (its player put it on). */
+const bandShows = (artistId: string): Prisma.EventWhereInput => ({
+  ...LISTED_EVENT,
+  OR: [
+    { lineup: { some: { artistId, status: "CONFIRMED" } } },
+    { createdBy: { artistProfile: { id: artistId } } },
+  ],
+});
+
 /** Why a show's lineup can't change any more, or null while it can. */
 function lineupClosed(event: { status: string; startsAt: Date }) {
   if (event.status === "CANCELLED") return "This show was cancelled";
@@ -205,6 +214,17 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
     } as const,
   });
 
+  type VenuePlayed = { venueId: string; name: string; shows: number; lastAt: Date };
+  const VenuePlayedRef = builder.objectRef<VenuePlayed>("VenuePlayed").implement({
+    description: "A venue a band has played or hosted at, and how often.",
+    fields: (t) => ({
+      venueId: t.exposeID("venueId"),
+      name: t.exposeString("name"),
+      shows: t.exposeInt("shows"),
+      lastAt: t.expose("lastAt", { type: "DateTime", description: "Their latest show there." }),
+    }),
+  });
+
   builder.prismaObject("ArtistProfile", {
     description: "An artist or band's public page. Never says which player made it.",
     fields: (t) => ({
@@ -229,33 +249,68 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
       }),
       upcomingShows: t.prismaField({
         type: ["Event"],
-        description: "Listed shows from today on where they're on the lineup, earliest first.",
+        description:
+          "Listed shows from today on that they play or host, earliest first (the first is their next show).",
         resolve: (query, artist) =>
           db().event.findMany({
             ...query,
-            where: {
-              ...LISTED_EVENT,
-              startsAt: { gte: startOfToday() },
-              lineup: { some: { artistId: artist.id, status: "CONFIRMED" } },
-            },
+            where: { ...bandShows(artist.id), startsAt: { gte: startOfToday() } },
             orderBy: [{ startsAt: "asc" }, { id: "asc" }],
             take: 20,
           }),
       }),
       pastShows: t.prismaField({
         type: ["Event"],
-        description: "Their last 10 shows on a lineup, latest first.",
+        description: "Their last 10 shows they played or hosted, latest first.",
         resolve: (query, artist) =>
           db().event.findMany({
             ...query,
-            where: {
-              ...LISTED_EVENT,
-              startsAt: { lt: startOfToday() },
-              lineup: { some: { artistId: artist.id, status: "CONFIRMED" } },
-            },
+            where: { ...bandShows(artist.id), startsAt: { lt: startOfToday() } },
             orderBy: [{ startsAt: "desc" }, { id: "asc" }],
             take: 10,
           }),
+      }),
+      pastShowCount: t.int({
+        description: "How many listed shows they've played or hosted, before today.",
+        resolve: (artist) =>
+          db().event.count({
+            where: { ...bandShows(artist.id), startsAt: { lt: startOfToday() } },
+          }),
+      }),
+      venuesPlayed: t.field({
+        type: [VenuePlayedRef],
+        description:
+          "The venues they've played or hosted at before today, most shows first (at most 8).",
+        resolve: async (artist) => {
+          const rows = await db().event.groupBy({
+            by: ["venueId"],
+            where: { ...bandShows(artist.id), startsAt: { lt: startOfToday() } },
+            _count: { _all: true },
+            _max: { startsAt: true },
+          });
+          rows.sort(
+            (a, b) =>
+              b._count._all - a._count._all || +(b._max.startsAt ?? 0) - +(a._max.startsAt ?? 0),
+          );
+          const top = rows.slice(0, 8);
+          const venues = await db().venue.findMany({
+            where: { id: { in: top.map((r) => r.venueId) } },
+            select: { id: true, name: true },
+          });
+          return top.flatMap((r) => {
+            const venue = venues.find((v) => v.id === r.venueId);
+            return venue
+              ? [
+                  {
+                    venueId: venue.id,
+                    name: venue.name,
+                    shows: r._count._all,
+                    lastAt: r._max.startsAt!,
+                  },
+                ]
+              : [];
+          });
+        },
       }),
       invites: t.prismaField({
         type: ["LineupSlot"],

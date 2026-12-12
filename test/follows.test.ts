@@ -345,3 +345,50 @@ describe("when a band leaves", () => {
     ]);
   });
 });
+
+describe("a band's page", () => {
+  const INFO = `query ($id: ID!) { artistProfile(id: $id) {
+    upcomingShows { id } pastShows { id } pastShowCount
+    venuesPlayed { venueId name shows }
+  } }`;
+
+  it("shows its next shows, played and hosted, and where it has played", async () => {
+    const [org, bo] = [await newPlayer("Org"), await newPlayer("Bo")];
+    const band = await newBand(bo, "The Rest Stops");
+    const upcoming = await liveShow(org);
+    await bookBand(org, bo, upcoming, band);
+    // Bo's own show, hosted, not on its lineup.
+    const hosted = await liveShow(bo, "Rest Stops Live");
+    // Three past shows: two at the Horseshoe, one at another venue.
+    const venues = await db().venue.findMany({ take: 2, orderBy: { id: "asc" } });
+    const past = [];
+    for (const [i, venueId] of [venues[0]!.id, venues[0]!.id, venues[1]!.id].entries()) {
+      const e = await db().event.create({
+        data: {
+          source: "USER",
+          status: "ACTIVE",
+          title: `Old Show ${i}`,
+          artistName: "The Rest Stops",
+          venueId,
+          createdById: org,
+          startsAt: new Date(Date.now() - (i + 2) * 86_400_000),
+        },
+      });
+      await db().lineupSlot.create({
+        data: { eventId: e.id, artistId: band, status: "CONFIRMED" },
+      });
+      past.push(e.id);
+    }
+
+    const { artistProfile } = await ok(INFO, { id: band }, null);
+    expect(artistProfile.upcomingShows.map((e: { id: string }) => e.id).sort()).toEqual(
+      [upcoming, hosted].sort(),
+    );
+    expect(artistProfile.pastShows.map((e: { id: string }) => e.id)).toEqual(past);
+    expect(artistProfile.pastShowCount).toBe(3);
+    expect(artistProfile.venuesPlayed).toEqual([
+      { venueId: venues[0]!.id, name: venues[0]!.name, shows: 2 },
+      { venueId: venues[1]!.id, name: venues[1]!.name, shows: 1 },
+    ]);
+  });
+});

@@ -17,9 +17,9 @@ import type { MeQuery } from "@/gql/graphql";
 import { STORE_ITEMS, type Slot, type StoreItem } from "@/lib/store-catalog";
 import { CustomiseLook, draftFrom, draftToCharacter } from "./CustomiseLook";
 
-// Edit Character, carried over from the old app: the character on a stage, the five equipment
-// slots under it, and tabs for changing the look (saved with Save) or the clothes (each change
-// saved straight away, as before).
+// The Bag: the character on a stage, the five equipment slots under it, and tabs for changing the
+// look (saved with Save) or the clothes (each change saved straight away). It lives in My Bard's
+// Bag tab (`embedded`); /edit-character sends people there.
 
 export const SLOT_INFO: { key: Slot; label: string; icon: string }[] = [
   { key: "hat", label: "HEAD", icon: "🎩" },
@@ -34,14 +34,23 @@ const slotEnum = (slot: Slot) =>
 
 type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 
-export function EditCharacterScreen() {
+export function EditCharacterScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { data } = useQuery(ME_QUERY);
   const me = data?.me;
-  if (!me?.profile) return <div style={{ minHeight: "100vh", background: "#fbf4e3" }} />;
-  return <EditCharacter profile={me.profile} owned={me.ownedItemIds} />;
+  if (!me?.profile)
+    return embedded ? null : <div style={{ minHeight: "100vh", background: "#fbf4e3" }} />;
+  return <EditCharacter profile={me.profile} owned={me.ownedItemIds} embedded={embedded} />;
 }
 
-function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }) {
+function EditCharacter({
+  profile,
+  owned,
+  embedded,
+}: {
+  profile: Profile;
+  owned: string[];
+  embedded: boolean;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => draftFrom(profile.character));
   const [tab, setTab] = useState<"look" | "clothes">("clothes");
@@ -61,7 +70,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
     if (!canSave) return;
     try {
       await updateCharacter({ variables: { character: draftToCharacter(draft) } });
-      router.push("/profile");
+      if (embedded) show("✓ Look saved");
+      else router.push("/profile");
     } catch (err) {
       show(errorMessage(err), "red");
     }
@@ -98,41 +108,49 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
   const focusRarity = focus ? rarityOf(focus) : RARITY[0];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }}>
+    <div
+      style={
+        embedded ? undefined : { minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }
+      }
+    >
       {toast}
 
       {/* HBag header: lilac band, title, counts, points */}
-      <header
-        style={{
-          position: "relative",
-          height: 96,
-          background: "#b9a6e3",
-          borderBottom: "2.5px solid #241c2b",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Back"
-          className="h-stk"
-          style={{ ...STICKER, left: 14, width: 52 }}
+      {!embedded && (
+        <header
+          style={{
+            position: "relative",
+            height: 96,
+            background: "#b9a6e3",
+            borderBottom: "2.5px solid #241c2b",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
         >
-          <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
-        </button>
-        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          The Bag
-        </h1>
-        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-          {pieces} PIECE{pieces === 1 ? "" : "S"} · LV {profile.level}
-        </span>
-        <StoreLink points={profile.points} style={{ position: "absolute", right: 14, top: 20 }} />
-      </header>
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Back"
+            className="h-stk"
+            style={{ ...STICKER, left: 14, width: 52 }}
+          >
+            <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
+          </button>
+          <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
+            The Bag
+          </h1>
+          <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
+            {pieces} PIECE{pieces === 1 ? "" : "S"} · LV {profile.level}
+          </span>
+          <StoreLink points={profile.points} style={{ position: "absolute", right: 14, top: 20 }} />
+        </header>
+      )}
 
-      <div style={{ maxWidth: 480, margin: "0 auto", padding: "16px 16px 0" }}>
+      <div
+        style={embedded ? undefined : { maxWidth: 480, margin: "0 auto", padding: "16px 16px 0" }}
+      >
         {/* Preview: the bard on a little stage, and the piece you're looking at */}
         <section
           className="h-stk"
@@ -273,7 +291,7 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
           })}
         </div>
 
-        {/* Outfits / Change Look / Trophies */}
+        {/* Outfits / Change Look (/ Trophies on its own page) */}
         <div
           role="group"
           aria-label="Bag sections"
@@ -300,12 +318,15 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
               {label}
             </button>
           ))}
-          <Link
-            href="/achievements"
-            style={{ ...SECTION_TAB, borderLeft: "2.5px solid #241c2b", textDecoration: "none" }}
-          >
-            Trophies
-          </Link>
+          {/* In My Bard, trophies are the next tab over. */}
+          {!embedded && (
+            <Link
+              href="/achievements"
+              style={{ ...SECTION_TAB, borderLeft: "2.5px solid #241c2b", textDecoration: "none" }}
+            >
+              Trophies
+            </Link>
+          )}
         </div>
 
         {tab === "look" && (

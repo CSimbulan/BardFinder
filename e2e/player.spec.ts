@@ -53,7 +53,7 @@ test("a new account makes its character before anything else", async ({ page }) 
   await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 });
 
-test("claim a free item in the store, then take it off and on in Edit Character", async ({
+test("claim a free item in the store, then take it off and on in My Bard's Bag", async ({
   page,
 }) => {
   await devSignIn(page, { label: "e2e-store" });
@@ -69,7 +69,7 @@ test("claim a free item in the store, then take it off and on in Edit Character"
   await expect(page.getByRole("button", { name: "Black Tee: ✓ Equipped" })).toBeVisible();
 
   // Edit Character: the top slot has it; tapping the owned item takes it off and puts it back.
-  await page.goto("/edit-character");
+  await page.goto("/profile?tab=bag");
   await page.getByRole("button", { name: "Top: Black Tee" }).click();
   const tee = page.getByRole("button", { name: "Black Tee", exact: true });
   await expect(tee).toHaveAttribute("aria-pressed", "true");
@@ -79,13 +79,16 @@ test("claim a free item in the store, then take it off and on in Edit Character"
   await tee.click();
   await expect(page.getByText("✓ Black Tee equipped!")).toBeVisible();
 
-  // A new look is saved with Save, back on the profile.
+  // A new look is saved with Save, staying in My Bard's Bag.
   await page.getByRole("button", { name: "Change Look" }).click();
   await page.getByRole("button", { name: "Curly" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/profile$/);
-  await page.getByRole("button", { name: "Gear" }).click();
-  await expect(page.getByText("Black Tee")).toBeVisible();
+  await expect(page.getByText("✓ Look saved")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Top: Black Tee" })).toBeVisible();
+
+  // The old address lands here too.
+  await page.goto("/edit-character");
+  await expect(page).toHaveURL(/\/profile\?tab=bag$/);
 });
 
 test("delete an account with its password", async ({ page }) => {

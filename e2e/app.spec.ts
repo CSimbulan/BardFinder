@@ -3,38 +3,27 @@ import { devSignIn, openSettings } from "./helpers";
 
 // Search, the app section of Settings (install and the tutorial again), and what happens offline.
 
-test("search finds venues, shows and artists, by name or genre", async ({ page }) => {
+test("one search on the Shows page finds bands, venues and shows", async ({ page }) => {
   await devSignIn(page);
-  // From the map's 🔍 button.
+  // From the map's 🔍 button: the Shows page, cursor in the box.
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/\/search$/);
-  const box = page.getByRole("searchbox", { name: "Search venues, shows and artists" });
+  await expect(page).toHaveURL(/\/discover\?focus=1$/);
+  const box = page.getByRole("searchbox", { name: "Search shows" });
   await expect(box).toBeFocused();
 
   await box.fill("horseshoe");
-  const venues = page.getByRole("region", { name: /VENUES/ });
+  const venues = page.getByRole("region", { name: "Venues" });
   await expect(venues.getByRole("link", { name: /The Horseshoe Tavern/ })).toBeVisible();
-
-  // Only shows: the venue list goes.
-  await page.getByRole("button", { name: "Shows", exact: true }).click();
-  await expect(venues).toBeHidden();
-  await page.getByRole("button", { name: "All", exact: true }).click();
 
   // Nothing matches.
   await box.fill("zzzqqq");
-  await expect(page.getByText("No results for “zzzqqq”")).toBeVisible();
+  await expect(venues).toBeHidden();
+  await expect(page.getByText("No shows found")).toBeVisible();
 
-  // Genre shortcuts when the box is empty, and the chosen genre can be taken off.
-  await box.fill("");
-  await page.getByRole("button", { name: "jazz", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Remove the jazz genre" })).toBeVisible();
-  await page.getByRole("button", { name: "Remove the jazz genre" }).click();
-  await expect(page.getByRole("heading", { name: "BROWSE BY GENRE" })).toBeVisible();
-
-  // Discover links here too.
-  await page.goto("/discover");
-  await page.getByRole("link", { name: "Search venues, shows and artists" }).click();
-  await expect(page).toHaveURL(/\/search$/);
+  // The old address still works.
+  await page.goto("/search?q=horseshoe");
+  await expect(page).toHaveURL(/\/discover\?focus=1&q=horseshoe$/);
+  await expect(page.getByRole("searchbox", { name: "Search shows" })).toHaveValue("horseshoe");
 });
 
 test("settings explain installing the app and replay the tutorial", async ({ page }) => {

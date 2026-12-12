@@ -17,7 +17,6 @@ const PAGES = [
   "/create-event",
   "/friends",
   "/profile/artist",
-  "/search",
   "/manifest.webmanifest",
   "/app-icon/192",
   // Pages with an id in the address: any id compiles them.
@@ -29,7 +28,6 @@ const PAGES = [
   "/venue/v1/qr",
   "/event/e1",
   "/artist/The%20Beaches",
-  "/edit-character",
   "/stats",
   "/add-venue",
   "/admin",
