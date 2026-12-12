@@ -147,13 +147,14 @@ describe("artist profiles", () => {
       },
     });
 
-    // A link on the wrong site, a bad genre, and a missing name.
+    // A link on the wrong site, a blank or too-long typed-in genre, and a missing name.
     for (const [input, message] of [
       [
         { name: "X", genre: "punk", spotify: "https://evil.example.com/spotify" },
         "Spotify links start with open.spotify.com/",
       ],
-      [{ name: "X", genre: "polka" }, "Pick a genre from the list"],
+      [{ name: "X", genre: "  " }, "Type your genre"],
+      [{ name: "X", genre: "x".repeat(31) }, "Keep the genre to 30 characters"],
       [{ name: " ", genre: "punk" }, "Enter your artist or band name"],
     ] as const) {
       expect((await refused(SAVE, { input }, ann)).message).toBe(message);
