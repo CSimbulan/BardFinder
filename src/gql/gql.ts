@@ -96,7 +96,10 @@ type Documents = {
     "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.LineupSlotFieldsFragmentDoc,
     "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    lineupChangesUnsent\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": typeof types.LineupEventFieldsFragmentDoc,
     "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.MyArtistProfileDocument,
-    "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.ArtistProfileDocument,
+    "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      followerCount\n      followedByMe\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.ArtistProfileDocument,
+    "\n  mutation FollowArtist($id: ID!) {\n    followArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n": typeof types.FollowArtistDocument,
+    "\n  mutation UnfollowArtist($id: ID!) {\n    unfollowArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n": typeof types.UnfollowArtistDocument,
+    "\n  query FollowedArtists {\n    followedArtists {\n      id\n      name\n      genre\n      hidden\n      upcomingShows {\n        id\n        title\n        startsAt\n        venue {\n          id\n          name\n        }\n      }\n    }\n  }\n": typeof types.FollowedArtistsDocument,
     "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.ArtistProfilesNamedDocument,
     "\n  query SearchArtists($text: String!) {\n    searchArtists(text: $text) {\n      id\n      name\n      genre\n      mine\n    }\n  }\n": typeof types.SearchArtistsDocument,
     "\n  query Lineup($id: ID!) {\n    event(id: $id) {\n      ...LineupEventFields\n    }\n    myArtistProfile {\n      id\n    }\n  }\n": typeof types.LineupDocument,
@@ -212,7 +215,10 @@ const documents: Documents = {
     "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n": types.LineupSlotFieldsFragmentDoc,
     "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    lineupChangesUnsent\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": types.LineupEventFieldsFragmentDoc,
     "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n": types.MyArtistProfileDocument,
-    "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": types.ArtistProfileDocument,
+    "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      followerCount\n      followedByMe\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": types.ArtistProfileDocument,
+    "\n  mutation FollowArtist($id: ID!) {\n    followArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n": types.FollowArtistDocument,
+    "\n  mutation UnfollowArtist($id: ID!) {\n    unfollowArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n": types.UnfollowArtistDocument,
+    "\n  query FollowedArtists {\n    followedArtists {\n      id\n      name\n      genre\n      hidden\n      upcomingShows {\n        id\n        title\n        startsAt\n        venue {\n          id\n          name\n        }\n      }\n    }\n  }\n": types.FollowedArtistsDocument,
     "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n": types.ArtistProfilesNamedDocument,
     "\n  query SearchArtists($text: String!) {\n    searchArtists(text: $text) {\n      id\n      name\n      genre\n      mine\n    }\n  }\n": types.SearchArtistsDocument,
     "\n  query Lineup($id: ID!) {\n    event(id: $id) {\n      ...LineupEventFields\n    }\n    myArtistProfile {\n      id\n    }\n  }\n": types.LineupDocument,
@@ -591,7 +597,19 @@ export function graphql(source: "\n  query MyArtistProfile {\n    myArtistProfil
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      followerCount\n      followedByMe\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      followerCount\n      followedByMe\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation FollowArtist($id: ID!) {\n    followArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n"): (typeof documents)["\n  mutation FollowArtist($id: ID!) {\n    followArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UnfollowArtist($id: ID!) {\n    unfollowArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n"): (typeof documents)["\n  mutation UnfollowArtist($id: ID!) {\n    unfollowArtist(id: $id) {\n      id\n      followerCount\n      followedByMe\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query FollowedArtists {\n    followedArtists {\n      id\n      name\n      genre\n      hidden\n      upcomingShows {\n        id\n        title\n        startsAt\n        venue {\n          id\n          name\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query FollowedArtists {\n    followedArtists {\n      id\n      name\n      genre\n      hidden\n      upcomingShows {\n        id\n        title\n        startsAt\n        venue {\n          id\n          name\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

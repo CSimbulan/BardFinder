@@ -4,6 +4,7 @@ import { Prisma, type EmailTokenKind, type User } from "../../generated/prisma/c
 import { db, type Tx } from "../db/client";
 import { passwordEmailMessage, sendEmail, verifyEmailMessage } from "../email";
 import { notifyAdmins } from "../notify";
+import { bandLeaving } from "../follows";
 import { countHit } from "../rate-limit";
 import { hashPassword, hashToken, newToken, passwordSchema, verifyPassword } from "./passwords";
 
@@ -298,6 +299,8 @@ export async function deleteAccount(userId: string, password: unknown) {
         { tx },
       );
     }
+    const band = await tx.artistProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (band) await bandLeaving(tx, band.id, "deleted");
     await tx.signInFailure.deleteMany({ where: { key: failureKey(user) } });
     await tx.user.delete({ where: { id: userId } });
   });

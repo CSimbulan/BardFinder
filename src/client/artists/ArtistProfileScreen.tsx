@@ -7,13 +7,21 @@ import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import { EventCardSkeleton, useRsvp } from "@/client/events/shared";
-import { ARTIST_PROFILE_QUERY, ME_QUERY, SET_ARTIST_HIDDEN } from "@/client/operations";
+import {
+  ARTIST_PROFILE_QUERY,
+  FOLLOWED_ARTISTS_QUERY,
+  FOLLOW_ARTIST,
+  ME_QUERY,
+  SET_ARTIST_HIDDEN,
+  UNFOLLOW_ARTIST,
+} from "@/client/operations";
 import { ErrorNote } from "@/client/venues/form-ui";
 import { torontoDay } from "@/lib/toronto-time";
 import { ArtistHeader, ArtistShows, cardStyle } from "./parts";
 
 // An artist profile's public page: the header card with bio and music links, and the shows
-// they're on the lineup for. Its owner gets Edit Profile; admins can hide it.
+// they're on the lineup for. Players can Follow+ it to hear when it plays or hosts a show. Its
+// owner gets Edit Profile; admins can hide it.
 
 export function ArtistProfileScreen({ id }: { id: string }) {
   const { data, loading } = useQuery(ARTIST_PROFILE_QUERY, { variables: { id } });
@@ -23,6 +31,9 @@ export function ArtistProfileScreen({ id }: { id: string }) {
   const [setHidden, { loading: hiding }] = useMutation(SET_ARTIST_HIDDEN, {
     refetchQueries: [ARTIST_PROFILE_QUERY],
   });
+  const following = { refetchQueries: [FOLLOWED_ARTISTS_QUERY] };
+  const [follow, { loading: followBusy }] = useMutation(FOLLOW_ARTIST, following);
+  const [unfollow, { loading: unfollowBusy }] = useMutation(UNFOLLOW_ARTIST, following);
   const hideDialog = useRef<HTMLDialogElement>(null);
   const artist = data?.artistProfile;
   const isAdmin = meData?.me?.isAdmin ?? false;
@@ -32,6 +43,21 @@ export function ArtistProfileScreen({ id }: { id: string }) {
     try {
       await setHidden({ variables: { id, hidden } });
       show(hidden ? "Artist hidden" : "Artist is back", "green");
+    } catch (err) {
+      show(errorMessage(err), "red");
+    }
+  };
+
+  const toggleFollow = async () => {
+    if (!artist) return;
+    try {
+      if (artist.followedByMe) {
+        await unfollow({ variables: { id } });
+        show(`You unfollowed ${artist.name}`, "green");
+      } else {
+        await follow({ variables: { id } });
+        show(`Following ${artist.name}. You'll hear when they play.`, "green");
+      }
     } catch (err) {
       show(errorMessage(err), "red");
     }
@@ -69,6 +95,39 @@ export function ArtistProfileScreen({ id }: { id: string }) {
               bio={artist.bio}
               links={artist.links}
             >
+              {!artist.hidden && (
+                <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  {!artist.mine &&
+                    (meData?.me ? (
+                      <button
+                        type="button"
+                        className="h-chip"
+                        aria-pressed={artist.followedByMe}
+                        disabled={followBusy || unfollowBusy}
+                        onClick={toggleFollow}
+                        style={{
+                          height: 36,
+                          padding: "0 16px",
+                          background: artist.followedByMe ? "#a6d9b9" : "#f2d184",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {artist.followedByMe ? "✓ Following" : "Follow +"}
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/signin?next=/artists/${id}`}
+                        className="h-chip"
+                        style={{ height: 36, padding: "0 16px", background: "#f2d184" }}
+                      >
+                        Follow +
+                      </Link>
+                    ))}
+                  <span style={{ color: "#5d5163", fontSize: 12, fontWeight: 700 }}>
+                    {artist.followerCount} {artist.followerCount === 1 ? "follower" : "followers"}
+                  </span>
+                </div>
+              )}
               {(artist.mine || isAdmin) && (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {artist.mine && (
@@ -142,7 +201,8 @@ export function ArtistProfileScreen({ id }: { id: string }) {
                 </h2>
                 <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>
                   It comes off searches and lineups, and only its owner and admins can open this
-                  page. You can put it back from the admin page.
+                  page. Its followers and the organisers of its upcoming shows are told. You can put
+                  it back from the admin page.
                 </p>
                 <div
                   style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}

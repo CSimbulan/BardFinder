@@ -42,6 +42,12 @@ type ArtistLinks {
 """An artist or band's public page. Never says which player made it."""
 type ArtistProfile {
   bio: String
+
+  """Whether the signed-in player follows them."""
+  followedByMe: Boolean!
+
+  """How many players follow them."""
+  followerCount: Int!
   genre: String!
 
   """Taken down by an admin (only its owner and admins can still open it)."""
@@ -530,6 +536,11 @@ type Mutation {
   finishTutorial: Profile!
 
   """
+  Follow a band, to hear when it plays or hosts a show (at most 200 a day).
+  """
+  followArtist(id: ID!): ArtistProfile!
+
+  """
   Put yourself on the map as a busker for 1-4 hours. Ends any set you're already live with.
   """
   goLive(input: PerformingPinInput!): BuskerPin!
@@ -701,6 +712,9 @@ type Mutation {
 
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
+
+  """Stop following a band. Returns it, or null if it's gone."""
+  unfollowArtist(id: ID!): ArtistProfile
 
   """
   Take a show you run off the listings to change it (it stays editable). People going see it on hold.
@@ -928,6 +942,11 @@ type Query {
   Shows starting today (Toronto's date) at visible venues, earliest first.
   """
   eventsToday: [Event!]!
+
+  """
+  Bands the signed-in player follows, A to Z. Ones an admin took down are included (hidden).
+  """
+  followedArtists: [ArtistProfile!]!
 
   """Requests other players sent the signed-in player, newest first."""
   friendRequests: [FriendRequest!]!

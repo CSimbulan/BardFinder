@@ -64,6 +64,7 @@ model User {
   buskerPins         BuskerPin[]
   buskerSightings    BuskerSighting[]
   artistProfile      ArtistProfile?
+  artistFollows      ArtistFollow[]
   notifications      Notification[]
   managerInvites     VenueManagerInvite[] @relation("ManagerInvitee")
   managerInvitesSent VenueManagerInvite[] @relation("ManagerInviter")
@@ -356,9 +357,10 @@ model Event {
   /// the organiser sends them the new lineup (Notify Bands).
   lineupChangedAt DateTime?
 
-  rsvps    Rsvp[]
-  lineup   LineupSlot[]
-  checkIns CheckIn[]
+  rsvps         Rsvp[]
+  lineup        LineupSlot[]
+  announcements ShowAnnouncement[]
+  checkIns      CheckIn[]
 
   @@unique([source, externalId])
   @@index([startsAt])
@@ -689,19 +691,21 @@ model BuskerSighting {
 
 /// A player's public artist or band page. One per player; names aren't reserved.
 model ArtistProfile {
-  id        String       @id @default(cuid())
-  userId    String       @unique
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String             @id @default(cuid())
+  userId    String             @unique
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
   genre     String
   bio       String?
   /// { spotify, appleMusic, bandcamp, soundcloud, instagram, website }: full https links.
-  links     Json         @default("{}")
+  links     Json               @default("{}")
   /// Taken down by an admin: off searches, lineups and its page.
-  hidden    Boolean      @default(false)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  hidden    Boolean            @default(false)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
   slots     LineupSlot[]
+  followers ArtistFollow[]
+  announced ShowAnnouncement[]
 
   @@index([name])
 }
@@ -733,4 +737,29 @@ model LineupSlot {
   @@unique([eventId, artistId])
   @@index([artistId, status])
   @@index([eventId, status, position])
+}
+
+/// A player following a band (Follow+ on its page), to hear when it plays or hosts a show.
+model ArtistFollow {
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artistId  String
+  artist    ArtistProfile @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@id([userId, artistId])
+  @@index([artistId])
+}
+
+/// A band's followers have been told it's playing or hosting this show: they're told once, and
+/// told again only if it comes off the lineup or the show is called off.
+model ShowAnnouncement {
+  eventId   String
+  event     Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  artistId  String
+  artist    ArtistProfile @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@id([eventId, artistId])
+  @@index([artistId])
 }

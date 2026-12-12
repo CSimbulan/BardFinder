@@ -1206,11 +1206,54 @@ export const ARTIST_PROFILE_QUERY = graphql(`
   query ArtistProfile($id: ID!) {
     artistProfile(id: $id) {
       ...ArtistFields
+      followerCount
+      followedByMe
       upcomingShows {
         ...EventFields
       }
       pastShows {
         ...EventFields
+      }
+    }
+  }
+`);
+
+export const FOLLOW_ARTIST = graphql(`
+  mutation FollowArtist($id: ID!) {
+    followArtist(id: $id) {
+      id
+      followerCount
+      followedByMe
+    }
+  }
+`);
+
+export const UNFOLLOW_ARTIST = graphql(`
+  mutation UnfollowArtist($id: ID!) {
+    unfollowArtist(id: $id) {
+      id
+      followerCount
+      followedByMe
+    }
+  }
+`);
+
+/** The bands the signed-in player follows, for the Following page. */
+export const FOLLOWED_ARTISTS_QUERY = graphql(`
+  query FollowedArtists {
+    followedArtists {
+      id
+      name
+      genre
+      hidden
+      upcomingShows {
+        id
+        title
+        startsAt
+        venue {
+          id
+          name
+        }
       }
     }
   }

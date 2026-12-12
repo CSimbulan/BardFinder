@@ -14,6 +14,7 @@ import {
   Inbox,
   Mail,
   MapPinPlus,
+  Heart,
   Pencil,
   ScanLine,
   Search,
@@ -66,6 +67,13 @@ const ACTIONS: Action[] = [
     path: "/friends",
     color: "#9cc6e6",
     desc: "See who's going out",
+  },
+  {
+    icon: Heart,
+    label: "Following",
+    path: "/following",
+    color: "#d9cff2",
+    desc: "Bands you follow",
   },
   {
     icon: Search,
