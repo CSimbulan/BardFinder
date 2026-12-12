@@ -253,6 +253,11 @@ type Event {
   canManageLineup: Boolean!
   capacity: Int
   description: String
+
+  """
+  How to find the way in. House shows: only for people going and whoever runs it.
+  """
+  directions: String
   doorsAt: DateTime
   endsAt: DateTime
 
@@ -561,9 +566,14 @@ type Mutation {
   buyItem(itemId: ID!): Me!
 
   """
-  Call off a show you run. People going see it's cancelled, and they and the bands are told.
+  Call off a show you run. People going see it's cancelled, and they and the bands are told (with the reason, if given).
   """
-  cancelEvent(id: ID!): Event!
+  cancelEvent(
+    id: ID!
+
+    """Why, in a few words; shown in the notice."""
+    reason: String
+  ): Event!
 
   """Take back a request the signed-in player sent."""
   cancelFriendRequest(id: ID!): Boolean!
@@ -1564,6 +1574,7 @@ type VenueSubmission {
   coverCents: Int
   createdAt: DateTime!
   description: String!
+  directions: String
 
   """YYYY-MM-DD: the last day of a show that runs several."""
   endDate: String
@@ -1613,6 +1624,9 @@ input VenueSubmissionInput {
   """Dollars, for a cover charge."""
   cover: Float
   description: String!
+
+  """How to find the way in."""
+  directions: String
   endDate: String
   endTime: String
   eventDate: String

@@ -20,6 +20,7 @@ type Details = {
   rainPlan?: string | null;
   rainNote?: string | null;
   rainPlanOn?: boolean;
+  directions?: string | null;
   access?: {
     stepFree?: string | null;
     washroom?: string | null;
@@ -87,7 +88,15 @@ export function OneOffDetails({
     }
   };
 
-  if (!days.length && !age && !event.capacity && !rain && !answered.length && !access?.note) {
+  if (
+    !days.length &&
+    !age &&
+    !event.capacity &&
+    !rain &&
+    !answered.length &&
+    !access?.note &&
+    !event.directions
+  ) {
     return null;
   }
 
@@ -160,6 +169,12 @@ export function OneOffDetails({
             </button>
           )}
         </div>
+      )}
+
+      {event.directions && (
+        <p style={{ margin: 0, fontSize: "13px", color: "#241c2b" }}>
+          🚪 <strong>Getting there:</strong> {event.directions}
+        </p>
       )}
 
       {(answered.length > 0 || access?.note) && (

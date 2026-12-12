@@ -18,6 +18,7 @@ export const PENDING_ONE_OFFS_MAX = 2;
 /** The bands-playing note for one day. */
 export const LINEUP_DAY_MAX = 300;
 export const RAIN_NOTE_MAX = 200;
+export const DIRECTIONS_MAX = 200;
 export const ACCESS_NOTE_MAX = 300;
 /** The most a cover charge can be, in dollars. */
 export const COVER_MAX = 500;

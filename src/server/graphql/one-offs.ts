@@ -81,6 +81,21 @@ export function addOneOffSchema(builder: Builder) {
       resolve: (e) => e.rainPlanOnAt !== null,
     }),
     access: t.field({ type: AccessRef, nullable: true, resolve: (e) => parseAccess(e.access) }),
+    directions: t.string({
+      nullable: true,
+      description:
+        "How to find the way in. House shows: only for people going and whoever runs it.",
+      select: (_args, ctx) => ({
+        venue: { select: { venueType: true } },
+        rsvps: { where: { userId: ctx.userId ?? "" }, select: { userId: true } },
+      }),
+      resolve: async (e, _args, ctx) => {
+        if (!e.directions) return null;
+        if (e.venue.venueType !== "house_show") return e.directions;
+        if (e.rsvps.length > 0) return e.directions;
+        return (await managesEvent(db(), ctx.userId, e)) ? e.directions : null;
+      },
+    }),
     oneOff: t.boolean({
       description: "A pop-up or house show, posted as a show.",
       select: { venue: { select: { venueType: true } } },

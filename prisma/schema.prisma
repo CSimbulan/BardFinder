@@ -385,6 +385,8 @@ model Event {
   /// What getting in is like: { stepFree, washroom, seating, quiet } each "yes", "no" or
   /// "unsure", and a note. Null when the host didn't say.
   access       Json?
+  /// How to find the way in ("side door, downstairs"). House shows: only for people going.
+  directions   String?
 
   rsvps         Rsvp[]
   lineup        LineupSlot[]
@@ -452,6 +454,7 @@ model VenueSubmission {
   rainPlan            String?
   rainNote            String?
   access              Json?
+  directions          String?
   /// A spot the submitter hosted at before ("Use my last spot"): approved, the show goes there.
   reuseVenueId        String?
   /// Pop-ups and house shows: the host checklist (music ends by 11 PM or the neighbours know,

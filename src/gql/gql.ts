@@ -29,11 +29,11 @@ type Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": typeof types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": typeof types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": typeof types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": typeof types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": typeof types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": typeof types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.UpdateEventDocument,
-    "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.CancelEventDocument,
+    "\n  mutation CancelEvent($id: ID!, $reason: String) {\n    cancelEvent(id: $id, reason: $reason) {\n      id\n      status\n    }\n  }\n": typeof types.CancelEventDocument,
     "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.HideEventDocument,
     "\n  mutation UnpublishEvent($id: ID!) {\n    unpublishEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.UnpublishEventDocument,
     "\n  mutation PublishEvent($id: ID!) {\n    publishEvent(id: $id) {\n      id\n      status\n    }\n  }\n": typeof types.PublishEventDocument,
@@ -158,11 +158,11 @@ const documents: Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.UpdateEventDocument,
-    "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.CancelEventDocument,
+    "\n  mutation CancelEvent($id: ID!, $reason: String) {\n    cancelEvent(id: $id, reason: $reason) {\n      id\n      status\n    }\n  }\n": types.CancelEventDocument,
     "\n  mutation HideEvent($id: ID!) {\n    hideEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.HideEventDocument,
     "\n  mutation UnpublishEvent($id: ID!) {\n    unpublishEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.UnpublishEventDocument,
     "\n  mutation PublishEvent($id: ID!) {\n    publishEvent(id: $id) {\n      id\n      status\n    }\n  }\n": types.PublishEventDocument,
@@ -349,7 +349,7 @@ export function graphql(source: "\n  query ArtistEvents($name: String!) {\n    a
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -365,7 +365,7 @@ export function graphql(source: "\n  mutation UpdateEvent($id: ID!, $input: Even
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation CancelEvent($id: ID!) {\n    cancelEvent(id: $id) {\n      id\n      status\n    }\n  }\n"];
+export function graphql(source: "\n  mutation CancelEvent($id: ID!, $reason: String) {\n    cancelEvent(id: $id, reason: $reason) {\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation CancelEvent($id: ID!, $reason: String) {\n    cancelEvent(id: $id, reason: $reason) {\n      id\n      status\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -141,6 +141,7 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
       lineup: t.field({ type: [LineupDayRef], resolve: (s) => parseLineup(s.lineup) }),
       rainPlan: t.exposeString("rainPlan", { nullable: true }),
       rainNote: t.exposeString("rainNote", { nullable: true }),
+      directions: t.exposeString("directions", { nullable: true }),
       access: t.field({ type: AccessRef, nullable: true, resolve: (s) => parseAccess(s.access) }),
       confirmedHouseRules: t.exposeBoolean("confirmedHouseRules"),
       phone: t.exposeString("phone", { nullable: true }),
@@ -420,6 +421,7 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
       rainNote: t.string(),
       access: t.field({ type: AccessInput }),
       reuseVenueId: t.string({ description: "A spot the submitter hosted at before." }),
+      directions: t.string({ description: "How to find the way in." }),
       confirmHouseRules: t.boolean(),
     }),
   });
@@ -690,6 +692,7 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
                     rainNote: details.venueType === "popup" ? details.rainNote : null,
                     access: (details.access ?? undefined) as Prisma.InputJsonValue | undefined,
                     reuseVenueId,
+                    directions: details.directions,
                     confirmedHouseRules: form.confirmHouseRules === true,
                   }
                 : {}),
@@ -1461,6 +1464,7 @@ async function approveOneOff(tx: Tx, s: Submission) {
         rainNote: s.rainNote,
         access: (s.access ?? undefined) as Prisma.InputJsonValue | undefined,
         seriesId: days.length > 1 ? s.id : null,
+        directions: s.directions,
       },
       select: { id: true },
     });

@@ -573,9 +573,12 @@ export function addEventSchema(builder: Builder) {
     cancelEvent: t.prismaField({
       type: "Event",
       description:
-        "Call off a show you run. People going see it's cancelled, and they and the bands are told.",
-      args: { id: t.arg.id({ required: true }) },
-      resolve: async (query, _root, { id }, ctx) => {
+        "Call off a show you run. People going see it's cancelled, and they and the bands are told (with the reason, if given).",
+      args: {
+        id: t.arg.id({ required: true }),
+        reason: t.arg.string({ description: "Why, in a few words; shown in the notice." }),
+      },
+      resolve: async (query, _root, { id, reason }, ctx) => {
         const userId = requireUserId(ctx);
         const event = await manageableEvent(userId, id);
         const done = await db().event.update({
@@ -588,7 +591,9 @@ export function addEventSchema(builder: Builder) {
           userId,
           "EVENT_CANCELLED",
           `${event.title} is cancelled`,
-          `The show on ${showTimesText(event)} has been called off.`,
+          `The show on ${showTimesText(event)} has been called off.${
+            reason?.trim() ? ` "${reason.trim().slice(0, 200)}"` : ""
+          }`,
         );
         return done;
       },

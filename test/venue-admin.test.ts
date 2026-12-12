@@ -410,6 +410,43 @@ describe("pop-ups and house shows", () => {
     expect(r3.venueId).not.toBe(r.venueId);
   });
 
+  it("shows a house show's directions only to people going and the host", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const bo = await newUser("bo");
+    const { submitVenue: s } = await ok(
+      SUBMIT,
+      { input: houseForm({ directions: "Side door, down the stairs" }) },
+      ann,
+    );
+    const { reviewVenueSubmission: r } = await ok(
+      REVIEW_SUBMISSION,
+      { id: s.id, approve: true },
+      admin,
+    );
+    const show = await db().event.findFirstOrThrow({ where: { venueId: r.venueId } });
+    const DIRECTIONS = `query ($id: ID!) { event(id: $id) { directions } }`;
+    expect((await ok(DIRECTIONS, { id: show.id }, bo)).event.directions).toBeNull();
+    expect((await ok(DIRECTIONS, { id: show.id }, ann)).event.directions).toBe(
+      "Side door, down the stairs",
+    );
+    await db().rsvp.create({ data: { userId: bo, eventId: show.id } });
+    expect((await ok(DIRECTIONS, { id: show.id }, bo)).event.directions).toBe(
+      "Side door, down the stairs",
+    );
+
+    // Cancelled with a reason: the people going read it.
+    await ok(
+      `mutation ($id: ID!, $reason: String) { cancelEvent(id: $id, reason: $reason) { status } }`,
+      { id: show.id, reason: "Burst pipe in the basement" },
+      ann,
+    );
+    const told = await db().notification.findFirstOrThrow({
+      where: { userId: bo, kind: "EVENT_CANCELLED" },
+    });
+    expect(told.body).toMatch(/Burst pipe in the basement/);
+  });
+
   it("sends a regular venue's new manager to post their first show", async () => {
     const ann = await newUser("ann");
     const admin = await newUser("boss", { admin: true });

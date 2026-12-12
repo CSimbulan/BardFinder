@@ -13,6 +13,7 @@ import {
   MAX_SHOW_DAYS,
   ONE_OFF_ADMISSIONS,
   RAIN_NOTE_MAX,
+  DIRECTIONS_MAX,
   RAIN_PLANS,
 } from "./one-offs";
 import { addDays, torontoDay } from "./toronto-time";
@@ -187,6 +188,7 @@ export type VenueSubmissionInput = {
   rainNote?: string | null;
   access?: { [K in AccessKey | "note"]?: string | null } | null;
   reuseVenueId?: string | null;
+  directions?: string | null;
   confirmHouseRules?: boolean | null;
 };
 
@@ -261,6 +263,7 @@ export function venueDetailsSchema(today: string = torontoDay()) {
       lineup: lineupSchema,
       rainPlan: pick(RAIN_PLANS, "Pick a rain plan"),
       rainNote: optional(RAIN_NOTE_MAX, "the rain plan note"),
+      directions: optional(DIRECTIONS_MAX, "the directions"),
       access: accessSchema,
       reuseVenueId: z
         .string()

@@ -37,6 +37,7 @@ export type ShowForm = {
   rainPlan: string;
   rainNote: string;
   access: Record<string, string>;
+  directions: string;
 };
 
 export const emptyShowForm = (): ShowForm => ({
@@ -53,6 +54,7 @@ export const emptyShowForm = (): ShowForm => ({
   rainPlan: "",
   rainNote: "",
   access: {},
+  directions: "",
 });
 
 /** Where each show field is, so a problem can show under it. */
@@ -68,6 +70,7 @@ export const SHOW_FIELD_IDS: Record<string, string> = {
   capacity: "venue-capacity",
   rainPlan: "venue-rain",
   rainNote: "venue-rain-note",
+  directions: "venue-directions",
 };
 
 const chip = (on: boolean): CSSProperties => ({
@@ -203,12 +206,23 @@ export function OneOffShowFields({
       {days.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <span style={labelStyle}>WHO&apos;S PLAYING (optional)</span>
-          {days.map((day) => (
+          {days.map((day, i) => (
             <label key={day} style={{ display: "block", marginTop: 8 }}>
               {several && (
                 <span style={{ fontSize: "12px", fontWeight: 700, color: "#241c2b" }}>
                   {dayLabel(day)}
                 </span>
+              )}
+              {several && i > 0 && !show.lineup[day] && show.lineup[days[i - 1]!] && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({ lineup: { ...show.lineup, [day]: show.lineup[days[i - 1]!]! } })
+                  }
+                  style={{ ...chip(false), padding: "2px 8px", fontSize: "11px", marginLeft: 8 }}
+                >
+                  Same as {dayLabel(days[i - 1]!).split(" ")[0]}
+                </button>
               )}
               <textarea
                 aria-label={several ? `Bands playing ${dayLabel(day)}` : "Bands playing"}
@@ -345,6 +359,24 @@ export function OneOffShowFields({
           />
         </Field>
       )}
+
+      <Field
+        id="venue-directions"
+        label="DIRECTIONS (optional)"
+        error={problemAt("directions")}
+        hint={
+          type === "house_show" ? "Only people going see this." : "Helps people find the way in."
+        }
+      >
+        <input
+          id="venue-directions"
+          style={inputStyle}
+          maxLength={200}
+          value={show.directions}
+          onChange={(e) => onChange({ directions: e.target.value })}
+          placeholder="e.g. Side door, down the stairs"
+        />
+      </Field>
 
       <fieldset style={{ border: "none", padding: 0, margin: "0 0 14px" }}>
         <legend style={labelStyle}>GETTING IN (optional)</legend>

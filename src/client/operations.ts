@@ -230,6 +230,7 @@ export const EVENT_QUERY = graphql(`
       rainPlan
       rainNote
       rainPlanOn
+      directions
       access {
         stepFree
         washroom
@@ -278,8 +279,8 @@ export const UPDATE_EVENT = graphql(`
 `);
 
 export const CANCEL_EVENT = graphql(`
-  mutation CancelEvent($id: ID!) {
-    cancelEvent(id: $id) {
+  mutation CancelEvent($id: ID!, $reason: String) {
+    cancelEvent(id: $id, reason: $reason) {
       id
       status
     }

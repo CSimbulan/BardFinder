@@ -114,6 +114,7 @@ const toInput = ({ show, reuseVenueId, ...form }: Form): VenueSubmissionInput =>
     rainPlan: form.venueType === "popup" ? show.rainPlan || null : null,
     rainNote: form.venueType === "popup" ? show.rainNote || null : null,
     access: Object.values(show.access).some(Boolean) ? show.access : null,
+    directions: show.directions || null,
     reuseVenueId,
   };
 };
