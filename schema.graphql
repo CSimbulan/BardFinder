@@ -1,3 +1,22 @@
+"""
+What getting in is like, as the host said: each item yes, no or unsure (null: not said).
+"""
+type Access {
+  note: String
+  quiet: String
+  seating: String
+  stepFree: String
+  washroom: String
+}
+
+input AccessInput {
+  note: String
+  quiet: String
+  seating: String
+  stepFree: String
+  washroom: String
+}
+
 """A player's sign-in details. Admins only."""
 type AdminAccount {
   email: String!
@@ -29,6 +48,14 @@ enum Admission {
   PAID
 }
 
+input AdmitInput {
+  """When the door let them in."""
+  at: DateTime!
+
+  """The ticket secret, or the scanned text."""
+  code: String!
+}
+
 """The artist's pages elsewhere. Each is a full URL, or null."""
 type ArtistLinks {
   appleMusic: String
@@ -49,6 +76,9 @@ type ArtistProfile {
   """How many players follow them."""
   followerCount: Int!
   genre: String!
+
+  """Its link name (bard.website/<handle>), if it picked one."""
+  handle: String
 
   """Taken down by an admin (only its owner and admins can still open it)."""
   hidden: Boolean!
@@ -109,6 +139,11 @@ type BuskerPin {
 
   """PERFORMING only."""
   name: String
+
+  """
+  The closest place on the map within 300 m, for "Playing near ...". Null when none is that close.
+  """
+  nearPlace: String
 
   """Players who spotted them."""
   sightings: Int!
@@ -212,6 +247,10 @@ type Equipped {
 
 """A show at a venue."""
 type Event {
+  access: Access
+
+  """ALL_AGES or AGE_19; null when not said."""
+  ageLimit: String
   artistName: String!
 
   """
@@ -228,7 +267,18 @@ type Event {
   Whether the signed-in player can change this show's lineup (its creator, whoever runs the venue, or an admin).
   """
   canManageLineup: Boolean!
+
+  """
+  Whether the signed-in player can give it a thumbs up or down: they checked in, and it started in the last 7 days.
+  """
+  canRate: Boolean!
+  capacity: Int
   description: String
+
+  """
+  How to find the way in. House shows: only for people going and whoever runs it.
+  """
+  directions: String
   doorsAt: DateTime
   endsAt: DateTime
 
@@ -238,6 +288,9 @@ type Event {
 
   """How many players are going."""
   goingCount: Int!
+
+  """Who runs it, for pop-ups and house shows; null for other shows."""
+  host: Host
   id: ID!
   imageUrl: String
 
@@ -265,19 +318,60 @@ type Event {
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
 
+  """The signed-in player's thumbs up (true) or down (false); null if none."""
+  myRating: Boolean
+
+  """
+  The signed-in player's ticket, when they're going to a pop-up or house show.
+  """
+  myTicket: Ticket
+
+  """Whether the signed-in player is waiting for a spot."""
+  onWaitlist: Boolean!
+
+  """A pop-up or house show, posted as a show."""
+  oneOff: Boolean!
+
   """The player who made this show (null for imported shows)."""
   organiser: Player
   priceMaxCents: Int
 
   """Cheapest ticket in cents: 0 is free, null is unknown."""
   priceMinCents: Int
+
+  """Pay what you can."""
+  pwyc: Boolean!
+  rainNote: String
+
+  """Outdoor one-offs: RAIN_OR_SHINE, INDOORS, RESCHEDULED or CANCELLED."""
+  rainPlan: String
+
+  """Whether the host switched the rain plan on."""
+  rainPlanOn: Boolean!
+  reportedByMe: Boolean!
+
+  """
+  Every day of a show that runs several, in order (this one included); empty for one night.
+  """
+  seriesDays: [SeriesDay!]!
+
+  """
+  The show's short link code; for a show over several days, the first day's.
+  """
+  showCode: String
   source: EventSource!
+
+  """Pop-ups and house shows with a capacity: spots left. Null otherwise."""
+  spotsLeft: Int
   startsAt: DateTime!
   status: EventStatus!
   ticketUrl: String
   title: String!
   venue: Venue!
   venueId: ID!
+
+  """How many are waiting for a spot."""
+  waitlistCount: Int!
 }
 
 """
@@ -370,12 +464,83 @@ type GenreCount {
   genre: String!
 }
 
+"""Someone on a show's guest list (for the door)."""
+type Guest {
+  code: String!
+  name: String!
+  usedAt: DateTime
+}
+
+enum HandleKind {
+  """A band or artist profile's link."""
+  ARTIST
+
+  """A host's link: opens their shows coming up."""
+  HOST
+
+  """A venue's link (its manager sets it)."""
+  VENUE
+}
+
+"""Who runs a pop-up or house show."""
+type Host {
+  """Has the Approved Host stamp."""
+  approved: Boolean!
+  id: ID!
+  name: String!
+}
+
+"""The signed-in player's host link."""
+type HostHandle {
+  """Whether they've hosted a show yet (a host link needs one)."""
+  canHave: Boolean!
+  name: String
+}
+
+enum HostLevel {
+  """Approved Host: the public stamp."""
+  APPROVED
+
+  """An admin checks each show first."""
+  NEW
+
+  """Shows go live right away (private)."""
+  TRUSTED
+}
+
+"""Where a player stands as a host of pop-ups and house shows."""
+type HostRecord {
+  downs: Int!
+
+  """Shows that happened with 5+ people checked in and no upheld report."""
+  goodShows: Int!
+  level: HostLevel!
+
+  """People checked in across good shows."""
+  people: Int!
+  readyForStamp: Boolean!
+  ups: Int!
+}
+
 enum ItemSlot {
   ACCESSORY
   HAT
   PANTS
   SHIRT
   SHOES
+}
+
+"""Who's playing one day of a one-off show, as the host typed it."""
+type LineupDay {
+  bands: String!
+  day: String!
+}
+
+input LineupDayInput {
+  bands: String!
+
+  """YYYY-MM-DD"""
+  day: String!
 }
 
 """A band on a show's lineup, or invited, or asking to be."""
@@ -478,6 +643,11 @@ type Mutation {
   acceptSlotApplication(id: ID!): OpenSlot!
 
   """
+  Door mode: send the tickets the door let in (it may have been offline). Each counts as that guest's check-in while the show is on. Returns the guest list as the server has it.
+  """
+  admitGuests(admits: [AdmitInput!]!, eventId: ID!): [Guest!]!
+
+  """
   Admins: move a request along: LOOKING (looking into it), RESOLVED or DECLINED. The player gets a notice and an email. giveVenueBack (VENUE_REMOVED, resolving) makes them the venue's manager again.
   """
   answerSupportRequest(
@@ -506,9 +676,14 @@ type Mutation {
   buyItem(itemId: ID!): Me!
 
   """
-  Call off a show you run. People going see it's cancelled, and they and the bands are told.
+  Call off a show you run. People going see it's cancelled, and they and the bands are told (with the reason, if given).
   """
-  cancelEvent(id: ID!): Event!
+  cancelEvent(
+    id: ID!
+
+    """Why, in a few words; shown in the notice."""
+    reason: String
+  ): Event!
 
   """Take back a request the signed-in player sent."""
   cancelFriendRequest(id: ID!): Boolean!
@@ -578,6 +753,9 @@ type Mutation {
   """
   followArtist(id: ID!): ArtistProfile!
 
+  """Admins: give a host the Approved Host stamp."""
+  giveHostStamp(userId: ID!): Boolean!
+
   """
   Put yourself on the map as a busker for 1-4 hours. Ends any set you're already live with.
   """
@@ -595,6 +773,11 @@ type Mutation {
   Admins: ask a player (by username or account email) to run the venue. It goes to their Inbox; they become its manager when they accept. Replaces any request still waiting.
   """
   inviteVenueManager(venueId: ID!, who: String!): Venue!
+
+  """
+  Wait for a spot at a full pop-up or house show (join: true), or stop waiting.
+  """
+  joinWaitlist(eventId: ID!, join: Boolean!): Boolean!
 
   """
   Admins: a venue left to the admins goes back on the map with no manager (ask someone to run it from Owners).
@@ -626,6 +809,9 @@ type Mutation {
 
   """Put an unpublished show back on the listings. People going are told."""
   publishEvent(id: ID!): Event!
+
+  """Thumbs up (true) or down (false) for a show you checked in to."""
+  rateShow(eventId: ID!, up: Boolean!): Boolean!
   removeFriend(playerId: ID!): Boolean!
 
   """
@@ -640,6 +826,15 @@ type Mutation {
   The venue's manager (or an admin): put a filled slot back up, say if the band cancelled. Not once its day has passed.
   """
   reopenOpenSlot(id: ID!): OpenSlot!
+
+  """Flag a show for an admin to look at. Once per show."""
+  reportShow(
+    eventId: ID!
+    note: String
+
+    """FAKE, UNSAFE, WRONG_DETAILS or OTHER"""
+    reason: String!
+  ): Boolean!
 
   """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
   requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
@@ -670,6 +865,11 @@ type Mutation {
 
   """Organisers: approve or decline a band asking to join the lineup."""
   reviewLineupRequest(approve: Boolean!, slotId: ID!): Event!
+
+  """
+  Admins: uphold a report (it counts against the host's trust; serious ones take the Approved Host stamp away) or dismiss it.
+  """
+  reviewShowReport(id: ID!, serious: Boolean, uphold: Boolean!): Boolean!
 
   """
   Admins: approve a claim (they become the venue's manager) or reject it.
@@ -721,6 +921,11 @@ type Mutation {
   setArtistHidden(hidden: Boolean!, id: ID!): ArtistProfile!
 
   """
+  Pick, change or (with no name) drop the link name of your band (ARTIST, id of the profile), a venue you manage (VENUE, its id) or yourself as a host (HOST, no id). Returns the name.
+  """
+  setHandle(id: ID, kind: HandleKind!, name: String): String
+
+  """
   Organisers: a band's set time ("HH:MM", between doors and the end of the show) and length in minutes. Null clears either.
   """
   setLineupSetTime(minutes: Int, slotId: ID!, startTime: String): Event!
@@ -737,6 +942,11 @@ type Mutation {
 
   """Say you're going to a show (going: true), or not any more (false)."""
   setRsvp(eventId: ID!, going: Boolean!): Event!
+
+  """
+  Going to every day of a show that runs several (or none of them). Days already over are left as they are.
+  """
+  setRsvpAllDays(eventId: ID!, going: Boolean!): Boolean!
 
   """
   Start sharing your location for 15, 30 or 60 minutes, or stop. Stopping deletes where you were straight away.
@@ -766,6 +976,14 @@ type Mutation {
   Ask to add a venue (an admin reviews it). Needs a confirmed email; at most 3 a day.
   """
   submitVenue(input: VenueSubmissionInput!): VenueSubmission!
+
+  """
+  The host says it's raining: the rain plan is on, and everyone going is told. A plan of CANCELLED calls the show off.
+  """
+  switchRainPlanOn(eventId: ID!): Event!
+
+  """Admins: take the Approved Host stamp away."""
+  takeHostStamp(userId: ID!): Boolean!
 
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
@@ -853,6 +1071,13 @@ input PerformingPinInput {
   tipLink: String
 }
 
+"""A spot in Toronto, in words, for the Add Venue address box."""
+type Place {
+  label: String!
+  latitude: Float!
+  longitude: Float!
+}
+
 """
 An artist asking a venue for a gig. Seen by them and the venue's manager.
 """
@@ -914,6 +1139,9 @@ type Player {
 
 """A player's public profile."""
 type Profile {
+  """Has the Approved Host stamp."""
+  approvedHost: Boolean!
+
   """Null until they've made their character."""
   character: Character
   characterCreated: Boolean!
@@ -1011,11 +1239,30 @@ type Query {
   """The signed-in player's friends, by name."""
   friends: [Player!]!
 
+  """
+  The host's guest list for Door mode: everyone going, with their ticket. The door saves it to work with no signal.
+  """
+  guestList(eventId: ID!): [Guest!]!
+
+  """
+  Why a link name can't be had (taken, or against the rules), or null if it's free.
+  """
+  handleProblem(name: String!): String
+
   """Admins: profiles taken down, to put back."""
   hiddenArtists: [ArtistProfile!]!
 
   """Admins: venues taken off the map."""
   hiddenVenues: [Venue!]!
+  hostName(hostId: ID!): String
+
+  """A host's pop-ups and house shows coming up, for their link's page."""
+  hostShows(hostId: ID!): [Event!]!
+
+  """
+  Admins: hosts whose numbers are good enough for the Approved Host stamp.
+  """
+  hostsReadyForStamp: [Host!]!
 
   """
   Unread notices plus every request waiting for an answer: the Inbox badge.
@@ -1026,6 +1273,11 @@ type Query {
   The signed-in player's newest unread notice, for the pop-up while the app is open.
   """
   latestNotice: Notification
+
+  """
+  Where a show code or link name typed in search goes ("/event/…"), or null when it's neither.
+  """
+  linkPath(text: String!): String
 
   """
   The signed-in player's location sharing: on or off, until when, and who sees.
@@ -1043,6 +1295,15 @@ type Query {
 
   """Events the signed-in player created, any status, latest date first."""
   myCreatedEvents: [Event!]!
+  myHostHandle: HostHandle!
+
+  """The signed-in player's record as a host."""
+  myHostRecord: HostRecord!
+
+  """
+  Pop-up and house-show spots the signed-in player ran, newest first, for "Use my last spot".
+  """
+  myHostSpots: [Venue!]!
 
   """
   Shows inviting the signed-in player's band to play, waiting for an answer.
@@ -1076,11 +1337,22 @@ type Query {
   """Admins: players' shows waiting for approval, soonest first."""
   pendingEvents: [Event!]!
 
+  """Admins: reports waiting for a decision, oldest first."""
+  pendingShowReports: [ShowReport!]!
+
   """Admins: claims waiting for review, oldest first."""
   pendingVenueClaims: [VenueClaim!]!
 
   """Admins: submissions waiting for review, oldest first."""
   pendingVenueSubmissions: [VenueSubmission!]!
+
+  """The words for the spot at a pin, or null when nothing is known there."""
+  placeAt(general: Boolean, latitude: Float!, longitude: Float!): Place
+
+  """
+  Up to 5 places in Toronto matching the text. `general` leaves house numbers out (house shows).
+  """
+  placeSearch(general: Boolean, text: String!): [Place!]!
 
   """A friend's profile. Anyone else is NOT_FOUND."""
   player(id: ID!): Player!
@@ -1188,12 +1460,32 @@ type SearchSuggestions {
   venues: [Venue!]!
 }
 
+"""One day of a show that runs several."""
+type SeriesDay {
+  cancelled: Boolean!
+
+  """YYYY-MM-DD, Toronto"""
+  day: String!
+  eventId: ID!
+  startsAt: DateTime!
+}
+
 """Where a friend who shares their location with you is."""
 type SharedLocation {
   latitude: Float!
   longitude: Float!
   player: Player!
   updatedAt: DateTime!
+}
+
+"""Someone flagged a show. Admins only."""
+type ShowReport {
+  createdAt: DateTime!
+  event: Event!
+  id: ID!
+  note: String
+  reason: String!
+  reporterName: String!
 }
 
 """An artist applying for an open slot. Seen by the venue's manager."""
@@ -1295,6 +1587,12 @@ enum SupportRequestStatus {
   RESOLVED
 }
 
+"""A free ticket: its secret goes in the QR code the door scans."""
+type Ticket {
+  code: String!
+  usedAt: DateTime
+}
+
 """A place with live music."""
 type Venue {
   address: String
@@ -1306,6 +1604,9 @@ type Venue {
 
   """Whether the details come from OpenStreetMap (which needs a credit)."""
   fromOpenStreetMap: Boolean!
+
+  """Its link name (bard.website/<handle>), if its manager picked one."""
+  handle: String
 
   """Whether someone runs this venue on BardFinder."""
   hasManager: Boolean!
@@ -1457,25 +1758,43 @@ type VenueRemoval {
 
 """A venue a player asked to add. Seen by them and by admins."""
 type VenueSubmission {
+  access: Access
   address: String!
+  admission: String
+  ageLimit: String
   capacity: Int
   confirmedAdult: Boolean!
   confirmedAt: DateTime!
+  confirmedHouseRules: Boolean!
   confirmedPermission: Boolean!
+  coverCents: Int
   createdAt: DateTime!
   description: String!
+  directions: String
+
+  """YYYY-MM-DD: the last day of a show that runs several."""
+  endDate: String
+  endTime: String
 
   """YYYY-MM-DD"""
   eventDate: String
   facebook: String
+  genre: String
   id: ID!
   instagram: String
   latitude: Float!
+  lineup: [LineupDay!]!
   longitude: Float!
   name: String!
   phone: String
+  rainNote: String
+  rainPlan: String
   reviewNote: String
+
+  """The show's short link code (pop-ups and house shows)."""
+  showCode: String
   socialLink: String
+  startTime: String
   status: ReviewStatus!
 
   """The submitter's player name."""
@@ -1487,20 +1806,44 @@ type VenueSubmission {
 
 """Add Venue's form. Dates are Toronto's (YYYY-MM-DD)."""
 input VenueSubmissionInput {
+  access: AccessInput
   address: String!
+
+  """FREE, PWYC or COVER"""
+  admission: String
+
+  """ALL_AGES or AGE_19"""
+  ageLimit: String
   capacity: Int
   confirmAccurate: Boolean!
   confirmAdult: Boolean!
+  confirmHouseRules: Boolean
   confirmPermission: Boolean!
+
+  """Dollars, for a cover charge."""
+  cover: Float
   description: String!
+
+  """How to find the way in."""
+  directions: String
+  endDate: String
+  endTime: String
   eventDate: String
   facebook: String
+  genre: String
   instagram: String
   latitude: Float
+  lineup: [LineupDayInput!]
   longitude: Float
   name: String!
   phone: String
+  rainNote: String
+  rainPlan: String
+
+  """A spot the submitter hosted at before."""
+  reuseVenueId: String
   socialLink: String
+  startTime: String
   venueType: String!
   website: String
 }

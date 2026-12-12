@@ -22,6 +22,9 @@ import { genreLabel } from "@/lib/character";
 import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
+import { OneOffDetails } from "./OneOffDetails";
+import { HostLine, RateShow, ReportShow, ShowLinkBox } from "./HostBits";
+import { DoorLink, Spots, TicketCard } from "./TicketBits";
 import {
   artistPath,
   forgetEventLists,
@@ -340,7 +343,9 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               style={{
                 color: priceColor(event),
                 fontWeight: 900,
-                fontSize: "1.2rem",
+                fontSize: event.pwyc ? "0.85rem" : "1.2rem",
+                maxWidth: event.pwyc ? 96 : undefined,
+                textAlign: "right",
                 margin: 0,
                 fontFamily: "'Space Mono', monospace",
                 flexShrink: 0,
@@ -350,6 +355,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             </p>
           </div>
 
+          <HostLine event={event} />
           <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 10px", fontSize: "14px" }}>
             📅 {showLongDay(event.startsAt)}
           </p>
@@ -402,6 +408,17 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               </div>
             ))}
           </div>
+
+          <OneOffDetails
+            event={event}
+            houseShow={event.venue.venueType === "house_show"}
+            onMessage={show}
+          />
+          <Spots event={event} onMessage={show} />
+          <TicketCard event={event} />
+          <DoorLink event={event} oneOff={!!event.oneOff} />
+          <ShowLinkBox event={event} onMessage={show} />
+          <RateShow event={event} onMessage={show} />
 
           {event.description && (
             <p
@@ -761,6 +778,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             </dialog>
           </>
         )}
+        <ReportShow event={event} onMessage={show} />
       </div>
     </>
   );

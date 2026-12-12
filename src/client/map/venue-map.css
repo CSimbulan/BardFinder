@@ -280,14 +280,6 @@
   }
 }
 
-/* H: the street tiles faded toward the paper palette, so the ink pins and stickers stand out. */
-.leaflet-tile-pane {
-  filter: sepia(0.35) saturate(0.75) brightness(1.03) contrast(0.92);
-}
-.leaflet-container {
-  background: #f2e8d3;
-}
-
 /* ---- MapLibre toy city (H) ---- */
 .bf-pin-btn {
   appearance: none;

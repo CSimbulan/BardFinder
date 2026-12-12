@@ -152,6 +152,13 @@ export function BuskerSheet({
               >
                 {buskerGenreLabel(p.genre)}
               </span>
+              {p.nearPlace && (
+                <span
+                  style={{ display: "block", marginTop: 4, fontSize: "12px", color: "#5d5163" }}
+                >
+                  📍 Playing near {p.nearPlace}
+                </span>
+              )}
             </div>
             <button
               type="button"

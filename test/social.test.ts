@@ -342,6 +342,18 @@ describe("buskers", () => {
     );
   });
 
+  it('says what a busker is "Playing near", when a place is close', async () => {
+    const maria = await newPlayer("Maria");
+    const venue = await db().venue.findUniqueOrThrow({ where: { id: "v1" } });
+    const NEAR = `{ buskerPins { nearPlace } }`;
+    const beside = { latitude: venue.latitude + 150 / 111_000, longitude: venue.longitude };
+    await ok(GO_LIVE, { input: live(beside) }, maria.id);
+    expect((await ok(NEAR, {}, maria.id)).buskerPins).toEqual([{ nearPlace: venue.name }]);
+    const far = { latitude: venue.latitude + 5000 / 111_000, longitude: venue.longitude };
+    await ok(GO_LIVE, { input: live(far) }, maria.id);
+    expect((await ok(NEAR, {}, maria.id)).buskerPins).toEqual([{ nearPlace: null }]);
+  });
+
   it("merges spots of the same busker into one pin, and counts them for the quest", async () => {
     const maria = await newPlayer("Maria");
     const ann = await newPlayer("Ann");

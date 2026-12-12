@@ -113,7 +113,7 @@ function tokenMatches(venueToken: string, scanned: string) {
  * Record a check-in and pay for it: the points, and a coin for each new level. Only while a show
  * is on at the venue; refuses a second check-in at the venue today, and a sixth today anywhere.
  */
-async function recordCheckIn(
+export async function recordCheckIn(
   userId: string,
   venue: Venue,
   method: CheckInMethod,

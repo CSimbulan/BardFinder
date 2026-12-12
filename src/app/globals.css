@@ -55,7 +55,8 @@
 @layer components {
   /* ── Page transitions ── */
   .page-enter {
-    animation: page-fade-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    /* No fill-mode "forwards": a held transform would pin fixed things (toasts) to the page. */
+    animation: page-fade-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
   @keyframes page-fade-in {
     from {
@@ -64,7 +65,7 @@
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: none;
     }
   }
 
@@ -265,26 +266,6 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
-  }
-
-  /* ── Map ── */
-  .leaflet-container {
-    background: #fbf4e3 !important;
-  }
-  .leaflet-control-zoom {
-    display: none;
-  }
-  .leaflet-attribution-flag {
-    display: none !important;
-  }
-  .leaflet-pane,
-  .leaflet-tile,
-  .leaflet-marker-pane,
-  .leaflet-shadow-pane,
-  .leaflet-overlay-pane,
-  .leaflet-popup-pane,
-  .leaflet-map-pane {
-    z-index: 1 !important;
   }
 
   /* ── Toast ── */

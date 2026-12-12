@@ -26,22 +26,24 @@ enum Role {
 
 /// A person who signs in with their email and password.
 model User {
-  id              String    @id @default(cuid())
+  hostHandle      Handle?        @relation("HostHandle")
+  showReminders   ShowReminder[]
+  id              String         @id @default(cuid())
   /// Lower-cased. Never shown to other users.
-  email           String    @unique
+  email           String         @unique
   /// Their sign-in name, as typed: 3-20 letters, digits or _. Never shown to other users (players
   /// see Profile.playerName). Unique ignoring case, through usernameKey.
   username        String
   /// username lower-cased, for sign-in lookups. A CHECK constraint keeps it in step.
-  usernameKey     String    @unique
+  usernameKey     String         @unique
   /// Set once they open the confirmation link.
   emailVerifiedAt DateTime?
   /// "scrypt$N$r$p$salt$key" (see src/server/auth/passwords.ts).
   passwordHash    String
-  role            Role      @default(USER)
+  role            Role           @default(USER)
   /// Bumped to sign out every session (password change or reset).
-  sessionVersion  Int       @default(0)
-  createdAt       DateTime  @default(now())
+  sessionVersion  Int            @default(0)
+  createdAt       DateTime       @default(now())
   /// When they last opened the app (updated at most hourly), for the admins' activity ticker.
   lastActiveAt    DateTime?
 
@@ -71,6 +73,9 @@ model User {
   sharedLocation     SharedLocation?
   supportRequests    SupportRequest[]     @relation("SupportRequester")
   supportHandled     SupportRequest[]     @relation("SupportHandler")
+  showReports        ShowReport[]
+  showRatings        ShowRating[]
+  waitlist           WaitlistEntry[]
 }
 
 /// Where a player is, kept only while they share their location (Settings → Share My Location,
@@ -139,6 +144,9 @@ model Profile {
   genresGrewAt     DateTime?
   /// When they last changed their look (gear or character), for the daily outfit quest.
   lookChangedAt    DateTime?
+  /// When an admin made them an Approved Host (the public stamp); null otherwise. Taken away
+  /// when a serious report about one of their shows is upheld.
+  approvedHostAt   DateTime?
   /// When they finished or skipped the welcome tutorial; null shows it on the map.
   tutorialSeenAt   DateTime?
   /// { shareLocation, shareUntil, shareAudience, shareFriendIds }: see src/lib/location-sharing.ts
@@ -244,6 +252,7 @@ enum VenueSource {
 /// A place that hosts live music. Ids: v1…v33 (hand-picked), osm-<type>-<id>, tm-<id>, user-<id>
 /// (approved Add Venue submissions).
 model Venue {
+  handle       Handle?
   /// Fields the sync jobs keep up to date.
   id           String      @id
   name         String
@@ -282,7 +291,7 @@ model Venue {
 
   /// Set when its manager deleted their account and left it to the admins: it's off the map
   /// (hidden) until an admin keeps it, gives it to someone or deletes it (aim: within a week).
-  removalRequestedAt DateTime?
+  removalRequestedAt  DateTime?
   /// Who ran it, kept only while it's waiting for an admin, so they can email them or give it
   /// back if they sign up again.
   formerOwnerUsername String?
@@ -330,7 +339,8 @@ enum EventStatus {
 }
 
 model Event {
-  id              String      @id @default(cuid())
+  reminders       ShowReminder[]
+  id              String         @id @default(cuid())
   source          EventSource
   /// The source's own id (Ticketmaster's), null for user events.
   externalId      String?
@@ -338,34 +348,62 @@ model Event {
   artistName      String
   description     String?
   venueId         String
-  venue           Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  venue           Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
   startsAt        DateTime
   doorsAt         DateTime?
   endsAt          DateTime?
-  genres          String[]    @default([])
+  genres          String[]       @default([])
   priceMinCents   Int?
   priceMaxCents   Int?
   ticketUrl       String?
   imageUrl        String?
-  isFeatured      Boolean     @default(false)
+  isFeatured      Boolean        @default(false)
   /// The artist's links: { spotify, instagram, website, bandcamp, soundcloud }.
-  links           Json        @default("{}")
+  links           Json           @default("{}")
   createdById     String?
-  createdBy       User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  status          EventStatus @default(ACTIVE)
+  createdBy       User?          @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  status          EventStatus    @default(ACTIVE)
   /// The venue that said yes to this show (or the one its owner or an admin made it at). A show
   /// moved to another venue asks that venue again.
   approvedVenueId String?
   /// For imported events: the last sync that still listed it.
   lastSeenAt      DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   /// Bands use it to ask to join the lineup (player events only; made when the organiser asks).
   inviteCode      String?   @unique
   /// When the running order or set times last changed without the bands being told; null once
   /// the organiser sends them the new lineup (Notify Bands).
   lineupChangedAt DateTime?
+
+  /// The show's short link (bardfinder.app/k7q3): pop-ups and house shows, on the first day.
+  /// The host puts it in their post so an admin can tell the post is theirs. Never reused.
+  showCode String?         @unique
+  reports  ShowReport[]
+  ratings  ShowRating[]
+  waitlist WaitlistEntry[]
+
+  /// One-off shows (pop-ups, house shows) running over several days: each day is its own Event,
+  /// and the days share this id (the Add Venue submission's).
+  seriesId     String?
+  /// Pay what you can: priceMinCents is null, and the price reads "Pay what you can".
+  pwyc         Boolean   @default(false)
+  /// ALL_AGES or AGE_19 (Ontario's drinking age); null when the host didn't say.
+  ageLimit     String?
+  /// How many people fit, as the host said.
+  capacity     Int?
+  /// Outdoor one-offs: RAIN_OR_SHINE, INDOORS, RESCHEDULED or CANCELLED, and the host's note
+  /// (where it moves indoors, or the new date).
+  rainPlan     String?
+  rainNote     String?
+  /// When the host switched the rain plan on (everyone going was told); null while it's dry.
+  rainPlanOnAt DateTime?
+  /// What getting in is like: { stepFree, washroom, seating, quiet } each "yes", "no" or
+  /// "unsure", and a note. Null when the host didn't say.
+  access       Json?
+  /// How to find the way in ("side door, downstairs"). House shows: only for people going.
+  directions   String?
 
   rsvps         Rsvp[]
   lineup        LineupSlot[]
@@ -376,14 +414,19 @@ model Event {
   @@index([startsAt])
   @@index([venueId, startsAt])
   @@index([artistName])
+  @@index([seriesId])
 }
 
 model Rsvp {
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  eventId   String
-  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId    String
+  event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  /// Pop-ups and house shows: the free ticket's secret (in the guest's QR code), and when the
+  /// door let them in. Null for other shows.
+  ticketCode String?   @unique
+  usedAt     DateTime?
 
   @@id([userId, eventId])
   @@index([eventId])
@@ -412,9 +455,34 @@ model VenueSubmission {
   /// Exactly where the submitter pinned it. House shows go on the map rounded to the neighbourhood.
   latitude            Float
   longitude           Float
-  /// Pop-ups and house shows: the day it's on, and how many people fit.
+  /// Pop-ups and house shows: the day it's on (the first day, when it runs several), and how
+  /// many people fit.
   eventDate           DateTime? @db.Date
   capacity            Int?
+  /// Pop-ups and house shows, posted as shows: the last day (null for one night, at most 7 days
+  /// in all), the times each day (HH:MM, an end before the start is after midnight), the genre,
+  /// the price (FREE, PWYC or COVER with coverCents), the age limit (ALL_AGES or AGE_19), who's
+  /// playing each day ([{ day: "YYYY-MM-DD", bands: "…" }]), the rain plan (outdoor), and
+  /// what getting in is like (see Event.access).
+  endDate             DateTime? @db.Date
+  startTime           String?
+  endTime             String?
+  genre               String?
+  admission           String?
+  coverCents          Int?
+  ageLimit            String?
+  lineup              Json?
+  rainPlan            String?
+  rainNote            String?
+  access              Json?
+  directions          String?
+  /// The show's short link, made when it's sent (see Event.showCode).
+  showCode            String?   @unique
+  /// A spot the submitter hosted at before ("Use my last spot"): approved, the show goes there.
+  reuseVenueId        String?
+  /// Pop-ups and house shows: the host checklist (music ends by 11 PM or the neighbours know,
+  /// no selling alcohol without a permit, the space fits the people safely).
+  confirmedHouseRules Boolean   @default(false)
   phone               String?
   website             String?
   instagram           String?
@@ -716,6 +784,7 @@ model ArtistProfile {
   slots     LineupSlot[]
   followers ArtistFollow[]
   announced ShowAnnouncement[]
+  handle    Handle?
 
   @@index([name])
 }
@@ -772,4 +841,79 @@ model ShowAnnouncement {
 
   @@id([eventId, artistId])
   @@index([artistId])
+}
+
+/// Someone flagged a show (fake, unsafe, wrong details). An admin upholds or dismisses it; upheld
+/// reports count against the host's trust (see src/lib/hosting.ts).
+model ShowReport {
+  id         String       @id @default(cuid())
+  eventId    String
+  event      Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// FAKE, UNSAFE, WRONG_DETAILS or OTHER
+  reason     String
+  note       String?
+  /// PENDING, APPROVED (upheld) or REJECTED (dismissed).
+  status     ReviewStatus @default(PENDING)
+  /// Upheld as serious: the host lost the Approved Host stamp.
+  serious    Boolean      @default(false)
+  reviewedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@unique([eventId, userId])
+  @@index([status])
+}
+
+/// Thumbs up or down from someone who checked in, the day after.
+model ShowRating {
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  up        Boolean
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
+}
+
+/// Waiting for a spot at a full pop-up or house show, first come first served. When someone going
+/// drops out, the first in line gets their spot (and a ticket) and is told.
+model WaitlistEntry {
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
+  @@index([eventId, createdAt])
+}
+
+/// Short links on the app's own address: /therainbirds (a band), /horseshoe (a venue), /maya (a
+/// host). One list for all three, first come first served. App pages and show codes are never
+/// names (src/lib/handles.ts).
+model Handle {
+  name      String         @id
+  artistId  String?        @unique
+  artist    ArtistProfile? @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  venueId   String?        @unique
+  venue     Venue?         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  /// A host's link: opens their shows coming up.
+  hostId    String?        @unique
+  host      User?          @relation("HostHandle", fields: [hostId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+}
+
+/// Reminders already sent, so the reminder job never sends one twice.
+model ShowReminder {
+  eventId String
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// DAY_BEFORE, SHOW_DAY (guests) or GUEST_LIST (the host, on show day).
+  kind    String
+  sentAt  DateTime @default(now())
+
+  @@id([eventId, userId, kind])
 }

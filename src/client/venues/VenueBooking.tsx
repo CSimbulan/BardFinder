@@ -258,7 +258,7 @@ function ClaimDialog({
         }
       }}
     >
-      <Field id="claim-role" label="YOUR ROLE">
+      <Field id="claim-role" label="HOW ARE YOU CONNECTED TO THIS VENUE?">
         <select
           id="claim-role"
           style={inputStyle}

@@ -1,6 +1,9 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { AdminHosting } from "./AdminHosting";
+import { claimRoleLabel } from "@/lib/venue-forms";
+import { ageText, isOneOff, rainText } from "@/lib/one-offs";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -33,12 +36,13 @@ import { dayText, inputStyle } from "./form-ui";
 // recent ones to hide), who runs each venue, venues left by managers who deleted their account,
 // and hidden venues to put back. Admins only (the route checks).
 
-type Tab = "venues" | "claims" | "shows" | "owners" | "removals" | "hidden" | "buskers";
+type Tab = "venues" | "claims" | "shows" | "hosting" | "owners" | "removals" | "hidden" | "buskers";
 
 const TABS: readonly Tab[] = [
   "venues",
   "claims",
   "shows",
+  "hosting",
   "owners",
   "removals",
   "hidden",
@@ -253,11 +257,14 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
   const hidden = data?.hiddenVenues ?? [];
   const removals = data?.venuesAwaitingRemoval ?? [];
   const stats = data?.adminStats;
+  const reports = data?.pendingShowReports ?? [];
+  const readyHosts = data?.hostsReadyForStamp ?? [];
 
   const tabs: [Tab, string][] = [
     ["venues", `Venues (${submissions.length})`],
     ["claims", `Claims (${claims.length})`],
     ["shows", `Shows (${pendingShows.length})`],
+    ["hosting", `Reports (${reports.length})`],
     ["owners", "Owners"],
     ["removals", `Removals (${removals.length})`],
     ["hidden", `Hidden (${hidden.length + hiddenArtists.length + hiddenShows.length})`],
@@ -404,12 +411,45 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 {(s.eventDate || s.capacity) && (
                   <p style={small}>
                     {s.eventDate ? `📅 ${dayText(s.eventDate)}` : ""}
+                    {s.endDate ? ` to ${dayText(s.endDate)}` : ""}
+                    {s.startTime ? ` · ${s.startTime}–${s.endTime ?? "?"}` : ""}
                     {s.capacity ? ` · 👥 up to ${s.capacity}` : ""}
+                  </p>
+                )}
+                {s.admission && (
+                  <p style={small}>
+                    {[
+                      s.genre,
+                      s.admission === "COVER"
+                        ? `${((s.coverCents ?? 0) / 100).toFixed(2)} cover`
+                        : s.admission === "PWYC"
+                          ? "Pay what you can"
+                          : "Free",
+                      ageText(s.ageLimit),
+                      rainText(s.rainPlan),
+                      s.confirmedHouseRules ? "✓ host checklist" : "✗ host checklist",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {s.lineup.length > 0 && (
+                  <p style={small}>
+                    🎸{" "}
+                    {s.lineup.map((d) => `${d.day}: ${d.bands.replace(/\n/g, ", ")}`).join(" | ")}
                   </p>
                 )}
                 {[s.phone, s.website, s.instagram, s.facebook].some(Boolean) && (
                   <p style={small}>
                     {[s.phone, s.website, s.instagram, s.facebook].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {s.showCode && (
+                  <p style={small}>
+                    🔎 Their post or bio should show the link{" "}
+                    <strong>
+                      {window.location.host}/{s.showCode}
+                    </strong>
                   </p>
                 )}
                 {s.socialLink && (
@@ -450,24 +490,30 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                     {s.confirmedPermission ? " · permission to host ✓" : ""}
                   </p>
                 </div>
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    color: "#241c2b",
-                    fontSize: "12px",
-                    margin: "0 0 10px",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={makeManager[s.id] ?? false}
-                    onChange={(e) => setMakeManager((m) => ({ ...m, [s.id]: e.target.checked }))}
-                    style={{ width: 16, height: 16, accentColor: "#9cc6e6" }}
-                  />
-                  Make {s.submitterName ?? "the submitter"} the venue&apos;s manager
-                </label>
+                {isOneOff(s.venueType) ? (
+                  <p style={{ ...small, margin: "0 0 10px" }}>
+                    Approved, {s.submitterName ?? "the submitter"} runs it and each day goes live.
+                  </p>
+                ) : (
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      color: "#241c2b",
+                      fontSize: "12px",
+                      margin: "0 0 10px",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={makeManager[s.id] ?? false}
+                      onChange={(e) => setMakeManager((m) => ({ ...m, [s.id]: e.target.checked }))}
+                      style={{ width: 16, height: 16, accentColor: "#9cc6e6" }}
+                    />
+                    Make {s.submitterName ?? "the submitter"} the venue&apos;s manager
+                  </label>
+                )}
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     type="button"
@@ -543,7 +589,7 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 </div>
                 {c.venue.address && <p style={small}>{c.venue.address}</p>}
                 <p style={{ ...small, color: "#241c2b" }}>
-                  {c.contactName} · {c.role[0]!.toUpperCase() + c.role.slice(1)}
+                  {c.contactName} · {claimRoleLabel(c.role)}
                   {c.claimantName ? ` · player ${c.claimantName}` : ""}
                 </p>
                 <p style={small}>
@@ -815,6 +861,13 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 </div>
               )))}
 
+        {tab === "hosting" && (
+          <AdminHosting
+            reports={reports}
+            hosts={readyHosts}
+            onDone={(text, ok) => show(text, ok ? "green" : "red")}
+          />
+        )}
         {tab === "owners" && <AdminOwners />}
         {tab === "removals" && (
           <AdminRemovals onDone={(text, ok) => show(text, ok ? "green" : "red")} />

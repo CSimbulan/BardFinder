@@ -15,6 +15,7 @@ export const PROFILE_FIELDS = graphql(`
     coins
     xp
     checkInCount
+    approvedHost
     favoriteGenres
     character {
       skin
@@ -131,6 +132,7 @@ export const EVENT_FIELDS = graphql(`
     genres
     priceMinCents
     priceMaxCents
+    pwyc
     ticketUrl
     isFeatured
     status
@@ -224,6 +226,41 @@ export const EVENT_QUERY = graphql(`
       ...EventFields
       description
       canManageLineup
+      ageLimit
+      capacity
+      rainPlan
+      rainNote
+      rainPlanOn
+      directions
+      oneOff
+      showCode
+      host {
+        id
+        name
+        approved
+      }
+      canRate
+      myRating
+      reportedByMe
+      spotsLeft
+      onWaitlist
+      waitlistCount
+      myTicket {
+        code
+        usedAt
+      }
+      access {
+        stepFree
+        washroom
+        seating
+        quiet
+        note
+      }
+      seriesDays {
+        eventId
+        day
+        cancelled
+      }
       lineup {
         ...LineupSlotFields
       }
@@ -260,8 +297,8 @@ export const UPDATE_EVENT = graphql(`
 `);
 
 export const CANCEL_EVENT = graphql(`
-  mutation CancelEvent($id: ID!) {
-    cancelEvent(id: $id) {
+  mutation CancelEvent($id: ID!, $reason: String) {
+    cancelEvent(id: $id, reason: $reason) {
       id
       status
     }
@@ -509,6 +546,21 @@ export const SUBMISSION_FIELDS = graphql(`
     latitude
     longitude
     eventDate
+    showCode
+    endDate
+    startTime
+    endTime
+    genre
+    admission
+    coverCents
+    ageLimit
+    rainPlan
+    rainNote
+    lineup {
+      day
+      bands
+    }
+    confirmedHouseRules
     capacity
     phone
     website
@@ -538,6 +590,55 @@ export const SUBMIT_VENUE = graphql(`
   mutation SubmitVenue($input: VenueSubmissionInput!) {
     submitVenue(input: $input) {
       ...SubmissionFields
+    }
+  }
+`);
+
+export const MY_HOST_SPOTS_QUERY = graphql(`
+  query MyHostSpots {
+    myHostSpots {
+      id
+      name
+      address
+      latitude
+      longitude
+      venueType
+    }
+  }
+`);
+
+export const SWITCH_RAIN_PLAN_ON = graphql(`
+  mutation SwitchRainPlanOn($eventId: ID!) {
+    switchRainPlanOn(eventId: $eventId) {
+      id
+      status
+      rainPlanOn
+    }
+  }
+`);
+
+export const SET_RSVP_ALL_DAYS = graphql(`
+  mutation SetRsvpAllDays($eventId: ID!, $going: Boolean!) {
+    setRsvpAllDays(eventId: $eventId, going: $going)
+  }
+`);
+
+export const PLACE_SEARCH_QUERY = graphql(`
+  query PlaceSearch($text: String!, $general: Boolean) {
+    placeSearch(text: $text, general: $general) {
+      label
+      latitude
+      longitude
+    }
+  }
+`);
+
+export const PLACE_AT_QUERY = graphql(`
+  query PlaceAt($latitude: Float!, $longitude: Float!, $general: Boolean) {
+    placeAt(latitude: $latitude, longitude: $longitude, general: $general) {
+      label
+      latitude
+      longitude
     }
   }
 `);
@@ -613,6 +714,7 @@ export const VENUE_DASHBOARD_QUERY = graphql(`
       id
       name
       venueType
+      handle
       hours
       hoursOverride
       canManage
@@ -736,6 +838,59 @@ export const ADMIN_QUERY = graphql(`
     }
     venuesAwaitingRemoval {
       id
+    }
+    pendingShowReports {
+      id
+      reason
+      note
+      createdAt
+      reporterName
+      event {
+        id
+        title
+        startsAt
+      }
+    }
+    hostsReadyForStamp {
+      id
+      name
+    }
+  }
+`);
+
+export const REVIEW_SHOW_REPORT = graphql(`
+  mutation ReviewShowReport($id: ID!, $uphold: Boolean!, $serious: Boolean) {
+    reviewShowReport(id: $id, uphold: $uphold, serious: $serious)
+  }
+`);
+
+export const GIVE_HOST_STAMP = graphql(`
+  mutation GiveHostStamp($userId: ID!) {
+    giveHostStamp(userId: $userId)
+  }
+`);
+
+export const RATE_SHOW = graphql(`
+  mutation RateShow($eventId: ID!, $up: Boolean!) {
+    rateShow(eventId: $eventId, up: $up)
+  }
+`);
+
+export const REPORT_SHOW = graphql(`
+  mutation ReportShow($eventId: ID!, $reason: String!, $note: String) {
+    reportShow(eventId: $eventId, reason: $reason, note: $note)
+  }
+`);
+
+export const MY_HOST_RECORD_QUERY = graphql(`
+  query MyHostRecord {
+    myHostRecord {
+      level
+      goodShows
+      people
+      ups
+      downs
+      readyForStamp
     }
   }
 `);
@@ -1118,6 +1273,7 @@ export const BUSKER_PIN_FIELDS = graphql(`
     longitude
     expiresAt
     sightings
+    nearPlace
     mine
     spottedByMe
   }
@@ -1162,6 +1318,7 @@ export const ARTIST_FIELDS = graphql(`
   fragment ArtistFields on ArtistProfile {
     id
     name
+    handle
     genre
     bio
     hidden
@@ -1649,5 +1806,67 @@ export const SUPPORT_VENUE_QUERY = graphql(`
       id
       name
     }
+  }
+`);
+
+export const JOIN_WAITLIST = graphql(`
+  mutation JoinWaitlist($eventId: ID!, $join: Boolean!) {
+    joinWaitlist(eventId: $eventId, join: $join)
+  }
+`);
+
+export const GUEST_LIST_QUERY = graphql(`
+  query GuestList($eventId: ID!) {
+    guestList(eventId: $eventId) {
+      code
+      name
+      usedAt
+    }
+  }
+`);
+
+export const ADMIT_GUESTS = graphql(`
+  mutation AdmitGuests($eventId: ID!, $admits: [AdmitInput!]!) {
+    admitGuests(eventId: $eventId, admits: $admits) {
+      code
+      name
+      usedAt
+    }
+  }
+`);
+
+export const HOST_SHOWS_QUERY = graphql(`
+  query HostShows($hostId: ID!) {
+    hostName(hostId: $hostId)
+    hostShows(hostId: $hostId) {
+      ...EventFields
+    }
+  }
+`);
+
+export const HANDLE_PROBLEM_QUERY = graphql(`
+  query HandleProblem($name: String!) {
+    handleProblem(name: $name)
+  }
+`);
+
+export const LINK_PATH_QUERY = graphql(`
+  query LinkPath($text: String!) {
+    linkPath(text: $text)
+  }
+`);
+
+export const MY_HOST_HANDLE_QUERY = graphql(`
+  query MyHostHandle {
+    myHostHandle {
+      name
+      canHave
+    }
+  }
+`);
+
+export const SET_HANDLE = graphql(`
+  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {
+    setHandle(kind: $kind, id: $id, name: $name)
   }
 `);

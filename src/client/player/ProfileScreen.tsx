@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { HandleBox } from "@/client/components/HandleBox";
+import { HostStamp } from "@/client/components/HostStamp";
 import { StoreLink } from "@/client/components/StoreLink";
 import {
   BarChart3,
@@ -19,7 +21,7 @@ import { errorMessage } from "@/client/apollo/errors";
 import { CityAvatar } from "@/client/avatar/CityAvatar";
 import { gearFor } from "@/client/avatar/draw";
 import { useToast } from "@/client/components/Toast";
-import { ME_QUERY, UPDATE_PROFILE } from "@/client/operations";
+import { ME_QUERY, MY_HOST_HANDLE_QUERY, UPDATE_PROFILE } from "@/client/operations";
 import { DailyQuests, StreakBadge } from "@/client/points/DailyQuests";
 import type { MeQuery } from "@/gql/graphql";
 import { genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
@@ -157,6 +159,7 @@ function Profile({
                 {profile.playerName}
               </h1>
             )}
+            {!editing && profile.approvedHost && <HostStamp size={44} />}
             <button
               type="button"
               aria-label={editing ? "Save" : "Edit Profile"}
@@ -261,6 +264,7 @@ function Profile({
         <div style={{ marginTop: 12 }}>
           <StreakBadge />
         </div>
+        <HostLink />
 
         <p className="h-lbl" style={{ margin: "18px 2px 8px" }}>
           Emotes
@@ -519,3 +523,18 @@ const cardHeading: CSSProperties = {
 };
 
 export type ProfileTab = "info" | "trophies";
+
+/** A host's own link (bard.website/maya), once they've hosted a show. */
+function HostLink() {
+  const { data, refetch } = useQuery(MY_HOST_HANDLE_QUERY);
+  const mine = data?.myHostHandle;
+  if (!mine?.canHave) return null;
+  return (
+    <HandleBox
+      kind="HOST"
+      current={mine.name}
+      intro="Your host link opens all your shows coming up. Put it in your bio."
+      onSaved={() => void refetch()}
+    />
+  );
+}

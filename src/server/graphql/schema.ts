@@ -9,6 +9,11 @@ import { addLineupSchema } from "./lineups";
 import { addLocationSchema } from "./location";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
+import { addPlacesSchema } from "./places";
+import { addOneOffSchema } from "./one-offs";
+import { addHostingSchema } from "./hosting";
+import { addTicketSchema } from "./tickets";
+import { addHandleSchema } from "./handles";
 import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
 import { addSupportSchema } from "./support";
@@ -161,13 +166,17 @@ export function buildSchema() {
   const playerTypes = addPlayerSchema(builder);
   const eventTypes = addEventSchema(builder);
   addPointsSchema(builder);
-  addVenueSchema(builder);
+  addVenueSchema(builder, addOneOffSchema(builder));
   const socialTypes = addSocialSchema(builder, playerTypes);
   const inboxTypes = addInboxSchema(builder, socialTypes);
   addSupportSchema(builder, socialTypes, inboxTypes);
   addLocationSchema(builder, socialTypes);
   addLineupSchema(builder, eventTypes);
   addSearchSchema(builder);
+  addPlacesSchema(builder);
+  addHostingSchema(builder);
+  addTicketSchema(builder);
+  addHandleSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

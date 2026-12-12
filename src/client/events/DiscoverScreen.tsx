@@ -4,13 +4,15 @@ import { useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
 import { Check, ChevronRight, Heart, Mic, Music, Plus, Search, Ticket, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
 import { MyEventsScreen } from "./MyEventsScreen";
 import { SearchMatches } from "./SearchMatches";
+import { LinkJump, RecentSearches, ScanButton, SearchTip } from "./SearchExtras";
 import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, genreColor, isFree, showDay, showIsOn, showTime } from "@/lib/events";
+import { isThisWeekend } from "@/lib/show-when";
 import { addDays, torontoDay } from "@/lib/toronto-time";
 import {
   headlinerPath,
@@ -31,12 +33,13 @@ import { GoingChips } from "./WhoIsGoing";
 // Discover, the H list view (the map's LIST): search, quick filters, and sections for tonight,
 // your genres, featured and free shows.
 
-type DateFilter = "all" | "today" | "tomorrow" | "free";
+type DateFilter = "all" | "today" | "tomorrow" | "weekend" | "free";
 
 const DATE_FILTERS: [DateFilter, string][] = [
-  ["today", "Tonight"],
   ["all", "All"],
+  ["today", "Tonight"],
   ["tomorrow", "Tomorrow"],
+  ["weekend", "This weekend"],
   ["free", "Free"],
 ];
 
@@ -44,6 +47,26 @@ const DATE_FILTERS: [DateFilter, string][] = [
  * The Shows page, and the app's one search: typing finds shows here, and bands and venues above
  * them (SearchMatches). `startQuery` and `focus` come from links that open it to search.
  */
+/** What the search box suggests, a new one every few seconds while it's empty. */
+const SEARCH_HINTS = [
+  "Search gigs, bands, venues",
+  "Try a band's name",
+  "Try a venue's name",
+  "Try a street, like Queen",
+  "Try a show's title",
+];
+const HINT_MS = 3500;
+
+function useSearchHint(rotating: boolean) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!rotating) return;
+    const timer = window.setInterval(() => setI((n) => (n + 1) % SEARCH_HINTS.length), HINT_MS);
+    return () => window.clearInterval(timer);
+  }, [rotating]);
+  return SEARCH_HINTS[i]!;
+}
+
 export function DiscoverScreen({
   startQuery = "",
   focus = false,
@@ -60,10 +83,12 @@ export function DiscoverScreen({
   const { show, toast } = useToast();
   const toggleRsvp = useRsvp((message) => show(message, "red"));
   const [query, setQuery] = useState(startQuery);
+  const hint = useSearchHint(!query);
   // Shows by bands whose name matches the search, from SearchMatches.
   const [bandShowIds, setBandShowIds] = useState<string[]>([]);
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+  const [genresOpen, setGenresOpen] = useState(false);
   const { refreshing, handlers } = usePullToRefresh(() => refetch());
 
   const events = data?.upcomingEvents ?? [];
@@ -87,7 +112,9 @@ export function DiscoverScreen({
           ? isTonight(e, today)
           : dateFilter === "tomorrow"
             ? isTonight(e, tomorrow)
-            : e.priceMinCents === 0;
+            : dateFilter === "weekend"
+              ? isThisWeekend(e.startsAt, today)
+              : e.priceMinCents === 0;
     return matchesQuery && matchesGenre && matchesDate;
   });
 
@@ -175,7 +202,7 @@ export function DiscoverScreen({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search gigs, bands, venues"
+                placeholder={hint}
                 aria-label="Search shows"
                 type="search"
                 autoFocus={focus}
@@ -189,6 +216,7 @@ export function DiscoverScreen({
                   outline: "none",
                 }}
               />
+              {!query && <ScanButton onMessage={show} />}
               {query && (
                 <button
                   type="button"
@@ -218,51 +246,96 @@ export function DiscoverScreen({
             </Link>
           </div>
 
-          <div
-            className="no-scrollbar"
-            style={{
-              display: "flex",
-              gap: 8,
-              marginBottom: 20,
-              overflowX: "auto",
-              padding: "2px 0 6px",
-            }}
-          >
-            {DATE_FILTERS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className="h-chip"
-                aria-pressed={dateFilter === value}
-                onClick={() => setDateFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-            {EVENT_GENRES.slice(0, 8).map((g) => {
-              const active = activeGenre === g;
-              return (
+          {/* The quick chips scroll sideways; the fade at the right edge says there's more. */}
+          <div style={{ position: "relative", marginBottom: genresOpen ? 10 : 20 }}>
+            <div
+              className="no-scrollbar"
+              style={{
+                display: "flex",
+                gap: 8,
+                overflowX: "auto",
+                padding: "2px 28px 6px 0",
+              }}
+            >
+              {DATE_FILTERS.map(([value, label]) => (
                 <button
-                  key={g}
+                  key={value}
                   type="button"
                   className="h-chip"
-                  aria-pressed={active}
-                  onClick={() => setActiveGenre(active ? null : g)}
-                  style={{ textTransform: "capitalize" }}
+                  aria-pressed={dateFilter === value}
+                  onClick={() => setDateFilter(value)}
                 >
-                  {genreLabel(g)}
+                  {label}
                 </button>
-              );
-            })}
+              ))}
+              <button
+                type="button"
+                className="h-chip"
+                aria-expanded={genresOpen}
+                aria-pressed={activeGenre !== null}
+                onClick={() => setGenresOpen((o) => !o)}
+                style={{ textTransform: activeGenre ? "capitalize" : undefined }}
+              >
+                {activeGenre ? genreLabel(activeGenre) : "Genres"} {genresOpen ? "▴" : "▾"}
+              </button>
+            </div>
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                bottom: 6,
+                width: 32,
+                pointerEvents: "none",
+                background: "linear-gradient(to right, rgba(251,244,227,0), var(--cream, #fbf4e3))",
+              }}
+            />
           </div>
+          {genresOpen && (
+            <div
+              role="group"
+              aria-label="Genres"
+              style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}
+            >
+              {EVENT_GENRES.map((g) => {
+                const active = activeGenre === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    className="h-chip"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveGenre(active ? null : g);
+                      setGenresOpen(false);
+                    }}
+                    style={{ textTransform: "capitalize" }}
+                  >
+                    {genreLabel(g)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
+          <SearchTip searched={!!query} />
+          <RecentSearches typed={query} onPick={setQuery} />
+          <LinkJump typed={query} />
           <SearchMatches typed={query} onBandShows={setBandShowIds} />
 
           {loading ? (
             Array.from({ length: 5 }).map((_, i) => <EventCardSkeleton key={i} />)
           ) : isSearching ? (
             filtered.length === 0 ? (
-              <Empty title="No shows found" text="Try a different search or filter">
+              <Empty
+                title="No shows found"
+                text={
+                  q
+                    ? `Nothing matches "${query.trim()}". Check the spelling, or try a band, a venue or a street.`
+                    : "Nothing on for that. Try another day or genre."
+                }
+              >
                 <button
                   type="button"
                   className="h-btn h-btn--cream"
