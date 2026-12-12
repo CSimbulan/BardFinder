@@ -77,6 +77,9 @@ type ArtistProfile {
   followerCount: Int!
   genre: String!
 
+  """Its link name (bard.website/<handle>), if it picked one."""
+  handle: String
+
   """Taken down by an admin (only its owner and admins can still open it)."""
   hidden: Boolean!
   id: ID!
@@ -468,12 +471,30 @@ type Guest {
   usedAt: DateTime
 }
 
+enum HandleKind {
+  """A band or artist profile's link."""
+  ARTIST
+
+  """A host's link: opens their shows coming up."""
+  HOST
+
+  """A venue's link (its manager sets it)."""
+  VENUE
+}
+
 """Who runs a pop-up or house show."""
 type Host {
   """Has the Approved Host stamp."""
   approved: Boolean!
   id: ID!
   name: String!
+}
+
+"""The signed-in player's host link."""
+type HostHandle {
+  """Whether they've hosted a show yet (a host link needs one)."""
+  canHave: Boolean!
+  name: String
 }
 
 enum HostLevel {
@@ -900,6 +921,11 @@ type Mutation {
   setArtistHidden(hidden: Boolean!, id: ID!): ArtistProfile!
 
   """
+  Pick, change or (with no name) drop the link name of your band (ARTIST, id of the profile), a venue you manage (VENUE, its id) or yourself as a host (HOST, no id). Returns the name.
+  """
+  setHandle(id: ID, kind: HandleKind!, name: String): String
+
+  """
   Organisers: a band's set time ("HH:MM", between doors and the end of the show) and length in minutes. Null clears either.
   """
   setLineupSetTime(minutes: Int, slotId: ID!, startTime: String): Event!
@@ -1218,11 +1244,20 @@ type Query {
   """
   guestList(eventId: ID!): [Guest!]!
 
+  """
+  Why a link name can't be had (taken, or against the rules), or null if it's free.
+  """
+  handleProblem(name: String!): String
+
   """Admins: profiles taken down, to put back."""
   hiddenArtists: [ArtistProfile!]!
 
   """Admins: venues taken off the map."""
   hiddenVenues: [Venue!]!
+  hostName(hostId: ID!): String
+
+  """A host's pop-ups and house shows coming up, for their link's page."""
+  hostShows(hostId: ID!): [Event!]!
 
   """
   Admins: hosts whose numbers are good enough for the Approved Host stamp.
@@ -1240,6 +1275,11 @@ type Query {
   latestNotice: Notification
 
   """
+  Where a show code or link name typed in search goes ("/event/…"), or null when it's neither.
+  """
+  linkPath(text: String!): String
+
+  """
   The signed-in player's location sharing: on or off, until when, and who sees.
   """
   locationSharing: LocationSharing!
@@ -1255,6 +1295,7 @@ type Query {
 
   """Events the signed-in player created, any status, latest date first."""
   myCreatedEvents: [Event!]!
+  myHostHandle: HostHandle!
 
   """The signed-in player's record as a host."""
   myHostRecord: HostRecord!
@@ -1563,6 +1604,9 @@ type Venue {
 
   """Whether the details come from OpenStreetMap (which needs a credit)."""
   fromOpenStreetMap: Boolean!
+
+  """Its link name (bard.website/<handle>), if its manager picked one."""
+  handle: String
 
   """Whether someone runs this venue on BardFinder."""
   hasManager: Boolean!

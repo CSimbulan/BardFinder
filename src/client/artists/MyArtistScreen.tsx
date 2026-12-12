@@ -1,5 +1,6 @@
 "use client";
 
+import { HandleBox } from "@/client/components/HandleBox";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { useRef, useState, type CSSProperties } from "react";
@@ -342,7 +343,11 @@ function JoinByCode({ onAsked }: { onAsked: (title: string) => void }) {
 }
 
 export function MyArtistScreen() {
-  const { data, loading } = useQuery(MY_ARTIST_PROFILE_QUERY, { fetchPolicy: "cache-and-network" });
+  const {
+    data,
+    loading,
+    refetch: refetchProfile,
+  } = useQuery(MY_ARTIST_PROFILE_QUERY, { fetchPolicy: "cache-and-network" });
   const { show, toast } = useToast(3500);
   const [editing, setEditing] = useState(false);
   const refetch = { refetchQueries: [MY_ARTIST_PROFILE_QUERY] };
@@ -414,6 +419,14 @@ export function MyArtistScreen() {
                 </button>
               </div>
             </ArtistHeader>
+
+            <HandleBox
+              kind="ARTIST"
+              id={artist.id}
+              current={artist.handle}
+              intro="Pick a short link for your band, like your Instagram name. Put it in your bio, on posters or your kick drum."
+              onSaved={() => void refetchProfile()}
+            />
 
             {/* Invites from organisers */}
             {(artist.invites?.length ?? 0) > 0 && (

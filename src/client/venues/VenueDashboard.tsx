@@ -1,5 +1,6 @@
 "use client";
 
+import { HandleBox } from "@/client/components/HandleBox";
 import { useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -444,6 +445,14 @@ export function VenueDashboard({ id }: { id: string }) {
       {toast}
       <PageHeader title={venue.name} subtitle="Venue Manager" />
       <div style={{ padding: "1rem" }}>
+        <div style={{ marginBottom: 14 }}>
+          <HandleBox
+            kind="VENUE"
+            id={venue.id}
+            current={venue.handle}
+            intro="Pick a short link for your venue. Put it in your bio and on posters; it opens your page here."
+          />
+        </div>
         {/* Stats row */}
         <div
           style={{

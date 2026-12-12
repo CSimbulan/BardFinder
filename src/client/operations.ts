@@ -714,6 +714,7 @@ export const VENUE_DASHBOARD_QUERY = graphql(`
       id
       name
       venueType
+      handle
       hours
       hoursOverride
       canManage
@@ -1317,6 +1318,7 @@ export const ARTIST_FIELDS = graphql(`
   fragment ArtistFields on ArtistProfile {
     id
     name
+    handle
     genre
     bio
     hidden
@@ -1830,5 +1832,41 @@ export const ADMIT_GUESTS = graphql(`
       name
       usedAt
     }
+  }
+`);
+
+export const HOST_SHOWS_QUERY = graphql(`
+  query HostShows($hostId: ID!) {
+    hostName(hostId: $hostId)
+    hostShows(hostId: $hostId) {
+      ...EventFields
+    }
+  }
+`);
+
+export const HANDLE_PROBLEM_QUERY = graphql(`
+  query HandleProblem($name: String!) {
+    handleProblem(name: $name)
+  }
+`);
+
+export const LINK_PATH_QUERY = graphql(`
+  query LinkPath($text: String!) {
+    linkPath(text: $text)
+  }
+`);
+
+export const MY_HOST_HANDLE_QUERY = graphql(`
+  query MyHostHandle {
+    myHostHandle {
+      name
+      canHave
+    }
+  }
+`);
+
+export const SET_HANDLE = graphql(`
+  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {
+    setHandle(kind: $kind, id: $id, name: $name)
   }
 `);
