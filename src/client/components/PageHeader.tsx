@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { NotificationBell } from "@/client/inbox/NotificationBell";
 import type { ReactNode } from "react";
 
@@ -23,7 +23,6 @@ export function PageHeader({
   noBack?: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   return (
     <div
       style={{
@@ -42,7 +41,9 @@ export function PageHeader({
         borderBottom: "2.5px solid #241c2b",
       }}
     >
-      <div style={{ width: 52, flexShrink: 0 }}>
+      {/* The menu button sits here (fixed, from AppShell); Back goes beside it. */}
+      <div style={{ width: 52, flexShrink: 0 }} aria-hidden />
+      <div style={{ width: 48, flexShrink: 0 }}>
         {!noBack && (
           <button
             type="button"

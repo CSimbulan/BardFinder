@@ -60,7 +60,7 @@ export function StatSheetScreen() {
           aria-label="Back to My Bard"
           onClick={() => router.push("/profile")}
           className="h-stk"
-          style={{ ...STICKER, left: 14 }}
+          style={{ ...STICKER, left: 76 }}
         >
           <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
         </button>

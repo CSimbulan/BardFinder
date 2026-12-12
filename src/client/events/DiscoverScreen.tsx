@@ -138,14 +138,6 @@ export function DiscoverScreen({
           justifyContent: "center",
         }}
       >
-        <Link
-          href="/following"
-          aria-label="Bands you follow"
-          className="h-stk"
-          style={{ ...SQUARE, position: "absolute", left: 14, top: 20, width: 52, height: 52 }}
-        >
-          <Heart size={22} strokeWidth={2.2} aria-hidden />
-        </Link>
         <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
           {view === "mine" ? "My Shows" : isSearching ? "Results" : "Tonight"}
         </h1>
@@ -165,53 +157,65 @@ export function DiscoverScreen({
         <MyEventsScreen embedded onBrowse={() => pick("all")} />
       ) : (
         <div style={{ padding: "16px 16px 7rem", maxWidth: 700, margin: "0 auto" }}>
-          <div
-            role="search"
-            className="h-stk"
-            style={{
-              height: 48,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "0 12px",
-              marginBottom: 12,
-            }}
-          >
-            <Search size={18} strokeWidth={2.4} aria-hidden />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search gigs, bands, venues"
-              aria-label="Search shows"
-              type="search"
-              autoFocus={focus}
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            <div
+              role="search"
+              className="h-stk"
               style={{
                 flex: 1,
                 minWidth: 0,
-                border: 0,
-                background: "transparent",
-                fontFamily: "inherit",
-                color: "#241c2b",
-                outline: "none",
+                height: 48,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "0 12px",
               }}
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
+            >
+              <Search size={18} strokeWidth={2.4} aria-hidden />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search gigs, bands, venues"
+                aria-label="Search shows"
+                type="search"
+                autoFocus={focus}
                 style={{
-                  background: "none",
+                  flex: 1,
+                  minWidth: 0,
                   border: 0,
-                  padding: 4,
-                  cursor: "pointer",
+                  background: "transparent",
+                  fontFamily: "inherit",
                   color: "#241c2b",
-                  display: "flex",
+                  outline: "none",
                 }}
-              >
-                <X size={18} strokeWidth={2.6} aria-hidden />
-              </button>
-            )}
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  style={{
+                    background: "none",
+                    border: 0,
+                    padding: 4,
+                    cursor: "pointer",
+                    color: "#241c2b",
+                    display: "flex",
+                  }}
+                >
+                  <X size={18} strokeWidth={2.6} aria-hidden />
+                </button>
+              )}
+            </div>
+            <Link
+              href="/following"
+              aria-label="Bands you follow"
+              title="Bands you follow"
+              className="h-stk"
+              style={{ ...SQUARE, width: 48, height: 48, flexShrink: 0, background: "#f5cdd9" }}
+            >
+              <Heart size={20} strokeWidth={2.4} aria-hidden />
+            </Link>
           </div>
 
           <div

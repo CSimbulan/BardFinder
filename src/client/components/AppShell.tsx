@@ -2,6 +2,7 @@
 
 import { useQuery } from "@apollo/client/react";
 import {
+  Menu,
   Map as MapIcon,
   Ticket,
   Backpack,
@@ -137,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     fetchPolicy: "cache-and-network",
   });
   const unread = inbox?.inboxUnread ?? 0;
-  // The More drawer opens from the map's menu sticker and from My Bard ("bf-more").
+  // The More drawer opens from the top-left menu button: AppShell's own, or the map's ("bf-more").
   useEffect(() => {
     const open = () => setDrawerOpen(true);
     window.addEventListener("bf-more", open);
@@ -155,6 +156,30 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div style={{ minHeight: "100vh", background: "#f2e8d3" }}>
       <NoticePopup notice={inbox?.latestNotice} />
       <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} unread={unread} />
+      {pathname !== "/" && pathname !== "/map" && (
+        <button
+          type="button"
+          aria-label="More"
+          className="h-stk"
+          onClick={() => setDrawerOpen(true)}
+          style={{
+            position: "fixed",
+            top: 20,
+            left: 14,
+            zIndex: 60,
+            width: 52,
+            height: 52,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            color: "#241c2b",
+            padding: 0,
+          }}
+        >
+          <Menu size={24} strokeWidth={2.4} aria-hidden />
+        </button>
+      )}
 
       <main style={{ paddingBottom: 96 }}>{children}</main>
 
@@ -283,13 +308,13 @@ function RightDrawer({
         style={{
           position: "fixed",
           top: 0,
-          right: 0,
+          left: 0,
           bottom: 0,
           width: 290,
           zIndex: 201,
           background: "#f2e8d3",
-          borderLeft: "3px solid #241c2b",
-          transform: open ? "translateX(0)" : "translateX(100%)",
+          borderRight: "3px solid #241c2b",
+          transform: open ? "translateX(0)" : "translateX(-100%)",
           transition: "transform 0.3s cubic-bezier(0.22,1,0.36,1)",
           display: "flex",
           flexDirection: "column",

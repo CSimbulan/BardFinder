@@ -2,7 +2,17 @@
 
 import { useMutation, useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
-import { Menu, BarChart3, ChevronRight, Edit3, Guitar, Music, Save, Trophy, X } from "lucide-react";
+import {
+  BarChart3,
+  Shirt,
+  ChevronRight,
+  Edit3,
+  Guitar,
+  Music,
+  Save,
+  Trophy,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { EditCharacterScreen } from "./EditCharacterScreen";
@@ -116,18 +126,8 @@ function Profile({
           background: "#fbf4e3",
         }}
       >
-        <Link href="/stats" aria-label="Stat sheet" className="h-stk" style={SQUARE}>
-          <BarChart3 size={22} strokeWidth={2.2} aria-hidden />
-        </Link>
-        <button
-          type="button"
-          aria-label="More"
-          className="h-stk"
-          style={{ ...SQUARE, cursor: "pointer", color: "#241c2b" }}
-          onClick={() => window.dispatchEvent(new Event("bf-more"))}
-        >
-          <Menu size={24} strokeWidth={2.4} aria-hidden />
-        </button>
+        {/* The menu button sits here (fixed, from AppShell). */}
+        <span aria-hidden style={{ width: 52, height: 52, flexShrink: 0 }} />
         <span
           className="h-lbl"
           style={{ flex: 1, textAlign: "center", color: "#241c2b", letterSpacing: "0.2em" }}
@@ -254,16 +254,16 @@ function Profile({
               type="button"
               onClick={openBag}
               className="h-btn"
-              style={{ flex: 1, minHeight: 42, fontSize: 12 }}
+              style={{ flex: 1, minHeight: 42, fontSize: 12, whiteSpace: "nowrap", gap: 6 }}
             >
-              Change outfit
+              <Shirt size={16} strokeWidth={2.4} aria-hidden /> Change outfit
             </button>
             <Link
               href="/stats"
               className="h-btn h-btn--cream"
-              style={{ flex: 1, minHeight: 42, fontSize: 12 }}
+              style={{ flex: 1, minHeight: 42, fontSize: 12, whiteSpace: "nowrap", gap: 6 }}
             >
-              Stat sheet
+              <BarChart3 size={16} strokeWidth={2.4} aria-hidden /> Stat sheet
             </Link>
           </div>
         </section>
@@ -506,16 +506,6 @@ function Profile({
     </div>
   );
 }
-
-const SQUARE = {
-  width: 48,
-  height: 48,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  textDecoration: "none",
-  flexShrink: 0,
-} as const;
 
 const ICON_BOX = {
   width: 38,

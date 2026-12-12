@@ -204,7 +204,7 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
           className="h-stk"
           style={{
             position: "absolute",
-            left: 14,
+            left: 76,
             top: 20,
             width: 52,
             height: 52,

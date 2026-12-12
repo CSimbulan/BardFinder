@@ -333,7 +333,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   };
 
   // The banner (confirm your email) sits above everything; the panels move down to make room.
-  const top = banner ? 60 : 16;
+  const top = banner ? 60 : 20;
   // How far through this level, in XP (check-ins and quests add to it).
   const xpPercent = Math.round((xpInLevel(profile?.xp ?? 0) / XP_PER_LEVEL) * 100);
 
@@ -408,7 +408,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         </div>
       )}
 
-      {/* Top left: the compass, then More and the Inbox */}
+      {/* Top left: More (the menu, in the same corner on every page), the compass, the Inbox */}
       <div
         style={{
           position: "absolute",
@@ -420,6 +420,9 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           gap: 10,
         }}
       >
+        <Fab onClick={() => window.dispatchEvent(new Event("bf-more"))} label="More">
+          <Menu size={22} strokeWidth={2.2} aria-hidden />
+        </Fab>
         {(() => {
           // The map doesn't turn, so the compass shows the way: to the venue you picked, from
           // where you are (or City Hall until we know), and north otherwise.
@@ -448,9 +451,6 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             </div>
           );
         })()}
-        <Fab onClick={() => window.dispatchEvent(new Event("bf-more"))} label="More">
-          <Menu size={22} strokeWidth={2.2} aria-hidden />
-        </Fab>
         <NotificationBell size={48} />
       </div>
 
