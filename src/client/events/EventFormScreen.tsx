@@ -115,7 +115,14 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 }
 
 /** Create Event. `canCreate` is false until the player's email is confirmed. */
-export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
+export function CreateEventScreen({
+  canCreate,
+  venue = null,
+}: {
+  canCreate: boolean;
+  /** A venue to start at (from ?venue=). */
+  venue?: { id: string; name: string } | null;
+}) {
   const router = useRouter();
   const [createEvent, { loading }] = useMutation(CREATE_EVENT, {
     update: (cache) => forgetEventLists(cache),
@@ -261,7 +268,9 @@ export function CreateEventScreen({ canCreate }: { canCreate: boolean }) {
           </div>
         ) : (
           <EventForm
-            initial={emptyForm()}
+            initial={
+              venue ? { ...emptyForm(), venueId: venue.id, venueName: venue.name } : emptyForm()
+            }
             submitLabel="Create Event →"
             busyLabel="Creating..."
             busy={loading}

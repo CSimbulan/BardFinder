@@ -22,6 +22,7 @@ import { genreLabel } from "@/lib/character";
 import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
+import { OneOffDetails } from "./OneOffDetails";
 import {
   artistPath,
   forgetEventLists,
@@ -402,6 +403,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
               </div>
             ))}
           </div>
+
+          <OneOffDetails event={event} onMessage={show} />
 
           {event.description && (
             <p

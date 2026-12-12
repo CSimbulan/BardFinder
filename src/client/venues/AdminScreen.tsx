@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { ageText, rainText } from "@/lib/one-offs";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -404,7 +405,32 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 {(s.eventDate || s.capacity) && (
                   <p style={small}>
                     {s.eventDate ? `📅 ${dayText(s.eventDate)}` : ""}
+                    {s.endDate ? ` to ${dayText(s.endDate)}` : ""}
+                    {s.startTime ? ` · ${s.startTime}–${s.endTime ?? "?"}` : ""}
                     {s.capacity ? ` · 👥 up to ${s.capacity}` : ""}
+                  </p>
+                )}
+                {s.admission && (
+                  <p style={small}>
+                    {[
+                      s.genre,
+                      s.admission === "COVER"
+                        ? `${((s.coverCents ?? 0) / 100).toFixed(2)} cover`
+                        : s.admission === "PWYC"
+                          ? "Pay what you can"
+                          : "Free",
+                      ageText(s.ageLimit),
+                      rainText(s.rainPlan),
+                      s.confirmedHouseRules ? "✓ host checklist" : "✗ host checklist",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {s.lineup.length > 0 && (
+                  <p style={small}>
+                    🎸{" "}
+                    {s.lineup.map((d) => `${d.day}: ${d.bands.replace(/\n/g, ", ")}`).join(" | ")}
                   </p>
                 )}
                 {[s.phone, s.website, s.instagram, s.facebook].some(Boolean) && (

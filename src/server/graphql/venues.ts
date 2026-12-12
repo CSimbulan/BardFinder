@@ -22,6 +22,17 @@ import { validHours } from "../venues/hours";
 import { deleteVenue, keepVenue, removalDeadline } from "../venues/removal";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
+import type { OneOffTypes } from "./one-offs";
+import { addDays as addDay } from "../../lib/toronto-time";
+import {
+  bandsOn,
+  isOneOff,
+  parseAccess,
+  parseLineup,
+  PENDING_ONE_OFFS_MAX,
+  showDays,
+} from "../../lib/one-offs";
+import type { Prisma } from "../../generated/prisma/client";
 import type { Context } from "./context";
 import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
 import { badInput, forbidden, notFound, parse, requireUserId } from "./errors";
@@ -76,7 +87,8 @@ const playerName = async (userId: string | null) =>
     : null;
 
 /** Adds venue submissions, claims, Request to Play, open slots and the admin tools. */
-export function addVenueSchema(builder: Builder) {
+export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
+  const { AccessInput, LineupDayInput, AccessRef, LineupDayRef } = oneOffTypes;
   const ReviewStatus = builder.enumType("ReviewStatus", {
     values: {
       PENDING: { description: "Waiting for an admin." },
@@ -115,6 +127,22 @@ export function addVenueSchema(builder: Builder) {
         resolve: (s) => (s.eventDate ? dayText(s.eventDate) : null),
       }),
       capacity: t.exposeInt("capacity", { nullable: true }),
+      endDate: t.string({
+        nullable: true,
+        description: "YYYY-MM-DD: the last day of a show that runs several.",
+        resolve: (s) => (s.endDate ? dayText(s.endDate) : null),
+      }),
+      startTime: t.exposeString("startTime", { nullable: true }),
+      endTime: t.exposeString("endTime", { nullable: true }),
+      genre: t.exposeString("genre", { nullable: true }),
+      admission: t.exposeString("admission", { nullable: true }),
+      coverCents: t.exposeInt("coverCents", { nullable: true }),
+      ageLimit: t.exposeString("ageLimit", { nullable: true }),
+      lineup: t.field({ type: [LineupDayRef], resolve: (s) => parseLineup(s.lineup) }),
+      rainPlan: t.exposeString("rainPlan", { nullable: true }),
+      rainNote: t.exposeString("rainNote", { nullable: true }),
+      access: t.field({ type: AccessRef, nullable: true, resolve: (s) => parseAccess(s.access) }),
+      confirmedHouseRules: t.exposeBoolean("confirmedHouseRules"),
       phone: t.exposeString("phone", { nullable: true }),
       website: t.exposeString("website", { nullable: true }),
       instagram: t.exposeString("instagram", { nullable: true }),
@@ -380,6 +408,19 @@ export function addVenueSchema(builder: Builder) {
       confirmAccurate: t.boolean({ required: true }),
       confirmAdult: t.boolean({ required: true }),
       confirmPermission: t.boolean({ required: true }),
+      endDate: t.string(),
+      startTime: t.string(),
+      endTime: t.string(),
+      genre: t.string(),
+      admission: t.string({ description: "FREE, PWYC or COVER" }),
+      cover: t.float({ description: "Dollars, for a cover charge." }),
+      ageLimit: t.string({ description: "ALL_AGES or AGE_19" }),
+      lineup: t.field({ type: [LineupDayInput] }),
+      rainPlan: t.string(),
+      rainNote: t.string(),
+      access: t.field({ type: AccessInput }),
+      reuseVenueId: t.string({ description: "A spot the submitter hosted at before." }),
+      confirmHouseRules: t.boolean(),
     }),
   });
 
@@ -582,6 +623,34 @@ export function addVenueSchema(builder: Builder) {
           if (today >= VENUE_SUBMISSIONS_PER_DAY) {
             throw badInput(limitMessage(VENUE_SUBMISSIONS_PER_DAY, "add venues"));
           }
+          const oneOff = isOneOff(details.venueType);
+          if (oneOff) {
+            const waiting = await tx.venueSubmission.count({
+              where: {
+                submittedById: userId,
+                status: "PENDING",
+                venueType: { in: ["popup", "house_show"] },
+              },
+            });
+            if (waiting >= PENDING_ONE_OFFS_MAX) {
+              throw badInput(
+                `You have ${waiting} shows waiting for a check. Post more once they're looked at.`,
+              );
+            }
+          }
+          const reuseVenueId =
+            oneOff && details.reuseVenueId
+              ? ((
+                  await tx.venue.findFirst({
+                    where: {
+                      id: details.reuseVenueId,
+                      ownerId: userId,
+                      venueType: details.venueType,
+                    },
+                    select: { id: true },
+                  })
+                )?.id ?? null)
+              : null;
           const submission = await tx.venueSubmission.create({
             ...query,
             data: {
@@ -601,12 +670,35 @@ export function addVenueSchema(builder: Builder) {
               socialLink: secure ? form.socialLink : null,
               confirmedAdult: secure && form.confirmAdult,
               confirmedPermission: secure && form.confirmPermission,
+              ...(oneOff
+                ? {
+                    endDate:
+                      details.endDate && details.endDate !== details.eventDate
+                        ? dayAsDate(details.endDate)
+                        : null,
+                    startTime: details.startTime,
+                    endTime: details.endTime,
+                    genre: details.genre,
+                    admission: details.admission,
+                    coverCents:
+                      details.admission === "COVER" && details.cover
+                        ? Math.round(details.cover * 100)
+                        : null,
+                    ageLimit: details.ageLimit,
+                    lineup: details.lineup.length ? details.lineup : undefined,
+                    rainPlan: details.venueType === "popup" ? details.rainPlan : null,
+                    rainNote: details.venueType === "popup" ? details.rainNote : null,
+                    access: (details.access ?? undefined) as Prisma.InputJsonValue | undefined,
+                    reuseVenueId,
+                    confirmedHouseRules: form.confirmHouseRules === true,
+                  }
+                : {}),
             },
           });
           await notifyAdmins(
             {
               kind: "ADMIN_REVIEW",
-              title: `New venue to check: ${details.name}`,
+              title: `${oneOff ? "New show" : "New venue"} to check: ${details.name}`,
               body: "A player asked to add it to the map. Review it on the Admin page.",
               link: "/admin",
             },
@@ -654,6 +746,31 @@ export function addVenueSchema(builder: Builder) {
               data: { ...reviewed, status: "REJECTED", reviewNote },
             });
           }
+          if (isOneOff(s.venueType)) {
+            const { venueId, firstEventId, reused } = await approveOneOff(tx, s);
+            const days = s.eventDate
+              ? showDays(dayText(s.eventDate), s.endDate && dayText(s.endDate))
+              : [];
+            await notify(
+              [s.submittedById],
+              {
+                kind: "VENUE_REVIEW",
+                title: `${s.name} is on the map`,
+                body:
+                  days.length > 1
+                    ? `An admin checked it: all ${days.length} days are live. You run it: edit, cancel or switch on the rain plan from the show page.`
+                    : "An admin checked it and it's live. You run it: edit, cancel or switch on the rain plan from the show page.",
+                link: firstEventId ? `/event/${firstEventId}` : `/venue/${venueId}`,
+              },
+              { tx, email: true },
+            );
+            return tx.venueSubmission.update({
+              ...query,
+              where: { id },
+              // A spot links to the submission that made it; a reused one is found by its shows.
+              data: { ...reviewed, status: "APPROVED", venueId: reused ? null : venueId },
+            });
+          }
           // House shows go on the map at the neighbourhood, not the house.
           const house = s.venueType === "house_show";
           const venue = await tx.venue.create({
@@ -677,9 +794,9 @@ export function addVenueSchema(builder: Builder) {
               kind: "VENUE_REVIEW",
               title: `${s.name} is on the map`,
               body: makeManager
-                ? `An admin added it, and you run it: post open slots and answer requests from its page.`
+                ? `An admin added it, and you run it. Post your first show so people find it.`
                 : "An admin added it. Thanks for helping fill the map.",
-              link: `/venue/${venue.id}`,
+              link: makeManager ? `/create-event?venue=${venue.id}` : `/venue/${venue.id}`,
             },
             { tx, email: true },
           );
@@ -1273,4 +1390,81 @@ export function addVenueSchema(builder: Builder) {
       },
     }),
   }));
+}
+
+type Submission = Prisma.VenueSubmissionGetPayload<object>;
+
+/**
+ * An approved pop-up or house show: its spot (a new one, or the host's last spot when they
+ * reused it), run by whoever posted it, and one live show per day. Shows over several days share
+ * a series id (the submission's), so "Going to every day" and the day tabs find each other.
+ */
+async function approveOneOff(tx: Tx, s: Submission) {
+  // House shows go on the map at the neighbourhood, not the house.
+  const house = s.venueType === "house_show";
+  const lastSpot = s.reuseVenueId
+    ? await tx.venue.findFirst({
+        where: { id: s.reuseVenueId, ownerId: s.submittedById },
+        select: { id: true },
+      })
+    : null;
+  const venueId =
+    lastSpot?.id ??
+    (
+      await tx.venue.create({
+        data: {
+          id: `user-${s.id}`,
+          name: s.name,
+          latitude: house ? neighbourhoodPin(s.latitude) : s.latitude,
+          longitude: house ? neighbourhoodPin(s.longitude) : s.longitude,
+          address: s.address,
+          venueType: s.venueType,
+          phone: s.phone,
+          website: s.website,
+          instagram: s.instagram,
+          source: "USER",
+          ownerId: s.submittedById,
+        },
+        select: { id: true },
+      })
+    ).id;
+  const reused = lastSpot !== null;
+  if (!s.eventDate || !s.startTime || !s.endTime) return { venueId, firstEventId: null, reused };
+
+  const days = showDays(dayText(s.eventDate), s.endDate && dayText(s.endDate));
+  const lineup = parseLineup(s.lineup);
+  const priceCents = s.admission === "COVER" ? s.coverCents : s.admission === "PWYC" ? null : 0;
+  let firstEventId: string | null = null;
+  for (const day of days) {
+    const bands = bandsOn(lineup, day);
+    const startsAt = torontoTime(day, s.startTime);
+    const endsAt = torontoTime(s.endTime > s.startTime ? day : addDay(day, 1), s.endTime);
+    const event = await tx.event.create({
+      data: {
+        source: "USER",
+        status: "ACTIVE",
+        venueId,
+        approvedVenueId: venueId,
+        createdById: s.submittedById,
+        title: s.name,
+        artistName: bands?.split(", ")[0] ?? s.name,
+        description: bands ? `${s.description}\n\nPlaying: ${bands}` : s.description,
+        startsAt,
+        endsAt,
+        genres: s.genre ? [s.genre] : [],
+        priceMinCents: priceCents,
+        priceMaxCents: priceCents,
+        pwyc: s.admission === "PWYC",
+        ageLimit: s.ageLimit,
+        capacity: s.capacity,
+        rainPlan: s.rainPlan,
+        rainNote: s.rainNote,
+        access: (s.access ?? undefined) as Prisma.InputJsonValue | undefined,
+        seriesId: days.length > 1 ? s.id : null,
+      },
+      select: { id: true },
+    });
+    firstEventId ??= event.id;
+  }
+  return { venueId, firstEventId, reused };
 }

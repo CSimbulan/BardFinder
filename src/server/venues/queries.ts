@@ -10,10 +10,26 @@ export const VISIBLE_VENUE: Prisma.VenueWhereInput = {
   approved: true,
 };
 
+/**
+ * Pop-ups and house shows are on the map only while they have a show on or coming up: once the
+ * last one is over the spot comes off (its page and shows are kept). A show is still "on" for a
+ * day after it starts, so one that runs past midnight stays until it ends.
+ */
+export const onMapNow = (now = new Date()): Prisma.VenueWhereInput => ({
+  OR: [
+    { venueType: { notIn: ["popup", "house_show"] } },
+    {
+      events: {
+        some: { status: "ACTIVE", startsAt: { gte: new Date(now.getTime() - 24 * 3_600_000) } },
+      },
+    },
+  ],
+});
+
 /** Every visible venue, in the compact form the map loads (GET /api/venues). */
 export async function listMapVenues(db: PrismaClient): Promise<MapVenueEntry[]> {
   const venues = await db.venue.findMany({
-    where: VISIBLE_VENUE,
+    where: { ...VISIBLE_VENUE, ...onMapNow() },
     select: {
       id: true,
       name: true,

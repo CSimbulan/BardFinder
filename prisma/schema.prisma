@@ -282,7 +282,7 @@ model Venue {
 
   /// Set when its manager deleted their account and left it to the admins: it's off the map
   /// (hidden) until an admin keeps it, gives it to someone or deletes it (aim: within a week).
-  removalRequestedAt DateTime?
+  removalRequestedAt  DateTime?
   /// Who ran it, kept only while it's waiting for an admin, so they can email them or give it
   /// back if they sign up again.
   formerOwnerUsername String?
@@ -367,6 +367,25 @@ model Event {
   /// the organiser sends them the new lineup (Notify Bands).
   lineupChangedAt DateTime?
 
+  /// One-off shows (pop-ups, house shows) running over several days: each day is its own Event,
+  /// and the days share this id (the Add Venue submission's).
+  seriesId     String?
+  /// Pay what you can: priceMinCents is null, and the price reads "Pay what you can".
+  pwyc         Boolean   @default(false)
+  /// ALL_AGES or AGE_19 (Ontario's drinking age); null when the host didn't say.
+  ageLimit     String?
+  /// How many people fit, as the host said.
+  capacity     Int?
+  /// Outdoor one-offs: RAIN_OR_SHINE, INDOORS, RESCHEDULED or CANCELLED, and the host's note
+  /// (where it moves indoors, or the new date).
+  rainPlan     String?
+  rainNote     String?
+  /// When the host switched the rain plan on (everyone going was told); null while it's dry.
+  rainPlanOnAt DateTime?
+  /// What getting in is like: { stepFree, washroom, seating, quiet } each "yes", "no" or
+  /// "unsure", and a note. Null when the host didn't say.
+  access       Json?
+
   rsvps         Rsvp[]
   lineup        LineupSlot[]
   announcements ShowAnnouncement[]
@@ -376,6 +395,7 @@ model Event {
   @@index([startsAt])
   @@index([venueId, startsAt])
   @@index([artistName])
+  @@index([seriesId])
 }
 
 model Rsvp {
@@ -412,9 +432,31 @@ model VenueSubmission {
   /// Exactly where the submitter pinned it. House shows go on the map rounded to the neighbourhood.
   latitude            Float
   longitude           Float
-  /// Pop-ups and house shows: the day it's on, and how many people fit.
+  /// Pop-ups and house shows: the day it's on (the first day, when it runs several), and how
+  /// many people fit.
   eventDate           DateTime? @db.Date
   capacity            Int?
+  /// Pop-ups and house shows, posted as shows: the last day (null for one night, at most 7 days
+  /// in all), the times each day (HH:MM, an end before the start is after midnight), the genre,
+  /// the price (FREE, PWYC or COVER with coverCents), the age limit (ALL_AGES or AGE_19), who's
+  /// playing each day ([{ day: "YYYY-MM-DD", bands: "…" }]), the rain plan (outdoor), and
+  /// what getting in is like (see Event.access).
+  endDate             DateTime? @db.Date
+  startTime           String?
+  endTime             String?
+  genre               String?
+  admission           String?
+  coverCents          Int?
+  ageLimit            String?
+  lineup              Json?
+  rainPlan            String?
+  rainNote            String?
+  access              Json?
+  /// A spot the submitter hosted at before ("Use my last spot"): approved, the show goes there.
+  reuseVenueId        String?
+  /// Pop-ups and house shows: the host checklist (music ends by 11 PM or the neighbours know,
+  /// no selling alcohol without a permit, the space fits the people safely).
+  confirmedHouseRules Boolean   @default(false)
   phone               String?
   website             String?
   instagram           String?

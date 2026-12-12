@@ -4,10 +4,11 @@ import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
 import {
+  MY_HOST_SPOTS_QUERY,
   MY_SUBMISSIONS_QUERY,
   PLACE_AT_QUERY,
   PLACE_SEARCH_QUERY,
@@ -27,6 +28,8 @@ import {
   type VenueSubmissionInput,
 } from "@/lib/venue-forms";
 import { AddressField } from "./AddressField";
+import { isOneOff } from "@/lib/one-offs";
+import { emptyShowForm, OneOffShowFields, SHOW_FIELD_IDS, type ShowForm } from "./OneOffShowFields";
 import {
   cardStyle,
   Checkbox,
@@ -57,8 +60,9 @@ type Form = {
   address: string;
   latitude: number | null;
   longitude: number | null;
-  eventDate: string;
-  capacity: string;
+  show: ShowForm;
+  /** A spot the host ran a show at before, picked from "Use my last spot". */
+  reuseVenueId: string | null;
   phone: string;
   website: string;
   instagram: string;
@@ -67,6 +71,7 @@ type Form = {
   confirmAccurate: boolean;
   confirmAdult: boolean;
   confirmPermission: boolean;
+  confirmHouseRules: boolean;
 };
 
 const emptyForm = (): Form => ({
@@ -76,8 +81,8 @@ const emptyForm = (): Form => ({
   address: "",
   latitude: null,
   longitude: null,
-  eventDate: "",
-  capacity: "",
+  show: emptyShowForm(),
+  reuseVenueId: null,
   phone: "",
   website: "",
   instagram: "",
@@ -86,14 +91,45 @@ const emptyForm = (): Form => ({
   confirmAccurate: false,
   confirmAdult: false,
   confirmPermission: false,
+  confirmHouseRules: false,
 });
 
-const toInput = (form: Form): VenueSubmissionInput => ({
-  ...form,
-  eventDate: hasEventDate(form.venueType) ? form.eventDate || null : null,
-  capacity:
-    hasEventDate(form.venueType) && form.capacity.trim() ? Number(form.capacity.trim()) : null,
-});
+const toInput = ({ show, reuseVenueId, ...form }: Form): VenueSubmissionInput => {
+  if (!hasEventDate(form.venueType)) {
+    return { ...form, eventDate: null, capacity: null };
+  }
+  const days = Object.entries(show.lineup).filter(([, bands]) => bands.trim());
+  return {
+    ...form,
+    eventDate: show.eventDate || null,
+    endDate: show.endDate || null,
+    capacity: show.capacity.trim() ? Number(show.capacity.trim()) : null,
+    startTime: show.startTime || null,
+    endTime: show.endTime || null,
+    genre: show.genre || null,
+    admission: show.admission || null,
+    cover: show.admission === "COVER" && show.cover.trim() ? Number(show.cover) : null,
+    ageLimit: show.ageLimit || null,
+    lineup: days.map(([day, bands]) => ({ day, bands })),
+    rainPlan: form.venueType === "popup" ? show.rainPlan || null : null,
+    rainNote: form.venueType === "popup" ? show.rainNote || null : null,
+    access: Object.values(show.access).some(Boolean) ? show.access : null,
+    reuseVenueId,
+  };
+};
+
+/** The half-filled form is kept on this device, so leaving the page doesn't lose it. */
+const DRAFT_KEY = "bardfinder:add-venue-draft";
+
+function loadDraft(): Form | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as Partial<Form> | null;
+    if (!saved || typeof saved !== "object" || !saved.venueType) return null;
+    return { ...emptyForm(), ...saved, show: { ...emptyShowForm(), ...saved.show } };
+  } catch {
+    return null;
+  }
+}
 
 const typeOf = (value: string) => ADD_VENUE_TYPES.find((t) => t.value === value);
 
@@ -104,8 +140,7 @@ const FIELD_IDS: Record<string, string> = {
   address: "venue-address",
   latitude: "venue-pin",
   longitude: "venue-pin",
-  eventDate: "venue-date",
-  capacity: "venue-capacity",
+  ...SHOW_FIELD_IDS,
   phone: "venue-phone",
   website: "venue-website",
   instagram: "venue-instagram",
@@ -146,6 +181,36 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
   const client = useApolloClient();
   const pinAsk = useRef(0);
   const { data: mine } = useQuery(MY_SUBMISSIONS_QUERY);
+  const { data: spots } = useQuery(MY_HOST_SPOTS_QUERY);
+  const [draftFound, setDraftFound] = useState(false);
+
+  // Pick up where they left off (once, after the page loads on this device).
+  // (After the first paint: the server can't see this device's draft.)
+  useEffect(() => {
+    const draft = loadDraft();
+    if (!draft) return;
+    const restore = window.setTimeout(() => {
+      setForm(draft);
+      setDraftFound(true);
+      setStep(1);
+    });
+    return () => window.clearTimeout(restore);
+  }, []);
+  // Keep the draft as they type; it's cleared once it's sent.
+  useEffect(() => {
+    if (step === 3 || !form.venueType) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+    } catch {
+      // Private mode or full: the form still works, it just isn't kept.
+    }
+  }, [form, step]);
+  const startOver = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setForm(emptyForm());
+    setDraftFound(false);
+    go(0);
+  };
   const [submitVenue, { loading }] = useMutation(SUBMIT_VENUE, {
     refetchQueries: [MY_SUBMISSIONS_QUERY],
   });
@@ -158,9 +223,15 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
     form.latitude !== null && form.longitude !== null ? [form.latitude, form.longitude] : null;
 
   const canProceed = form.name.trim().length > 0 && form.description.trim().length > 0;
+  const oneOff = isOneOff(form.venueType);
+  const setShow = (patch: Partial<ShowForm>) =>
+    setForm((f) => ({ ...f, show: { ...f.show, ...patch } }));
   const canSubmit =
     form.confirmAccurate &&
-    (!secure || (form.confirmAdult && form.confirmPermission && form.socialLink.trim().length > 0));
+    (!secure ||
+      (form.confirmAdult && form.confirmPermission && form.socialLink.trim().length > 0)) &&
+    (!oneOff || form.confirmHouseRules);
+  const mySpots = (spots?.myHostSpots ?? []).filter((v) => v.venueType === form.venueType);
 
   const go = (next: number) => {
     setError(null);
@@ -196,7 +267,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
 
   /** A pin placed on the map or by GPS: the address follows it. */
   const placePin = (latitude: number, longitude: number) => {
-    setForm((f) => ({ ...f, latitude, longitude }));
+    setForm((f) => ({ ...f, latitude, longitude, reuseVenueId: null }));
     setFieldProblem(null);
     const ask = ++pinAsk.current;
     void client
@@ -219,6 +290,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
       address: place.label,
       latitude: place.latitude,
       longitude: place.longitude,
+      reuseVenueId: null,
     }));
     setAddressFrom("picked");
     setPinNote(null);
@@ -304,6 +376,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
     setFieldProblem(null);
     try {
       await submitVenue({ variables: { input: toInput(form) } });
+      localStorage.removeItem(DRAFT_KEY);
       soundBuy();
       go(3);
     } catch (err) {
@@ -517,6 +590,26 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
         {/* Step 2: Details */}
         {step === 1 && (
           <div>
+            {draftFound && (
+              <p style={{ color: "#5d5163", fontSize: "12px", margin: "0 0 12px" }}>
+                ✏️ Picked up where you left off.{" "}
+                <button
+                  type="button"
+                  onClick={startOver}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: "#241c2b",
+                    fontWeight: 700,
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                  }}
+                >
+                  Start over
+                </button>
+              </p>
+            )}
             {secure && (
               <div
                 style={{
@@ -621,6 +714,42 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     onPick={pickPlace}
                   />
                 </Field>
+                {oneOff && mySpots.length > 0 && (
+                  <div style={{ margin: "-6px 0 14px", display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {mySpots.slice(0, 3).map((spot) => (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        aria-pressed={form.reuseVenueId === spot.id}
+                        onClick={() => {
+                          pinAsk.current++;
+                          setForm((f) => ({
+                            ...f,
+                            address: spot.address ?? f.address,
+                            latitude: spot.latitude,
+                            longitude: spot.longitude,
+                            reuseVenueId: spot.id,
+                          }));
+                          setAddressFrom("picked");
+                          setPinNote("Same spot as your last show.");
+                          setFieldProblem(null);
+                        }}
+                        style={{
+                          padding: "6px 10px",
+                          borderRadius: 999,
+                          border: "2px solid #241c2b",
+                          background: form.reuseVenueId === spot.id ? "#9cc6e6" : "#fbf4e3",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          color: "#241c2b",
+                          cursor: "pointer",
+                        }}
+                      >
+                        ↺ Use my last spot: {spot.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div id="venue-pin" tabIndex={-1}>
                   <span style={labelStyle}>LOCATION ON THE MAP *</span>
@@ -659,31 +788,13 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                   </p>
                 </div>
 
-                {hasEventDate(form.venueType) && (
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <Field id="venue-date" label="EVENT DATE *" error={problemAt("eventDate")}>
-                      <input
-                        id="venue-date"
-                        type="date"
-                        aria-invalid={!!problemAt("eventDate") || undefined}
-                        style={inputStyle}
-                        value={form.eventDate}
-                        onChange={(e) => set("eventDate", e.target.value)}
-                      />
-                    </Field>
-                    <Field id="venue-capacity" label="MAX CAPACITY" error={problemAt("capacity")}>
-                      <input
-                        id="venue-capacity"
-                        type="number"
-                        min={1}
-                        inputMode="numeric"
-                        style={inputStyle}
-                        value={form.capacity}
-                        onChange={(e) => set("capacity", e.target.value)}
-                        placeholder="e.g. 50"
-                      />
-                    </Field>
-                  </div>
+                {oneOff && (
+                  <OneOffShowFields
+                    type={form.venueType}
+                    show={form.show}
+                    onChange={setShow}
+                    problemAt={problemAt}
+                  />
                 )}
 
                 <Field id="venue-phone" label="PHONE (optional)" error={problemAt("phone")}>
@@ -819,6 +930,14 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                       }
                     />
                   </>
+                )}
+                {oneOff && (
+                  <Checkbox
+                    checked={form.confirmHouseRules}
+                    onChange={(v) => set("confirmHouseRules", v)}
+                    label="Host checklist: I'll keep it safe and legal"
+                    sublabel="Music winds down by 11 PM (or the neighbours know). No selling alcohol without a permit. No more people than the space safely fits."
+                  />
                 )}
               </div>
             </div>

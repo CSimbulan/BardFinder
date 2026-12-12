@@ -10,6 +10,7 @@ import { addLocationSchema } from "./location";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
 import { addPlacesSchema } from "./places";
+import { addOneOffSchema } from "./one-offs";
 import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
 import { addSupportSchema } from "./support";
@@ -162,7 +163,7 @@ export function buildSchema() {
   const playerTypes = addPlayerSchema(builder);
   const eventTypes = addEventSchema(builder);
   addPointsSchema(builder);
-  addVenueSchema(builder);
+  addVenueSchema(builder, addOneOffSchema(builder));
   const socialTypes = addSocialSchema(builder, playerTypes);
   const inboxTypes = addInboxSchema(builder, socialTypes);
   addSupportSchema(builder, socialTypes, inboxTypes);

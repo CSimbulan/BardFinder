@@ -64,6 +64,30 @@ export function parseLinks(value: Prisma.JsonValue): ArtistLinks {
 }
 
 /** Adds events and RSVPs to the schema being built. */
+/** Tells people going and the bands playing, by inbox and email. */
+export async function tellAudience(
+  event: Event,
+  userId: string,
+  kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "EVENT_ON_HOLD",
+  title: string,
+  body: string,
+) {
+  const ids = await showAudience(db(), event.id, userId);
+  await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
+  if (kind !== "EVENT_ON_HOLD") {
+    // Followers of its bands who were told about it: in their Inbox only, not by email.
+    const followers = (await announcedFollowerIds(db(), event.id)).filter(
+      (id) => id !== userId && !ids.includes(id),
+    );
+    await notify(followers, {
+      kind: "FOLLOWED_BAND",
+      title,
+      body: `A show by a band you follow. ${body}`,
+      link: `/event/${event.id}`,
+    });
+  }
+}
+
 export function addEventSchema(builder: Builder) {
   const EventStatus = builder.enumType("EventStatus", {
     description: "Whether a show is on.",
@@ -341,30 +365,6 @@ export function addEventSchema(builder: Builder) {
     if (event.status === "HIDDEN") throw badInput("An admin took this show down");
     if (event.startsAt < startOfToday()) throw badInput("This show has already happened");
     return event;
-  }
-
-  /** Tells people going and the bands playing, by inbox and email. */
-  async function tellAudience(
-    event: Event,
-    userId: string,
-    kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "EVENT_ON_HOLD",
-    title: string,
-    body: string,
-  ) {
-    const ids = await showAudience(db(), event.id, userId);
-    await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
-    if (kind !== "EVENT_ON_HOLD") {
-      // Followers of its bands who were told about it: in their Inbox only, not by email.
-      const followers = (await announcedFollowerIds(db(), event.id)).filter(
-        (id) => id !== userId && !ids.includes(id),
-      );
-      await notify(followers, {
-        kind: "FOLLOWED_BAND",
-        title,
-        body: `A show by a band you follow. ${body}`,
-        link: `/event/${event.id}`,
-      });
-    }
   }
 
   /**
