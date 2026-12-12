@@ -90,7 +90,9 @@ function Chips({
   value,
   onChange,
   label,
+  small = false,
 }: {
+  small?: boolean;
   id: string;
   options: readonly { value: string; label: string }[];
   value: string;
@@ -103,7 +105,12 @@ function Chips({
       role="radiogroup"
       aria-label={label}
       tabIndex={-1}
-      style={{ display: "flex", flexWrap: "wrap", gap: 8 }}
+      style={{
+        display: "flex",
+        flexWrap: small ? "nowrap" : "wrap",
+        gap: small ? 4 : 8,
+        flexShrink: 0,
+      }}
     >
       {options.map((o) => (
         <button
@@ -112,7 +119,11 @@ function Chips({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(value === o.value ? "" : o.value)}
-          style={chip(value === o.value)}
+          style={
+            small
+              ? { ...chip(value === o.value), padding: "5px 8px", fontSize: "12px" }
+              : chip(value === o.value)
+          }
         >
           {o.label}
         </button>
@@ -396,6 +407,7 @@ export function OneOffShowFields({
               id={`venue-access-${item.key}`}
               label={item.label}
               options={ACCESS_ANSWERS}
+              small
               value={show.access[item.key] ?? ""}
               onChange={(answer) => onChange({ access: { ...show.access, [item.key]: answer } })}
             />
