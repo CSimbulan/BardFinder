@@ -1,5 +1,6 @@
 "use client";
 
+import { BandHeader, headerSticker } from "@/client/components/BandHeader";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -146,44 +147,17 @@ export function FriendsScreen() {
     <div className="page-enter" style={{ padding: "0 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
       {toast}
       {/* HFriends header: mint band, big title, how many are out tonight, and + to add */}
-      <header
-        style={{
-          position: "relative",
-          height: 96,
-          margin: "0 calc(50% - 50vw) 18px",
-          background: "#a6d9b9",
-          borderBottom: "2.5px solid #241c2b",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          Friends
-        </h1>
-        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-          {outTonight.length} OUT TONIGHT
-        </span>
-        <a
-          href="#add-friend"
-          aria-label="Add a friend"
-          className="h-stk"
-          style={{
-            position: "absolute",
-            right: 14,
-            top: 20,
-            width: 52,
-            height: 52,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#241c2b",
-          }}
-        >
-          <UserPlus size={24} strokeWidth={2.4} aria-hidden />
-        </a>
-      </header>
+      <BandHeader
+        title="Friends"
+        subtitle={`${outTonight.length} out tonight`}
+        background="#a6d9b9"
+        bleed
+        right={
+          <a href="#add-friend" aria-label="Add a friend" className="h-stk" style={headerSticker}>
+            <UserPlus size={24} strokeWidth={2.4} aria-hidden />
+          </a>
+        }
+      />
 
       {outTonight.length > 0 && (
         <section style={{ marginBottom: 22 }}>

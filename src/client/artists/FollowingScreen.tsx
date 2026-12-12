@@ -1,5 +1,6 @@
 "use client";
 
+import { BandHeader } from "@/client/components/BandHeader";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Music } from "lucide-react";
 import Link from "next/link";
@@ -34,25 +35,13 @@ export function FollowingScreen() {
   return (
     <div style={{ padding: "0 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
       {toast}
-      <header
-        style={{
-          height: 96,
-          margin: "0 calc(50% - 50vw) 18px",
-          background: "#d9cff2",
-          borderBottom: "2.5px solid #241c2b",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          Following
-        </h1>
-        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-          {bands.length} {bands.length === 1 ? "BAND" : "BANDS"}
-        </span>
-      </header>
+      <BandHeader
+        title="Following"
+        subtitle={`${bands.length} ${bands.length === 1 ? "band" : "bands"}`}
+        background="#d9cff2"
+        bleed
+        back={{ label: "Back to Shows", href: "/discover" }}
+      />
 
       {loading && !data && <p style={{ color: "#5d5163", fontWeight: 700 }}>Loading…</p>}
 

@@ -1,10 +1,9 @@
 "use client";
 
+import { BandHeader, headerSticker } from "@/client/components/BandHeader";
 import { useQuery } from "@apollo/client/react";
-import { ArrowLeft, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import type { CSSProperties } from "react";
 import { STAT_SHEET_QUERY } from "@/client/operations";
 import { genreLabel } from "@/lib/character";
 import { genreColor } from "@/lib/events";
@@ -15,7 +14,6 @@ import { genreColor } from "@/lib/events";
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 export function StatSheetScreen() {
-  const router = useRouter();
   const { data, loading } = useQuery(STAT_SHEET_QUERY, { fetchPolicy: "cache-and-network" });
   const s = data?.me?.profile?.stats;
   const since = s?.since
@@ -43,42 +41,22 @@ export function StatSheetScreen() {
       className="page-enter"
       style={{ minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }}
     >
-      <header
-        style={{
-          position: "relative",
-          height: 96,
-          background: "#f2d184",
-          borderBottom: "2.5px solid #241c2b",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <button
-          type="button"
-          aria-label="Back to My Bard"
-          onClick={() => router.push("/profile")}
-          className="h-stk"
-          style={{ ...STICKER, left: 76 }}
-        >
-          <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
-        </button>
-        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          Stat Sheet
-        </h1>
-        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-          {loading && !s ? " " : since}
-        </span>
-        <Link
-          href="/achievements"
-          aria-label="Trophy Room"
-          className="h-stk"
-          style={{ ...STICKER, right: 14 }}
-        >
-          <Trophy size={24} strokeWidth={2.4} aria-hidden />
-        </Link>
-      </header>
+      <BandHeader
+        title="Stat Sheet"
+        subtitle={loading && !s ? " " : since}
+        background="#f2d184"
+        back={{ label: "Back to My Bard", href: "/profile" }}
+        right={
+          <Link
+            href="/achievements"
+            aria-label="Trophy Room"
+            className="h-stk"
+            style={headerSticker}
+          >
+            <Trophy size={24} strokeWidth={2.4} aria-hidden />
+          </Link>
+        }
+      />
 
       <div style={{ maxWidth: 520, margin: "0 auto", padding: "16px 16px 0" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
@@ -237,18 +215,6 @@ export function StatSheetScreen() {
     </div>
   );
 }
-
-const STICKER: CSSProperties = {
-  position: "absolute",
-  top: 20,
-  width: 52,
-  height: 52,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  color: "#241c2b",
-  cursor: "pointer",
-};
 
 function Cassette() {
   return (

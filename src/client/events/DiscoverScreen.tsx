@@ -1,5 +1,6 @@
 "use client";
 
+import { BandHeader } from "@/client/components/BandHeader";
 import { useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
 import { Check, ChevronRight, Heart, Mic, Music, Plus, Search, Ticket, X } from "lucide-react";
@@ -126,30 +127,18 @@ export function DiscoverScreen({
       {refreshing && <RefreshingIndicator />}
 
       {/* HList header: the day in big type on the sky band, points on the right */}
-      <header
-        style={{
-          position: "relative",
-          height: 96,
-          background: "#a9c8e2",
-          borderBottom: "2.5px solid #241c2b",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          {view === "mine" ? "My Shows" : isSearching ? "Results" : "Tonight"}
-        </h1>
-        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-          {loading
+      <BandHeader
+        title={view === "mine" ? "My Shows" : isSearching ? "Results" : "Tonight"}
+        subtitle={
+          loading
             ? " "
             : isSearching
-              ? `${filtered.length} SHOW${filtered.length !== 1 ? "S" : ""} FOUND`
-              : `${dayLine} · ${playingNow.length} LIVE NOW`}
-        </span>
-        <StoreLink points={points} style={{ position: "absolute", right: 14, top: 20 }} />
-      </header>
+              ? `${filtered.length} show${filtered.length !== 1 ? "s" : ""} found`
+              : `${dayLine} · ${playingNow.length} live now`
+        }
+        background="#a9c8e2"
+        right={<StoreLink points={points} />}
+      />
 
       <ViewToggle view={view} onPick={pick} />
 

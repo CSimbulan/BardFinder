@@ -1,5 +1,6 @@
 "use client";
 
+import { BandHeader } from "@/client/components/BandHeader";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
 import {
@@ -108,25 +109,12 @@ function Profile({
   return (
     <div className="page-enter" style={{ paddingBottom: "7rem", maxWidth: 700, margin: "0 auto" }}>
       {toast}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "14px 14px 4px",
-          background: "#fbf4e3",
-        }}
-      >
-        {/* The menu button sits here (fixed, from AppShell). */}
-        <span aria-hidden style={{ width: 52, height: 52, flexShrink: 0 }} />
-        <span
-          className="h-lbl"
-          style={{ flex: 1, textAlign: "center", color: "#241c2b", letterSpacing: "0.2em" }}
-        >
-          My bard
-        </span>
-        <StoreLink points={profile.points} />
-      </div>
+      <BandHeader
+        title="My Bard"
+        subtitle={`Level ${profile.level}`}
+        background="#eea6bd"
+        right={<StoreLink points={profile.points} />}
+      />
 
       <div className={emote ? `bf-emote-${emote}` : undefined}>
         <CityAvatar look={profile.character} gear={gear} size={130} fps={0} bleed />

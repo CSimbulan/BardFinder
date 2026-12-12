@@ -442,12 +442,7 @@ function RightDrawer({
         </div>
 
         <div style={{ padding: "8px 12px 16px" }}>
-          <Link
-            href="/bag"
-            onClick={onClose}
-            className="h-btn"
-            style={{ width: "100%" }}
-          >
+          <Link href="/bag" onClick={onClose} className="h-btn" style={{ width: "100%" }}>
             <Pencil size={17} strokeWidth={2.4} aria-hidden /> Edit Character
           </Link>
         </div>
