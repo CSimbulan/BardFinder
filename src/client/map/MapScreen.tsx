@@ -371,6 +371,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           now={now}
           onStop={() => void stopSharing()}
           stopping={stopping}
+          top={top + 92}
         />
       )}
 
