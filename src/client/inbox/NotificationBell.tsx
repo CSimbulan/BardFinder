@@ -57,7 +57,7 @@ function catchUp(id: string, owned: readonly string[], level: number): Saved {
     notes.unshift({
       key: `gear:${item}`,
       text: `New gear: ${name}`,
-      href: "/profile?tab=bag",
+      href: "/bag",
       at: now,
     });
   }

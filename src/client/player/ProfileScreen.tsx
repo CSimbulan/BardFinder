@@ -14,8 +14,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { EditCharacterScreen } from "./EditCharacterScreen";
+import { useRef, useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { CityAvatar } from "@/client/avatar/CityAvatar";
 import { gearFor } from "@/client/avatar/draw";
@@ -73,14 +72,6 @@ function Profile({
   const [form, setForm] = useState({ name: "", genres: [] as string[] });
   const [tab, setTab] = useState<ProfileTab>(startTab);
   const tabsRef = useRef<HTMLDivElement>(null);
-  const openBag = () => {
-    setTab("bag");
-    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  // Opened at the Bag (from /edit-character or a "new gear" note): scroll down to it.
-  useEffect(() => {
-    if (startTab === "bag") tabsRef.current?.scrollIntoView({ block: "start" });
-  }, [startTab]);
   const { show, toast } = useToast(3000);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE);
 
@@ -250,14 +241,13 @@ function Profile({
             </Link>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              onClick={openBag}
+            <Link
+              href="/bag"
               className="h-btn"
               style={{ flex: 1, minHeight: 42, fontSize: 12, whiteSpace: "nowrap", gap: 6 }}
             >
-              <Shirt size={16} strokeWidth={2.4} aria-hidden /> Change outfit
-            </button>
+              <Shirt size={16} strokeWidth={2.4} aria-hidden /> Bag
+            </Link>
             <Link
               href="/stats"
               className="h-btn h-btn--cream"
@@ -353,7 +343,6 @@ function Profile({
           {(
             [
               ["info", "Genres"],
-              ["bag", "Bag"],
               ["trophies", "Trophies"],
             ] as const
           ).map(([t, label]) => (
@@ -444,8 +433,6 @@ function Profile({
           </div>
         )}
 
-        {tab === "bag" && <EditCharacterScreen embedded />}
-
         {tab === "trophies" && (
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
@@ -531,4 +518,4 @@ const cardHeading: CSSProperties = {
   fontSize: "0.95rem",
 };
 
-export type ProfileTab = "info" | "bag" | "trophies";
+export type ProfileTab = "info" | "trophies";
