@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { ageText, isOneOff, rainText } from "@/lib/one-offs";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -404,7 +405,32 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 {(s.eventDate || s.capacity) && (
                   <p style={small}>
                     {s.eventDate ? `📅 ${dayText(s.eventDate)}` : ""}
+                    {s.endDate ? ` to ${dayText(s.endDate)}` : ""}
+                    {s.startTime ? ` · ${s.startTime}–${s.endTime ?? "?"}` : ""}
                     {s.capacity ? ` · 👥 up to ${s.capacity}` : ""}
+                  </p>
+                )}
+                {s.admission && (
+                  <p style={small}>
+                    {[
+                      s.genre,
+                      s.admission === "COVER"
+                        ? `${((s.coverCents ?? 0) / 100).toFixed(2)} cover`
+                        : s.admission === "PWYC"
+                          ? "Pay what you can"
+                          : "Free",
+                      ageText(s.ageLimit),
+                      rainText(s.rainPlan),
+                      s.confirmedHouseRules ? "✓ host checklist" : "✗ host checklist",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+                {s.lineup.length > 0 && (
+                  <p style={small}>
+                    🎸{" "}
+                    {s.lineup.map((d) => `${d.day}: ${d.bands.replace(/\n/g, ", ")}`).join(" | ")}
                   </p>
                 )}
                 {[s.phone, s.website, s.instagram, s.facebook].some(Boolean) && (
@@ -450,24 +476,30 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                     {s.confirmedPermission ? " · permission to host ✓" : ""}
                   </p>
                 </div>
-                <label
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    color: "#241c2b",
-                    fontSize: "12px",
-                    margin: "0 0 10px",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={makeManager[s.id] ?? false}
-                    onChange={(e) => setMakeManager((m) => ({ ...m, [s.id]: e.target.checked }))}
-                    style={{ width: 16, height: 16, accentColor: "#9cc6e6" }}
-                  />
-                  Make {s.submitterName ?? "the submitter"} the venue&apos;s manager
-                </label>
+                {isOneOff(s.venueType) ? (
+                  <p style={{ ...small, margin: "0 0 10px" }}>
+                    Approved, {s.submitterName ?? "the submitter"} runs it and each day goes live.
+                  </p>
+                ) : (
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      color: "#241c2b",
+                      fontSize: "12px",
+                      margin: "0 0 10px",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={makeManager[s.id] ?? false}
+                      onChange={(e) => setMakeManager((m) => ({ ...m, [s.id]: e.target.checked }))}
+                      style={{ width: 16, height: 16, accentColor: "#9cc6e6" }}
+                    />
+                    Make {s.submitterName ?? "the submitter"} the venue&apos;s manager
+                  </label>
+                )}
                 <div style={{ display: "flex", gap: 8 }}>
                   <button
                     type="button"

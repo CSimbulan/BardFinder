@@ -122,6 +122,34 @@ const houseForm = (changes: Record<string, unknown> = {}) =>
     socialLink: "https://instagram.com/p/abc123",
     confirmAdult: true,
     confirmPermission: true,
+    startTime: "20:00",
+    endTime: "23:30",
+    genre: "indie",
+    admission: "PWYC",
+    ageLimit: "ALL_AGES",
+    confirmHouseRules: true,
+    ...changes,
+  });
+
+const popupForm = (changes: Record<string, unknown> = {}) =>
+  houseForm({
+    venueType: "popup",
+    name: "Bellwoods Weekender",
+    address: "Trinity Bellwoods Park",
+    latitude: 43.6473,
+    longitude: -79.4134,
+    eventDate: tomorrow(),
+    endDate: addDays(tomorrow(), 2),
+    admission: "COVER",
+    cover: 10,
+    ageLimit: "AGE_19",
+    rainPlan: "INDOORS",
+    rainNote: "The Garrison",
+    lineup: [
+      { day: tomorrow(), bands: "The Rainbirds\nMoss Hollow" },
+      { day: addDays(tomorrow(), 1), bands: "Night Ferry" },
+    ],
+    access: { stepFree: "yes", washroom: "unsure", note: "Portable toilets by the gate" },
     ...changes,
   });
 
@@ -171,7 +199,17 @@ describe("Add Venue", () => {
       admin,
     );
     const venue = await db().venue.findUniqueOrThrow({ where: { id: r.venueId } });
-    expect([venue.latitude, venue.longitude, venue.ownerId]).toEqual([43.65, -79.42, null]);
+    // The host runs it, whether or not the admin said so.
+    expect([venue.latitude, venue.longitude, venue.ownerId]).toEqual([43.65, -79.42, ann]);
+    const show = await db().event.findFirstOrThrow({ where: { venueId: r.venueId } });
+    expect(show).toMatchObject({
+      status: "ACTIVE",
+      createdById: ann,
+      pwyc: true,
+      priceMinCents: null,
+      ageLimit: "ALL_AGES",
+      seriesId: null,
+    });
 
     const { submitVenue: bar } = await ok(SUBMIT, { input: barForm({ name: "Fake Bar" }) }, ann);
     await ok(REVIEW_SUBMISSION, { id: bar.id, approve: false, note: "Couldn't find it" }, admin);
@@ -194,6 +232,11 @@ describe("Add Venue", () => {
     expect(await problem(houseForm({ socialLink: "" }))).toMatch(/social media/);
     expect(await problem(houseForm({ confirmAdult: false }))).toMatch(/Confirm each/);
     expect(await problem(houseForm({ eventDate: "" }))).toBe("Pick the event date");
+    expect(await problem(houseForm({ confirmHouseRules: false }))).toMatch(/host checklist/);
+    expect(await problem(houseForm({ genre: "" }))).toBe("Pick a genre");
+    expect(await problem(popupForm({ cover: null }))).toBe("Enter the cover charge");
+    expect(await problem(popupForm({ rainNote: "" }))).toBe("Say where it moves indoors");
+    expect(await problem(popupForm({ endDate: addDays(tomorrow(), 9) }))).toMatch(/at most 7 days/);
     expect(await problem(barForm({ venueType: "castle" }))).toMatch(/kind of space/);
 
     for (let i = 0; i < 3; i++) await ok(SUBMIT, { input: barForm({ name: `Bar ${i}` }) }, ann);
@@ -201,6 +244,218 @@ describe("Add Venue", () => {
 
     await db().user.update({ where: { id: ann }, data: { emailVerifiedAt: null } });
     expect(await problem(barForm())).toMatch(/Confirm your email/);
+  });
+});
+
+describe("pop-ups and house shows", () => {
+  const SHOW = `query ($id: ID!) {
+    event(id: $id) {
+      title description pwyc priceMinCents ageLimit capacity rainPlan rainNote rainPlanOn status
+      oneOff access { stepFree washroom note } seriesDays { eventId day cancelled } isGoing canEdit
+    }
+  }`;
+
+  it("go live as one show per day, run by the host, and come off the map once they're over", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const { submitVenue: s } = await ok(SUBMIT, { input: popupForm() }, ann);
+    const { reviewVenueSubmission: r } = await ok(
+      REVIEW_SUBMISSION,
+      { id: s.id, approve: true },
+      admin,
+    );
+    const days = await db().event.findMany({
+      where: { venueId: r.venueId },
+      orderBy: { startsAt: "asc" },
+    });
+    expect(days).toHaveLength(3);
+    expect(new Set(days.map((d) => d.seriesId))).toEqual(new Set([s.id]));
+
+    const { event } = await ok(SHOW, { id: days[0]!.id }, ann);
+    expect(event).toMatchObject({
+      title: "Bellwoods Weekender",
+      priceMinCents: 1000,
+      pwyc: false,
+      ageLimit: "AGE_19",
+      capacity: 40,
+      rainPlan: "INDOORS",
+      rainNote: "The Garrison",
+      rainPlanOn: false,
+      oneOff: true,
+      canEdit: true,
+      access: { stepFree: "yes", washroom: "unsure", note: "Portable toilets by the gate" },
+    });
+    expect(event.description).toMatch(/Playing: The Rainbirds, Moss Hollow/);
+    expect(event.seriesDays.map((d: { day: string }) => d.day)).toEqual([
+      tomorrow(),
+      addDays(tomorrow(), 1),
+      addDays(tomorrow(), 2),
+    ]);
+    const third = await ok(SHOW, { id: days[2]!.id }, ann);
+    expect(third.event.description).not.toMatch(/Playing/);
+
+    // Told, with a link to the first day.
+    const note = await db().notification.findFirstOrThrow({
+      where: { userId: ann, kind: "VENUE_REVIEW" },
+    });
+    expect(note.link).toBe(`/event/${days[0]!.id}`);
+
+    // Going to every day at once.
+    const bo = await newUser("bo");
+    await ok(
+      `mutation ($id: ID!) { setRsvpAllDays(eventId: $id, going: true) }`,
+      { id: days[1]!.id },
+      bo,
+    );
+    expect(await db().rsvp.count({ where: { userId: bo } })).toBe(3);
+
+    // On the map while it's coming up; off once the last day is over.
+    const { listMapVenues } = await import("../src/server/venues/queries");
+    expect((await listMapVenues(db())).some((v) => v.id === r.venueId)).toBe(true);
+    await db().event.updateMany({
+      where: { venueId: r.venueId },
+      data: { startsAt: new Date(Date.now() - 3 * 86_400_000) },
+    });
+    expect((await listMapVenues(db())).some((v) => v.id === r.venueId)).toBe(false);
+    expect(await db().venue.count({ where: { id: r.venueId } })).toBe(1);
+  });
+
+  it("lets the host switch the rain plan on, which tells everyone going", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const bo = await newUser("bo");
+    const { submitVenue: s } = await ok(SUBMIT, { input: popupForm({ endDate: null }) }, ann);
+    const { reviewVenueSubmission: r } = await ok(
+      REVIEW_SUBMISSION,
+      { id: s.id, approve: true },
+      admin,
+    );
+    const show = await db().event.findFirstOrThrow({ where: { venueId: r.venueId } });
+    await db().rsvp.create({ data: { userId: bo, eventId: show.id } });
+    const RAIN = `mutation ($id: ID!) { switchRainPlanOn(eventId: $id) { rainPlanOn status } }`;
+    expect((await refused(RAIN, { id: show.id }, bo)).code).toBe("FORBIDDEN");
+    const { switchRainPlanOn } = await ok(RAIN, { id: show.id }, ann);
+    expect(switchRainPlanOn).toEqual({ rainPlanOn: true, status: "ACTIVE" });
+    const told = await db().notification.findFirstOrThrow({
+      where: { userId: bo, kind: "EVENT_CHANGED" },
+    });
+    expect(told.body).toMatch(/moved indoors: The Garrison/);
+    expect((await refused(RAIN, { id: show.id }, ann)).message).toMatch(/already on/);
+  });
+
+  it("calls the show off when the rain plan is to cancel", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const { submitVenue: s } = await ok(
+      SUBMIT,
+      { input: popupForm({ endDate: null, rainPlan: "CANCELLED", rainNote: null }) },
+      ann,
+    );
+    const { reviewVenueSubmission: r } = await ok(
+      REVIEW_SUBMISSION,
+      { id: s.id, approve: true },
+      admin,
+    );
+    const show = await db().event.findFirstOrThrow({ where: { venueId: r.venueId } });
+    const { switchRainPlanOn } = await ok(
+      `mutation ($id: ID!) { switchRainPlanOn(eventId: $id) { status } }`,
+      { id: show.id },
+      ann,
+    );
+    expect(switchRainPlanOn.status).toBe("CANCELLED");
+  });
+
+  it("limits waiting shows for a host, and reuses their last spot", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const { submitVenue: first } = await ok(SUBMIT, { input: houseForm() }, ann);
+    await ok(SUBMIT, { input: houseForm({ name: "Second" }) }, ann);
+    expect((await refused(SUBMIT, { input: houseForm({ name: "Third" }) }, ann)).message).toMatch(
+      /2 shows waiting/,
+    );
+
+    const { reviewVenueSubmission: r } = await ok(
+      REVIEW_SUBMISSION,
+      { id: first.id, approve: true },
+      admin,
+    );
+    const spots = await ok(`{ myHostSpots { id } }`, {}, ann);
+    expect(spots.myHostSpots).toEqual([{ id: r.venueId }]);
+
+    const { submitVenue: again } = await ok(
+      SUBMIT,
+      { input: houseForm({ name: "Third", reuseVenueId: r.venueId }) },
+      ann,
+    );
+    const { reviewVenueSubmission: r2 } = await ok(
+      REVIEW_SUBMISSION,
+      { id: again.id, approve: true },
+      admin,
+    );
+    expect(r2.venueId).toBeNull();
+    expect(await db().event.count({ where: { venueId: r.venueId } })).toBe(2);
+
+    // Someone else's spot isn't reused.
+    const bo = await newUser("bo");
+    const { submitVenue: other } = await ok(
+      SUBMIT,
+      { input: houseForm({ name: "Bo's", reuseVenueId: r.venueId }) },
+      bo,
+    );
+    const { reviewVenueSubmission: r3 } = await ok(
+      REVIEW_SUBMISSION,
+      { id: other.id, approve: true },
+      admin,
+    );
+    expect(r3.venueId).not.toBe(r.venueId);
+  });
+
+  it("shows a house show's directions only to people going and the host", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const bo = await newUser("bo");
+    const { submitVenue: s } = await ok(
+      SUBMIT,
+      { input: houseForm({ directions: "Side door, down the stairs" }) },
+      ann,
+    );
+    const { reviewVenueSubmission: r } = await ok(
+      REVIEW_SUBMISSION,
+      { id: s.id, approve: true },
+      admin,
+    );
+    const show = await db().event.findFirstOrThrow({ where: { venueId: r.venueId } });
+    const DIRECTIONS = `query ($id: ID!) { event(id: $id) { directions } }`;
+    expect((await ok(DIRECTIONS, { id: show.id }, bo)).event.directions).toBeNull();
+    expect((await ok(DIRECTIONS, { id: show.id }, ann)).event.directions).toBe(
+      "Side door, down the stairs",
+    );
+    await db().rsvp.create({ data: { userId: bo, eventId: show.id } });
+    expect((await ok(DIRECTIONS, { id: show.id }, bo)).event.directions).toBe(
+      "Side door, down the stairs",
+    );
+
+    // Cancelled with a reason: the people going read it.
+    await ok(
+      `mutation ($id: ID!, $reason: String) { cancelEvent(id: $id, reason: $reason) { status } }`,
+      { id: show.id, reason: "Burst pipe in the basement" },
+      ann,
+    );
+    const told = await db().notification.findFirstOrThrow({
+      where: { userId: bo, kind: "EVENT_CANCELLED" },
+    });
+    expect(told.body).toMatch(/Burst pipe in the basement/);
+  });
+
+  it("sends a regular venue's new manager to post their first show", async () => {
+    const ann = await newUser("ann");
+    const admin = await newUser("boss", { admin: true });
+    const { submitVenue: s } = await ok(SUBMIT, { input: barForm() }, ann);
+    await ok(REVIEW_SUBMISSION, { id: s.id, approve: true, makeManager: true }, admin);
+    const note = await db().notification.findFirstOrThrow({
+      where: { userId: ann, kind: "VENUE_REVIEW" },
+    });
+    expect(note.link).toBe(`/create-event?venue=user-${s.id}`);
   });
 });
 

@@ -22,6 +22,7 @@ export function CancelEventDialog({
     update: (cache) => forgetEventLists(cache),
   });
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const done = useRef(false);
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export function CancelEventDialog({
     if (event && !dialog.open) {
       done.current = false;
       setError(null);
+      setReason("");
       dialog.showModal();
     }
     if (!event && dialog.open) dialog.close();
@@ -39,7 +41,7 @@ export function CancelEventDialog({
     if (!event) return;
     setError(null);
     try {
-      await cancelEvent({ variables: { id: event.id } });
+      await cancelEvent({ variables: { id: event.id, reason: reason.trim() || null } });
       done.current = true;
       ref.current?.close();
     } catch (err) {
@@ -71,6 +73,27 @@ export function CancelEventDialog({
           {event?.title} comes off Discover, the map and the calendar. Everyone going and the bands
           playing get a notice in their Inbox and an email. This can&apos;t be undone.
         </p>
+        <label style={{ fontSize: "12px", fontWeight: 700, color: "#241c2b" }}>
+          WHY? (optional, shown in the notice)
+          <input
+            className="bf-input"
+            maxLength={200}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. The headliner is sick"
+            style={{
+              display: "block",
+              width: "100%",
+              marginTop: 4,
+              padding: "9px 12px",
+              borderRadius: "0.75rem",
+              border: "2px solid #241c2b",
+              background: "#fbf4e3",
+              boxSizing: "border-box",
+              fontWeight: 400,
+            }}
+          />
+        </label>
         {error && (
           <p role="alert" style={{ color: "#a83a2a", fontSize: "13px", margin: 0 }}>
             {error}

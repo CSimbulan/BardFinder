@@ -1,3 +1,22 @@
+"""
+What getting in is like, as the host said: each item yes, no or unsure (null: not said).
+"""
+type Access {
+  note: String
+  quiet: String
+  seating: String
+  stepFree: String
+  washroom: String
+}
+
+input AccessInput {
+  note: String
+  quiet: String
+  seating: String
+  stepFree: String
+  washroom: String
+}
+
 """A player's sign-in details. Admins only."""
 type AdminAccount {
   email: String!
@@ -212,6 +231,10 @@ type Equipped {
 
 """A show at a venue."""
 type Event {
+  access: Access
+
+  """ALL_AGES or AGE_19; null when not said."""
+  ageLimit: String
   artistName: String!
 
   """
@@ -228,7 +251,13 @@ type Event {
   Whether the signed-in player can change this show's lineup (its creator, whoever runs the venue, or an admin).
   """
   canManageLineup: Boolean!
+  capacity: Int
   description: String
+
+  """
+  How to find the way in. House shows: only for people going and whoever runs it.
+  """
+  directions: String
   doorsAt: DateTime
   endsAt: DateTime
 
@@ -265,12 +294,30 @@ type Event {
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
 
+  """A pop-up or house show, posted as a show."""
+  oneOff: Boolean!
+
   """The player who made this show (null for imported shows)."""
   organiser: Player
   priceMaxCents: Int
 
   """Cheapest ticket in cents: 0 is free, null is unknown."""
   priceMinCents: Int
+
+  """Pay what you can."""
+  pwyc: Boolean!
+  rainNote: String
+
+  """Outdoor one-offs: RAIN_OR_SHINE, INDOORS, RESCHEDULED or CANCELLED."""
+  rainPlan: String
+
+  """Whether the host switched the rain plan on."""
+  rainPlanOn: Boolean!
+
+  """
+  Every day of a show that runs several, in order (this one included); empty for one night.
+  """
+  seriesDays: [SeriesDay!]!
   source: EventSource!
   startsAt: DateTime!
   status: EventStatus!
@@ -376,6 +423,19 @@ enum ItemSlot {
   PANTS
   SHIRT
   SHOES
+}
+
+"""Who's playing one day of a one-off show, as the host typed it."""
+type LineupDay {
+  bands: String!
+  day: String!
+}
+
+input LineupDayInput {
+  bands: String!
+
+  """YYYY-MM-DD"""
+  day: String!
 }
 
 """A band on a show's lineup, or invited, or asking to be."""
@@ -506,9 +566,14 @@ type Mutation {
   buyItem(itemId: ID!): Me!
 
   """
-  Call off a show you run. People going see it's cancelled, and they and the bands are told.
+  Call off a show you run. People going see it's cancelled, and they and the bands are told (with the reason, if given).
   """
-  cancelEvent(id: ID!): Event!
+  cancelEvent(
+    id: ID!
+
+    """Why, in a few words; shown in the notice."""
+    reason: String
+  ): Event!
 
   """Take back a request the signed-in player sent."""
   cancelFriendRequest(id: ID!): Boolean!
@@ -739,6 +804,11 @@ type Mutation {
   setRsvp(eventId: ID!, going: Boolean!): Event!
 
   """
+  Going to every day of a show that runs several (or none of them). Days already over are left as they are.
+  """
+  setRsvpAllDays(eventId: ID!, going: Boolean!): Boolean!
+
+  """
   Start sharing your location for 15, 30 or 60 minutes, or stop. Stopping deletes where you were straight away.
   """
   setShareLocation(
@@ -766,6 +836,11 @@ type Mutation {
   Ask to add a venue (an admin reviews it). Needs a confirmed email; at most 3 a day.
   """
   submitVenue(input: VenueSubmissionInput!): VenueSubmission!
+
+  """
+  The host says it's raining: the rain plan is on, and everyone going is told. A plan of CANCELLED calls the show off.
+  """
+  switchRainPlanOn(eventId: ID!): Event!
 
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
@@ -1052,6 +1127,11 @@ type Query {
   myCreatedEvents: [Event!]!
 
   """
+  Pop-up and house-show spots the signed-in player ran, newest first, for "Use my last spot".
+  """
+  myHostSpots: [Venue!]!
+
+  """
   Shows inviting the signed-in player's band to play, waiting for an answer.
   """
   myLineupInvites: [LineupSlot!]!
@@ -1201,6 +1281,16 @@ type SearchSuggestions {
 
   """The venues with the most shows this week."""
   venues: [Venue!]!
+}
+
+"""One day of a show that runs several."""
+type SeriesDay {
+  cancelled: Boolean!
+
+  """YYYY-MM-DD, Toronto"""
+  day: String!
+  eventId: ID!
+  startsAt: DateTime!
 }
 
 """Where a friend who shares their location with you is."""
@@ -1472,25 +1562,40 @@ type VenueRemoval {
 
 """A venue a player asked to add. Seen by them and by admins."""
 type VenueSubmission {
+  access: Access
   address: String!
+  admission: String
+  ageLimit: String
   capacity: Int
   confirmedAdult: Boolean!
   confirmedAt: DateTime!
+  confirmedHouseRules: Boolean!
   confirmedPermission: Boolean!
+  coverCents: Int
   createdAt: DateTime!
   description: String!
+  directions: String
+
+  """YYYY-MM-DD: the last day of a show that runs several."""
+  endDate: String
+  endTime: String
 
   """YYYY-MM-DD"""
   eventDate: String
   facebook: String
+  genre: String
   id: ID!
   instagram: String
   latitude: Float!
+  lineup: [LineupDay!]!
   longitude: Float!
   name: String!
   phone: String
+  rainNote: String
+  rainPlan: String
   reviewNote: String
   socialLink: String
+  startTime: String
   status: ReviewStatus!
 
   """The submitter's player name."""
@@ -1502,20 +1607,44 @@ type VenueSubmission {
 
 """Add Venue's form. Dates are Toronto's (YYYY-MM-DD)."""
 input VenueSubmissionInput {
+  access: AccessInput
   address: String!
+
+  """FREE, PWYC or COVER"""
+  admission: String
+
+  """ALL_AGES or AGE_19"""
+  ageLimit: String
   capacity: Int
   confirmAccurate: Boolean!
   confirmAdult: Boolean!
+  confirmHouseRules: Boolean
   confirmPermission: Boolean!
+
+  """Dollars, for a cover charge."""
+  cover: Float
   description: String!
+
+  """How to find the way in."""
+  directions: String
+  endDate: String
+  endTime: String
   eventDate: String
   facebook: String
+  genre: String
   instagram: String
   latitude: Float
+  lineup: [LineupDayInput!]
   longitude: Float
   name: String!
   phone: String
+  rainNote: String
+  rainPlan: String
+
+  """A spot the submitter hosted at before."""
+  reuseVenueId: String
   socialLink: String
+  startTime: String
   venueType: String!
   website: String
 }

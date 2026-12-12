@@ -145,7 +145,11 @@ export const isTonight = (event: Pick<ShowEvent, "startsAt">, today = torontoDay
   showDate(event.startsAt) === today;
 
 /** The price the old app showed: "🆓" or "$20" (`free` replaces the emoji, e.g. "Free"). */
-export function priceText(event: Pick<ShowEvent, "priceMinCents">, free = "🆓") {
+export function priceText(
+  event: Pick<ShowEvent, "priceMinCents"> & { pwyc?: boolean | null },
+  free = "🆓",
+) {
+  if (event.pwyc) return "Pay what you can";
   return isFree(event.priceMinCents) ? free : priceLabel(event.priceMinCents) || "TBA";
 }
 

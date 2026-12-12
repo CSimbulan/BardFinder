@@ -2,6 +2,20 @@
 // them), shared by the pages (to say what's wrong before sending) and the server (which decides).
 import { z } from "zod";
 import { EVENT_GENRES } from "./events";
+import {
+  accessSchema,
+  type AccessKey,
+  AGE_LIMITS,
+  COVER_MAX,
+  isOneOff,
+  type LineupDay,
+  lineupSchema,
+  MAX_SHOW_DAYS,
+  ONE_OFF_ADMISSIONS,
+  RAIN_NOTE_MAX,
+  DIRECTIONS_MAX,
+  RAIN_PLANS,
+} from "./one-offs";
 import { addDays, torontoDay } from "./toronto-time";
 
 /** The kinds of place Add Venue offers. `secure` ones need a social link and more confirmations. */
@@ -60,8 +74,8 @@ const TYPE_VALUES = ADD_VENUE_TYPES.map((t) => t.value) as [AddVenueType, ...Add
 export const isSecureType = (type: string) =>
   ADD_VENUE_TYPES.some((t) => t.value === type && t.secure);
 
-/** Pop-ups and house shows ask for the day and size. */
-export const hasEventDate = (type: string) => type === "popup" || type === "house_show";
+/** Pop-ups and house shows ask for the day and size: they're posted as shows (see one-offs). */
+export const hasEventDate = (type: string) => isOneOff(type);
 
 /** Toronto, roughly: pins outside this box are refused (BardFinder is Toronto only). */
 export const TORONTO_BOUNDS = { south: 43.4, north: 44.0, west: -79.8, east: -79.0 };
@@ -160,7 +174,41 @@ export type VenueSubmissionInput = {
   confirmAccurate: boolean;
   confirmAdult: boolean;
   confirmPermission: boolean;
+  /** Pop-ups and house shows, posted as shows. */
+  endDate?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  genre?: string | null;
+  admission?: string | null;
+  /** Dollars, for a cover charge. */
+  cover?: number | null;
+  ageLimit?: string | null;
+  lineup?: LineupDay[] | null;
+  rainPlan?: string | null;
+  rainNote?: string | null;
+  access?: { [K in AccessKey | "note"]?: string | null } | null;
+  reuseVenueId?: string | null;
+  directions?: string | null;
+  confirmHouseRules?: boolean | null;
 };
+
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const clock = (message: string) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => value || null)
+    .refine((value) => value === null || CLOCK.test(value), message)
+    .nullish()
+    .transform((value) => value ?? null);
+const pick = <T extends readonly { value: string }[]>(options: T, message: string) =>
+  z
+    .string()
+    .trim()
+    .transform((value) => value || null)
+    .refine((value) => value === null || options.some((o) => o.value === value), message)
+    .nullish()
+    .transform((value) => value ?? null);
 
 /** The Details step's rules, in the form's order. */
 export function venueDetailsSchema(today: string = torontoDay()) {
@@ -190,10 +238,80 @@ export function venueDetailsSchema(today: string = torontoDay()) {
       website: link("website"),
       instagram,
       facebook: link("Facebook"),
+      // Pop-ups and house shows: the show itself.
+      endDate: futureDay(today, "the last day"),
+      startTime: clock("Pick a start time"),
+      endTime: clock("Pick an end time"),
+      genre: z
+        .string()
+        .trim()
+        .transform((value) => value || null)
+        .refine(
+          (value) => value === null || (EVENT_GENRES as readonly string[]).includes(value),
+          "Pick a genre from the list",
+        )
+        .nullish()
+        .transform((value) => value ?? null),
+      admission: pick(ONE_OFF_ADMISSIONS, "Pick free, pay what you can, or a cover charge"),
+      cover: z
+        .number("Enter the cover charge")
+        .min(0, "The cover can't be negative")
+        .max(COVER_MAX, `Keep the cover under ${COVER_MAX}`)
+        .nullish()
+        .transform((value) => value ?? null),
+      ageLimit: pick(AGE_LIMITS, "Pick all ages or 19+"),
+      lineup: lineupSchema,
+      rainPlan: pick(RAIN_PLANS, "Pick a rain plan"),
+      rainNote: optional(RAIN_NOTE_MAX, "the rain plan note"),
+      directions: optional(DIRECTIONS_MAX, "the directions"),
+      access: accessSchema,
+      reuseVenueId: z
+        .string()
+        .trim()
+        .max(100)
+        .transform((value) => value || null)
+        .nullish()
+        .transform((value) => value ?? null),
     })
     .refine((v) => !hasEventDate(v.venueType) || v.eventDate !== null, {
       message: "Pick the event date",
       path: ["eventDate"],
+    })
+    .refine((v) => !v.endDate || !v.eventDate || v.endDate >= v.eventDate, {
+      message: "The last day can't be before the first",
+      path: ["endDate"],
+    })
+    .refine(
+      (v) => !v.endDate || !v.eventDate || v.endDate <= addDays(v.eventDate, MAX_SHOW_DAYS - 1),
+      { message: `A show can run at most ${MAX_SHOW_DAYS} days`, path: ["endDate"] },
+    )
+    .refine((v) => !isOneOff(v.venueType) || v.startTime !== null, {
+      message: "Pick a start time",
+      path: ["startTime"],
+    })
+    .refine((v) => !isOneOff(v.venueType) || v.endTime !== null, {
+      message: "Pick an end time",
+      path: ["endTime"],
+    })
+    .refine((v) => !isOneOff(v.venueType) || v.genre !== null, {
+      message: "Pick a genre",
+      path: ["genre"],
+    })
+    .refine((v) => !isOneOff(v.venueType) || v.admission !== null, {
+      message: "Say whether it's free, pay what you can, or has a cover",
+      path: ["admission"],
+    })
+    .refine((v) => v.admission !== "COVER" || (v.cover !== null && v.cover > 0), {
+      message: "Enter the cover charge",
+      path: ["cover"],
+    })
+    .refine((v) => !isOneOff(v.venueType) || v.ageLimit !== null, {
+      message: "Pick all ages or 19+",
+      path: ["ageLimit"],
+    })
+    .refine((v) => v.rainPlan !== "INDOORS" || v.rainNote !== null, {
+      message: "Say where it moves indoors",
+      path: ["rainNote"],
     });
 }
 
@@ -206,6 +324,7 @@ export function venueSubmissionSchema(today: string = torontoDay()) {
       confirmAccurate: z.literal(true, "Confirm the information is accurate"),
       confirmAdult: z.boolean(),
       confirmPermission: z.boolean(),
+      confirmHouseRules: z.boolean().nullish(),
     })
     .refine((v) => !isSecureType(v.details.venueType) || v.socialLink !== null, {
       message: "Add a social media or event link",
@@ -214,6 +333,10 @@ export function venueSubmissionSchema(today: string = torontoDay()) {
     .refine((v) => !isSecureType(v.details.venueType) || (v.confirmAdult && v.confirmPermission), {
       message: "Confirm each statement to submit",
       path: ["confirmAdult"],
+    })
+    .refine((v) => !isOneOff(v.details.venueType) || v.confirmHouseRules === true, {
+      message: "Tick each line of the host checklist",
+      path: ["confirmHouseRules"],
     });
 }
 
@@ -223,6 +346,7 @@ export const submissionParts = ({
   confirmAccurate,
   confirmAdult,
   confirmPermission,
+  confirmHouseRules,
   ...details
 }: VenueSubmissionInput) => ({
   details,
@@ -230,6 +354,7 @@ export const submissionParts = ({
   confirmAccurate,
   confirmAdult,
   confirmPermission,
+  confirmHouseRules,
 });
 
 /** A form problem: its words, and the field it's about (the last name in its path), if any. */

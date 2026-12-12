@@ -131,6 +131,7 @@ export const EVENT_FIELDS = graphql(`
     genres
     priceMinCents
     priceMaxCents
+    pwyc
     ticketUrl
     isFeatured
     status
@@ -224,6 +225,24 @@ export const EVENT_QUERY = graphql(`
       ...EventFields
       description
       canManageLineup
+      ageLimit
+      capacity
+      rainPlan
+      rainNote
+      rainPlanOn
+      directions
+      access {
+        stepFree
+        washroom
+        seating
+        quiet
+        note
+      }
+      seriesDays {
+        eventId
+        day
+        cancelled
+      }
       lineup {
         ...LineupSlotFields
       }
@@ -260,8 +279,8 @@ export const UPDATE_EVENT = graphql(`
 `);
 
 export const CANCEL_EVENT = graphql(`
-  mutation CancelEvent($id: ID!) {
-    cancelEvent(id: $id) {
+  mutation CancelEvent($id: ID!, $reason: String) {
+    cancelEvent(id: $id, reason: $reason) {
       id
       status
     }
@@ -509,6 +528,20 @@ export const SUBMISSION_FIELDS = graphql(`
     latitude
     longitude
     eventDate
+    endDate
+    startTime
+    endTime
+    genre
+    admission
+    coverCents
+    ageLimit
+    rainPlan
+    rainNote
+    lineup {
+      day
+      bands
+    }
+    confirmedHouseRules
     capacity
     phone
     website
@@ -539,6 +572,35 @@ export const SUBMIT_VENUE = graphql(`
     submitVenue(input: $input) {
       ...SubmissionFields
     }
+  }
+`);
+
+export const MY_HOST_SPOTS_QUERY = graphql(`
+  query MyHostSpots {
+    myHostSpots {
+      id
+      name
+      address
+      latitude
+      longitude
+      venueType
+    }
+  }
+`);
+
+export const SWITCH_RAIN_PLAN_ON = graphql(`
+  mutation SwitchRainPlanOn($eventId: ID!) {
+    switchRainPlanOn(eventId: $eventId) {
+      id
+      status
+      rainPlanOn
+    }
+  }
+`);
+
+export const SET_RSVP_ALL_DAYS = graphql(`
+  mutation SetRsvpAllDays($eventId: ID!, $going: Boolean!) {
+    setRsvpAllDays(eventId: $eventId, going: $going)
   }
 `);
 

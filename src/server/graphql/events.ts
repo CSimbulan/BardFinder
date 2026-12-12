@@ -64,6 +64,30 @@ export function parseLinks(value: Prisma.JsonValue): ArtistLinks {
 }
 
 /** Adds events and RSVPs to the schema being built. */
+/** Tells people going and the bands playing, by inbox and email. */
+export async function tellAudience(
+  event: Event,
+  userId: string,
+  kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "EVENT_ON_HOLD",
+  title: string,
+  body: string,
+) {
+  const ids = await showAudience(db(), event.id, userId);
+  await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
+  if (kind !== "EVENT_ON_HOLD") {
+    // Followers of its bands who were told about it: in their Inbox only, not by email.
+    const followers = (await announcedFollowerIds(db(), event.id)).filter(
+      (id) => id !== userId && !ids.includes(id),
+    );
+    await notify(followers, {
+      kind: "FOLLOWED_BAND",
+      title,
+      body: `A show by a band you follow. ${body}`,
+      link: `/event/${event.id}`,
+    });
+  }
+}
+
 export function addEventSchema(builder: Builder) {
   const EventStatus = builder.enumType("EventStatus", {
     description: "Whether a show is on.",
@@ -343,30 +367,6 @@ export function addEventSchema(builder: Builder) {
     return event;
   }
 
-  /** Tells people going and the bands playing, by inbox and email. */
-  async function tellAudience(
-    event: Event,
-    userId: string,
-    kind: "EVENT_CHANGED" | "EVENT_CANCELLED" | "EVENT_ON_HOLD",
-    title: string,
-    body: string,
-  ) {
-    const ids = await showAudience(db(), event.id, userId);
-    await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
-    if (kind !== "EVENT_ON_HOLD") {
-      // Followers of its bands who were told about it: in their Inbox only, not by email.
-      const followers = (await announcedFollowerIds(db(), event.id)).filter(
-        (id) => id !== userId && !ids.includes(id),
-      );
-      await notify(followers, {
-        kind: "FOLLOWED_BAND",
-        title,
-        body: `A show by a band you follow. ${body}`,
-        link: `/event/${event.id}`,
-      });
-    }
-  }
-
   /**
    * Emails the venue (its owner, or the admins) that a show wants to go on there. The request
    * itself waits in their Inbox (showRequests), so it isn't a notice too.
@@ -573,9 +573,12 @@ export function addEventSchema(builder: Builder) {
     cancelEvent: t.prismaField({
       type: "Event",
       description:
-        "Call off a show you run. People going see it's cancelled, and they and the bands are told.",
-      args: { id: t.arg.id({ required: true }) },
-      resolve: async (query, _root, { id }, ctx) => {
+        "Call off a show you run. People going see it's cancelled, and they and the bands are told (with the reason, if given).",
+      args: {
+        id: t.arg.id({ required: true }),
+        reason: t.arg.string({ description: "Why, in a few words; shown in the notice." }),
+      },
+      resolve: async (query, _root, { id, reason }, ctx) => {
         const userId = requireUserId(ctx);
         const event = await manageableEvent(userId, id);
         const done = await db().event.update({
@@ -588,7 +591,9 @@ export function addEventSchema(builder: Builder) {
           userId,
           "EVENT_CANCELLED",
           `${event.title} is cancelled`,
-          `The show on ${showTimesText(event)} has been called off.`,
+          `The show on ${showTimesText(event)} has been called off.${
+            reason?.trim() ? ` "${reason.trim().slice(0, 200)}"` : ""
+          }`,
         );
         return done;
       },
