@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { devSignIn } from "./helpers";
+import { devSignIn, skipInFirefox } from "./helpers";
 
 // The map, venue pages and the admin QR page on dev:local, which loads the hand-picked venues
 // plus the saved copy of OpenStreetMap's (prisma/seed/osm-venues-toronto.json).
@@ -11,6 +11,7 @@ test.describe("with the location at the Horseshoe", () => {
   test.use({ geolocation: HORSESHOE, permissions: ["geolocation"] });
 
   test("the map shows venues; a pin opens its details, then the venue page", async ({ page }) => {
+    skipInFirefox();
     await devSignIn(page);
     // Venues load as pins and cluster bubbles.
     await expect(page.locator(".bf-pin, .bf-cluster").first()).toBeVisible();
@@ -49,6 +50,7 @@ test.describe("with the location at the Horseshoe", () => {
 test("Show on Map glides to the venue and opens its details, with its pin above them", async ({
   page,
 }) => {
+  skipInFirefox();
   await devSignIn(page);
   await page.goto("/venue/v33");
   await page.getByRole("link", { name: "Show on Map" }).click();

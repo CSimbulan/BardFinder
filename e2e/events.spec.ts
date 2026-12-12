@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { devSignIn } from "./helpers";
+import { devSignIn, skipInFirefox } from "./helpers";
 
 // Shows on dev:local, which loads the made-up sample events dated around today (The Beaches play
 // the Horseshoe tonight). Covers Discover, My Events, Create/Edit/Cancel, the artist page, the
@@ -159,6 +159,7 @@ test("a show at someone else's venue waits for the venue's yes in the Inbox", as
 });
 
 test("the map lists tonight's shows and filters pins by genre", async ({ page }) => {
+  skipInFirefox();
   await devSignIn(page);
   const liveNow = page.getByRole("button", { name: /Live Now/ });
   await liveNow.click();

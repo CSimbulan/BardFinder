@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /** A new account lands on the character wizard: name the bard, keep the default look, go in. */
 export async function makeCharacter(page: Page, name = "E2E Bard") {
@@ -41,4 +41,15 @@ export async function openSettings(page: Page) {
     .getByRole("link", { name: /Settings/ })
     .click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+}
+
+/**
+ * Skips a test that needs the map drawn when it runs in Firefox: CI's headless Firefox has no
+ * WebGL2, so the map shows its "can't draw the map" message instead. Chromium runs these.
+ */
+export function skipInFirefox() {
+  test.skip(
+    test.info().project.name === "firefox",
+    "CI's headless Firefox can't draw the WebGL map; Chromium runs this test",
+  );
 }
