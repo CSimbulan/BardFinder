@@ -7,6 +7,7 @@ import type { Builder } from "./builder";
 import { badInput, forbidden, notFound, requireUserId } from "./errors";
 import { managesEvent, showTimesText } from "../events/access";
 import { tellAudience } from "./events";
+import { joinShow, leaveShow } from "../tickets";
 
 // One-off shows (pop-ups and house shows posted from Add Venue): what they say about price, age,
 // rain and getting in, the days of a show that runs several, "Going to every day", and the host's
@@ -151,15 +152,10 @@ export function addOneOffSchema(builder: Builder) {
           where: { seriesId: event.seriesId, status: "ACTIVE", startsAt: { gte: new Date() } },
           select: { id: true },
         });
-        if (going) {
-          await db().rsvp.createMany({
-            data: days.map((d) => ({ userId, eventId: d.id })),
-            skipDuplicates: true,
-          });
-        } else {
-          await db().rsvp.deleteMany({
-            where: { userId, eventId: { in: days.map((d) => d.id) } },
-          });
+        // Day by day: a full day is skipped (its waitlist is on that day's page).
+        for (const day of days) {
+          if (going) await joinShow(userId, day.id);
+          else await leaveShow(userId, day.id);
         }
         return going;
       },

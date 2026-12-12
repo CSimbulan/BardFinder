@@ -14,6 +14,7 @@ import {
   venueDeciders,
 } from "../events/access";
 import { emailNotice, notify } from "../notify";
+import { joinShow, leaveShow } from "../tickets";
 import { announcedFollowerIds, announceShow } from "../follows";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
@@ -425,9 +426,11 @@ export function addEventSchema(builder: Builder) {
           });
           if (!event) throw notFound("Event");
           if (event.startsAt < startOfToday()) throw badInput("This show has already happened");
-          await db().rsvp.createMany({ data: [{ userId, eventId }], skipDuplicates: true });
+          if ((await joinShow(userId, eventId)) === "full") {
+            throw badInput("It's full. Join the waitlist to get the next spot.");
+          }
         } else {
-          await db().rsvp.deleteMany({ where: { userId, eventId } });
+          await leaveShow(userId, eventId);
         }
         const event = await db().event.findUnique({ ...query, where: { id: eventId } });
         if (!event) throw notFound("Event");

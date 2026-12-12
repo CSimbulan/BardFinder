@@ -12,6 +12,7 @@ import { addPointsSchema } from "./points";
 import { addPlacesSchema } from "./places";
 import { addOneOffSchema } from "./one-offs";
 import { addHostingSchema } from "./hosting";
+import { addTicketSchema } from "./tickets";
 import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
 import { addSupportSchema } from "./support";
@@ -173,6 +174,7 @@ export function buildSchema() {
   addSearchSchema(builder);
   addPlacesSchema(builder);
   addHostingSchema(builder);
+  addTicketSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

@@ -24,6 +24,7 @@ import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
 import { OneOffDetails } from "./OneOffDetails";
 import { HostLine, RateShow, ReportShow, ShowLinkBox } from "./HostBits";
+import { DoorLink, Spots, TicketCard } from "./TicketBits";
 import {
   artistPath,
   forgetEventLists,
@@ -413,6 +414,9 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             houseShow={event.venue.venueType === "house_show"}
             onMessage={show}
           />
+          <Spots event={event} onMessage={show} />
+          <TicketCard event={event} />
+          <DoorLink event={event} oneOff={!!event.oneOff} />
           <ShowLinkBox event={event} onMessage={show} />
           <RateShow event={event} onMessage={show} />
 
