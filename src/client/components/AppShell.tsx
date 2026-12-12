@@ -2,21 +2,22 @@
 
 import { useQuery } from "@apollo/client/react";
 import {
+  Menu,
+  Map as MapIcon,
+  Ticket,
   Backpack,
   Building2,
   Calendar,
   CalendarDays,
   ChevronDown,
   ChevronUp,
-  Compass,
   Guitar,
   Inbox,
-  Map,
+  Mail,
   MapPinPlus,
-  MoreHorizontal,
+  Heart,
   Pencil,
   ScanLine,
-  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -37,12 +38,15 @@ import { INBOX_POLL_MS } from "@/lib/inbox";
 // The signed-in app's frame in the H style: a cream bottom nav with ink line icons, the round Map
 // button raised in the middle, and the More drawer.
 
-// As in the H design: Map, Crew, the raised SCAN (check in) in the middle, Bag and My Bard.
-const NAV = [
-  { label: "Map", icon: Map, path: "/" },
-  { label: "Crew", icon: Users, path: "/friends" },
+// The bar: the map, tonight's shows, the store, the raised SCAN (check in) in the middle, then
+// your mail (the Inbox), friends and your bard. Everything else is in the More menu.
+const NAV: { label: string; icon: LucideIcon; path: string; center?: boolean }[] = [
+  { label: "Home", icon: MapIcon, path: "/" },
+  { label: "Shows", icon: Ticket, path: "/discover" },
+  { label: "Store", icon: ShoppingBag, path: "/store" },
   { label: "Scan", icon: ScanLine, path: "/?scan=1", center: true },
-  { label: "Bag", icon: Backpack, path: "/edit-character" },
+  { label: "Inbox", icon: Mail, path: "/inbox" },
+  { label: "Friends", icon: Users, path: "/friends" },
   { label: "My Bard", icon: User, path: "/profile" },
 ];
 
@@ -51,11 +55,11 @@ type Action = { icon: LucideIcon; label: string; path: string; color: string; de
 // Each action's icon sits on one of the H pastels.
 const ACTIONS: Action[] = [
   {
-    icon: Compass,
-    label: "Discover",
-    path: "/discover",
-    color: "#f2d184",
-    desc: "Tonight's shows as a list",
+    icon: Backpack,
+    label: "Bag",
+    path: "/profile?tab=bag",
+    color: "#a6d9b9",
+    desc: "Your look and gear",
   },
   {
     icon: Users,
@@ -65,11 +69,11 @@ const ACTIONS: Action[] = [
     desc: "See who's going out",
   },
   {
-    icon: Search,
-    label: "Search",
-    path: "/search",
-    color: "#9cc6e6",
-    desc: "Venues, shows and artists",
+    icon: Heart,
+    label: "Following",
+    path: "/following",
+    color: "#d9cff2",
+    desc: "Bands you follow",
   },
   {
     icon: ShoppingBag,
@@ -87,10 +91,10 @@ const ACTIONS: Action[] = [
   },
   {
     icon: CalendarDays,
-    label: "My Events",
-    path: "/my-events",
+    label: "My Shows",
+    path: "/discover?view=mine",
     color: "#efb187",
-    desc: "Shows you're attending",
+    desc: "Going, hosting and past",
   },
   {
     icon: MapPinPlus,
@@ -134,6 +138,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     fetchPolicy: "cache-and-network",
   });
   const unread = inbox?.inboxUnread ?? 0;
+  // The More drawer opens from the top-left menu button: AppShell's own, or the map's ("bf-more").
+  useEffect(() => {
+    const open = () => setDrawerOpen(true);
+    window.addEventListener("bf-more", open);
+    return () => window.removeEventListener("bf-more", open);
+  }, []);
   useEffect(() => {
     const check = () => {
       if (document.visibilityState === "visible") void refetchInbox().catch(() => {});
@@ -146,6 +156,30 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div style={{ minHeight: "100vh", background: "#f2e8d3" }}>
       <NoticePopup notice={inbox?.latestNotice} />
       <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} unread={unread} />
+      {pathname !== "/" && pathname !== "/map" && (
+        <button
+          type="button"
+          aria-label="More"
+          className="h-stk"
+          onClick={() => setDrawerOpen(true)}
+          style={{
+            position: "fixed",
+            top: 20,
+            left: 14,
+            zIndex: 60,
+            width: 52,
+            height: 52,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            color: "#241c2b",
+            padding: 0,
+          }}
+        >
+          <Menu size={24} strokeWidth={2.4} aria-hidden />
+        </button>
+      )}
 
       <main style={{ paddingBottom: 96 }}>{children}</main>
 
@@ -177,32 +211,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={path}
                 href={path}
                 aria-current={active ? "page" : undefined}
+                aria-label={path === "/inbox" && unread > 0 ? `Inbox, ${unread} new` : undefined}
                 className="h-tab"
               >
                 <span className="h-tab__ic">
                   <Icon size={22} strokeWidth={2.2} aria-hidden />
+                  {path === "/inbox" && unread > 0 && (
+                    <span className="h-badge" aria-hidden>
+                      {unread > 99 ? "99+" : unread}
+                    </span>
+                  )}
                 </span>
                 {label}
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-expanded={drawerOpen}
-            aria-label={unread > 0 ? `More, ${unread} new in your Inbox` : "More"}
-            className="h-tab"
-          >
-            <span className="h-tab__ic">
-              {unread > 0 && (
-                <span aria-hidden className="h-badge">
-                  {unread > 9 ? "9+" : unread}
-                </span>
-              )}
-              <MoreHorizontal size={22} strokeWidth={2.2} aria-hidden />
-            </span>
-            More
-          </button>
         </div>
       </nav>
     </div>
@@ -285,13 +308,13 @@ function RightDrawer({
         style={{
           position: "fixed",
           top: 0,
-          right: 0,
+          left: 0,
           bottom: 0,
           width: 290,
           zIndex: 201,
           background: "#f2e8d3",
-          borderLeft: "3px solid #241c2b",
-          transform: open ? "translateX(0)" : "translateX(100%)",
+          borderRight: "3px solid #241c2b",
+          transform: open ? "translateX(0)" : "translateX(-100%)",
           transition: "transform 0.3s cubic-bezier(0.22,1,0.36,1)",
           display: "flex",
           flexDirection: "column",
@@ -420,7 +443,7 @@ function RightDrawer({
 
         <div style={{ padding: "8px 12px 16px" }}>
           <Link
-            href="/edit-character"
+            href="/profile?tab=bag"
             onClick={onClose}
             className="h-btn"
             style={{ width: "100%" }}

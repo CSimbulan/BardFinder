@@ -346,8 +346,11 @@ function Message({ children }: { children: ReactNode }) {
   return (
     <div style={{ ...cardStyle, textAlign: "center" }}>
       <p style={{ color: "#5d5163", fontWeight: 700, margin: "0 0 16px" }}>{children}</p>
-      <Link href="/my-events" style={{ color: "#2f6584", fontWeight: 700, fontSize: "13px" }}>
-        Back to My Events
+      <Link
+        href="/discover?view=mine"
+        style={{ color: "#2f6584", fontWeight: 700, fontSize: "13px" }}
+      >
+        Back to My Shows
       </Link>
     </div>
   );

@@ -544,7 +544,8 @@ export function MyArtistScreen() {
                 </h2>
                 <p style={{ color: "#241c2b", fontSize: "13px", margin: 0 }}>
                   {artist.name} comes off every lineup, and its invites and requests are dropped.
-                  This can&apos;t be undone.
+                  The organisers of your upcoming shows and your followers are told. This can&apos;t
+                  be undone.
                 </p>
                 <div
                   style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}

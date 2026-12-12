@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { devSignIn, openSettings } from "./helpers";
+import { devSignIn, openSettings, skipInFirefox } from "./helpers";
 
 // Sharing your location: off by default, on for a set time, seen only by the friends you choose
 // (never strangers), with a banner on the map and Stop Sharing. Locations are faked.
@@ -39,6 +39,7 @@ const annOnMap = (page: Page) => page.getByTitle("Ann Bard (sharing their locati
 test("only the friends you choose see your location, and only for the time you pick", async ({
   browser,
 }) => {
+  skipInFirefox();
   test.setTimeout(150_000);
   const ann = await player(browser, "Ann Bard");
   const bob = await player(browser, "Bob Bard");

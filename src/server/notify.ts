@@ -23,7 +23,8 @@ export type NoticeKind =
   | "PLAY_REQUEST"
   | "FRIEND"
   | "SUPPORT"
-  | "ACCOUNT_DELETED";
+  | "ACCOUNT_DELETED"
+  | "FOLLOWED_BAND";
 
 export type Notice = { kind: NoticeKind; title: string; body: string; link?: string | null };
 

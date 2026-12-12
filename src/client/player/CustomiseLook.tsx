@@ -1,14 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import {
-  BARE_OUTFIT,
-  DEFAULT_CHARACTER,
-  HAIR_COLORS,
-  HAIR_STYLES,
-  OUTFIT_COLORS,
-  SKIN_TONES,
-} from "@/lib/character";
+import { DEFAULT_CHARACTER, HAIR_COLORS, HAIR_STYLES, SKIN_TONES } from "@/lib/character";
 
 // The look picker shared by the first-time wizard and Edit Character: skin, hair and the base
 // outfit's colour (bare skin by default; greyed out while store clothes cover it). Carried over from the old app's CustomiseLook (favourite genres have their own picker).
@@ -98,14 +91,12 @@ function ColorRow({
 export function CustomiseLook({
   draft,
   onChange,
-  coveredBy = [],
 }: {
   draft: LookDraft;
   onChange: (draft: LookDraft) => void;
   /** Store clothes they're wearing (top and bottoms), which keep their own colours. */
   coveredBy?: string[];
 }) {
-  const covered = coveredBy.length > 0;
   const set = (changes: Partial<LookDraft>) => onChange({ ...draft, ...changes });
 
   return (
@@ -159,25 +150,6 @@ export function CustomiseLook({
           />
         </Section>
       )}
-
-      <Section label="Outfit Color">
-        <div style={{ opacity: covered ? 0.35 : 1, filter: covered ? "grayscale(1)" : undefined }}>
-          <ColorRow
-            name="Outfit Color"
-            colors={OUTFIT_COLORS}
-            selected={draft.outfit}
-            onSelect={(outfit) => set({ outfit })}
-            swatch={(c) => (c === BARE_OUTFIT ? draft.skin : c)}
-            labelOf={(c) => (c === BARE_OUTFIT ? "Bare (skin tone)" : null)}
-            disabled={covered}
-          />
-        </div>
-        <p style={{ color: "#5d5163", fontSize: "11px", margin: "8px 0 0" }}>
-          {covered
-            ? `Your ${coveredBy.join(" and ")} keep${coveredBy.length === 1 ? "s" : ""} ${coveredBy.length === 1 ? "its" : "their"} own colour. Take ${coveredBy.length === 1 ? "it" : "them"} off to colour your base outfit.`
-            : "Your bard's base outfit, under any clothes from the store. The first is bare."}
-        </p>
-      </Section>
     </div>
   );
 }

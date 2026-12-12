@@ -39,6 +39,7 @@ const KIND_ICON: Record<string, string> = {
   SHOW_ACCEPTED: "✅",
   SHOW_DECLINED: "🚫",
   LINEUP: "🎸",
+  FOLLOWED_BAND: "⭐",
   SLOT_APPLICATION: "📋",
   ADMIN_REVIEW: "🛡️",
   VENUE_REVIEW: "🗺️",

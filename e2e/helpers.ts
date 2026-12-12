@@ -1,12 +1,12 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /** A new account lands on the character wizard: name the bard, keep the default look, go in. */
 export async function makeCharacter(page: Page, name = "E2E Bard") {
   await expect(page.getByRole("heading", { name: "Name Your Bard" })).toBeVisible();
   await page.getByRole("textbox", { name: /display name/ }).fill(name);
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Customize Your Look" })).toBeVisible();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /jazz/i }).click();
   await page.getByRole("button", { name: /Enter BardFinder/ }).click();
   await skipTutorial(page);
@@ -35,13 +35,21 @@ export async function devSignIn(
 /** From the map, More → Settings. */
 export async function openSettings(page: Page) {
   await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "More" })
-    .click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page
     .getByRole("dialog", { name: "More" })
     .getByRole("link", { name: /Settings/ })
     .click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+}
+
+/**
+ * Skips a test that needs the map drawn when it runs in Firefox: CI's headless Firefox has no
+ * WebGL2, so the map shows its "can't draw the map" message instead. Chromium runs these.
+ */
+export function skipInFirefox() {
+  test.skip(
+    test.info().project.name === "firefox",
+    "CI's headless Firefox can't draw the WebGL map; Chromium runs this test",
+  );
 }

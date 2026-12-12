@@ -14,6 +14,7 @@ import {
 import { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { managesEvent, syncHeadliner } from "../events/access";
+import { announceShow, bandBack, bandLeaving, unannounce } from "../follows";
 import { adminIds, emailNotice, notify } from "../notify";
 import { hitLimit } from "../rate-limit";
 import { torontoDayRange } from "../venues/queries";
@@ -33,6 +34,8 @@ type Tx = Prisma.TransactionClient;
 type EventTypes = ReturnType<typeof addEventSchema>;
 
 const DAY_MS = 24 * 60 * 60_000;
+/** Bands a player can follow a day, to stop scripted mass-following. */
+const FOLLOWS_PER_DAY = 200;
 /** Letters and digits that can't be mistaken for each other (no 0/O, 1/I/L). */
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newInviteCode = () =>
@@ -46,6 +49,15 @@ const startOfToday = () => torontoDayRange().gte;
 
 /** Profiles anyone may see. */
 const SHOWN_ARTIST: Prisma.ArtistProfileWhereInput = { hidden: false };
+
+/** Listed shows a band plays (confirmed on the lineup) or hosts (its player put it on). */
+const bandShows = (artistId: string): Prisma.EventWhereInput => ({
+  ...LISTED_EVENT,
+  OR: [
+    { lineup: { some: { artistId, status: "CONFIRMED" } } },
+    { createdBy: { artistProfile: { id: artistId } } },
+  ],
+});
 
 /** Why a show's lineup can't change any more, or null while it can. */
 function lineupClosed(event: { status: string; startsAt: Date }) {
@@ -202,6 +214,17 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
     } as const,
   });
 
+  type VenuePlayed = { venueId: string; name: string; shows: number; lastAt: Date };
+  const VenuePlayedRef = builder.objectRef<VenuePlayed>("VenuePlayed").implement({
+    description: "A venue a band has played or hosted at, and how often.",
+    fields: (t) => ({
+      venueId: t.exposeID("venueId"),
+      name: t.exposeString("name"),
+      shows: t.exposeInt("shows"),
+      lastAt: t.expose("lastAt", { type: "DateTime", description: "Their latest show there." }),
+    }),
+  });
+
   builder.prismaObject("ArtistProfile", {
     description: "An artist or band's public page. Never says which player made it.",
     fields: (t) => ({
@@ -214,35 +237,80 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         description: "Taken down by an admin (only its owner and admins can still open it).",
       }),
       mine: t.boolean({ resolve: (a, _args, ctx) => ownsArtist(a, ctx) }),
+      followerCount: t.int({
+        description: "How many players follow them.",
+        resolve: (a) => db().artistFollow.count({ where: { artistId: a.id } }),
+      }),
+      followedByMe: t.boolean({
+        description: "Whether the signed-in player follows them.",
+        resolve: async (a, _args, ctx) =>
+          ctx.userId !== null &&
+          (await db().artistFollow.count({ where: { artistId: a.id, userId: ctx.userId } })) > 0,
+      }),
       upcomingShows: t.prismaField({
         type: ["Event"],
-        description: "Listed shows from today on where they're on the lineup, earliest first.",
+        description:
+          "Listed shows from today on that they play or host, earliest first (the first is their next show).",
         resolve: (query, artist) =>
           db().event.findMany({
             ...query,
-            where: {
-              ...LISTED_EVENT,
-              startsAt: { gte: startOfToday() },
-              lineup: { some: { artistId: artist.id, status: "CONFIRMED" } },
-            },
+            where: { ...bandShows(artist.id), startsAt: { gte: startOfToday() } },
             orderBy: [{ startsAt: "asc" }, { id: "asc" }],
             take: 20,
           }),
       }),
       pastShows: t.prismaField({
         type: ["Event"],
-        description: "Their last 10 shows on a lineup, latest first.",
+        description: "Their last 10 shows they played or hosted, latest first.",
         resolve: (query, artist) =>
           db().event.findMany({
             ...query,
-            where: {
-              ...LISTED_EVENT,
-              startsAt: { lt: startOfToday() },
-              lineup: { some: { artistId: artist.id, status: "CONFIRMED" } },
-            },
+            where: { ...bandShows(artist.id), startsAt: { lt: startOfToday() } },
             orderBy: [{ startsAt: "desc" }, { id: "asc" }],
             take: 10,
           }),
+      }),
+      pastShowCount: t.int({
+        description: "How many listed shows they've played or hosted, before today.",
+        resolve: (artist) =>
+          db().event.count({
+            where: { ...bandShows(artist.id), startsAt: { lt: startOfToday() } },
+          }),
+      }),
+      venuesPlayed: t.field({
+        type: [VenuePlayedRef],
+        description:
+          "The venues they've played or hosted at before today, most shows first (at most 8).",
+        resolve: async (artist) => {
+          const rows = await db().event.groupBy({
+            by: ["venueId"],
+            where: { ...bandShows(artist.id), startsAt: { lt: startOfToday() } },
+            _count: { _all: true },
+            _max: { startsAt: true },
+          });
+          rows.sort(
+            (a, b) =>
+              b._count._all - a._count._all || +(b._max.startsAt ?? 0) - +(a._max.startsAt ?? 0),
+          );
+          const top = rows.slice(0, 8);
+          const venues = await db().venue.findMany({
+            where: { id: { in: top.map((r) => r.venueId) } },
+            select: { id: true, name: true },
+          });
+          return top.flatMap((r) => {
+            const venue = venues.find((v) => v.id === r.venueId);
+            return venue
+              ? [
+                  {
+                    venueId: venue.id,
+                    name: venue.name,
+                    shows: r._count._all,
+                    lastAt: r._max.startsAt!,
+                  },
+                ]
+              : [];
+          });
+        },
       }),
       invites: t.prismaField({
         type: ["LineupSlot"],
@@ -379,6 +447,19 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         return artist;
       },
     }),
+    followedArtists: t.prismaField({
+      type: ["ArtistProfile"],
+      description:
+        "Bands the signed-in player follows, A to Z. Ones an admin took down are included (hidden).",
+      resolve: (query, _root, _args, ctx) =>
+        ctx.userId
+          ? db().artistProfile.findMany({
+              ...query,
+              where: { followers: { some: { userId: ctx.userId } } },
+              orderBy: { name: "asc" },
+            })
+          : [],
+    }),
     artistProfilesNamed: t.prismaField({
       type: ["ArtistProfile"],
       description:
@@ -464,12 +545,54 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         return db().artistProfile.findUniqueOrThrow({ ...query, where: { id } });
       },
     }),
+    followArtist: t.prismaField({
+      type: "ArtistProfile",
+      description: `Follow a band, to hear when it plays or hosts a show (at most ${FOLLOWS_PER_DAY} a day).`,
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const userId = requireUserId(ctx);
+        const artist = await db().artistProfile.findFirst({
+          where: { id: String(id), ...SHOWN_ARTIST },
+        });
+        if (!artist) throw notFound("Artist");
+        if (artist.userId === userId) throw badInput("That's your own band");
+        const already = await db().artistFollow.findUnique({
+          where: { userId_artistId: { userId, artistId: artist.id } },
+        });
+        if (!already) {
+          if (await hitLimit(`follow:${userId}`, FOLLOWS_PER_DAY, DAY_MS)) {
+            throw badInput(limitMessage(FOLLOWS_PER_DAY, "follow bands"));
+          }
+          await db().artistFollow.createMany({
+            data: [{ userId, artistId: artist.id }],
+            skipDuplicates: true,
+          });
+        }
+        return db().artistProfile.findUniqueOrThrow({ ...query, where: { id: artist.id } });
+      },
+    }),
+    unfollowArtist: t.prismaField({
+      type: "ArtistProfile",
+      nullable: true,
+      description: "Stop following a band. Returns it, or null if it's gone.",
+      args: { id: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { id }, ctx) => {
+        const userId = requireUserId(ctx);
+        await db().artistFollow.deleteMany({ where: { userId, artistId: String(id) } });
+        return db().artistProfile.findUnique({ ...query, where: { id: String(id) } });
+      },
+    }),
     deleteArtistProfile: t.boolean({
       description: "Delete the signed-in player's artist profile, and take it off every lineup.",
       resolve: async (_root, _args, ctx) => {
         const userId = requireUserId(ctx);
-        const done = await db().artistProfile.deleteMany({ where: { userId } });
-        if (done.count === 0) throw notFound("Artist profile");
+        await db().$transaction(async (tx) => {
+          const artist = await tx.artistProfile.findUnique({ where: { userId } });
+          if (!artist) throw notFound("Artist profile");
+          // Its followers and the organisers of its upcoming shows hear it's gone.
+          await bandLeaving(tx, artist.id, "deleted");
+          await tx.artistProfile.delete({ where: { id: artist.id } });
+        });
         return true;
       },
     }),
@@ -482,7 +605,18 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         await requireAdmin(ctx);
         const exists = await db().artistProfile.findUnique({ where: { id: String(id) } });
         if (!exists) throw notFound("Artist profile");
-        return db().artistProfile.update({ ...query, where: { id: String(id) }, data: { hidden } });
+        if (exists.hidden === hidden) {
+          return db().artistProfile.findUniqueOrThrow({ ...query, where: { id: String(id) } });
+        }
+        // Followers and organisers hear it's been taken down, or that it's back.
+        if (hidden) await bandLeaving(db(), exists.id, "hidden");
+        const done = await db().artistProfile.update({
+          ...query,
+          where: { id: String(id) },
+          data: { hidden },
+        });
+        if (!hidden) await bandBack(db(), exists.id);
+        return done;
       },
     }),
 
@@ -560,6 +694,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           invited = artist.userId;
         });
         await syncHeadliner(db(), eventId);
+        await announceShow(db(), eventId);
         if (invited) {
           // The invite waits in their Inbox (myLineupInvites); this emails them too.
           const show = await db().event.findUniqueOrThrow({
@@ -639,6 +774,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           return event.id;
         });
         await syncHeadliner(db(), eventId);
+        await announceShow(db(), eventId);
         if (asked) {
           // The request waits in their Inbox (myLineupRequests); this emails them too.
           void emailNotice(await showRunners(eventId, asked.createdById, userId), {
@@ -713,6 +849,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           return slot.eventId;
         });
         await syncHeadliner(db(), eventId);
+        await announceShow(db(), eventId);
         return true;
       },
     }),
@@ -760,6 +897,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           return slot.eventId;
         });
         await syncHeadliner(db(), eventId);
+        await announceShow(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -790,6 +928,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           await tx.lineupSlot.delete({ where: { id: slot.id } });
           if (slot.status !== "CONFIRMED") return; // invites and requests go quietly
           await markLineupChanged(tx, slot.eventId);
+          await unannounce(tx, slot.eventId, slot.artistId);
           const [band, show] = await Promise.all([
             tx.artistProfile.findUniqueOrThrow({
               where: { id: slot.artistId },
@@ -853,6 +992,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           return slot.eventId;
         });
         await syncHeadliner(db(), eventId);
+        await announceShow(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),
@@ -892,6 +1032,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           return slot.eventId;
         });
         await syncHeadliner(db(), eventId);
+        await announceShow(db(), eventId);
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),

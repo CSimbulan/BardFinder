@@ -17,5 +17,5 @@ test("imported shows send people to Ticketmaster for tickets, at venues the impo
   // Scotiabank Arena isn't one of BardFinder's venues, so the import added it.
   await page.goto("/venue/tm-KovZpZAtest03");
   await expect(page.getByRole("heading", { level: 1, name: "Scotiabank Arena" })).toBeVisible();
-  await expect(page.getByText("Lumen Parade")).toBeVisible();
+  await expect(page.getByText("Lumen Parade").first()).toBeVisible();
 });

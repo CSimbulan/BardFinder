@@ -14,6 +14,7 @@ import {
   venueDeciders,
 } from "../events/access";
 import { emailNotice, notify } from "../notify";
+import { announcedFollowerIds, announceShow } from "../follows";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
 import { badInput, forbidden, notFound, parse, requireUserId } from "./errors";
@@ -352,6 +353,18 @@ export function addEventSchema(builder: Builder) {
   ) {
     const ids = await showAudience(db(), event.id, userId);
     await notify(ids, { kind, title, body, link: `/event/${event.id}` }, { email: true });
+    if (kind !== "EVENT_ON_HOLD") {
+      // Followers of its bands who were told about it: in their Inbox only, not by email.
+      const followers = (await announcedFollowerIds(db(), event.id)).filter(
+        (id) => id !== userId && !ids.includes(id),
+      );
+      await notify(followers, {
+        kind: "FOLLOWED_BAND",
+        title,
+        body: `A show by a band you follow. ${body}`,
+        link: `/event/${event.id}`,
+      });
+    }
   }
 
   /**
@@ -474,6 +487,7 @@ export function addEventSchema(builder: Builder) {
           });
         });
         if (!decides) await askVenue(created, userId);
+        else await announceShow(db(), created.id);
         return created;
       },
     }),
@@ -538,6 +552,7 @@ export function addEventSchema(builder: Builder) {
           }
         }
         await syncHeadliner(db(), id);
+        await announceShow(db(), id);
         if ((timesChanged || moved) && after.status !== "DRAFT") {
           const venue = await db().venue.findUniqueOrThrow({
             where: { id: after.venueId },
@@ -622,6 +637,7 @@ export function addEventSchema(builder: Builder) {
             `${event.title} is back on`,
             `It's on ${showTimesText(event)}.`,
           );
+          await announceShow(db(), id);
         }
         return done;
       },
@@ -649,6 +665,7 @@ export function addEventSchema(builder: Builder) {
             : { status: "DECLINED" },
         });
         if (answered.count !== 1) throw badInput("This show isn't waiting for an answer");
+        if (accept) await announceShow(db(), id);
         if (event.createdById && event.createdById !== userId) {
           await notify(
             [event.createdById],
@@ -693,7 +710,13 @@ export function addEventSchema(builder: Builder) {
         const event = await db().event.findUnique({ where: { id }, select: { status: true } });
         if (!event) throw notFound("Event");
         if (event.status !== "HIDDEN") throw badInput("This show isn't hidden");
-        return db().event.update({ ...query, where: { id }, data: { status: "ACTIVE" } });
+        const done = await db().event.update({
+          ...query,
+          where: { id },
+          data: { status: "ACTIVE" },
+        });
+        await announceShow(db(), id);
+        return done;
       },
     }),
   }));

@@ -6,7 +6,13 @@ import {
   playerNameSchema,
   type Character,
 } from "../../lib/character";
-import { parseEquipped, storeItem, type EquippedIds, type Slot } from "../../lib/store-catalog";
+import {
+  parseEquipped,
+  storeEmote,
+  storeItem,
+  type EquippedIds,
+  type Slot,
+} from "../../lib/store-catalog";
 import type { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
@@ -197,7 +203,8 @@ export function addPlayerSchema(builder: Builder) {
       args: { itemId: t.arg.id({ required: true }) },
       resolve: async (query, _root, { itemId }, ctx) => {
         const userId = requireUserId(ctx);
-        const item = storeItem(itemId);
+        // Clothes are put on when bought; emotes are just theirs to play.
+        const item = storeItem(itemId) ?? storeEmote(itemId);
         if (!item) throw notFound("Item");
         await db().$transaction(async (tx) => {
           const profile = await lockProfile(tx, userId);
@@ -222,6 +229,7 @@ export function addPlayerSchema(builder: Builder) {
             });
           }
           await tx.ownedItem.create({ data: { userId, itemId } });
+          if (!("slot" in item)) return;
           await tx.profile.update({
             where: { userId },
             data: {

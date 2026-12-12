@@ -15,23 +15,23 @@ import { GenrePicker } from "./GenrePicker";
 // The server sends anyone without a character here, and refuses a second one.
 
 const STEPS = [
-  { title: "Name Your Bard", emoji: "✍️" },
-  { title: "Customize Your Look", emoji: "🎨" },
-  { title: "Pick Your Genres", emoji: "🎶" },
+  { title: "Name Your Bard" },
+  { title: "Customize Your Look" },
+  { title: "Pick Your Genres" },
 ];
 const LAST_STEP = STEPS.length - 1;
 
 const nextButton: CSSProperties = {
   flex: 2,
   padding: "13px",
-  background: "#9cc6e6",
-  border: "none",
-  borderRadius: 999,
+  background: "#f2d184",
+  border: "2.5px solid #241c2b",
+  borderRadius: 12,
   color: "#241c2b",
-  fontWeight: 800,
+  fontWeight: 700,
   fontSize: "14px",
   cursor: "pointer",
-  boxShadow: "0 4px 16px rgba(156,198,230,0.3)",
+  boxShadow: "0 3px 0 #241c2b",
   fontFamily: "'Space Mono', monospace",
 };
 
@@ -73,7 +73,7 @@ export function CharacterWizard() {
     <div
       style={{
         minHeight: "100vh",
-        background: "radial-gradient(ellipse at 50% 0%,#b9a6e3 0%,#fbf4e3 50%,#fbf4e3 100%)",
+        background: "#f2e8d3",
         padding: "1.5rem 1rem 6rem",
         display: "flex",
         flexDirection: "column",
@@ -101,7 +101,7 @@ export function CharacterWizard() {
             margin: "0 0 14px",
           }}
         >
-          <span aria-hidden="true">{STEPS[step]!.emoji}</span> {STEPS[step]!.title}
+          {STEPS[step]!.title}
         </h1>
         <div
           role="img"
@@ -115,7 +115,8 @@ export function CharacterWizard() {
                 width: s === step ? 24 : 8,
                 height: 8,
                 borderRadius: 999,
-                background: s <= step ? "#9cc6e6" : "rgba(36,28,43,0.15)",
+                background: s <= step ? "#241c2b" : "#fbf4e3",
+                border: "2px solid #241c2b",
                 transition: "all 0.3s",
               }}
             />
@@ -154,7 +155,7 @@ export function CharacterWizard() {
         </div>
 
         {step === 0 && (
-          <form id="name-step" onSubmit={next} className="glow-card" style={{ padding: "1.25rem" }}>
+          <form id="name-step" onSubmit={next} className="h-stk" style={{ padding: "1.25rem" }}>
             <label
               htmlFor="player-name"
               style={{
@@ -205,13 +206,13 @@ export function CharacterWizard() {
         )}
 
         {step === 1 && (
-          <div className="glow-card" style={{ padding: "1.25rem" }}>
+          <div className="h-stk" style={{ padding: "1.25rem" }}>
             <CustomiseLook draft={draft} onChange={setDraft} />
           </div>
         )}
 
         {step === 2 && (
-          <div className="glow-card" style={{ padding: "1.25rem" }}>
+          <div className="h-stk" style={{ padding: "1.25rem" }}>
             <p
               style={{
                 color: "#5d5163",
@@ -232,7 +233,7 @@ export function CharacterWizard() {
             role="alert"
             style={{ color: "#a83a2a", fontSize: "13px", margin: 0, textAlign: "center" }}
           >
-            ⚠️ {error}
+            {error}
           </p>
         )}
 
@@ -245,15 +246,16 @@ export function CharacterWizard() {
                 flex: 1,
                 padding: "13px",
                 background: "#fbf4e3",
-                border: "2px solid #241c2b",
-                borderRadius: 999,
+                border: "2.5px solid #241c2b",
+                borderRadius: 12,
+                boxShadow: "0 3px 0 #241c2b",
                 color: "#241c2b",
                 fontWeight: 700,
                 fontSize: "14px",
                 cursor: "pointer",
               }}
             >
-              ← Back
+              Back
             </button>
           )}
           {step === 0 ? (
@@ -263,11 +265,11 @@ export function CharacterWizard() {
               disabled={!canProceed}
               style={{ ...nextButton, opacity: canProceed ? 1 : 0.4 }}
             >
-              Next →
+              Next
             </button>
           ) : step < LAST_STEP ? (
             <button type="button" onClick={() => setStep(step + 1)} style={nextButton}>
-              Next →
+              Next
             </button>
           ) : (
             <button

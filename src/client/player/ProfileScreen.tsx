@@ -1,19 +1,21 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { StoreLink } from "@/client/components/StoreLink";
 import {
   BarChart3,
+  Shirt,
   ChevronRight,
   Edit3,
   Guitar,
   Music,
   Save,
-  ShoppingBag,
   Trophy,
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { EditCharacterScreen } from "./EditCharacterScreen";
 import { errorMessage } from "@/client/apollo/errors";
 import { CityAvatar } from "@/client/avatar/CityAvatar";
 import { gearFor } from "@/client/avatar/draw";
@@ -23,15 +25,16 @@ import { DailyQuests, StreakBadge } from "@/client/points/DailyQuests";
 import type { MeQuery } from "@/gql/graphql";
 import { genreLabel, PLAYER_NAME_MAX } from "@/lib/character";
 import { GenrePicker } from "./GenrePicker";
-import { ACHIEVEMENTS, SHOWS_PER_LEVEL } from "@/lib/progress";
-import { SLOTS, storeItem } from "@/lib/store-catalog";
+import { ACHIEVEMENTS, XP_PER_LEVEL, xpInLevel } from "@/lib/progress";
+import type { Emote } from "@/lib/store-catalog";
+import { EmoteBar } from "./Emotes";
 
 // My Bard, the player's own profile in the H style: the character on stage, a name plate with
 // the level bar, the trophy shelf, Daily Quests, then genres, gear and trophies.
 
 type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 
-export function ProfileScreen() {
+export function ProfileScreen({ startTab = "info" }: { startTab?: ProfileTab } = {}) {
   const { data } = useQuery(ME_QUERY);
   const profile = data?.me?.profile;
   if (!profile) {
@@ -41,7 +44,7 @@ export function ProfileScreen() {
       </div>
     );
   }
-  return <Profile profile={profile} />;
+  return <Profile profile={profile} owned={data?.me?.ownedItemIds ?? []} startTab={startTab} />;
 }
 
 const roundIconButton: CSSProperties = {
@@ -57,17 +60,35 @@ const roundIconButton: CSSProperties = {
   color: "#241c2b",
 };
 
-function Profile({ profile }: { profile: Profile }) {
+function Profile({
+  profile,
+  owned,
+  startTab,
+}: {
+  profile: Profile;
+  owned: string[];
+  startTab: ProfileTab;
+}) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: "", genres: [] as string[] });
-  const [tab, setTab] = useState<"info" | "gear" | "trophies">("info");
+  const [tab, setTab] = useState<ProfileTab>(startTab);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const openBag = () => {
+    setTab("bag");
+    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  // Opened at the Bag (from /edit-character or a "new gear" note): scroll down to it.
+  useEffect(() => {
+    if (startTab === "bag") tabsRef.current?.scrollIntoView({ block: "start" });
+  }, [startTab]);
   const { show, toast } = useToast(3000);
   const [updateProfile, { loading: saving }] = useMutation(UPDATE_PROFILE);
 
   const gear = gearFor(profile.equipped);
   const shows = profile.checkInCount;
   const level = profile.level;
-  const progress = ((shows % SHOWS_PER_LEVEL) / SHOWS_PER_LEVEL) * 100;
+  const into = xpInLevel(profile.xp);
+  const progress = (into / XP_PER_LEVEL) * 100;
   const earned = ACHIEVEMENTS.filter((a) => shows >= a.req);
 
   const startEditing = () => {
@@ -85,39 +106,41 @@ function Profile({ profile }: { profile: Profile }) {
 
   const shelf = earned.slice(-3).reverse();
 
+  // An emote plays once on the bard, then it goes back to idle.
+  const [emote, setEmote] = useState<Emote["move"] | null>(null);
+  const play = (move: Emote["move"]) => {
+    setEmote(null);
+    requestAnimationFrame(() => setEmote(move));
+    window.setTimeout(() => setEmote((m) => (m === move ? null : m)), 1600);
+  };
+
   return (
     <div className="page-enter" style={{ paddingBottom: "7rem", maxWidth: 700, margin: "0 auto" }}>
       {toast}
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 14px 10px" }}>
-        <Link href="/achievements" aria-label="Stat sheet" className="h-stk" style={SQUARE}>
-          <BarChart3 size={22} strokeWidth={2.2} aria-hidden />
-        </Link>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "14px 14px 4px",
+          background: "#fbf4e3",
+        }}
+      >
+        {/* The menu button sits here (fixed, from AppShell). */}
+        <span aria-hidden style={{ width: 52, height: 52, flexShrink: 0 }} />
         <span
           className="h-lbl"
           style={{ flex: 1, textAlign: "center", color: "#241c2b", letterSpacing: "0.2em" }}
         >
           My bard
         </span>
-        <Link
-          href="/store"
-          aria-label={`Store, ${profile.points} points`}
-          className="h-stk"
-          style={{
-            ...SQUARE,
-            width: "auto",
-            padding: "0 10px",
-            gap: 6,
-            fontSize: 12,
-            fontWeight: 700,
-          }}
-        >
-          <Coin /> {profile.points.toLocaleString()}
-        </Link>
+        <StoreLink points={profile.points} />
       </div>
 
+      <div className={emote ? `bf-emote-${emote}` : undefined}>
+        <CityAvatar look={profile.character} gear={gear} size={130} fps={0} bleed />
+      </div>
       <div style={{ padding: "0 14px" }}>
-        <CityAvatar look={profile.character} gear={gear} size={120} fps={8} />
-
         <section
           className="h-stk"
           style={{
@@ -199,7 +222,7 @@ function Profile({ profile }: { profile: Profile }) {
               />
             </span>
             <span style={{ fontSize: 10, fontWeight: 700 }}>
-              {SHOWS_PER_LEVEL - (shows % SHOWS_PER_LEVEL)} SHOWS TO LV {level + 1}
+              {into} / {XP_PER_LEVEL} XP
             </span>
           </div>
           <div style={{ display: "flex", gap: 8, fontSize: 11 }}>
@@ -210,23 +233,37 @@ function Profile({ profile }: { profile: Profile }) {
               className="h-chip"
               style={{ height: 28, cursor: "default", background: "#b9a6e3" }}
             >
-              {profile.coins.toLocaleString()} coins
+              {profile.coins.toLocaleString()} gems
             </span>
+            <Link
+              href="/friends#add-friend"
+              className="h-chip"
+              aria-label={`Your friend code, ${profile.friendCode}`}
+              style={{
+                height: 28,
+                marginLeft: "auto",
+                textDecoration: "none",
+                letterSpacing: "0.12em",
+              }}
+            >
+              {profile.friendCode}
+            </Link>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            <Link
-              href="/edit-character"
+            <button
+              type="button"
+              onClick={openBag}
               className="h-btn"
-              style={{ flex: 1, minHeight: 42, fontSize: 12 }}
+              style={{ flex: 1, minHeight: 42, fontSize: 12, whiteSpace: "nowrap", gap: 6 }}
             >
-              Change outfit
-            </Link>
+              <Shirt size={16} strokeWidth={2.4} aria-hidden /> Change outfit
+            </button>
             <Link
-              href="/achievements"
+              href="/stats"
               className="h-btn h-btn--cream"
-              style={{ flex: 1, minHeight: 42, fontSize: 12 }}
+              style={{ flex: 1, minHeight: 42, fontSize: 12, whiteSpace: "nowrap", gap: 6 }}
             >
-              Stat sheet
+              <BarChart3 size={16} strokeWidth={2.4} aria-hidden /> Stat sheet
             </Link>
           </div>
         </section>
@@ -234,6 +271,11 @@ function Profile({ profile }: { profile: Profile }) {
         <div style={{ marginTop: 12 }}>
           <StreakBadge />
         </div>
+
+        <p className="h-lbl" style={{ margin: "18px 2px 8px" }}>
+          Emotes
+        </p>
+        <EmoteBar owned={owned} playing={emote} onPlay={play} />
 
         <p className="h-lbl" style={{ margin: "18px 2px 8px" }}>
           Trophy shelf
@@ -304,11 +346,14 @@ function Profile({ profile }: { profile: Profile }) {
           <ChevronRight size={20} aria-hidden />
         </Link>
 
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <div
+          ref={tabsRef}
+          style={{ display: "flex", gap: 8, marginBottom: 12, scrollMarginTop: 12 }}
+        >
           {(
             [
               ["info", "Genres"],
-              ["gear", "Gear"],
+              ["bag", "Bag"],
               ["trophies", "Trophies"],
             ] as const
           ).map(([t, label]) => (
@@ -399,73 +444,7 @@ function Profile({ profile }: { profile: Profile }) {
           </div>
         )}
 
-        {tab === "gear" && (
-          <div className="h-stk" style={{ padding: 14 }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 10,
-              }}
-            >
-              <h2 style={cardHeading}>Equipped gear</h2>
-              <Link href="/store" className="h-chip" style={{ height: 30, background: "#f2d184" }}>
-                <ShoppingBag size={14} aria-hidden="true" /> Shop
-              </Link>
-            </div>
-            {SLOTS.map((slot) => {
-              const id = profile.equipped[slot];
-              const item = id ? storeItem(id) : undefined;
-              return (
-                <div
-                  key={slot}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "9px 0",
-                    borderBottom: "2px dashed rgba(36,28,43,0.25)",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 12,
-                      color: "#5d5163",
-                      fontWeight: 700,
-                      textTransform: "capitalize",
-                    }}
-                  >
-                    {slot}
-                  </span>
-                  {item ? (
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span
-                        style={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: 3,
-                          background: item.color,
-                          border: "2px solid #241c2b",
-                        }}
-                      />
-                      <span style={{ fontSize: 12, fontWeight: 700 }}>{item.name}</span>
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: 11, color: "#5d5163" }}>Empty</span>
-                  )}
-                </div>
-              );
-            })}
-            <Link
-              href="/edit-character"
-              className="h-btn h-btn--cream"
-              style={{ width: "100%", marginTop: 12, minHeight: 42, fontSize: 12 }}
-            >
-              Edit &amp; equip items
-            </Link>
-          </div>
-        )}
+        {tab === "bag" && <EditCharacterScreen embedded />}
 
         {tab === "trophies" && (
           <div>
@@ -528,16 +507,6 @@ function Profile({ profile }: { profile: Profile }) {
   );
 }
 
-const SQUARE = {
-  width: 48,
-  height: 48,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  textDecoration: "none",
-  flexShrink: 0,
-} as const;
-
 const ICON_BOX = {
   width: 38,
   height: 38,
@@ -553,20 +522,6 @@ const ICON_BOX = {
 const SHELF = ["#f2d184", "#eea6bd", "#9cc6e6", "#a6d9b9", "#b9a6e3", "#efb187"];
 
 /** The points coin. */
-function Coin() {
-  return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="9" fill="#f2d184" stroke="#241c2b" strokeWidth="2.2" />
-      <path
-        d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10"
-        fill="none"
-        stroke="#241c2b"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 const cardHeading: CSSProperties = {
   color: "#241c2b",
@@ -575,3 +530,5 @@ const cardHeading: CSSProperties = {
   margin: 0,
   fontSize: "0.95rem",
 };
+
+export type ProfileTab = "info" | "bag" | "trophies";

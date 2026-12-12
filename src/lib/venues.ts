@@ -99,3 +99,10 @@ export function fromMapEntry(e: MapVenueEntry): MapVenue {
     isSupporter: e.sup === true,
   };
 }
+
+/** Venue types whose building stands up on the map every day: places built for music. Others
+ * (a cafe, a bar, a restaurant) stand up only on a day they have a show. */
+const MUSIC_FIRST = new Set(["music_venue", "concert_hall", "club", "theater"]);
+
+export const standsUp = (venueType: string | null | undefined, showToday: boolean) =>
+  showToday || MUSIC_FIRST.has(venueType ?? "");

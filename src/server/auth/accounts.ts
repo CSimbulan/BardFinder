@@ -10,6 +10,7 @@ import {
 } from "../email";
 import { configuredSiteUrl, supportEmails } from "../env";
 import { notifyAdmins } from "../notify";
+import { bandLeaving } from "../follows";
 import {
   deleteVenue,
   keepVenue,
@@ -332,6 +333,8 @@ export async function deleteAccount(
         { tx },
       );
     }
+    const band = await tx.artistProfile.findUnique({ where: { userId }, select: { id: true } });
+    if (band) await bandLeaving(tx, band.id, "deleted");
     await leaveToAdmins(
       tx,
       left.map((v) => v.id),

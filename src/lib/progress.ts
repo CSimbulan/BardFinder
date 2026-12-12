@@ -3,7 +3,20 @@
 
 export const SHOWS_PER_LEVEL = 5;
 
-/** The level after `checkIns` check-ins: 1 to start, then one more every 5. */
+/** XP: every check-in and every finished quest adds some; a level is every XP_PER_LEVEL. */
+export const XP_PER_LEVEL = 500;
+/** A check-in's XP: five shows still make a level. */
+export const CHECKIN_XP = XP_PER_LEVEL / SHOWS_PER_LEVEL;
+
+/** The level with this much XP: 1 to start, then one more every XP_PER_LEVEL. */
+export function levelForXp(xp: number): number {
+  return Math.floor(Math.max(0, xp) / XP_PER_LEVEL) + 1;
+}
+
+/** XP into the current level, 0 to XP_PER_LEVEL - 1. */
+export const xpInLevel = (xp: number) => Math.max(0, xp) % XP_PER_LEVEL;
+
+/** The level after `checkIns` check-ins alone: 1 to start, then one more every 5. */
 export function levelFor(checkIns: number): number {
   return Math.floor(Math.max(0, checkIns) / SHOWS_PER_LEVEL) + 1;
 }

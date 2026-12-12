@@ -1,12 +1,6 @@
-import { MyEventsScreen } from "@/client/events/MyEventsScreen";
-import { requirePlayer } from "@/server/auth/session";
-import { AppFrame } from "../app-frame";
+import { redirect } from "next/navigation";
 
-export default async function MyEventsPage() {
-  const user = await requirePlayer("/my-events");
-  return (
-    <AppFrame user={user}>
-      <MyEventsScreen />
-    </AppFrame>
-  );
+/** My shows live on the Shows page now, behind its All / My shows slider. */
+export default function MyEventsPage() {
+  redirect("/discover?view=mine");
 }
