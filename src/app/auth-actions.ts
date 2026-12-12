@@ -2,6 +2,7 @@
 
 import { AuthError } from "next-auth";
 import { headers } from "next/headers";
+import type { VenueChoice } from "@/server/venues/removal";
 import {
   AccountError,
   TooManySignInAttempts,
@@ -206,15 +207,24 @@ export async function changePasswordAction(
   return null;
 }
 
-/** Delete the account (after checking the password), then sign out to the start screen. */
+/**
+ * Delete the account (after checking the password), then sign out to the start screen. Fields
+ * named venue:<id> say what happens to each venue they ran (deleteAccount checks the values).
+ */
 export async function deleteAccountAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
   const session = await auth();
   if (!session?.user?.id) return { error: "Sign in first." };
+  const choices: Record<string, VenueChoice> = {};
+  for (const [name, value] of formData.entries()) {
+    if (name.startsWith("venue:") && typeof value === "string") {
+      choices[name.slice("venue:".length)] = value as VenueChoice;
+    }
+  }
   try {
-    await deleteAccount(session.user.id, field(formData, "password"));
+    await deleteAccount(session.user.id, field(formData, "password"), choices);
   } catch (err) {
     return failure(err);
   }

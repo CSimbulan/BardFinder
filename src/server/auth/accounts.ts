@@ -2,8 +2,21 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { Prisma, type EmailTokenKind, type User } from "../../generated/prisma/client";
 import { db, type Tx } from "../db/client";
-import { passwordEmailMessage, sendEmail, verifyEmailMessage } from "../email";
+import {
+  passwordEmailMessage,
+  sendEmail,
+  venuesLeftEmailMessage,
+  verifyEmailMessage,
+} from "../email";
+import { configuredSiteUrl, supportEmails } from "../env";
 import { notifyAdmins } from "../notify";
+import {
+  deleteVenue,
+  keepVenue,
+  leaveToAdmins,
+  VENUE_CHOICES,
+  type VenueChoice,
+} from "../venues/removal";
 import { countHit } from "../rate-limit";
 import { hashPassword, hashToken, newToken, passwordSchema, verifyPassword } from "./passwords";
 
@@ -263,10 +276,17 @@ export async function changePassword(userId: string, current: unknown, next: unk
  * Delete the account and everything that belongs to it (profile, items, points, check-ins,
  * RSVPs: the database cascades). Needs their password. Events they created stay, without their
  * name. Accounts made by the development-only sign-in have no password, so outside production
- * they're deleted without one. If they ran any venues, the admins get an Inbox notice with the
- * venues and the account's email, to tell them by hand that the venues go within a week.
+ * they're deleted without one. For each venue they ran, `choices` says what happens to it (see
+ * src/server/venues/removal.ts); a venue with no choice is left to the admins. If they ran any,
+ * the admins get an Inbox notice, and venues left to them wait off the map for an admin to keep,
+ * give away or delete; the person is emailed (if their address was confirmed) that those go
+ * within a week unless they reply.
  */
-export async function deleteAccount(userId: string, password: unknown) {
+export async function deleteAccount(
+  userId: string,
+  password: unknown,
+  choices: Record<string, VenueChoice> = {},
+) {
   const user = await db().user.findUnique({ where: { id: userId } });
   if (!user) throw new AccountError("Account not found");
   const devAccount = user.passwordHash === NO_PASSWORD && process.env.NODE_ENV !== "production";
@@ -280,27 +300,59 @@ export async function deleteAccount(userId: string, password: unknown) {
   }
   const venues = await db().venue.findMany({
     where: { ownerId: userId },
-    select: { name: true },
+    select: { id: true, name: true },
     orderBy: { name: "asc" },
   });
+  const choiceOf = (id: string): VenueChoice =>
+    VENUE_CHOICES.includes(choices[id]!) ? choices[id]! : "ADMIN";
+  const left = venues.filter((v) => choiceOf(v.id) === "ADMIN");
+  const kept = venues.filter((v) => choiceOf(v.id) === "KEEP");
+  const deleted = venues.filter((v) => choiceOf(v.id) === "DELETE");
+  const names = (list: { name: string }[]) => list.map((v) => v.name).join(", ");
   await db().$transaction(async (tx) => {
     if (venues.length) {
+      const parts = [
+        left.length &&
+          `They left ${names(left)} to the admins: ${left.length === 1 ? "it's" : "they're"} off ` +
+            `the map until you keep, give away or delete ${left.length === 1 ? "it" : "them"} ` +
+            `in the Removals tab in Admin (aim for within a week). ` +
+            (user.emailVerifiedAt
+              ? `They've been emailed at ${user.email}.`
+              : `Their email ${user.email} wasn't confirmed, so it wasn't emailed.`),
+        kept.length && `They kept ${names(kept)} on the map with no manager.`,
+        deleted.length && `They removed ${names(deleted)}.`,
+      ].filter(Boolean);
       await notifyAdmins(
         {
           kind: "ACCOUNT_DELETED",
           title: `@${user.username} deleted their account`,
-          body:
-            `They ran ${venues.map((v) => v.name).join(", ")}. Email ${user.email} to say ` +
-            `${venues.length === 1 ? "it" : "they"}'ll be removed within a week, then remove ` +
-            `${venues.length === 1 ? "it" : "them"} in Admin.`,
-          link: "/admin",
+          body: parts.join(" "),
+          link: left.length ? "/admin?tab=removals" : "/admin",
         },
         { tx },
       );
     }
+    await leaveToAdmins(
+      tx,
+      left.map((v) => v.id),
+      user,
+    );
+    for (const v of kept) await keepVenue(tx, v.id);
+    for (const v of deleted) await deleteVenue(tx, v.id);
     await tx.signInFailure.deleteMany({ where: { key: failureKey(user) } });
     await tx.user.delete({ where: { id: userId } });
   });
+  if (left.length && user.emailVerifiedAt) {
+    // In the background: the account is already gone, so a failed email mustn't undo anything.
+    void sendEmail(
+      venuesLeftEmailMessage(
+        user.email,
+        left.map((v) => v.name),
+        configuredSiteUrl() ?? "http://localhost:3000",
+        supportEmails()[0],
+      ),
+    ).catch((err) => console.error(`[accounts] couldn't email about venues: ${String(err)}`));
+  }
 }
 
 // ---- Signing in ----

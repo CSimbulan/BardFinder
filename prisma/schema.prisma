@@ -277,6 +277,14 @@ model Venue {
   /// Secret part of the venue's check-in QR code, so codes can't be made up from an id.
   qrToken       String   @unique @default(dbgenerated("replace((gen_random_uuid())::text, '-'::text, ''::text)"))
 
+  /// Set when its manager deleted their account and left it to the admins: it's off the map
+  /// (hidden) until an admin keeps it, gives it to someone or deletes it (aim: within a week).
+  removalRequestedAt DateTime?
+  /// Who ran it, kept only while it's waiting for an admin, so they can email them or give it
+  /// back if they sign up again.
+  formerOwnerUsername String?
+  formerOwnerEmail    String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -291,6 +299,7 @@ model Venue {
 
   @@unique([osmType, osmId])
   @@index([active, hidden])
+  @@index([removalRequestedAt])
 }
 
 enum EventSource {

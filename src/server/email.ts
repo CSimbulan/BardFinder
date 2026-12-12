@@ -135,6 +135,34 @@ export const noticeEmailMessage = (to: string, title: string, body: string, url:
   );
 
 /**
+ * To someone who just deleted their account and left venues they ran to the admins: they're off
+ * the map and go within a week unless the person replies. Replies go to support when set.
+ */
+export const venuesLeftEmailMessage = (
+  to: string,
+  venueNames: string[],
+  url: string,
+  replyTo?: string,
+): Email => {
+  const list = venueNames.join(", ");
+  const one = venueNames.length === 1;
+  return {
+    ...linkEmail(
+      to,
+      `What happens to ${one ? venueNames[0] : "your venues"} on BardFinder`,
+      `You deleted your BardFinder account. You ran ${list}. ${one ? "It's" : "They're"} off the ` +
+        `map now, and BardFinder will remove ${one ? "it" : "them"} within a week.\n\n` +
+        `Want to keep running ${one ? "it" : "them"}? Reply to this email, or sign up again and ` +
+        `tell us your new username, and we'll give ${one ? "it" : "them"} back.`,
+      "Open BardFinder",
+      url,
+      "You're getting this because you deleted a BardFinder account that ran venues.",
+    ),
+    ...(replyTo ? { replyTo } : {}),
+  };
+};
+
+/**
  * A support request, to BardFinder's own support addresses. Replies go to the player when
  * their address is confirmed.
  */

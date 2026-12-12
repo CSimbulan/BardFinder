@@ -249,7 +249,7 @@ describe("deleting an account that runs venues", () => {
 
     await deleteAccount(owner, null);
     const [notice] = await db().notification.findMany({ where: { userId: admin } });
-    expect(notice).toMatchObject({ kind: "ACCOUNT_DELETED", link: "/admin" });
+    expect(notice).toMatchObject({ kind: "ACCOUNT_DELETED", link: "/admin?tab=removals" });
     expect(notice!.body).toContain(venue.name);
     expect(notice!.body).toContain("olivia@example.com");
     expect(notice!.body).toContain("within a week");
