@@ -1272,6 +1272,7 @@ export const BUSKER_PIN_FIELDS = graphql(`
     longitude
     expiresAt
     sightings
+    nearPlace
     mine
     spottedByMe
   }

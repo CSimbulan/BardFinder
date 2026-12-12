@@ -4,7 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
 import { Check, ChevronRight, Heart, Mic, Music, Plus, Search, Ticket, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
 import { MyEventsScreen } from "./MyEventsScreen";
@@ -44,6 +44,26 @@ const DATE_FILTERS: [DateFilter, string][] = [
  * The Shows page, and the app's one search: typing finds shows here, and bands and venues above
  * them (SearchMatches). `startQuery` and `focus` come from links that open it to search.
  */
+/** What the search box suggests, a new one every few seconds while it's empty. */
+const SEARCH_HINTS = [
+  "Search gigs, bands, venues",
+  "Try a band's name",
+  "Try a venue's name",
+  "Try a street, like Queen",
+  "Try a show's title",
+];
+const HINT_MS = 3500;
+
+function useSearchHint(rotating: boolean) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!rotating) return;
+    const timer = window.setInterval(() => setI((n) => (n + 1) % SEARCH_HINTS.length), HINT_MS);
+    return () => window.clearInterval(timer);
+  }, [rotating]);
+  return SEARCH_HINTS[i]!;
+}
+
 export function DiscoverScreen({
   startQuery = "",
   focus = false,
@@ -60,6 +80,7 @@ export function DiscoverScreen({
   const { show, toast } = useToast();
   const toggleRsvp = useRsvp((message) => show(message, "red"));
   const [query, setQuery] = useState(startQuery);
+  const hint = useSearchHint(!query);
   // Shows by bands whose name matches the search, from SearchMatches.
   const [bandShowIds, setBandShowIds] = useState<string[]>([]);
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
@@ -175,7 +196,7 @@ export function DiscoverScreen({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search gigs, bands, venues"
+                placeholder={hint}
                 aria-label="Search shows"
                 type="search"
                 autoFocus={focus}

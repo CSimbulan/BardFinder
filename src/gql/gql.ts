@@ -100,7 +100,7 @@ type Documents = {
     "\n  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {\n    respondToFriendRequest(id: $id, accept: $accept)\n  }\n": typeof types.RespondToFriendRequestDocument,
     "\n  mutation CancelFriendRequest($id: ID!) {\n    cancelFriendRequest(id: $id)\n  }\n": typeof types.CancelFriendRequestDocument,
     "\n  mutation RemoveFriend($playerId: ID!) {\n    removeFriend(playerId: $playerId)\n  }\n": typeof types.RemoveFriendDocument,
-    "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n": typeof types.BuskerPinFieldsFragmentDoc,
+    "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    nearPlace\n    mine\n    spottedByMe\n  }\n": typeof types.BuskerPinFieldsFragmentDoc,
     "\n  query BuskerPins {\n    buskerPins {\n      ...BuskerPinFields\n    }\n  }\n": typeof types.BuskerPinsDocument,
     "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n": typeof types.GoLiveDocument,
     "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n": typeof types.SpotBuskerDocument,
@@ -237,7 +237,7 @@ const documents: Documents = {
     "\n  mutation RespondToFriendRequest($id: ID!, $accept: Boolean!) {\n    respondToFriendRequest(id: $id, accept: $accept)\n  }\n": types.RespondToFriendRequestDocument,
     "\n  mutation CancelFriendRequest($id: ID!) {\n    cancelFriendRequest(id: $id)\n  }\n": types.CancelFriendRequestDocument,
     "\n  mutation RemoveFriend($playerId: ID!) {\n    removeFriend(playerId: $playerId)\n  }\n": types.RemoveFriendDocument,
-    "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n": types.BuskerPinFieldsFragmentDoc,
+    "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    nearPlace\n    mine\n    spottedByMe\n  }\n": types.BuskerPinFieldsFragmentDoc,
     "\n  query BuskerPins {\n    buskerPins {\n      ...BuskerPinFields\n    }\n  }\n": types.BuskerPinsDocument,
     "\n  mutation GoLive($input: PerformingPinInput!) {\n    goLive(input: $input) {\n      ...BuskerPinFields\n    }\n  }\n": types.GoLiveDocument,
     "\n  mutation SpotBusker($input: SpottedPinInput!) {\n    spotBusker(input: $input) {\n      addedToExisting\n      pin {\n        ...BuskerPinFields\n      }\n    }\n  }\n": types.SpotBuskerDocument,
@@ -649,7 +649,7 @@ export function graphql(source: "\n  mutation RemoveFriend($playerId: ID!) {\n  
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n"): (typeof documents)["\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    mine\n    spottedByMe\n  }\n"];
+export function graphql(source: "\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    nearPlace\n    mine\n    spottedByMe\n  }\n"): (typeof documents)["\n  fragment BuskerPinFields on BuskerPin {\n    id\n    kind\n    name\n    genre\n    description\n    tipUrl\n    latitude\n    longitude\n    expiresAt\n    sightings\n    nearPlace\n    mine\n    spottedByMe\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

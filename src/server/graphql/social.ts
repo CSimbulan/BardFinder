@@ -31,6 +31,9 @@ import { badInput, notFound, parse, requireUserId } from "./errors";
 import type { addPlayerSchema } from "./player";
 import { LISTED_EVENT } from "./events";
 
+/** How close a place has to be for a busker to be "Playing near" it. */
+const NEAR_PLACE_METERS = 300;
+
 // Friends and buskers. Friends see each other's player name, character, level, achievements and
 // the shows they're going to: never location, check-ins or balances. Busker pins are public, but
 // never say who posted them.
@@ -264,6 +267,29 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
       longitude: t.exposeFloat("longitude"),
       expiresAt: t.expose("expiresAt", { type: "DateTime" }),
       sightings: t.relationCount("sightings", { description: "Players who spotted them." }),
+      nearPlace: t.string({
+        nullable: true,
+        description:
+          'The closest place on the map within 300 m, for "Playing near ...". Null when none is that close.',
+        resolve: async (pin) => {
+          const box = { lat: NEAR_PLACE_METERS / 111_000, lng: NEAR_PLACE_METERS / 80_000 };
+          const venues = await db().venue.findMany({
+            where: {
+              ...VISIBLE_VENUE,
+              venueType: { notIn: ["popup", "house_show"] },
+              latitude: { gte: pin.latitude - box.lat, lte: pin.latitude + box.lat },
+              longitude: { gte: pin.longitude - box.lng, lte: pin.longitude + box.lng },
+            },
+            select: { name: true, latitude: true, longitude: true },
+            take: 50,
+          });
+          const near = venues
+            .map((v) => ({ name: v.name, d: distanceMeters(pin, v) }))
+            .filter((v) => v.d <= NEAR_PLACE_METERS)
+            .sort((x, y) => x.d - y.d)[0];
+          return near?.name ?? null;
+        },
+      }),
       mine: t.boolean({
         description: "Whether the signed-in player posted it (and so can end it).",
         resolve: (pin, _args, ctx) => pin.postedById === ctx.userId,
