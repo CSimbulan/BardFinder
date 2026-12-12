@@ -15,6 +15,8 @@ import { SheetExpanded, SheetTonight } from "./SheetShows";
 /** Heights, as a percentage of the screen: collapsed, default, expanded. */
 const SNAPS = [42, 55, 88] as const;
 const DEFAULT_SNAP = 1;
+/** How much of the screen the sheet covers when it opens, so the map can keep its venue in view. */
+export const SHEET_OPEN_HEIGHT = SNAPS[DEFAULT_SNAP] / 100;
 
 /** "Open now · closes 2 AM" line, plus the week's hours when the sheet is expanded. */
 function VenueHours({ hours, expanded }: { hours: string | null; expanded: boolean }) {
