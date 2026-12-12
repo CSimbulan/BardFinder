@@ -19,6 +19,7 @@ import {
   type Slot,
   type StoreItem,
 } from "@/lib/store-catalog";
+import { type BuyChoice, ConfirmBuy } from "./ConfirmBuy";
 import { EmoteIcon } from "./Emotes";
 
 // The store ("The Drop"), carried over from the old app. The server checks every price and
@@ -45,6 +46,10 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
   const [activeSlot, setActiveSlot] = useState<Slot | "emote">(startOnEmotes ? "emote" : "shirt");
   const [buying, setBuying] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<StoreItem | null>(null);
+  // What a tap picked, waiting for Buy: points and gems are never spent on a single tap.
+  const [confirming, setConfirming] = useState<
+    (BuyChoice & { item?: StoreItem; emote?: Emote }) | null
+  >(null);
   const { show, toast } = useToast();
   const [buyItem] = useMutation(BUY_ITEM);
   const [unequipItem] = useMutation(UNEQUIP_ITEM);
@@ -73,6 +78,16 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
       show(`Need ${emote.price} pts!`, "red");
       return;
     }
+    setConfirming({
+      id: emote.id,
+      name: emote.name,
+      price: emote.price,
+      currency: "points",
+      emote,
+    });
+  };
+
+  const buyConfirmedEmote = async (emote: Emote) => {
     setBuying(emote.id);
     try {
       await buyItem({ variables: { itemId: emote.id } });
@@ -83,6 +98,7 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
       show(errorMessage(err), "red");
     } finally {
       setBuying(null);
+      setConfirming(null);
     }
   };
 
@@ -116,6 +132,22 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
       return;
     }
 
+    if (item.currency !== "free") {
+      // Paid: try it on and ask first.
+      setPreviewItem(item);
+      setConfirming({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        currency: item.currency,
+        item,
+      });
+      return;
+    }
+    await buyConfirmedItem(item);
+  };
+
+  const buyConfirmedItem = async (item: StoreItem) => {
     setBuying(item.id);
     try {
       await buyItem({ variables: { itemId: item.id } });
@@ -131,6 +163,7 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
       show(errorMessage(err), "red");
     }
     setBuying(null);
+    setConfirming(null);
   };
 
   const buttonFor = (item: StoreItem): Button => {
@@ -183,6 +216,26 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
       style={{ paddingBottom: "7rem", minHeight: "100vh", background: "#f2e8d3" }}
     >
       {toast}
+      <ConfirmBuy
+        choice={confirming}
+        balance={confirming?.currency === "coins" ? coins : points}
+        busy={buying !== null}
+        icon={
+          confirming?.item ? (
+            <ItemIcon id={confirming.item.id} color={confirming.item.color} size={64} />
+          ) : confirming?.emote ? (
+            <EmoteIcon move={confirming.emote.move} size={56} />
+          ) : undefined
+        }
+        onBuy={() => {
+          if (confirming?.item) void buyConfirmedItem(confirming.item);
+          else if (confirming?.emote) void buyConfirmedEmote(confirming.emote);
+        }}
+        onCancel={() => {
+          setConfirming(null);
+          setPreviewItem(null);
+        }}
+      />
 
       {/* HStore header: peach band, Back, title, your points and coins */}
       <header
@@ -435,7 +488,7 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
         </section>
 
         <p style={{ margin: "14px 2px 0", fontSize: 13, color: "#5d5163", lineHeight: 1.4 }}>
-          Tap a piece to try it on, tap again to get it. Points come from check-ins and quests.
+          Tap a piece to try it on, then Buy to get it. Points come from check-ins and quests.
         </p>
       </div>
     </div>
