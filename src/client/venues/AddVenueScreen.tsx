@@ -184,6 +184,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
   const { data: mine } = useQuery(MY_SUBMISSIONS_QUERY);
   const { data: spots } = useQuery(MY_HOST_SPOTS_QUERY);
   const [draftFound, setDraftFound] = useState(false);
+  /** What came back once it's sent: the show link, and whether it went live right away. */
+  const [sent, setSent] = useState<{ showCode: string | null; live: boolean } | null>(null);
 
   // Pick up where they left off (once, after the page loads on this device).
   // (After the first paint: the server can't see this device's draft.)
@@ -376,7 +378,15 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
     setError(null);
     setFieldProblem(null);
     try {
-      await submitVenue({ variables: { input: toInput(form) } });
+      const { data } = await submitVenue({ variables: { input: toInput(form) } });
+      setSent(
+        data
+          ? {
+              showCode: data.submitVenue.showCode ?? null,
+              live: data.submitVenue.status === "APPROVED",
+            }
+          : null,
+      );
       localStorage.removeItem(DRAFT_KEY);
       soundBuy();
       go(3);
@@ -880,7 +890,8 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                   }}
                 >
                   Paste a link to your Instagram post, Facebook event, or any public page that shows
-                  this event is real. We&apos;ll review it before approving.
+                  this event is real. Once you send this, you get a short show link: add it to that
+                  post&apos;s caption or your bio, and we&apos;ll know the post is yours.
                 </p>
                 <Field
                   id="venue-social"
@@ -1016,7 +1027,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 fontSize: "1.4rem",
               }}
             >
-              Submitted!
+              {sent?.live ? "It's live!" : "Submitted!"}
             </h2>
             <p
               style={{
@@ -1026,8 +1037,10 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 lineHeight: 1.6,
               }}
             >
-              <strong style={{ color: "#241c2b" }}>{form.name}</strong> has been submitted for
-              review.
+              <strong style={{ color: "#241c2b" }}>{form.name}</strong>{" "}
+              {sent?.live
+                ? "is on the map now: you're a trusted host, so it skips the check."
+                : "has been submitted for review."}
             </p>
             <p
               style={{
@@ -1037,10 +1050,35 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 lineHeight: 1.6,
               }}
             >
-              {secure
-                ? "We'll review your social media link and confirm the event details. You'll see it on the map within 24 hours if approved!"
-                : "An admin will review it, usually within a day. Check back here to see how it went."}
+              {sent?.live
+                ? "Share it: your show link is below."
+                : secure
+                  ? "We'll check your post and the show's details, usually within a day."
+                  : "An admin will review it, usually within a day. Check back here to see how it went."}
             </p>
+            {sent?.showCode && (
+              <div
+                style={{
+                  border: "2px dashed #241c2b",
+                  borderRadius: "0.75rem",
+                  padding: "10px 14px",
+                  marginBottom: 16,
+                  textAlign: "left",
+                  fontSize: "13px",
+                  color: "#241c2b",
+                }}
+              >
+                <strong>Your show link: </strong>
+                <code style={{ fontWeight: 700 }}>
+                  {window.location.host}/{sent.showCode}
+                </code>
+                <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#5d5163" }}>
+                  {sent.live
+                    ? "Put it in your post so fans can find the show."
+                    : "Put it in your post's caption or your bio now: that's how we know the post is yours. Fans tap it to find the show."}
+                </p>
+              </div>
+            )}
             <div
               style={{
                 background: "rgba(156,198,230,0.08)",

@@ -251,6 +251,11 @@ type Event {
   Whether the signed-in player can change this show's lineup (its creator, whoever runs the venue, or an admin).
   """
   canManageLineup: Boolean!
+
+  """
+  Whether the signed-in player can give it a thumbs up or down: they checked in, and it started in the last 7 days.
+  """
+  canRate: Boolean!
   capacity: Int
   description: String
 
@@ -267,6 +272,9 @@ type Event {
 
   """How many players are going."""
   goingCount: Int!
+
+  """Who runs it, for pop-ups and house shows; null for other shows."""
+  host: Host
   id: ID!
   imageUrl: String
 
@@ -294,6 +302,9 @@ type Event {
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
 
+  """The signed-in player's thumbs up (true) or down (false); null if none."""
+  myRating: Boolean
+
   """A pop-up or house show, posted as a show."""
   oneOff: Boolean!
 
@@ -313,11 +324,17 @@ type Event {
 
   """Whether the host switched the rain plan on."""
   rainPlanOn: Boolean!
+  reportedByMe: Boolean!
 
   """
   Every day of a show that runs several, in order (this one included); empty for one night.
   """
   seriesDays: [SeriesDay!]!
+
+  """
+  The show's short link code; for a show over several days, the first day's.
+  """
+  showCode: String
   source: EventSource!
   startsAt: DateTime!
   status: EventStatus!
@@ -415,6 +432,39 @@ type FriendRequest {
 type GenreCount {
   count: Int!
   genre: String!
+}
+
+"""Who runs a pop-up or house show."""
+type Host {
+  """Has the Approved Host stamp."""
+  approved: Boolean!
+  id: ID!
+  name: String!
+}
+
+enum HostLevel {
+  """Approved Host: the public stamp."""
+  APPROVED
+
+  """An admin checks each show first."""
+  NEW
+
+  """Shows go live right away (private)."""
+  TRUSTED
+}
+
+"""Where a player stands as a host of pop-ups and house shows."""
+type HostRecord {
+  downs: Int!
+
+  """Shows that happened with 5+ people checked in and no upheld report."""
+  goodShows: Int!
+  level: HostLevel!
+
+  """People checked in across good shows."""
+  people: Int!
+  readyForStamp: Boolean!
+  ups: Int!
 }
 
 enum ItemSlot {
@@ -643,6 +693,9 @@ type Mutation {
   """
   followArtist(id: ID!): ArtistProfile!
 
+  """Admins: give a host the Approved Host stamp."""
+  giveHostStamp(userId: ID!): Boolean!
+
   """
   Put yourself on the map as a busker for 1-4 hours. Ends any set you're already live with.
   """
@@ -691,6 +744,9 @@ type Mutation {
 
   """Put an unpublished show back on the listings. People going are told."""
   publishEvent(id: ID!): Event!
+
+  """Thumbs up (true) or down (false) for a show you checked in to."""
+  rateShow(eventId: ID!, up: Boolean!): Boolean!
   removeFriend(playerId: ID!): Boolean!
 
   """
@@ -705,6 +761,15 @@ type Mutation {
   The venue's manager (or an admin): put a filled slot back up, say if the band cancelled. Not once its day has passed.
   """
   reopenOpenSlot(id: ID!): OpenSlot!
+
+  """Flag a show for an admin to look at. Once per show."""
+  reportShow(
+    eventId: ID!
+    note: String
+
+    """FAKE, UNSAFE, WRONG_DETAILS or OTHER"""
+    reason: String!
+  ): Boolean!
 
   """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
   requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
@@ -735,6 +800,11 @@ type Mutation {
 
   """Organisers: approve or decline a band asking to join the lineup."""
   reviewLineupRequest(approve: Boolean!, slotId: ID!): Event!
+
+  """
+  Admins: uphold a report (it counts against the host's trust; serious ones take the Approved Host stamp away) or dismiss it.
+  """
+  reviewShowReport(id: ID!, serious: Boolean, uphold: Boolean!): Boolean!
 
   """
   Admins: approve a claim (they become the venue's manager) or reject it.
@@ -841,6 +911,9 @@ type Mutation {
   The host says it's raining: the rain plan is on, and everyone going is told. A plan of CANCELLED calls the show off.
   """
   switchRainPlanOn(eventId: ID!): Event!
+
+  """Admins: take the Approved Host stamp away."""
+  takeHostStamp(userId: ID!): Boolean!
 
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
@@ -996,6 +1069,9 @@ type Player {
 
 """A player's public profile."""
 type Profile {
+  """Has the Approved Host stamp."""
+  approvedHost: Boolean!
+
   """Null until they've made their character."""
   character: Character
   characterCreated: Boolean!
@@ -1100,6 +1176,11 @@ type Query {
   hiddenVenues: [Venue!]!
 
   """
+  Admins: hosts whose numbers are good enough for the Approved Host stamp.
+  """
+  hostsReadyForStamp: [Host!]!
+
+  """
   Unread notices plus every request waiting for an answer: the Inbox badge.
   """
   inboxUnread: Int!
@@ -1125,6 +1206,9 @@ type Query {
 
   """Events the signed-in player created, any status, latest date first."""
   myCreatedEvents: [Event!]!
+
+  """The signed-in player's record as a host."""
+  myHostRecord: HostRecord!
 
   """
   Pop-up and house-show spots the signed-in player ran, newest first, for "Use my last spot".
@@ -1162,6 +1246,9 @@ type Query {
 
   """Admins: players' shows waiting for approval, soonest first."""
   pendingEvents: [Event!]!
+
+  """Admins: reports waiting for a decision, oldest first."""
+  pendingShowReports: [ShowReport!]!
 
   """Admins: claims waiting for review, oldest first."""
   pendingVenueClaims: [VenueClaim!]!
@@ -1299,6 +1386,16 @@ type SharedLocation {
   longitude: Float!
   player: Player!
   updatedAt: DateTime!
+}
+
+"""Someone flagged a show. Admins only."""
+type ShowReport {
+  createdAt: DateTime!
+  event: Event!
+  id: ID!
+  note: String
+  reason: String!
+  reporterName: String!
 }
 
 """An artist applying for an open slot. Seen by the venue's manager."""
@@ -1594,6 +1691,9 @@ type VenueSubmission {
   rainNote: String
   rainPlan: String
   reviewNote: String
+
+  """The show's short link code (pop-ups and house shows)."""
+  showCode: String
   socialLink: String
   startTime: String
   status: ReviewStatus!

@@ -1,9 +1,11 @@
 "use client";
 
 import { useQuery } from "@apollo/client/react";
+import { HostStamp } from "@/client/components/HostStamp";
+import { HOSTING_TROPHIES, type HostLevel } from "@/lib/hosting";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/client/components/PageHeader";
-import { ME_QUERY } from "@/client/operations";
+import { ME_QUERY, MY_HOST_RECORD_QUERY } from "@/client/operations";
 import { ACHIEVEMENTS } from "@/lib/progress";
 
 // The Trophy Room, carried over from the old app's Achievements page with its drawn badges.
@@ -319,7 +321,77 @@ export function TrophyRoom() {
             );
           })}
         </div>
+        <HostingRow />
       </div>
     </div>
+  );
+}
+
+/** Hosting trophies: only once they've hosted (or have the stamp), so fans don't see a wall of locks. */
+function HostingRow() {
+  const { data } = useQuery(MY_HOST_RECORD_QUERY);
+  const record = data?.myHostRecord;
+  if (!record || (record.goodShows === 0 && record.level === "NEW")) return null;
+  const level = record.level as HostLevel;
+  const r = { ...record, level, lateCancels: 0 };
+  return (
+    <section style={{ marginTop: 32 }}>
+      <h2
+        style={{
+          fontFamily: "'Space Mono', monospace",
+          fontWeight: 900,
+          fontSize: "1.05rem",
+          color: "#241c2b",
+          margin: "0 0 4px",
+        }}
+      >
+        Hosting
+      </h2>
+      <p style={{ fontSize: "12px", color: "#5d5163", margin: "0 0 14px" }}>
+        {record.goodShows} good {record.goodShows === 1 ? "show" : "shows"} · {record.people} people
+        {level === "TRUSTED" && " · Trusted: your shows go live right away"}
+      </p>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))",
+          gap: 16,
+        }}
+      >
+        {HOSTING_TROPHIES.map((t) => {
+          const unlocked = t.earned(r);
+          return (
+            <div
+              key={t.type}
+              style={{
+                background: unlocked ? "rgba(242,209,132,0.35)" : "rgba(251,244,227,0.7)",
+                border: `2px solid ${unlocked ? "#241c2b" : "#5d5163"}`,
+                borderRadius: "1.5rem",
+                padding: "1.25rem 1rem",
+                textAlign: "center",
+                opacity: unlocked ? 1 : 0.7,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+                {t.type === "approved_host" && unlocked ? (
+                  <HostStamp size={64} />
+                ) : (
+                  <span
+                    aria-hidden
+                    style={{ fontSize: "2.4rem", filter: unlocked ? "none" : "grayscale(1)" }}
+                  >
+                    {t.icon}
+                  </span>
+                )}
+              </div>
+              <h3 style={{ margin: "0 0 4px", fontSize: "0.9rem", color: "#241c2b" }}>{t.title}</h3>
+              <p style={{ margin: 0, fontSize: "11px", color: "#5d5163" }}>
+                {unlocked ? "✓ Unlocked" : t.desc}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

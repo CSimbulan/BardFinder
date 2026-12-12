@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { HostStamp } from "@/client/components/HostStamp";
 import { StoreLink } from "@/client/components/StoreLink";
 import {
   BarChart3,
@@ -166,6 +167,7 @@ function Profile({
                 {profile.playerName}
               </h1>
             )}
+            {!editing && profile.approvedHost && <HostStamp size={44} />}
             <button
               type="button"
               aria-label={editing ? "Save" : "Edit Profile"}

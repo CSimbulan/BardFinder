@@ -15,6 +15,7 @@ export const PROFILE_FIELDS = graphql(`
     coins
     xp
     checkInCount
+    approvedHost
     favoriteGenres
     character {
       skin
@@ -231,6 +232,16 @@ export const EVENT_QUERY = graphql(`
       rainNote
       rainPlanOn
       directions
+      oneOff
+      showCode
+      host {
+        id
+        name
+        approved
+      }
+      canRate
+      myRating
+      reportedByMe
       access {
         stepFree
         washroom
@@ -528,6 +539,7 @@ export const SUBMISSION_FIELDS = graphql(`
     latitude
     longitude
     eventDate
+    showCode
     endDate
     startTime
     endTime
@@ -818,6 +830,59 @@ export const ADMIN_QUERY = graphql(`
     }
     venuesAwaitingRemoval {
       id
+    }
+    pendingShowReports {
+      id
+      reason
+      note
+      createdAt
+      reporterName
+      event {
+        id
+        title
+        startsAt
+      }
+    }
+    hostsReadyForStamp {
+      id
+      name
+    }
+  }
+`);
+
+export const REVIEW_SHOW_REPORT = graphql(`
+  mutation ReviewShowReport($id: ID!, $uphold: Boolean!, $serious: Boolean) {
+    reviewShowReport(id: $id, uphold: $uphold, serious: $serious)
+  }
+`);
+
+export const GIVE_HOST_STAMP = graphql(`
+  mutation GiveHostStamp($userId: ID!) {
+    giveHostStamp(userId: $userId)
+  }
+`);
+
+export const RATE_SHOW = graphql(`
+  mutation RateShow($eventId: ID!, $up: Boolean!) {
+    rateShow(eventId: $eventId, up: $up)
+  }
+`);
+
+export const REPORT_SHOW = graphql(`
+  mutation ReportShow($eventId: ID!, $reason: String!, $note: String) {
+    reportShow(eventId: $eventId, reason: $reason, note: $note)
+  }
+`);
+
+export const MY_HOST_RECORD_QUERY = graphql(`
+  query MyHostRecord {
+    myHostRecord {
+      level
+      goodShows
+      people
+      ups
+      downs
+      readyForStamp
     }
   }
 `);

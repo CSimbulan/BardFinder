@@ -71,6 +71,8 @@ model User {
   sharedLocation     SharedLocation?
   supportRequests    SupportRequest[]     @relation("SupportRequester")
   supportHandled     SupportRequest[]     @relation("SupportHandler")
+  showReports        ShowReport[]
+  showRatings        ShowRating[]
 }
 
 /// Where a player is, kept only while they share their location (Settings → Share My Location,
@@ -139,6 +141,9 @@ model Profile {
   genresGrewAt     DateTime?
   /// When they last changed their look (gear or character), for the daily outfit quest.
   lookChangedAt    DateTime?
+  /// When an admin made them an Approved Host (the public stamp); null otherwise. Taken away
+  /// when a serious report about one of their shows is upheld.
+  approvedHostAt   DateTime?
   /// When they finished or skipped the welcome tutorial; null shows it on the map.
   tutorialSeenAt   DateTime?
   /// { shareLocation, shareUntil, shareAudience, shareFriendIds }: see src/lib/location-sharing.ts
@@ -367,6 +372,12 @@ model Event {
   /// the organiser sends them the new lineup (Notify Bands).
   lineupChangedAt DateTime?
 
+  /// The show's short link (bardfinder.app/k7q3): pop-ups and house shows, on the first day.
+  /// The host puts it in their post so an admin can tell the post is theirs. Never reused.
+  showCode String?      @unique
+  reports  ShowReport[]
+  ratings  ShowRating[]
+
   /// One-off shows (pop-ups, house shows) running over several days: each day is its own Event,
   /// and the days share this id (the Add Venue submission's).
   seriesId     String?
@@ -455,6 +466,8 @@ model VenueSubmission {
   rainNote            String?
   access              Json?
   directions          String?
+  /// The show's short link, made when it's sent (see Event.showCode).
+  showCode            String?   @unique
   /// A spot the submitter hosted at before ("Use my last spot"): approved, the show goes there.
   reuseVenueId        String?
   /// Pop-ups and house shows: the host checklist (music ends by 11 PM or the neighbours know,
@@ -817,4 +830,38 @@ model ShowAnnouncement {
 
   @@id([eventId, artistId])
   @@index([artistId])
+}
+
+/// Someone flagged a show (fake, unsafe, wrong details). An admin upholds or dismisses it; upheld
+/// reports count against the host's trust (see src/lib/hosting.ts).
+model ShowReport {
+  id         String       @id @default(cuid())
+  eventId    String
+  event      Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// FAKE, UNSAFE, WRONG_DETAILS or OTHER
+  reason     String
+  note       String?
+  /// PENDING, APPROVED (upheld) or REJECTED (dismissed).
+  status     ReviewStatus @default(PENDING)
+  /// Upheld as serious: the host lost the Approved Host stamp.
+  serious    Boolean      @default(false)
+  reviewedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@unique([eventId, userId])
+  @@index([status])
+}
+
+/// Thumbs up or down from someone who checked in, the day after.
+model ShowRating {
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  up        Boolean
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
 }

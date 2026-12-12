@@ -92,11 +92,17 @@ export const PLAY_REQUESTS_PER_DAY = 5;
 export const SLOT_APPLICATIONS_PER_DAY = 10;
 export const SLOTS_PER_DAY = 10;
 
+/** How someone claiming a venue is connected to it (saved as the value). */
 export const CLAIM_ROLES = [
-  { value: "owner", label: "Owner" },
-  { value: "manager", label: "Manager" },
-  { value: "booker", label: "Booker" },
+  { value: "owner", label: "I own it" },
+  { value: "manager", label: "I run or manage it" },
+  { value: "booker", label: "I book the music" },
+  { value: "staff", label: "I work there" },
 ] as const;
+
+/** "I own it" for "owner" (or the value itself when it's an old one). */
+export const claimRoleLabel = (role: string) =>
+  CLAIM_ROLES.find((r) => r.value === role)?.label ?? role;
 
 /** How far ahead a preferred date or open slot can be. */
 const DAYS_AHEAD = 365;
@@ -309,6 +315,10 @@ export function venueDetailsSchema(today: string = torontoDay()) {
       message: "Pick all ages or 19+",
       path: ["ageLimit"],
     })
+    .refine((v) => v.venueType !== "house_show" || v.directions !== null, {
+      message: "Add the exact address: only people going see it",
+      path: ["directions"],
+    })
     .refine((v) => v.rainPlan !== "INDOORS" || v.rainNote !== null, {
       message: "Say where it moves indoors",
       path: ["rainNote"],
@@ -393,7 +403,7 @@ export const venueClaimSchema = z.object({
   contactPhone: optional(30, "the phone number"),
   role: z.enum(
     CLAIM_ROLES.map((r) => r.value) as [string, ...string[]],
-    "Pick your role at the venue",
+    "Say how you're connected to the venue",
   ),
 });
 

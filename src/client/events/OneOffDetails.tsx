@@ -44,8 +44,10 @@ const tag = {
 
 export function OneOffDetails({
   event,
+  houseShow = false,
   onMessage,
 }: {
+  houseShow?: boolean;
   event: Details;
   onMessage: (text: string, tone: "green" | "red" | "blue") => void;
 }) {
@@ -89,6 +91,7 @@ export function OneOffDetails({
   };
 
   if (
+    !houseShow &&
     !days.length &&
     !age &&
     !event.capacity &&
@@ -169,6 +172,12 @@ export function OneOffDetails({
             </button>
           )}
         </div>
+      )}
+
+      {houseShow && !event.directions && (
+        <p style={{ margin: 0, fontSize: "13px", color: "#241c2b" }}>
+          📍 Shown at the neighbourhood. The exact address shows once you&apos;re going.
+        </p>
       )}
 
       {event.directions && (
