@@ -283,7 +283,9 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
           {isFree(e.priceMinCents) ? (
             <FreePill />
           ) : (
-            <span style={{ color: priceColor(e), fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>
+            <span
+              style={{ color: priceColor(e), fontWeight: 700, fontSize: "13px", flexShrink: 0 }}
+            >
               {priceText(e)}
             </span>
           )}
