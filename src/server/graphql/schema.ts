@@ -46,6 +46,11 @@ export function buildSchema() {
       characterCreated: t.exposeBoolean("characterCreated"),
       points: t.exposeInt("points"),
       coins: t.exposeInt("coins"),
+      xp: t.int({
+        description: "Experience; never spent. A level is every 500.",
+        // 0 until the database has the xp column, so an older database still loads the player.
+        resolve: (p) => (p as { xp?: number | null }).xp ?? 0,
+      }),
       level: t.exposeInt("level"),
     }),
   });

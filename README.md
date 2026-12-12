@@ -1,91 +1,93 @@
-# 🎵 MusicMap Toronto
+# 🎵 BardFinder Toronto
 
-A Pokémon GO-style gamified music discovery app for Toronto.
+Find live music in Toronto: who's playing tonight, where, and which of your friends are going.
 
-## Features
+## What it does
 
-- 🗺️ Rotatable live map of Toronto music venues
-- 🎤 QR code check-ins at venues to earn points
-- 👕 Pixel art avatar with customizable gear
-- 🛍️ In-game store (points + real money items)
-- 🏆 Achievement system
-- 📱 PWA — installable on iPhone/Android
+- 🗺️ **Map of Toronto's music venues**: a toy-city map with tonight's shows on the buildings, and
+  buskers playing right now. North stays up; the compass points the way to the venue you picked.
+- 🎟️ **Shows**: tonight, tomorrow and coming up, with one search for shows, bands and venues, quick
+  filters, and an All shows / My shows switch (going, hosting, past).
+- 🎤 **Bands**: band pages with their next show, where they've played and their lineups. Follow a
+  band to hear when they play, host a show, or come off a lineup.
+- 🏟️ **Venues and organisers**: post a show, invite bands, take requests to play, and manage your
+  venue's page.
+- 👥 **Friends**: see who's going out, and share your location with the friends you choose for a
+  set time.
+- ✅ **Check-ins**: scan a venue's QR code (or check in by location) at a show. Check-ins add up on
+  your profile, with a pixel character you can dress from the store.
+- 📱 Installable on iPhone and Android (PWA).
 
 ---
 
-## Quick Start
+## Quick start
 
-### 1. Install dependencies
+Needs **Node.js 22**.
 
 ```bash
 npm install
-```
-
-### 2. Set up Firebase
-
-1. Go to [https://console.firebase.google.com](https://console.firebase.google.com)
-2. Click **Add project** → name it `musicmap-toronto`
-3. In your project, click **Add app** → choose **Web** → register it
-4. Copy the `firebaseConfig` object
-5. Open `src/lib/firebase.js` and paste your config values
-
-**Enable services:**
-
-- **Authentication** → Sign-in method → Enable **Google**
-- **Firestore Database** → Create database → Start in **test mode**
-
-### 3. Run the app
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173)
-
-### Test locally with a throwaway database
-
-```bash
 npm run dev:local
 ```
 
-Runs the app against the Firebase **emulators** (fake Auth + in-memory Firestore) instead of the real project. Every click on "Continue with Google" signs in a brand-new fake user, and all data is wiped when you stop it. Browse/edit the fake data at [http://localhost:4000](http://localhost:4000).
+Open [http://localhost:3000](http://localhost:3000). `dev:local` needs no settings: it starts a
+throwaway Postgres on your machine, loads the venues and sample shows, turns on a dev sign-in (any
+email, no password) and prints emails to the log. Everything is wiped when you stop it.
 
-Requires **Java 21+** on your PATH (e.g. `winget install EclipseAdoptium.Temurin.21.JDK`).
+### Against your own database
+
+Copy `.env.example` to `.env.local` and fill it in (it explains each setting: a Neon development
+database, `AUTH_SECRET`, and optionally Brevo for email). Then:
+
+```bash
+npx prisma migrate deploy   # apply the migrations
+npm run dev
+```
 
 ---
 
-## Project Structure
+## How it's built
+
+- **Next.js 16** (App Router) and **React 19**, TypeScript throughout.
+- **GraphQL**: Pothos builds the schema on the server (`src/server/graphql/`), served by GraphQL
+  Yoga at `/api/graphql`; the client uses Apollo with types from GraphQL Codegen (`src/gql/`).
+- **PostgreSQL** (Neon) through **Prisma 7**. The schema and migrations are in `prisma/`.
+- **Auth.js** with email and password; **Brevo** sends confirmation and reset emails.
+- **MapLibre GL** with OpenFreeMap tiles for the map.
+- Hosted on **Vercel**.
 
 ```
 src/
-├── pages/
-│   ├── Map.jsx          ← Rotatable Pokémon GO map
-│   ├── Discover.jsx     ← Browse all events
-│   ├── MyEvents.jsx     ← Your tracked shows
-│   ├── Store.jsx        ← Avatar gear shop
-│   ├── Profile.jsx      ← Pixel avatar + stats
-│   ├── Achievements.jsx ← Trophy room
-│   ├── Settings.jsx     ← Account settings
-│   ├── Venue.jsx        ← Venue detail page
-│   └── Onboarding.jsx   ← Login screen
-├── components/
-│   ├── Layout.jsx       ← Bottom nav
-│   ├── avatar/
-│   │   └── PixelAvatar.jsx  ← Pixel art character
-│   └── map/
-│       ├── VenueMarker.jsx
-│       ├── UserAvatarMarker.jsx
-│       └── QRScanner.jsx
-├── lib/
-│   ├── firebase.js      ← ⚠️ Add your config here
-│   ├── venues.js        ← Venue data from Firestore (map + venue page)
-│   ├── openingHours.js  ← "Open now · closes 2 AM" from OSM hours
-│   └── AuthContext.jsx  ← Auth + profile state
-└── data/
-    └── mockData.js      ← Hand-picked venues + sample events
-scripts/
-└── sync-venues.mjs      ← OpenStreetMap → Firestore venue sync
+├── app/            ← pages and API routes (Next.js App Router)
+├── client/         ← screens and components, by area
+│   ├── map/        ← the map (VenueMap.tsx) and its screen
+│   ├── events/     ← Shows, show pages, search, My shows
+│   ├── artists/    ← band pages, lineups, Following
+│   ├── venues/     ← venue pages, Add Venue, Admin
+│   ├── player/     ← My Bard, the Bag, Store, Settings
+│   ├── friends/  inbox/  points/  buskers/  avatar/  components/
+│   └── operations.ts  ← every GraphQL query and mutation the client sends
+├── server/         ← GraphQL schema, auth, database, notices, imports
+└── lib/            ← shared rules (times, prices, search, filters), with their unit tests
+prisma/             ← schema.prisma, migrations, seed data
+scripts/            ← dev-local, venue and event syncs, admin:grant, new migrations
+e2e/                ← Playwright tests
+test/               ← API and database tests (Vitest)
 ```
+
+### Everyday commands
+
+| Command                                                 | What it does                                                               |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev:local`                                     | The app against a throwaway local database                                 |
+| `npm run dev`                                           | The app against the database in `.env.local`                               |
+| `npm test`                                              | Unit and API tests (Vitest, each with its own throwaway database)          |
+| `npm run test:e2e`                                      | Browser tests (Playwright; starts `dev:local` itself)                      |
+| `npm run lint` · `npm run typecheck` · `npm run format` | ESLint, TypeScript, Prettier                                               |
+| `npm run db:migrate -- --name <name>`                   | Make a migration from changes to `prisma/schema.prisma`                    |
+| `npm run codegen`                                       | Regenerate `schema.graphql` and the client types after changing the schema |
+
+CI (`.github/workflows/ci.yml`) runs lint and types, the unit tests, a build, and the browser tests
+in Chromium and Firefox on every pull request.
 
 ---
 
@@ -169,40 +171,6 @@ from a venue id. Make someone an admin with `npm run admin:grant -- <email or us
 
 ## Deploying
 
-### Firebase Hosting (free)
-
-```bash
-npm run build
-npm install -g firebase-tools
-firebase login
-firebase init hosting  # set public dir to "dist"
-firebase deploy
-```
-
-### Or Vercel (even easier)
-
-```bash
-npm install -g vercel
-vercel
-```
-
----
-
-## Expanding to Other Cities
-
-1. Add a `city` field to venues in `mockData.js`
-2. Add a city selector in `Settings.jsx`
-3. Filter venues/events by `profile.city`
-
-The architecture is already set up for this — user profiles have a `city` field.
-
----
-
-## Coming Soon / Your Roadmap
-
-- [ ] Stripe integration for real-money store items
-- [ ] Push notifications for nearby shows
-- [ ] Custom 3D avatar model uploads
-- [ ] Social features (see friends on map)
-- [ ] Venue admin dashboard (add their own events)
-- [ ] Real-time Firestore event updates
+The app runs on **Vercel**. Set the variables from `.env.example` in the project's settings (with
+production values), and apply migrations to the production database with
+`npx prisma migrate deploy` before deploying a change that adds one.

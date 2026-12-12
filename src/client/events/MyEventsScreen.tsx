@@ -73,7 +73,14 @@ const onNow = (e: { startsAt: string; doorsAt?: string | null; endsAt?: string |
     endsAt: e.endsAt ? new Date(e.endsAt) : null,
   });
 
-export function MyEventsScreen() {
+/**
+ * Your shows: going, put on, been to. Shown inside the Shows page's "My shows" side (`embedded`,
+ * no title of its own), where `onBrowse` slides back to all shows.
+ */
+export function MyEventsScreen({
+  embedded = false,
+  onBrowse,
+}: { embedded?: boolean; onBrowse?: () => void } = {}) {
   const router = useRouter();
   const { data, loading, refetch } = useQuery(MY_EVENTS_QUERY);
   const { show, toast } = useToast();
@@ -91,7 +98,7 @@ export function MyEventsScreen() {
 
   const tabs: [Tab, string][] = [
     ["going", `Going (${upcomingRSVPs.length})`],
-    ["managing", `My Shows (${myEvents.length})`],
+    ["managing", `Hosting (${myEvents.length})`],
     ["past", `Past (${pastRSVPs.length})`],
   ];
 
@@ -99,7 +106,7 @@ export function MyEventsScreen() {
     <div
       className="page-enter"
       style={{ padding: "1rem 1rem 6rem", maxWidth: 700, margin: "0 auto" }}
-      {...handlers}
+      {...(embedded ? {} : handlers)}
     >
       {toast}
       {checkIn.ui}
@@ -113,20 +120,22 @@ export function MyEventsScreen() {
 
       {refreshing && <RefreshingIndicator />}
 
-      <div style={{ textAlign: "center", marginBottom: 20 }}>
-        <h1
-          style={{
-            fontFamily: "'Space Mono', monospace",
-            fontWeight: 900,
-            color: "#241c2b",
-            fontSize: "2rem",
-            margin: "0 0 4px",
-          }}
-        >
-          My Events
-        </h1>
-        <p style={{ color: "#5d5163", fontSize: "11px" }}>Pull down to refresh</p>
-      </div>
+      {!embedded && (
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <h1
+            style={{
+              fontFamily: "'Space Mono', monospace",
+              fontWeight: 900,
+              color: "#241c2b",
+              fontSize: "2rem",
+              margin: "0 0 4px",
+            }}
+          >
+            My Events
+          </h1>
+          <p style={{ color: "#5d5163", fontSize: "11px" }}>Pull down to refresh</p>
+        </div>
+      )}
 
       {/* Tabs */}
       <div role="tablist" style={{ display: "flex", gap: 8, marginBottom: 16 }}>
@@ -179,7 +188,7 @@ export function MyEventsScreen() {
             </p>
             <button
               type="button"
-              onClick={() => router.push("/discover")}
+              onClick={() => (onBrowse ? onBrowse() : router.push("/discover"))}
               style={{
                 background: "#9cc6e6",
                 border: "none",

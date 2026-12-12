@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource/space-mono/400.css";
 import "@fontsource/space-mono/700.css";
 import "./globals.css";
+import "./art.css";
 import { OfflineBanner } from "@/client/components/OfflineBanner";
 import { PwaSetup } from "@/client/components/PwaSetup";
 

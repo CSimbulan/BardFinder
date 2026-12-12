@@ -1,7 +1,9 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
-import { PageHeader } from "@/client/components/PageHeader";
+import { StoreLink } from "@/client/components/StoreLink";
+import { ArrowLeft, Lock } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -15,9 +17,9 @@ import type { MeQuery } from "@/gql/graphql";
 import { STORE_ITEMS, type Slot, type StoreItem } from "@/lib/store-catalog";
 import { CustomiseLook, draftFrom, draftToCharacter } from "./CustomiseLook";
 
-// Edit Character, carried over from the old app: the character on a stage, the five equipment
-// slots under it, and tabs for changing the look (saved with Save) or the clothes (each change
-// saved straight away, as before).
+// The Bag: the character on a stage, the five equipment slots under it, and tabs for changing the
+// look (saved with Save) or the clothes (each change saved straight away). It lives in My Bard's
+// Bag tab (`embedded`); /edit-character sends people there.
 
 export const SLOT_INFO: { key: Slot; label: string; icon: string }[] = [
   { key: "hat", label: "HEAD", icon: "🎩" },
@@ -32,18 +34,28 @@ const slotEnum = (slot: Slot) =>
 
 type Profile = NonNullable<NonNullable<MeQuery["me"]>["profile"]>;
 
-export function EditCharacterScreen() {
+export function EditCharacterScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { data } = useQuery(ME_QUERY);
   const me = data?.me;
-  if (!me?.profile) return <div style={{ minHeight: "100vh", background: "#fbf4e3" }} />;
-  return <EditCharacter profile={me.profile} owned={me.ownedItemIds} />;
+  if (!me?.profile)
+    return embedded ? null : <div style={{ minHeight: "100vh", background: "#fbf4e3" }} />;
+  return <EditCharacter profile={me.profile} owned={me.ownedItemIds} embedded={embedded} />;
 }
 
-function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }) {
+function EditCharacter({
+  profile,
+  owned,
+  embedded,
+}: {
+  profile: Profile;
+  owned: string[];
+  embedded: boolean;
+}) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => draftFrom(profile.character));
-  const [tab, setTab] = useState<"look" | "clothes">("look");
+  const [tab, setTab] = useState<"look" | "clothes">("clothes");
   const [storage, setStorage] = useState<Slot>("hat");
+  const [picked, setPicked] = useState<string | null>(null);
   const { show, toast } = useToast(2000);
   const [updateCharacter, { loading: saving }] = useMutation(UPDATE_CHARACTER);
   const [equipItem] = useMutation(EQUIP_ITEM);
@@ -58,7 +70,8 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
     if (!canSave) return;
     try {
       await updateCharacter({ variables: { character: draftToCharacter(draft) } });
-      router.push("/profile");
+      if (embedded) show("✓ Look saved");
+      else router.push("/profile");
     } catch (err) {
       show(errorMessage(err), "red");
     }
@@ -83,218 +96,241 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
     }
   };
 
+  const owns = (i: StoreItem) => owned.includes(i.id);
   const slotItems = STORE_ITEMS.filter((i) => i.slot === storage);
-  const ownedItems = slotItems.filter((i) => owned.includes(i.id));
-  const locked = slotItems.filter((i) => !owned.includes(i.id));
-  const storageInfo = SLOT_INFO.find((s) => s.key === storage)!;
+  const pieces = STORE_ITEMS.filter(owns).length;
+  const focus =
+    STORE_ITEMS.find((i) => i.id === picked) ??
+    STORE_ITEMS.find((i) => i.id === gear[storage]?.id) ??
+    slotItems.find(owns) ??
+    slotItems[0];
+  const focusOn = focus ? gear[focus.slot]?.id === focus.id : false;
+  const focusRarity = focus ? rarityOf(focus) : RARITY[0];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }}>
+    <div
+      style={
+        embedded ? undefined : { minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }
+      }
+    >
       {toast}
 
-      <PageHeader
-        title="Bag"
-        subtitle="Your look and gear"
-        onBack={back}
-        right={
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || !canSave}
-            className="h-btn"
-            style={{ minHeight: 48, padding: "0 12px", fontSize: 13 }}
-          >
-            {saving ? "Saving" : "Save"}
-          </button>
-        }
-      />
-
-      <div style={{ maxWidth: 480, margin: "0 auto", padding: "0 1rem" }}>
-        {/* The character on stage */}
-        <div
+      {/* HBag header: lilac band, title, counts, points */}
+      {!embedded && (
+        <header
           style={{
+            position: "relative",
+            height: 96,
+            background: "#b9a6e3",
+            borderBottom: "2.5px solid #241c2b",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            padding: "20px 0 8px",
-            position: "relative",
+            justifyContent: "center",
           }}
         >
-          <div
-            style={{
-              position: "relative",
-              background:
-                "radial-gradient(ellipse at 50% 70%, rgba(156,198,230,0.08) 0%, rgba(251,244,227,0) 70%)",
-              width: "100%",
-              display: "flex",
-              justifyContent: "center",
-              paddingBottom: 8,
-            }}
-          >
-            <WalkingAvatar look={draftToCharacter(draft)} gear={gear} size={120} fps={8} />
-            <div
-              style={{
-                position: "absolute",
-                bottom: 0,
-                width: 80,
-                height: 10,
-                borderRadius: "50%",
-                background: "rgba(251,244,227,0.4)",
-                filter: "blur(6px)",
-              }}
-            />
-          </div>
           <button
             type="button"
-            onClick={() => setDraft(draftFrom(profile.character))}
-            style={{
-              marginTop: 6,
-              background: "#fbf4e3",
-              border: "2px solid #241c2b",
-              borderRadius: 999,
-              padding: "4px 14px",
-              color: "#5d5163",
-              fontWeight: 700,
-              fontSize: "11px",
-              cursor: "pointer",
-            }}
+            onClick={back}
+            aria-label="Back"
+            className="h-stk"
+            style={{ ...STICKER, left: 14, width: 52 }}
           >
-            Revert Look
+            <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
           </button>
-        </div>
+          <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
+            The Bag
+          </h1>
+          <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
+            {pieces} PIECE{pieces === 1 ? "" : "S"} · LV {profile.level}
+          </span>
+          <StoreLink points={profile.points} style={{ position: "absolute", right: 14, top: 20 }} />
+        </header>
+      )}
 
-        {/* Equipment slots */}
-        <div
-          style={{
-            background: "rgba(251,244,227,0.9)",
-            border: "2px solid #241c2b",
-            borderRadius: "1.25rem",
-            padding: "12px 14px",
-            marginBottom: 12,
-          }}
+      <div
+        style={embedded ? undefined : { maxWidth: 480, margin: "0 auto", padding: "16px 16px 0" }}
+      >
+        {/* Preview: the bard on a little stage, and the piece you're looking at */}
+        <section
+          className="h-stk"
+          style={{ display: "flex", minHeight: 180, overflow: "hidden", padding: 0 }}
         >
-          <p
+          <div
             style={{
-              color: "#5d5163",
-              fontSize: "9px",
-              fontWeight: 700,
-              letterSpacing: "0.15em",
-              margin: "0 0 10px",
-              textAlign: "center",
+              width: 132,
+              flex: "none",
+              position: "relative",
+              background: "#a9c8e2",
+              borderRight: "2.5px solid #241c2b",
+              display: "flex",
+              alignItems: "flex-end",
+              justifyContent: "center",
             }}
           >
-            EQUIPPED — TAP SLOT TO CHANGE
-          </p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
-            {SLOT_INFO.map((s) => {
-              const item = gear[s.key];
-              const name = item ? STORE_ITEMS.find((i) => i.id === item.id)?.name : null;
-              const active = storage === s.key;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  aria-label={`${s.label[0]}${s.label.slice(1).toLowerCase()}: ${name ?? "empty"}`}
-                  onClick={() => {
-                    setTab("clothes");
-                    setStorage(s.key);
-                  }}
-                  style={{
-                    width: 52,
-                    height: 52,
-                    background: item
-                      ? `${item.color}22`
-                      : active
-                        ? "rgba(156,198,230,0.1)"
-                        : "rgba(36,28,43,0.03)",
-                    border: `2px solid ${item ? `${item.color}80` : active ? "rgba(156,198,230,0.5)" : "#5d5163"}`,
-                    borderRadius: "0.75rem",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    gap: 2,
-                    transition: "all 0.15s",
-                    boxShadow: item ? `0 0 14px ${item.color}30` : "none",
-                    position: "relative",
-                  }}
-                >
-                  {item ? (
-                    <>
-                      <ItemIcon id={item.id} color={item.color} size={34} />
-                      <div style={dotStyle(6)} />
-                    </>
-                  ) : (
-                    <>
-                      <span aria-hidden="true" style={{ fontSize: "1.1rem", opacity: 0.2 }}>
-                        {s.icon}
-                      </span>
-                      <span style={{ fontSize: "7px", color: "#5d5163", fontWeight: 700 }}>
-                        {s.label}
-                      </span>
-                    </>
-                  )}
-                </button>
-              );
-            })}
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 40,
+                background: "#a6d9b9",
+                borderTop: "2.5px solid #241c2b",
+              }}
+            />
+            <div className="bard-stage" style={{ position: "relative", marginBottom: 14 }}>
+              <div className="bard-fallback">
+                <WalkingAvatar look={draftToCharacter(draft)} gear={gear} size={104} fps={8} />
+              </div>
+              <div className="bard-art" aria-hidden />
+            </div>
           </div>
           <div
-            style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 5 }}
-            aria-hidden="true"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              padding: 12,
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+            }}
           >
-            {SLOT_INFO.map((s) => (
-              <div key={s.key} style={{ width: 52, textAlign: "center" }}>
+            {focus ? (
+              <>
                 <span
                   style={{
-                    fontSize: "7px",
-                    color:
-                      storage === s.key && tab === "clothes" ? "#2f6584" : "rgba(36,28,43,0.2)",
+                    alignSelf: "flex-start",
+                    fontSize: 11,
                     fontWeight: 700,
-                    letterSpacing: "0.05em",
+                    padding: "2px 6px",
+                    background: focusRarity.bg,
+                    border: "2px solid #241c2b",
+                    borderRadius: 3,
                   }}
                 >
-                  {s.label}
+                  {focusRarity.name} · {SLOT_INFO.find((x) => x.key === focus.slot)!.label}
                 </span>
-              </div>
-            ))}
+                <h2 className="h-disp" style={{ margin: 0, fontSize: 17, lineHeight: 1.15 }}>
+                  {focus.name}
+                </h2>
+                <p style={{ margin: 0, fontSize: 13, color: "#5d5163", lineHeight: 1.35 }}>
+                  {focus.desc}
+                </p>
+                <div style={{ marginTop: "auto", display: "flex", gap: 8 }}>
+                  {owns(focus) ? (
+                    <button
+                      type="button"
+                      className={focusOn ? "h-btn h-btn--cream" : "h-btn"}
+                      style={{ flex: 1, minHeight: 44, fontSize: 14 }}
+                      onClick={() => (focusOn ? unequip(focus.slot) : equip(focus))}
+                    >
+                      {focusOn ? "Take off" : "Equip"}
+                    </button>
+                  ) : (
+                    <Link
+                      href="/store"
+                      className="h-btn"
+                      style={{ flex: 1, minHeight: 44, fontSize: 14 }}
+                    >
+                      Get in Store
+                    </Link>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p style={{ margin: "auto 0", fontSize: 14 }}>Pick a piece below.</p>
+            )}
           </div>
+        </section>
+
+        {/* What's worn in each slot; tap one to see that slot */}
+        <div style={{ display: "flex", gap: 8, margin: "14px 0" }}>
+          {SLOT_INFO.map((slot) => {
+            const item = gear[slot.key];
+            const name = item ? STORE_ITEMS.find((i) => i.id === item.id)?.name : null;
+            const on = storage === slot.key && tab === "clothes";
+            return (
+              <button
+                key={slot.key}
+                type="button"
+                aria-label={`${slot.label[0]}${slot.label.slice(1).toLowerCase()}: ${name ?? "empty"}`}
+                onClick={() => {
+                  setTab("clothes");
+                  setStorage(slot.key);
+                  setPicked(null);
+                }}
+                className="h-stk"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: "6px 2px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 2,
+                  background: on ? "#eea6bd" : "#fbf4e3",
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  color: "#241c2b",
+                }}
+              >
+                <span style={{ height: 30, display: "flex", alignItems: "center" }}>
+                  {item ? (
+                    <ItemIcon id={item.id} color={item.color} size={28} />
+                  ) : (
+                    <span aria-hidden style={{ fontSize: 18, opacity: 0.35 }}>
+                      —
+                    </span>
+                  )}
+                </span>
+                <span style={{ fontSize: 10, fontWeight: 700 }}>{slot.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Look or clothes */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        {/* Outfits / Change Look (/ Trophies on its own page) */}
+        <div
+          role="group"
+          aria-label="Bag sections"
+          className="h-stk"
+          style={{ display: "flex", overflow: "hidden", padding: 0, marginBottom: 14 }}
+        >
           {(
             [
+              ["clothes", "Outfits"],
               ["look", "Change Look"],
-              ["clothes", "Change Clothes"],
             ] as const
-          ).map(([t, label]) => (
+          ).map(([t, label], i) => (
             <button
               key={t}
               type="button"
               aria-pressed={tab === t}
               onClick={() => setTab(t)}
               style={{
-                flex: 1,
-                padding: "10px",
-                borderRadius: "1rem",
-                fontWeight: 700,
-                fontSize: "13px",
-                border: "1px solid",
-                cursor: "pointer",
-                background: tab === t ? "#9cc6e6" : "rgba(251,244,227,0.7)",
-                color: tab === t ? "#241c2b" : "#5d5163",
-                borderColor: tab === t ? "#9cc6e6" : "rgba(36,28,43,0.1)",
-                fontFamily: "'Space Mono', monospace",
+                ...SECTION_TAB,
+                borderLeft: i ? "2.5px solid #241c2b" : 0,
+                background: tab === t ? "#eea6bd" : "transparent",
               }}
             >
               {label}
             </button>
           ))}
+          {/* In My Bard, trophies are the next tab over. */}
+          {!embedded && (
+            <Link
+              href="/achievements"
+              style={{ ...SECTION_TAB, borderLeft: "2.5px solid #241c2b", textDecoration: "none" }}
+            >
+              Trophies
+            </Link>
+          )}
         </div>
 
         {tab === "look" && (
-          <div className="glow-card" style={{ padding: "1.25rem" }}>
+          <div className="h-stk" style={{ padding: "1.25rem" }}>
             <CustomiseLook
               draft={draft}
               onChange={setDraft}
@@ -302,221 +338,176 @@ function EditCharacter({ profile, owned }: { profile: Profile; owned: string[] }
                 .map((slot) => gear[slot] && STORE_ITEMS.find((i) => i.id === gear[slot]!.id)?.name)
                 .filter((name): name is string => !!name)}
             />
+            <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+              <button
+                type="button"
+                className="h-btn h-btn--cream"
+                style={{ flex: 1 }}
+                onClick={() => setDraft(draftFrom(profile.character))}
+              >
+                Revert Look
+              </button>
+              <button
+                type="button"
+                className="h-btn"
+                style={{ flex: 1 }}
+                onClick={save}
+                disabled={saving || !canSave}
+              >
+                {saving ? "Saving" : "Save"}
+              </button>
+            </div>
           </div>
         )}
 
         {tab === "clothes" && (
-          <div
-            style={{
-              background: "rgba(251,244,227,0.95)",
-              border: "2px solid #241c2b",
-              borderRadius: "1.25rem",
-              overflow: "hidden",
-            }}
-          >
-            {/* Storage tabs */}
+          <>
             <div
-              style={{
-                display: "flex",
-                borderBottom: "2px solid #241c2b",
-                background: "rgba(251,244,227,0.3)",
-              }}
+              style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}
             >
-              {SLOT_INFO.map((s) => {
-                const count = STORE_ITEMS.filter(
-                  (i) => i.slot === s.key && owned.includes(i.id),
-                ).length;
-                const on = storage === s.key;
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => setStorage(s.key)}
-                    style={{
-                      flex: 1,
-                      padding: "10px 4px",
-                      background: on ? "rgba(156,198,230,0.12)" : "transparent",
-                      border: "none",
-                      borderBottom: on ? "2px solid #9cc6e6" : "2px solid transparent",
-                      cursor: "pointer",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: 2,
-                      transition: "all 0.15s",
-                    }}
-                  >
-                    <span aria-hidden="true" style={{ fontSize: "1rem" }}>
-                      {s.icon}
+              {slotItems.map((item) => {
+                const has = owns(item);
+                const on = gear[item.slot]?.id === item.id;
+                const r = rarityOf(item);
+                const looking = focus?.id === item.id;
+                const art = (
+                  <>
+                    <span className="item-fallback">
+                      <ItemIcon id={item.id} color={item.color} size={40} />
                     </span>
                     <span
-                      style={{
-                        fontSize: "8px",
-                        fontWeight: 700,
-                        color: on ? "#2f6584" : "#5d5163",
-                        letterSpacing: "0.05em",
-                      }}
-                    >
-                      {s.label}
-                    </span>
-                    {count > 0 && (
-                      <div
-                        style={{
-                          width: 14,
-                          height: 14,
-                          borderRadius: "50%",
-                          background: "rgba(156,198,230,0.2)",
-                          fontSize: "8px",
-                          fontWeight: 800,
-                          color: "#2f6584",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        {count}
-                      </div>
+                      className="item-art"
+                      style={{ backgroundImage: `var(--item-${item.id})` }}
+                    />
+                    {on && <span style={ON_TAG}>ON</span>}
+                    {!has && (
+                      <Lock
+                        size={14}
+                        strokeWidth={2.6}
+                        aria-hidden
+                        style={{ position: "absolute", right: 4, bottom: 4 }}
+                      />
                     )}
+                  </>
+                );
+                const look: CSSProperties = {
+                  position: "relative",
+                  aspectRatio: "1",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: r.bg,
+                  border: "2.5px solid #241c2b",
+                  borderRadius: 8,
+                  boxShadow: looking ? "0 0 0 3px #c8714f, 3px 4px 0 #241c2b" : "3px 4px 0 #241c2b",
+                  opacity: has ? 1 : 0.55,
+                  cursor: "pointer",
+                  padding: 0,
+                };
+                return has ? (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={on}
+                    aria-label={item.name}
+                    title={item.name}
+                    onClick={() => {
+                      setPicked(item.id);
+                      void (on ? unequip(item.slot) : equip(item));
+                    }}
+                    style={look}
+                  >
+                    {art}
+                  </button>
+                ) : (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={`${item.name} (locked, in the Store)`}
+                    title={item.name}
+                    onClick={() => setPicked(item.id)}
+                    style={look}
+                  >
+                    {art}
                   </button>
                 );
               })}
             </div>
-
-            {/* Items */}
-            <div
-              style={{ padding: "12px", maxHeight: 320, overflowY: "auto" }}
-              className="no-scrollbar"
-            >
-              {ownedItems.length === 0 && (
-                <div
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
+              {RARITY.map((r) => (
+                <span
+                  key={r.name}
                   style={{
-                    textAlign: "center",
-                    padding: "1.5rem",
-                    color: "#5d5163",
-                    fontSize: "12px",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: "2px 6px",
+                    border: "2px solid #241c2b",
+                    background: r.bg,
                   }}
                 >
-                  <div
-                    aria-hidden="true"
-                    style={{ fontSize: "2rem", marginBottom: 6, opacity: 0.3 }}
-                  >
-                    {storageInfo.icon}
-                  </div>
-                  Nothing in this storage yet
-                </div>
-              )}
-              {ownedItems.length > 0 && (
-                <>
-                  <p style={gridHeading(0.3)}>OWNED</p>
-                  <div style={{ ...gridStyle, marginBottom: 12 }}>
-                    {ownedItems.map((item) => {
-                      const on = gear[item.slot]?.id === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          aria-pressed={on}
-                          title={item.name}
-                          onClick={() => (on ? unequip(item.slot) : equip(item))}
-                          style={{
-                            height: 72,
-                            background: on
-                              ? `linear-gradient(135deg,${item.color}30,${item.color}10)`
-                              : "rgba(36,28,43,0.03)",
-                            border: `2px solid ${on ? item.color : "#5d5163"}`,
-                            borderRadius: "0.875rem",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            cursor: "pointer",
-                            gap: 4,
-                            boxShadow: on ? `0 0 16px ${item.color}40` : "none",
-                            transition: "all 0.15s",
-                            position: "relative",
-                          }}
-                        >
-                          {on && <div style={dotStyle(7)} />}
-                          <ItemIcon id={item.id} color={item.color} size={38} />
-                          <span style={itemName(on ? item.color : "#5d5163")}>{item.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-              {locked.length > 0 && (
-                <>
-                  <p style={gridHeading(0.15)}>LOCKED — BUY IN STORE</p>
-                  <div style={gridStyle}>
-                    {locked.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          height: 72,
-                          background: "#fbf4e3",
-                          border: "1px dashed rgba(36,28,43,0.06)",
-                          borderRadius: "0.875rem",
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 4,
-                          opacity: 0.3,
-                        }}
-                      >
-                        <div style={{ filter: "grayscale(1)" }}>
-                          <ItemIcon id={item.id} color={item.color} size={34} />
-                        </div>
-                        <span style={itemName("rgba(36,28,43,0.3)")}>{item.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
+                  {r.name}
+                </span>
+              ))}
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-const gridStyle: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill,minmax(68px,1fr))",
-  gap: 8,
+const STICKER: CSSProperties = {
+  position: "absolute",
+  top: 20,
+  height: 52,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  textDecoration: "none",
+  color: "#241c2b",
+  cursor: "pointer",
+  fontFamily: "inherit",
 };
 
-const gridHeading = (alpha: number): CSSProperties => ({
-  color: `rgba(255,255,255,${alpha})`,
-  fontSize: "9px",
-  fontWeight: 700,
-  letterSpacing: "0.1em",
-  marginBottom: 8,
-});
-
-const itemName = (color: string): CSSProperties => ({
-  fontSize: "7px",
-  color,
-  fontWeight: 700,
+const SECTION_TAB: CSSProperties = {
+  flex: 1,
+  padding: "12px 0",
   textAlign: "center",
-  maxWidth: 64,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  lineHeight: 1,
-});
+  fontSize: 13,
+  fontWeight: 700,
+  textTransform: "uppercase",
+  color: "#241c2b",
+  background: "transparent",
+  border: 0,
+  cursor: "pointer",
+  fontFamily: "inherit",
+};
 
-/** The little cyan "equipped" light in a corner. */
-const dotStyle = (size: number): CSSProperties => ({
+const ON_TAG: CSSProperties = {
   position: "absolute",
-  top: size === 6 ? 3 : 4,
-  right: size === 6 ? 3 : 4,
-  width: size,
-  height: size,
-  borderRadius: "50%",
-  background: "#9cc6e6",
-  boxShadow: `0 0 ${size - 2}px #9cc6e6`,
-});
+  left: -4,
+  top: -7,
+  fontSize: 10,
+  fontWeight: 700,
+  padding: "1px 4px",
+  background: "#241c2b",
+  color: "#f2d184",
+  borderRadius: 3,
+};
+
+/** Rarity, from what a piece costs: the H colour key. */
+const RARITY = [
+  { name: "COMMON", bg: "#fbf4e3" },
+  { name: "UNCOMMON", bg: "#a6d9b9" },
+  { name: "RARE", bg: "#9cc6e6" },
+  { name: "EPIC", bg: "#b9a6e3" },
+  { name: "LEGEND", bg: "#f2d184" },
+];
+
+function rarityOf(item: StoreItem) {
+  if (item.currency === "coins" || item.price >= 400) return RARITY[4];
+  if (item.price >= 200) return RARITY[3];
+  if (item.price >= 120) return RARITY[2];
+  if (item.price > 0) return RARITY[1];
+  return RARITY[0];
+}

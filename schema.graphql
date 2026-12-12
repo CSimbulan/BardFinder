@@ -42,6 +42,12 @@ type ArtistLinks {
 """An artist or band's public page. Never says which player made it."""
 type ArtistProfile {
   bio: String
+
+  """Whether the signed-in player follows them."""
+  followedByMe: Boolean!
+
+  """How many players follow them."""
+  followerCount: Int!
   genre: String!
 
   """Taken down by an admin (only its owner and admins can still open it)."""
@@ -54,16 +60,24 @@ type ArtistProfile {
   mine: Boolean!
   name: String!
 
-  """Their last 10 shows on a lineup, latest first."""
+  """How many listed shows they've played or hosted, before today."""
+  pastShowCount: Int!
+
+  """Their last 10 shows they played or hosted, latest first."""
   pastShows: [Event!]!
 
   """Its owner only: shows they asked to join that haven't answered yet."""
   requests: [LineupSlot!]
 
   """
-  Listed shows from today on where they're on the lineup, earliest first.
+  Listed shows from today on that they play or host, earliest first (the first is their next show).
   """
   upcomingShows: [Event!]!
+
+  """
+  The venues they've played or hosted at before today, most shows first (at most 8).
+  """
+  venuesPlayed: [VenuePlayed!]!
 }
 
 input ArtistProfileInput {
@@ -156,8 +170,12 @@ type CheckInReward {
   points: Int!
   previousLevel: Int!
   previousPoints: Int!
+  previousXp: Int!
   venueId: ID!
   venueName: String!
+
+  """XP afterwards."""
+  xp: Int!
 }
 
 """One of the player's quests for today, this week or this month."""
@@ -347,6 +365,11 @@ type FriendRequest {
   to: Player!
 }
 
+type GenreCount {
+  count: Int!
+  genre: String!
+}
+
 enum ItemSlot {
   ACCESSORY
   HAT
@@ -438,6 +461,13 @@ type Me {
   This week's quests (Sunday to Saturday, Toronto) and how far along each is.
   """
   weeklyQuests: [DailyQuest!]!
+}
+
+type MonthCount {
+  count: Int!
+
+  """Three letters, e.g. NOV."""
+  month: String!
 }
 
 """Every change goes through one of these."""
@@ -542,6 +572,11 @@ type Mutation {
   Mark the welcome tutorial as seen (finished or skipped), so it doesn't show again.
   """
   finishTutorial: Profile!
+
+  """
+  Follow a band, to hear when it plays or hosts a show (at most 200 a day).
+  """
+  followArtist(id: ID!): ArtistProfile!
 
   """
   Put yourself on the map as a busker for 1-4 hours. Ends any set you're already live with.
@@ -735,6 +770,9 @@ type Mutation {
   """Take off whatever is in a slot."""
   unequipItem(slot: ItemSlot!): Profile!
 
+  """Stop following a band. Returns it, or null if it's gone."""
+  unfollowArtist(id: ID!): ArtistProfile
+
   """
   Take a show you run off the listings to change it (it stays editable). People going see it on hold.
   """
@@ -899,6 +937,9 @@ type Profile {
   playerName: String!
   points: Int!
 
+  """The Stat Sheet, from their check-ins."""
+  stats: StatSheet!
+
   """Whether they've finished or skipped the welcome tutorial."""
   tutorialSeen: Boolean!
 
@@ -906,6 +947,9 @@ type Profile {
   Weeks in a row with a check-in (this week, or last week while this has none).
   """
   weekStreak: Int!
+
+  """Experience; never spent. A level is every 500."""
+  xp: Int!
 }
 
 type Query {
@@ -955,6 +999,11 @@ type Query {
   Shows starting today (Toronto's date) at visible venues, earliest first.
   """
   eventsToday: [Event!]!
+
+  """
+  Bands the signed-in player follows, A to Z. Ones an admin took down are included (hidden).
+  """
+  followedArtists: [ArtistProfile!]!
 
   """Requests other players sent the signed-in player, newest first."""
   friendRequests: [FriendRequest!]!
@@ -1192,6 +1241,20 @@ input SpottedPinInput {
   longitude: Float!
 }
 
+"""The Stat Sheet: what the player's check-ins add up to."""
+type StatSheet {
+  genres: [GenreCount!]!
+  gigs: Int!
+  hours: Int!
+
+  """Gigs in each of the last nine months, oldest first."""
+  months: [MonthCount!]!
+
+  """First check-in day."""
+  since: String
+  venues: Int!
+}
+
 """
 A player asking BardFinder to look at something. Its sender and admins only.
 """
@@ -1364,6 +1427,15 @@ type VenueManagerInvite {
   """Who was asked, by sign-in details. Admins only."""
   toAccount: AdminAccount
   venue: Venue!
+}
+
+"""A venue a band has played or hosted at, and how often."""
+type VenuePlayed {
+  """Their latest show there."""
+  lastAt: DateTime!
+  name: String!
+  shows: Int!
+  venueId: ID!
 }
 
 """

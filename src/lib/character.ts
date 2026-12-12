@@ -111,9 +111,12 @@ export const DEFAULT_CHARACTER: Character = {
   outfit: BARE_OUTFIT,
 };
 
-/** The colour the base outfit is drawn in: the skin tone when it's bare. */
+/**
+ * The colour the base body is drawn in: always the skin tone. Bards are bare under their clothes;
+ * all colour comes from clothes. (The saved outfit colour is no longer used.)
+ */
 export const outfitColor = (look: { skin?: string; outfit?: string } | null | undefined) =>
-  !look?.outfit || look.outfit === BARE_OUTFIT ? (look?.skin ?? SKIN_TONES[0]) : look.outfit;
+  look?.skin ?? SKIN_TONES[0];
 
 /** A stored character, or null if there isn't a valid one. */
 export function parseCharacter(value: unknown): Character | null {

@@ -57,6 +57,47 @@ export const STORE_ITEMS: readonly StoreItem[] = [
   { id: "acc_cape", slot: "accessory", name: "Cape", emoji: "🦸", color: "#ec4899", price: 4, currency: "coins", desc: "Legendary look" },
 ];
 
+/** Emotes: how your bard reacts on My Bard. Bought with points, not worn. */
+export type Emote = {
+  id: string;
+  name: string;
+  price: number;
+  currency: "points";
+  desc: string;
+  /** The CSS animation it plays: bf-emote-<move>. */
+  move: "wave" | "headbang" | "jump";
+};
+
+export const EMOTES: readonly Emote[] = [
+  {
+    id: "emote_wave",
+    name: "Wave",
+    price: 40,
+    currency: "points",
+    desc: "Say hi to the crowd",
+    move: "wave",
+  },
+  {
+    id: "emote_headbang",
+    name: "Headbang",
+    price: 80,
+    currency: "points",
+    desc: "Feel the riff",
+    move: "headbang",
+  },
+  {
+    id: "emote_jump",
+    name: "Victory Jump",
+    price: 120,
+    currency: "points",
+    desc: "Front row energy",
+    move: "jump",
+  },
+];
+
+/** The emote with this id, if there is one. */
+export const storeEmote = (id: string) => EMOTES.find((e) => e.id === id);
+
 const BY_ID = new Map(STORE_ITEMS.map((item) => [item.id, item]));
 
 /** The catalogue item with this id, if there is one. */

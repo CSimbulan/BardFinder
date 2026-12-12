@@ -20,7 +20,20 @@ export default defineConfig({
   // Firefox runs on CI only: Playwright's Firefox build doesn't start on the Windows dev machine.
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    ...(process.env.CI ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] } }] : []),
+    ...(process.env.CI
+      ? [
+          {
+            name: "firefox",
+            use: {
+              ...devices["Desktop Firefox"],
+              // CI's headless Firefox turns WebGL off without a GPU; the map needs it (software is fine).
+              launchOptions: {
+                firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false },
+              },
+            },
+          },
+        ]
+      : []),
   ],
   // Starts Next.js against a throwaway local Postgres with dev login on and email to the log.
   webServer: {

@@ -13,6 +13,7 @@ export const PROFILE_FIELDS = graphql(`
     level
     points
     coins
+    xp
     checkInCount
     favoriteGenres
     character {
@@ -390,6 +391,8 @@ export const CHECK_IN_REWARD_FIELDS = graphql(`
     points
     previousPoints
     checkInCount
+    xp
+    previousXp
     previousLevel
     level
     coinsEarned
@@ -1240,11 +1243,61 @@ export const ARTIST_PROFILE_QUERY = graphql(`
   query ArtistProfile($id: ID!) {
     artistProfile(id: $id) {
       ...ArtistFields
+      followerCount
+      followedByMe
       upcomingShows {
         ...EventFields
       }
       pastShows {
         ...EventFields
+      }
+      pastShowCount
+      venuesPlayed {
+        venueId
+        name
+        shows
+        lastAt
+      }
+    }
+  }
+`);
+
+export const FOLLOW_ARTIST = graphql(`
+  mutation FollowArtist($id: ID!) {
+    followArtist(id: $id) {
+      id
+      followerCount
+      followedByMe
+    }
+  }
+`);
+
+export const UNFOLLOW_ARTIST = graphql(`
+  mutation UnfollowArtist($id: ID!) {
+    unfollowArtist(id: $id) {
+      id
+      followerCount
+      followedByMe
+    }
+  }
+`);
+
+/** The bands the signed-in player follows, for the Following page. */
+export const FOLLOWED_ARTISTS_QUERY = graphql(`
+  query FollowedArtists {
+    followedArtists {
+      id
+      name
+      genre
+      hidden
+      upcomingShows {
+        id
+        title
+        startsAt
+        venue {
+          id
+          name
+        }
       }
     }
   }
@@ -1393,35 +1446,6 @@ export const SET_LINEUP_SET_TIME = graphql(`
   }
 `);
 
-export const SEARCH_SUGGESTIONS_QUERY = graphql(`
-  query SearchSuggestions {
-    searchSuggestions {
-      events {
-        id
-        title
-        artistName
-        startsAt
-        goingCount
-        venue {
-          id
-          name
-        }
-      }
-      venues {
-        id
-        name
-        venueType
-        address
-      }
-      artists {
-        id
-        name
-        genre
-      }
-    }
-  }
-`);
-
 export const SEARCH_QUERY = graphql(`
   query Search($text: String, $genre: String) {
     search(text: $text, genre: $genre) {
@@ -1438,6 +1462,15 @@ export const SEARCH_QUERY = graphql(`
         id
         name
         genre
+        followedByMe
+        upcomingShows {
+          id
+          startsAt
+          venue {
+            id
+            name
+          }
+        }
       }
     }
   }
@@ -1508,6 +1541,31 @@ export const SHARED_LOCATIONS_QUERY = graphql(`
       player {
         id
         playerName
+      }
+    }
+  }
+`);
+
+export const STAT_SHEET_QUERY = graphql(`
+  query StatSheet {
+    me {
+      id
+      profile {
+        id
+        stats {
+          since
+          gigs
+          venues
+          hours
+          genres {
+            genre
+            count
+          }
+          months {
+            month
+            count
+          }
+        }
       }
     }
   }

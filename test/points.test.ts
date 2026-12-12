@@ -57,8 +57,10 @@ async function codeFor(venueId: string) {
 }
 
 /** A check-in on an earlier day, written straight to the database. */
-const pastCheckIn = (userId: string, venueId: string, daysAgo: number) =>
-  db().checkIn.create({
+/** An earlier check-in, with the XP it earned (100). */
+const pastCheckIn = async (userId: string, venueId: string, daysAgo: number) => {
+  await db().profile.update({ where: { userId }, data: { xp: { increment: 100 } } });
+  return db().checkIn.create({
     data: {
       userId,
       venueId,
@@ -67,6 +69,7 @@ const pastCheckIn = (userId: string, venueId: string, daysAgo: number) =>
       day: dayAsDate(addDays(torontoDay(), -daysAgo)),
     },
   });
+};
 
 /** The player drops a pin on a busker today (the "Spot a Busker" quest). */
 async function spotABusker(userId: string) {

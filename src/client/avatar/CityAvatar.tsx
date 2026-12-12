@@ -12,7 +12,10 @@ export function CityAvatar({
   name = "",
   size = 120,
   fps = 8,
+  bleed = false,
 }: {
+  /** Edge to edge, as the My Bard hero, instead of a card. */
+  bleed?: boolean;
   look: AvatarLook | null | undefined;
   gear?: AvatarGear;
   /** Shown in a tag under the character. */
@@ -26,11 +29,12 @@ export function CityAvatar({
 }) {
   return (
     <div
-      className="h-stk"
+      className={bleed ? undefined : "h-stk"}
       style={{
         position: "relative",
         width: "100%",
         height: 300,
+        ...(bleed ? { borderBottom: "3px solid #241c2b" } : {}),
         overflow: "hidden",
         padding: 0,
         background: "#fbf4e3",
@@ -98,7 +102,13 @@ export function CityAvatar({
             background: "rgba(36,28,43,0.25)",
           }}
         />
-        <WalkingAvatar look={look} gear={gear} size={size} fps={fps} />
+        {/* Your bard render goes here: set --bard-art in src/app/art.css */}
+        <div className="bard-stage">
+          <div className={fps <= 0 ? "bard-fallback bf-breathe" : "bard-fallback"}>
+            <WalkingAvatar look={look} gear={gear} size={size} fps={fps} />
+          </div>
+          <div className="bard-art" aria-hidden />
+        </div>
         {name && (
           <div
             className="h-stk"

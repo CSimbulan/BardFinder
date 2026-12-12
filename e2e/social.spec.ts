@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from "@playwright/test";
-import { devSignIn } from "./helpers";
+import { devSignIn, skipInFirefox } from "./helpers";
 
 // Friends (add by code, accept, a friend's profile, remove) and busker pins (go live, a bad tip
 // link, someone else spotting them, ending the set). Locations are faked.
@@ -66,6 +66,7 @@ test("players add each other by friend code and see each other's profile", async
 });
 
 test("a busker goes live, someone spots them, and they end their set", async ({ browser }) => {
+  skipInFirefox();
   test.setTimeout(90_000);
   const maria = await player(browser, "Maria Busker");
   await maria.getByRole("button", { name: "Live Music Nearby" }).click();

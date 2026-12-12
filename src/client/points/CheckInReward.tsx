@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { soundCheckIn, soundLevelUp, soundXP } from "@/client/sounds";
 import type { CheckInRewardFieldsFragment } from "@/gql/graphql";
-import { SHOWS_PER_LEVEL } from "@/lib/progress";
+import { CHECKIN_XP, XP_PER_LEVEL, xpInLevel } from "@/lib/progress";
 
 // The celebration after a check-in, carried over from the old app's CheckInReward.jsx: confetti,
 // the points, the level bar and floating "+XP" numbers. The numbers now come from the server's
@@ -218,12 +218,12 @@ export function CheckInReward({
   const [showXP, setShowXP] = useState(false);
   const [pulse, setPulse] = useState(false);
 
-  const { points, previousPoints, checkInCount, previousLevel, level, coinsEarned } = reward;
+  const { points, previousPoints, xp, previousXp, previousLevel, level, coinsEarned } = reward;
   const leveledUp = level > previousLevel;
-  const shownInLevel = checkInCount % SHOWS_PER_LEVEL;
-  const prevXP = ((Math.max(0, checkInCount - 1) % SHOWS_PER_LEVEL) / SHOWS_PER_LEVEL) * 100;
-  const newXP = leveledUp ? 100 : (shownInLevel / SHOWS_PER_LEVEL) * 100;
-  const showsLeft = SHOWS_PER_LEVEL - shownInLevel;
+  const prevXP = (xpInLevel(previousXp) / XP_PER_LEVEL) * 100;
+  const newXP = leveledUp ? 100 : (xpInLevel(xp) / XP_PER_LEVEL) * 100;
+  // Shows to the next level, at a check-in's XP each.
+  const showsLeft = Math.ceil((XP_PER_LEVEL - xpInLevel(xp)) / CHECKIN_XP);
 
   useEffect(() => {
     const timers = [
@@ -441,7 +441,7 @@ export function CheckInReward({
               showsLeft={showsLeft}
             />
             <p style={{ color: "#5d5163", fontSize: "11px", marginTop: 6 }}>
-              Show #{checkInCount} attended 🎵
+              Show #{reward.checkInCount} attended 🎵
             </p>
           </div>
         )}

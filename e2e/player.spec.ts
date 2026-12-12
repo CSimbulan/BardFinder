@@ -15,13 +15,13 @@ test("a new account makes its character before anything else", async ({ page }) 
 
   // A name is needed to go on.
   const name = page.getByRole("textbox", { name: /display name/ });
-  await expect(page.getByRole("button", { name: "Next →" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
   await name.fill("Night Owl");
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
 
   // A look, then genres (at least one), then in.
   await page.getByRole("button", { name: "Mohawk" }).click();
-  await page.getByRole("button", { name: "Next →" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pick Your Genres" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Enter BardFinder/ })).toBeDisabled();
   await page.getByRole("button", { name: /shoegaze/i }).click();
@@ -31,7 +31,7 @@ test("a new account makes its character before anything else", async ({ page }) 
   const tutorial = page.getByRole("dialog");
   await expect(tutorial.getByRole("heading", { name: "Find Live Music Tonight" })).toBeVisible();
   for (const next of ["Check In & Earn Points", "Your Character", "Buskers"]) {
-    await tutorial.getByRole("button", { name: "Next →" }).click();
+    await tutorial.getByRole("button", { name: "Next", exact: true }).click();
     await expect(tutorial.getByRole("heading", { name: next })).toBeVisible();
   }
   // The dots jump straight to a step.
@@ -53,26 +53,23 @@ test("a new account makes its character before anything else", async ({ page }) 
   await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 });
 
-test("claim a free item in the store, then take it off and on in Edit Character", async ({
+test("claim a free item in the store, then take it off and on in My Bard's Bag", async ({
   page,
 }) => {
   await devSignIn(page, { label: "e2e-store" });
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("button", { name: "More" })
-    .click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: /Store/ }).click();
   await expect(page.getByRole("heading", { name: "Store" })).toBeVisible();
 
   // Shirts first. New accounts have no points, so only the free one can be had.
-  await page.getByRole("button", { name: "Band Tee: ⭐ 100" }).click();
+  await page.getByRole("button", { name: "Band Tee: 100 pts" }).click();
   await expect(page.getByText("Need 100 pts!")).toBeVisible();
   await page.getByRole("button", { name: "Black Tee: Get Free" }).click();
   await expect(page.getByText("Black Tee claimed & equipped!")).toBeVisible();
   await expect(page.getByRole("button", { name: "Black Tee: ✓ Equipped" })).toBeVisible();
 
   // Edit Character: the top slot has it; tapping the owned item takes it off and puts it back.
-  await page.goto("/edit-character");
+  await page.goto("/profile?tab=bag");
   await page.getByRole("button", { name: "Top: Black Tee" }).click();
   const tee = page.getByRole("button", { name: "Black Tee", exact: true });
   await expect(tee).toHaveAttribute("aria-pressed", "true");
@@ -82,13 +79,16 @@ test("claim a free item in the store, then take it off and on in Edit Character"
   await tee.click();
   await expect(page.getByText("✓ Black Tee equipped!")).toBeVisible();
 
-  // A new look is saved with Save, back on the profile.
+  // A new look is saved with Save, staying in My Bard's Bag.
   await page.getByRole("button", { name: "Change Look" }).click();
   await page.getByRole("button", { name: "Curly" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/profile$/);
-  await page.getByRole("button", { name: "Gear" }).click();
-  await expect(page.getByText("Black Tee")).toBeVisible();
+  await expect(page.getByText("✓ Look saved")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Top: Black Tee" })).toBeVisible();
+
+  // The old address lands here too.
+  await page.goto("/edit-character");
+  await expect(page).toHaveURL(/\/profile\?tab=bag$/);
 });
 
 test("delete an account with its password", async ({ page }) => {

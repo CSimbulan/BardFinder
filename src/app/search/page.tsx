@@ -1,13 +1,11 @@
-import { SearchScreen } from "@/client/search/SearchScreen";
-import { requirePlayer } from "@/server/auth/session";
-import { AppFrame } from "../app-frame";
+import { redirect } from "next/navigation";
 
-/** Search venues, upcoming shows and artists. */
-export default async function SearchPage() {
-  const user = await requirePlayer("/search");
-  return (
-    <AppFrame user={user}>
-      <SearchScreen />
-    </AppFrame>
-  );
+/** Search lives on the Shows page now; old links land there with the box ready. */
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
+  redirect(q ? `/discover?focus=1&q=${encodeURIComponent(q)}` : "/discover?focus=1");
 }

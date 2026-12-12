@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { devSignIn } from "./helpers";
+import { devSignIn, skipInFirefox } from "./helpers";
 
 // The map, venue pages and the admin QR page on dev:local, which loads the hand-picked venues
 // plus the saved copy of OpenStreetMap's (prisma/seed/osm-venues-toronto.json).
@@ -11,13 +11,14 @@ test.describe("with the location at the Horseshoe", () => {
   test.use({ geolocation: HORSESHOE, permissions: ["geolocation"] });
 
   test("the map shows venues; a pin opens its details, then the venue page", async ({ page }) => {
+    skipInFirefox();
     await devSignIn(page);
     // Venues load as pins and cluster bubbles.
     await expect(page.locator(".bf-pin, .bf-cluster").first()).toBeVisible();
 
     // Go to where we are and zoom in past the clusters (keyboard zoom on the map).
     await page.getByRole("button", { name: "My Location" }).click();
-    const map = page.locator(".leaflet-container");
+    const map = page.locator(".maplibregl-canvas");
     await map.focus();
     await map.press("+");
     await map.press("+");
@@ -49,6 +50,7 @@ test.describe("with the location at the Horseshoe", () => {
 test("Show on Map glides to the venue and opens its details, with its pin above them", async ({
   page,
 }) => {
+  skipInFirefox();
   await devSignIn(page);
   await page.goto("/venue/v33");
   await page.getByRole("link", { name: "Show on Map" }).click();
@@ -82,20 +84,22 @@ test("only admins can open a venue's printable QR code", async ({ page }) => {
   await expect(page.getByText("+25 points")).toBeVisible();
 });
 
-test("the Crew tab and the More menu lead to Crew; unknown pages say so", async ({ page }) => {
+test("the Friends tab and the More menu lead to Friends; unknown pages say so", async ({
+  page,
+}) => {
   await devSignIn(page);
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Crew" }).click();
-  await expect(page.getByRole("heading", { name: "Crew", level: 1 })).toBeVisible();
-  await nav.getByRole("link", { name: "Map" }).click();
+  await nav.getByRole("link", { name: "Friends" }).click();
+  await expect(page.getByRole("heading", { name: "Friends", level: 1 })).toBeVisible();
+  await nav.getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("button", { name: /Overview/ })).toBeVisible();
 
-  await nav.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page
     .getByRole("dialog", { name: "More" })
     .getByRole("link", { name: /Friends/ })
     .click();
-  await expect(page.getByRole("heading", { name: "Crew", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Friends", level: 1 })).toBeVisible();
 
   await page.goto("/not-a-page");
   await expect(page.getByRole("heading", { name: "This page left the stage" })).toBeVisible();

@@ -1,8 +1,8 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { InboxBell } from "@/client/inbox/InboxBell";
+import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/client/inbox/NotificationBell";
 import type { ReactNode } from "react";
 
 /** The H page header: a sky band with the title centred, a Back sticker on the left and the Inbox
@@ -23,7 +23,6 @@ export function PageHeader({
   noBack?: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   return (
     <div
       style={{
@@ -42,7 +41,9 @@ export function PageHeader({
         borderBottom: "2.5px solid #241c2b",
       }}
     >
-      <div style={{ width: 52, flexShrink: 0 }}>
+      {/* The menu button sits here (fixed, from AppShell); Back goes beside it. */}
+      <div style={{ width: 52, flexShrink: 0 }} aria-hidden />
+      <div style={{ width: 48, flexShrink: 0 }}>
         {!noBack && (
           <button
             type="button"
@@ -87,7 +88,7 @@ export function PageHeader({
       </div>
 
       <div style={{ minWidth: 52, display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
-        {right || (pathname === "/inbox" ? null : <InboxBell size={48} />)}
+        {right || <NotificationBell size={48} />}
       </div>
     </div>
   );
