@@ -11,6 +11,7 @@ import { MyEventsScreen } from "./MyEventsScreen";
 import { SearchMatches } from "./SearchMatches";
 import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, genreColor, isFree, showDay, showIsOn, showTime } from "@/lib/events";
+import { isThisWeekend } from "@/lib/show-when";
 import { addDays, torontoDay } from "@/lib/toronto-time";
 import {
   headlinerPath,
@@ -31,12 +32,13 @@ import { GoingChips } from "./WhoIsGoing";
 // Discover, the H list view (the map's LIST): search, quick filters, and sections for tonight,
 // your genres, featured and free shows.
 
-type DateFilter = "all" | "today" | "tomorrow" | "free";
+type DateFilter = "all" | "today" | "tomorrow" | "weekend" | "free";
 
 const DATE_FILTERS: [DateFilter, string][] = [
-  ["today", "Tonight"],
   ["all", "All"],
+  ["today", "Tonight"],
   ["tomorrow", "Tomorrow"],
+  ["weekend", "This weekend"],
   ["free", "Free"],
 ];
 
@@ -64,6 +66,7 @@ export function DiscoverScreen({
   const [bandShowIds, setBandShowIds] = useState<string[]>([]);
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+  const [genresOpen, setGenresOpen] = useState(false);
   const { refreshing, handlers } = usePullToRefresh(() => refetch());
 
   const events = data?.upcomingEvents ?? [];
@@ -87,7 +90,9 @@ export function DiscoverScreen({
           ? isTonight(e, today)
           : dateFilter === "tomorrow"
             ? isTonight(e, tomorrow)
-            : e.priceMinCents === 0;
+            : dateFilter === "weekend"
+              ? isThisWeekend(e.startsAt, today)
+              : e.priceMinCents === 0;
     return matchesQuery && matchesGenre && matchesDate;
   });
 
@@ -218,43 +223,78 @@ export function DiscoverScreen({
             </Link>
           </div>
 
-          <div
-            className="no-scrollbar"
-            style={{
-              display: "flex",
-              gap: 8,
-              marginBottom: 20,
-              overflowX: "auto",
-              padding: "2px 0 6px",
-            }}
-          >
-            {DATE_FILTERS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className="h-chip"
-                aria-pressed={dateFilter === value}
-                onClick={() => setDateFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-            {EVENT_GENRES.slice(0, 8).map((g) => {
-              const active = activeGenre === g;
-              return (
+          {/* The quick chips scroll sideways; the fade at the right edge says there's more. */}
+          <div style={{ position: "relative", marginBottom: genresOpen ? 10 : 20 }}>
+            <div
+              className="no-scrollbar"
+              style={{
+                display: "flex",
+                gap: 8,
+                overflowX: "auto",
+                padding: "2px 28px 6px 0",
+              }}
+            >
+              {DATE_FILTERS.map(([value, label]) => (
                 <button
-                  key={g}
+                  key={value}
                   type="button"
                   className="h-chip"
-                  aria-pressed={active}
-                  onClick={() => setActiveGenre(active ? null : g)}
-                  style={{ textTransform: "capitalize" }}
+                  aria-pressed={dateFilter === value}
+                  onClick={() => setDateFilter(value)}
                 >
-                  {genreLabel(g)}
+                  {label}
                 </button>
-              );
-            })}
+              ))}
+              <button
+                type="button"
+                className="h-chip"
+                aria-expanded={genresOpen}
+                aria-pressed={activeGenre !== null}
+                onClick={() => setGenresOpen((o) => !o)}
+                style={{ textTransform: activeGenre ? "capitalize" : undefined }}
+              >
+                {activeGenre ? genreLabel(activeGenre) : "Genres"} {genresOpen ? "▴" : "▾"}
+              </button>
+            </div>
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                bottom: 6,
+                width: 32,
+                pointerEvents: "none",
+                background: "linear-gradient(to right, rgba(251,244,227,0), var(--cream, #fbf4e3))",
+              }}
+            />
           </div>
+          {genresOpen && (
+            <div
+              role="group"
+              aria-label="Genres"
+              style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}
+            >
+              {EVENT_GENRES.map((g) => {
+                const active = activeGenre === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    className="h-chip"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveGenre(active ? null : g);
+                      setGenresOpen(false);
+                    }}
+                    style={{ textTransform: "capitalize" }}
+                  >
+                    {genreLabel(g)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <SearchMatches typed={query} onBandShows={setBandShowIds} />
 
