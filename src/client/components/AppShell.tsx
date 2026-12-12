@@ -5,7 +5,6 @@ import {
   Menu,
   Map as MapIcon,
   Ticket,
-  Backpack,
   Building2,
   Calendar,
   CalendarDays,
@@ -54,13 +53,6 @@ type Action = { icon: LucideIcon; label: string; path: string; color: string; de
 
 // Each action's icon sits on one of the H pastels.
 const ACTIONS: Action[] = [
-  {
-    icon: Backpack,
-    label: "Bag",
-    path: "/profile?tab=bag",
-    color: "#a6d9b9",
-    desc: "Your look and gear",
-  },
   {
     icon: Users,
     label: "Friends",
