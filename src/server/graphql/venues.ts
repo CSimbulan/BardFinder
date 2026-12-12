@@ -949,19 +949,23 @@ export function addVenueSchema(builder: Builder) {
           await turnDownWaiting(tx, id),
         ]);
         const venue = slot.venue.name;
-        await notify(waiting, {
-          kind: "SLOT_APPLICATION",
-          ...(filled
-            ? {
-                title: `${slot.title} at ${venue} is filled`,
-                body: `${venue} went with another act this time. Keep an eye out for their next open slot.`,
-              }
-            : {
-                title: `${slot.title} at ${venue} was cancelled`,
-                body: `${venue} called off this open slot, so it isn't booking anyone. Keep an eye out for their next one.`,
-              }),
-          link: `/venue/${slot.venueId}`,
-        });
+        await notify(
+          waiting,
+          {
+            kind: "SLOT_APPLICATION",
+            ...(filled
+              ? {
+                  title: `${slot.title} at ${venue} is filled`,
+                  body: `${venue} went with another act this time. Keep an eye out for their next open slot.`,
+                }
+              : {
+                  title: `${slot.title} at ${venue} was cancelled`,
+                  body: `${venue} called off this open slot, so it isn't booking anyone. Keep an eye out for their next one.`,
+                }),
+            link: `/venue/${slot.venueId}`,
+          },
+          { email: true },
+        );
         return closed;
       },
     }),
@@ -1096,12 +1100,16 @@ export function addVenueSchema(builder: Builder) {
           },
           { email: true },
         );
-        await notify(turnedDown, {
-          kind: "SLOT_APPLICATION",
-          title: `${slot.title} at ${venue} is filled`,
-          body: `${venue} went with another act this time. Keep an eye out for their next open slot.`,
-          link: `/venue/${slot.venueId}`,
-        });
+        await notify(
+          turnedDown,
+          {
+            kind: "SLOT_APPLICATION",
+            title: `${slot.title} at ${venue} is filled`,
+            body: `${venue} went with another act this time. Keep an eye out for their next open slot.`,
+            link: `/venue/${slot.venueId}`,
+          },
+          { email: true },
+        );
         return db().openSlot.findUniqueOrThrow({ ...query, where: { id: slotId } });
       },
     }),
@@ -1140,12 +1148,16 @@ export function addVenueSchema(builder: Builder) {
         });
         if (!updated.count) throw badInput("This application was already answered");
         const venue = slot.venue.name;
-        await notify([application.userId], {
-          kind: "SLOT_APPLICATION",
-          title: `${venue} passed on ${application.artistName} for ${slot.title}`,
-          body: `${venue} can't book ${application.artistName} for this one. Try another open slot.`,
-          link: `/venue/${slot.venueId}`,
-        });
+        await notify(
+          [application.userId],
+          {
+            kind: "SLOT_APPLICATION",
+            title: `${venue} passed on ${application.artistName} for ${slot.title}`,
+            body: `${venue} can't book ${application.artistName} for this one. Try another open slot.`,
+            link: `/venue/${slot.venueId}`,
+          },
+          { email: true },
+        );
         return db().openSlot.findUniqueOrThrow({ ...query, where: { id: application.slotId } });
       },
     }),

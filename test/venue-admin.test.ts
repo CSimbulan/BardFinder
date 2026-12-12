@@ -1,7 +1,8 @@
 import { graphql, type ExecutionResult } from "graphql";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordSignIn } from "../src/server/auth/accounts";
 import { db } from "../src/server/db/client";
+import { outbox } from "../src/server/email";
 import { seedHandPickedVenues } from "../src/server/db/seed";
 import { createContext } from "../src/server/graphql/context";
 import { schema } from "../src/server/graphql/schema";
@@ -81,6 +82,18 @@ const DASHBOARD = `query ($id: ID!) {
 }`;
 
 const tomorrow = () => addDays(torontoDay(), 1);
+
+/** Waits for the background emails with this subject; who they went to. */
+async function emailedAbout(subject: string, to: string[]) {
+  await vi.waitFor(() =>
+    expect(
+      outbox
+        .filter((e) => e.subject === subject)
+        .map((e) => e.to)
+        .sort(),
+    ).toEqual(to),
+  );
+}
 
 /** A bar on Queen West, pinned. */
 const barForm = (changes: Record<string, unknown> = {}) => ({
@@ -402,6 +415,7 @@ describe("Request to Play and open slots", () => {
       "The Horseshoe Tavern picked The Rest Stops for Friday Opener",
     );
     expect(await titles(bob)).toContain("Friday Opener at The Horseshoe Tavern is filled");
+    await emailedAbout("Friday Opener at The Horseshoe Tavern is filled", ["bob@example.com"]);
     expect((await refused(ACCEPT, { id: bobApp.id }, owner)).message).toBe(
       "This slot isn't open any more",
     );
@@ -462,9 +476,9 @@ describe("Request to Play and open slots", () => {
         .map((a) => a.status)
         .sort(),
     ).toEqual(["DECLINED", "PENDING", "PENDING"]);
-    expect(await titles(ann)).toContain(
-      "The Horseshoe Tavern passed on The Rest Stops for Friday Opener",
-    );
+    const passed = "The Horseshoe Tavern passed on The Rest Stops for Friday Opener";
+    expect(await titles(ann)).toContain(passed);
+    await emailedAbout(passed, ["ann@example.com"]);
     expect((await refused(DECLINE, { id: annApp.id }, owner)).message).toBe(
       "This application was already answered",
     );
@@ -478,6 +492,7 @@ describe("Request to Play and open slots", () => {
     expect(await titles(bob)).toContain(filled);
     expect(await titles(cat)).toContain(filled);
     expect(await titles(ann)).not.toContain(filled);
+    await emailedAbout(filled, ["bob@example.com", "cat@example.com"]);
     expect(
       (await refused(DECLINE, { id: (await applications(opener))[bob]!.id }, owner)).message,
     ).toBe("This slot isn't open any more");
@@ -486,7 +501,9 @@ describe("Request to Play and open slots", () => {
     const closer = await post("Sunday Closer");
     await ok(APPLY, { slotId: closer, input: { artistName: "Bob's Band" } }, bob);
     await ok(CLOSE, { id: closer, filled: false }, owner);
-    expect(await titles(bob)).toContain("Sunday Closer at The Horseshoe Tavern was cancelled");
+    const cancelled = "Sunday Closer at The Horseshoe Tavern was cancelled";
+    expect(await titles(bob)).toContain(cancelled);
+    await emailedAbout(cancelled, ["bob@example.com"]);
     expect((await applications(closer))[bob]!.status).toBe("DECLINED");
   });
 
