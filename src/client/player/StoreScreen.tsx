@@ -1,7 +1,8 @@
 "use client";
 
+import { BandHeader } from "@/client/components/BandHeader";
 import { useMutation, useQuery } from "@apollo/client/react";
-import { ArrowLeft, Gem } from "lucide-react";
+import { Gem } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -238,45 +239,12 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
       />
 
       {/* HStore header: peach band, Back, title, your points and coins */}
-      <header
-        style={{
-          position: "relative",
-          height: 96,
-          background: "#efb187",
-          borderBottom: "2.5px solid #241c2b",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <button
-          type="button"
-          aria-label="Back"
-          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-          className="h-stk"
-          style={{
-            position: "absolute",
-            left: 76,
-            top: 20,
-            width: 52,
-            height: 52,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            color: "#241c2b",
-          }}
-        >
-          <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
-        </button>
-        <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-          Store
-        </h1>
-        <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-          {points.toLocaleString()} PTS · {coins.toLocaleString()} GEMS
-        </span>
-      </header>
+      <BandHeader
+        title="Store"
+        subtitle={`${points.toLocaleString()} pts · ${coins.toLocaleString()} gems`}
+        background="#efb187"
+        back={{ onClick: () => (window.history.length > 1 ? router.back() : router.push("/")) }}
+      />
 
       <div style={{ maxWidth: 560, margin: "0 auto", padding: "16px 16px 0" }}>
         {/* Your bard trying things on */}

@@ -1,8 +1,9 @@
 "use client";
 
+import { BandHeader } from "@/client/components/BandHeader";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
-import { ArrowLeft, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
@@ -116,35 +117,13 @@ function EditCharacter({
 
       {/* HBag header: lilac band, title, counts, points */}
       {!embedded && (
-        <header
-          style={{
-            position: "relative",
-            height: 96,
-            background: "#b9a6e3",
-            borderBottom: "2.5px solid #241c2b",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <button
-            type="button"
-            onClick={back}
-            aria-label="Back"
-            className="h-stk"
-            style={{ ...STICKER, left: 14, width: 52 }}
-          >
-            <ArrowLeft size={24} strokeWidth={2.4} aria-hidden />
-          </button>
-          <h1 className="h-disp" style={{ margin: 0, fontSize: 28, lineHeight: 1 }}>
-            The Bag
-          </h1>
-          <span style={{ marginTop: 6, fontSize: 12, fontWeight: 700, letterSpacing: "0.12em" }}>
-            {pieces} PIECE{pieces === 1 ? "" : "S"} · LV {profile.level}
-          </span>
-          <StoreLink points={profile.points} style={{ position: "absolute", right: 14, top: 20 }} />
-        </header>
+        <BandHeader
+          title="The Bag"
+          subtitle={`${pieces} piece${pieces === 1 ? "" : "s"} · Lv ${profile.level}`}
+          background="#b9a6e3"
+          back={{ label: "Back to My Bard", onClick: back }}
+          right={<StoreLink points={profile.points} />}
+        />
       )}
 
       <div
@@ -454,19 +433,6 @@ function EditCharacter({
     </div>
   );
 }
-
-const STICKER: CSSProperties = {
-  position: "absolute",
-  top: 20,
-  height: 52,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  textDecoration: "none",
-  color: "#241c2b",
-  cursor: "pointer",
-  fontFamily: "inherit",
-};
 
 const SECTION_TAB: CSSProperties = {
   flex: 1,
