@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { AdminHosting } from "./AdminHosting";
+import { claimRoleLabel } from "@/lib/venue-forms";
 import { ageText, isOneOff, rainText } from "@/lib/one-offs";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -34,12 +36,13 @@ import { dayText, inputStyle } from "./form-ui";
 // recent ones to hide), who runs each venue, venues left by managers who deleted their account,
 // and hidden venues to put back. Admins only (the route checks).
 
-type Tab = "venues" | "claims" | "shows" | "owners" | "removals" | "hidden" | "buskers";
+type Tab = "venues" | "claims" | "shows" | "hosting" | "owners" | "removals" | "hidden" | "buskers";
 
 const TABS: readonly Tab[] = [
   "venues",
   "claims",
   "shows",
+  "hosting",
   "owners",
   "removals",
   "hidden",
@@ -254,11 +257,14 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
   const hidden = data?.hiddenVenues ?? [];
   const removals = data?.venuesAwaitingRemoval ?? [];
   const stats = data?.adminStats;
+  const reports = data?.pendingShowReports ?? [];
+  const readyHosts = data?.hostsReadyForStamp ?? [];
 
   const tabs: [Tab, string][] = [
     ["venues", `Venues (${submissions.length})`],
     ["claims", `Claims (${claims.length})`],
     ["shows", `Shows (${pendingShows.length})`],
+    ["hosting", `Reports (${reports.length})`],
     ["owners", "Owners"],
     ["removals", `Removals (${removals.length})`],
     ["hidden", `Hidden (${hidden.length + hiddenArtists.length + hiddenShows.length})`],
@@ -438,6 +444,14 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                     {[s.phone, s.website, s.instagram, s.facebook].filter(Boolean).join(" · ")}
                   </p>
                 )}
+                {s.showCode && (
+                  <p style={small}>
+                    🔎 Their post or bio should show the link{" "}
+                    <strong>
+                      {window.location.host}/{s.showCode}
+                    </strong>
+                  </p>
+                )}
                 {s.socialLink && (
                   <p style={small}>
                     🔗{" "}
@@ -575,7 +589,7 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 </div>
                 {c.venue.address && <p style={small}>{c.venue.address}</p>}
                 <p style={{ ...small, color: "#241c2b" }}>
-                  {c.contactName} · {c.role[0]!.toUpperCase() + c.role.slice(1)}
+                  {c.contactName} · {claimRoleLabel(c.role)}
                   {c.claimantName ? ` · player ${c.claimantName}` : ""}
                 </p>
                 <p style={small}>
@@ -847,6 +861,13 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
                 </div>
               )))}
 
+        {tab === "hosting" && (
+          <AdminHosting
+            reports={reports}
+            hosts={readyHosts}
+            onDone={(text, ok) => show(text, ok ? "green" : "red")}
+          />
+        )}
         {tab === "owners" && <AdminOwners />}
         {tab === "removals" && (
           <AdminRemovals onDone={(text, ok) => show(text, ok ? "green" : "red")} />

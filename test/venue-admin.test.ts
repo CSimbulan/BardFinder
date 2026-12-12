@@ -128,6 +128,7 @@ const houseForm = (changes: Record<string, unknown> = {}) =>
     admission: "PWYC",
     ageLimit: "ALL_AGES",
     confirmHouseRules: true,
+    directions: "12 Example Ave, side door",
     ...changes,
   });
 

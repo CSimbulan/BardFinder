@@ -23,6 +23,8 @@ import { deleteVenue, keepVenue, removalDeadline } from "../venues/removal";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
 import type { OneOffTypes } from "./one-offs";
+import { hostRecordFor, newShowCode, upcomingHosted } from "../hosting";
+import { TRUSTED_UPCOMING_MAX } from "../../lib/hosting";
 import { addDays as addDay } from "../../lib/toronto-time";
 import {
   bandsOn,
@@ -626,7 +628,12 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
             throw badInput(limitMessage(VENUE_SUBMISSIONS_PER_DAY, "add venues"));
           }
           const oneOff = isOneOff(details.venueType);
-          if (oneOff) {
+          // Trusted hosts' shows go live right away, while they have few coming up.
+          const trusted =
+            oneOff &&
+            (await hostRecordFor(tx, userId)).level !== "NEW" &&
+            (await upcomingHosted(tx, userId)) < TRUSTED_UPCOMING_MAX;
+          if (oneOff && !trusted) {
             const waiting = await tx.venueSubmission.count({
               where: {
                 submittedById: userId,
@@ -653,9 +660,9 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
                   })
                 )?.id ?? null)
               : null;
-          const submission = await tx.venueSubmission.create({
-            ...query,
+          const created = await tx.venueSubmission.create({
             data: {
+              showCode: oneOff ? await newShowCode(tx) : null,
               submittedById: userId,
               venueType: details.venueType,
               name: details.name,
@@ -698,6 +705,19 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
                 : {}),
             },
           });
+          if (trusted) {
+            const { venueId, reused } = await approveOneOff(tx, created);
+            return tx.venueSubmission.update({
+              ...query,
+              where: { id: created.id },
+              data: {
+                status: "APPROVED",
+                reviewedAt: new Date(),
+                reviewNote: "Live right away: you're a trusted host.",
+                venueId: reused ? null : venueId,
+              },
+            });
+          }
           await notifyAdmins(
             {
               kind: "ADMIN_REVIEW",
@@ -707,7 +727,7 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
             },
             { tx },
           );
-          return submission;
+          return tx.venueSubmission.findUniqueOrThrow({ ...query, where: { id: created.id } });
         });
       },
     }),
@@ -1438,7 +1458,7 @@ async function approveOneOff(tx: Tx, s: Submission) {
   const lineup = parseLineup(s.lineup);
   const priceCents = s.admission === "COVER" ? s.coverCents : s.admission === "PWYC" ? null : 0;
   let firstEventId: string | null = null;
-  for (const day of days) {
+  for (const [i, day] of days.entries()) {
     const bands = bandsOn(lineup, day);
     const startsAt = torontoTime(day, s.startTime);
     const endsAt = torontoTime(s.endTime > s.startTime ? day : addDay(day, 1), s.endTime);
@@ -1464,6 +1484,7 @@ async function approveOneOff(tx: Tx, s: Submission) {
         rainNote: s.rainNote,
         access: (s.access ?? undefined) as Prisma.InputJsonValue | undefined,
         seriesId: days.length > 1 ? s.id : null,
+        showCode: i === 0 ? s.showCode : null,
         directions: s.directions,
       },
       select: { id: true },

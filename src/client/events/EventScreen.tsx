@@ -23,6 +23,7 @@ import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
 import { OneOffDetails } from "./OneOffDetails";
+import { HostLine, RateShow, ReportShow, ShowLinkBox } from "./HostBits";
 import {
   artistPath,
   forgetEventLists,
@@ -353,6 +354,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             </p>
           </div>
 
+          <HostLine event={event} />
           <p style={{ color: "#241c2b", fontWeight: 700, margin: "0 0 10px", fontSize: "14px" }}>
             📅 {showLongDay(event.startsAt)}
           </p>
@@ -406,7 +408,13 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             ))}
           </div>
 
-          <OneOffDetails event={event} onMessage={show} />
+          <OneOffDetails
+            event={event}
+            houseShow={event.venue.venueType === "house_show"}
+            onMessage={show}
+          />
+          <ShowLinkBox event={event} onMessage={show} />
+          <RateShow event={event} onMessage={show} />
 
           {event.description && (
             <p
@@ -766,6 +774,7 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
             </dialog>
           </>
         )}
+        <ReportShow event={event} onMessage={show} />
       </div>
     </>
   );

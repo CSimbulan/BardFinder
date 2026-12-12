@@ -373,10 +373,12 @@ export function OneOffShowFields({
 
       <Field
         id="venue-directions"
-        label="DIRECTIONS (optional)"
+        label={type === "house_show" ? "EXACT ADDRESS & WAY IN *" : "DIRECTIONS (optional)"}
         error={problemAt("directions")}
         hint={
-          type === "house_show" ? "Only people going see this." : "Helps people find the way in."
+          type === "house_show"
+            ? "Only people going see this. Everyone else sees the neighbourhood."
+            : "Helps people find the way in."
         }
       >
         <input
@@ -385,7 +387,11 @@ export function OneOffShowFields({
           maxLength={200}
           value={show.directions}
           onChange={(e) => onChange({ directions: e.target.value })}
-          placeholder="e.g. Side door, down the stairs"
+          placeholder={
+            type === "house_show"
+              ? "e.g. 12 Example Ave, side door, down the stairs"
+              : "e.g. Side door, down the stairs"
+          }
         />
       </Field>
 
