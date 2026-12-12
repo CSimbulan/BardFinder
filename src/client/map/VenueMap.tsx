@@ -22,8 +22,11 @@ export type MapControls = {
   reset: () => void;
   /** Zoom out to see the whole downtown, or back in. */
   overview: (on: boolean) => void;
-  /** Zoom in on a place (a venue opened from its page's Show on Map). */
-  focus: (at: LatLng) => void;
+  /**
+   * Glide over to a place and zoom in (a venue opened from its page's Show on Map), keeping it in
+   * the middle of the part of the map not covered by the bottom `covered` share of the screen.
+   */
+  focus: (at: LatLng, covered?: number) => void;
 };
 
 export const CITY_HALL: LatLng = [43.6532, -79.3832];
@@ -289,7 +292,12 @@ function Controls({
         on
           ? map.setView(OVERVIEW_CENTER, 12, { animate: true })
           : map.setView(CITY_HALL, 15, { animate: true }),
-      focus: (at) => map.setView(at, 17, { animate: true }),
+      focus: (at, covered = 0) => {
+        const zoom = 17;
+        const shift = (map.getSize().y * covered) / 2;
+        const center = map.unproject(map.project(at, zoom).add([0, shift]), zoom);
+        map.flyTo(center, zoom, { duration: 1.2 });
+      },
     };
   }, [map, controlsRef, userLocation, onBearing]);
   return null;
