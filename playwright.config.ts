@@ -38,7 +38,8 @@ export default defineConfig({
   // Starts Next.js against a throwaway local Postgres with dev login on and email to the log.
   webServer: {
     command: "npm run dev:local",
-    env: { PORT: String(PORT) },
+    // PLACES_SEARCH off: the address box doesn't ask OpenStreetMap's search during tests.
+    env: { PORT: String(PORT), PLACES_SEARCH: "off" },
     url: `http://localhost:${PORT}/api/health`,
     timeout: 180_000,
     reuseExistingServer: false,

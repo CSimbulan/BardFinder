@@ -51,6 +51,8 @@ type Documents = {
     "\n  fragment SubmissionFields on VenueSubmission {\n    id\n    venueType\n    name\n    description\n    address\n    latitude\n    longitude\n    eventDate\n    capacity\n    phone\n    website\n    instagram\n    facebook\n    socialLink\n    confirmedAdult\n    confirmedPermission\n    confirmedAt\n    status\n    reviewNote\n    createdAt\n    venueId\n    submitterName\n  }\n": typeof types.SubmissionFieldsFragmentDoc,
     "\n  query MySubmissions {\n    mySubmissions {\n      ...SubmissionFields\n    }\n  }\n": typeof types.MySubmissionsDocument,
     "\n  mutation SubmitVenue($input: VenueSubmissionInput!) {\n    submitVenue(input: $input) {\n      ...SubmissionFields\n    }\n  }\n": typeof types.SubmitVenueDocument,
+    "\n  query PlaceSearch($text: String!, $general: Boolean) {\n    placeSearch(text: $text, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n": typeof types.PlaceSearchDocument,
+    "\n  query PlaceAt($latitude: Float!, $longitude: Float!, $general: Boolean) {\n    placeAt(latitude: $latitude, longitude: $longitude, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n": typeof types.PlaceAtDocument,
     "\n  mutation ClaimVenue($venueId: ID!, $input: VenueClaimInput!) {\n    claimVenue(venueId: $venueId, input: $input) {\n      id\n      status\n      venue {\n        id\n        myClaim {\n          id\n          status\n        }\n      }\n    }\n  }\n": typeof types.ClaimVenueDocument,
     "\n  mutation RequestToPlay($venueId: ID!, $input: PlayRequestInput!) {\n    requestToPlay(venueId: $venueId, input: $input) {\n      id\n      status\n    }\n  }\n": typeof types.RequestToPlayDocument,
     "\n  mutation ApplyToSlot($slotId: ID!, $input: SlotApplicationInput!) {\n    applyToSlot(slotId: $slotId, input: $input) {\n      ...OpenSlotFields\n    }\n  }\n": typeof types.ApplyToSlotDocument,
@@ -175,6 +177,8 @@ const documents: Documents = {
     "\n  fragment SubmissionFields on VenueSubmission {\n    id\n    venueType\n    name\n    description\n    address\n    latitude\n    longitude\n    eventDate\n    capacity\n    phone\n    website\n    instagram\n    facebook\n    socialLink\n    confirmedAdult\n    confirmedPermission\n    confirmedAt\n    status\n    reviewNote\n    createdAt\n    venueId\n    submitterName\n  }\n": types.SubmissionFieldsFragmentDoc,
     "\n  query MySubmissions {\n    mySubmissions {\n      ...SubmissionFields\n    }\n  }\n": types.MySubmissionsDocument,
     "\n  mutation SubmitVenue($input: VenueSubmissionInput!) {\n    submitVenue(input: $input) {\n      ...SubmissionFields\n    }\n  }\n": types.SubmitVenueDocument,
+    "\n  query PlaceSearch($text: String!, $general: Boolean) {\n    placeSearch(text: $text, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n": types.PlaceSearchDocument,
+    "\n  query PlaceAt($latitude: Float!, $longitude: Float!, $general: Boolean) {\n    placeAt(latitude: $latitude, longitude: $longitude, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n": types.PlaceAtDocument,
     "\n  mutation ClaimVenue($venueId: ID!, $input: VenueClaimInput!) {\n    claimVenue(venueId: $venueId, input: $input) {\n      id\n      status\n      venue {\n        id\n        myClaim {\n          id\n          status\n        }\n      }\n    }\n  }\n": types.ClaimVenueDocument,
     "\n  mutation RequestToPlay($venueId: ID!, $input: PlayRequestInput!) {\n    requestToPlay(venueId: $venueId, input: $input) {\n      id\n      status\n    }\n  }\n": types.RequestToPlayDocument,
     "\n  mutation ApplyToSlot($slotId: ID!, $input: SlotApplicationInput!) {\n    applyToSlot(slotId: $slotId, input: $input) {\n      ...OpenSlotFields\n    }\n  }\n": types.ApplyToSlotDocument,
@@ -424,6 +428,14 @@ export function graphql(source: "\n  query MySubmissions {\n    mySubmissions {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SubmitVenue($input: VenueSubmissionInput!) {\n    submitVenue(input: $input) {\n      ...SubmissionFields\n    }\n  }\n"): (typeof documents)["\n  mutation SubmitVenue($input: VenueSubmissionInput!) {\n    submitVenue(input: $input) {\n      ...SubmissionFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PlaceSearch($text: String!, $general: Boolean) {\n    placeSearch(text: $text, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n"): (typeof documents)["\n  query PlaceSearch($text: String!, $general: Boolean) {\n    placeSearch(text: $text, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PlaceAt($latitude: Float!, $longitude: Float!, $general: Boolean) {\n    placeAt(latitude: $latitude, longitude: $longitude, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n"): (typeof documents)["\n  query PlaceAt($latitude: Float!, $longitude: Float!, $general: Boolean) {\n    placeAt(latitude: $latitude, longitude: $longitude, general: $general) {\n      label\n      latitude\n      longitude\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

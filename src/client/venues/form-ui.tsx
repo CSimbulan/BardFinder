@@ -68,11 +68,14 @@ export function Field({
   id,
   label,
   hint,
+  error,
   children,
 }: {
   id: string;
   label: string;
   hint?: ReactNode;
+  /** A problem with this field, shown right under it (its id is `${id}-error`). */
+  error?: string | null;
   children: ReactNode;
 }) {
   return (
@@ -81,8 +84,22 @@ export function Field({
         {label}
       </label>
       {children}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
       {hint && <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>{hint}</p>}
     </div>
+  );
+}
+
+/** A problem shown right under the field it's about. */
+export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      style={{ color: "#a83a2a", fontSize: "12px", fontWeight: 700, margin: "6px 0 0" }}
+    >
+      {children}
+    </p>
   );
 }
 
