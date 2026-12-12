@@ -24,7 +24,8 @@ export type NoticeKind =
   | "FRIEND"
   | "SUPPORT"
   | "ACCOUNT_DELETED"
-  | "FOLLOWED_BAND";
+  | "FOLLOWED_BAND"
+  | "SHOW_REMINDER";
 
 export type Notice = { kind: NoticeKind; title: string; body: string; link?: string | null };
 
