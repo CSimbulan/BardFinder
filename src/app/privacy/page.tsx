@@ -8,7 +8,7 @@ import { contactEmail } from "@/server/env";
 
 export const metadata: Metadata = { title: "Privacy Policy · BardFinder" };
 
-const LAST_UPDATED = "December 9, 2026";
+const LAST_UPDATED = "December 11, 2026";
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <div style={{ marginBottom: 28 }}>
@@ -125,10 +125,13 @@ export default function PrivacyPolicyPage() {
             checked into.
           </P>
           <P>
-            Your location is private by default: only you see it. If you turn on Share My Location
-            in Settings (it&apos;s off until you do), your friends and BardFinder&apos;s admins see
-            where you are on the map while the app is open. Turning it off deletes your shared
-            location straight away, and a shared location older than 30 minutes is never shown.
+            Your location is private by default: other players and your friends can&apos;t see it.
+            If you turn on Share My Location in Settings (it&apos;s off until you do), you choose
+            how long (15, 30 or 60 minutes) and who sees you: all your friends, or only the friends
+            you pick. Nobody else ever sees your shared location, BardFinder&apos;s admins included.
+            Sharing turns itself off when the time is up, and turning it off (or the timer running
+            out) deletes your shared location. A shared location older than 30 minutes is never
+            shown.
           </P>
           <P>
             The other time your location is shown is a busker pin you choose to drop. It appears on
@@ -155,7 +158,8 @@ export default function PrivacyPolicyPage() {
             BardFinder only accesses your location when you actively use the map, check in at a
             venue or drop a busker pin. We do not track your location in the background. While Share
             My Location is on, the open map sends your position about once a minute; with it off,
-            your position never leaves your device except for a check-in or busker pin.
+            your position never leaves your device except for a check-in (checked against the venue,
+            then discarded) or a busker pin you drop.
           </P>
           <P>
             You can revoke location permissions at any time through your device settings. Some

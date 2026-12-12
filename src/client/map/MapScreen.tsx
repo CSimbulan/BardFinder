@@ -25,6 +25,8 @@ import {
   EVENTS_TODAY_QUERY,
   FINISH_TUTORIAL,
   ME_QUERY,
+  LOCATION_SHARING_QUERY,
+  SET_SHARE_LOCATION,
   SHARE_LOCATION_QUERY,
   SHARED_LOCATIONS_QUERY,
   UPDATE_SHARED_LOCATION,
@@ -38,6 +40,7 @@ import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
 import { BottomSheet, SHEET_OPEN_HEIGHT } from "./BottomSheet";
+import { SharingBanner } from "./SharingBanner";
 import { useMapVenues } from "./use-map-venues";
 import { InboxBell } from "@/client/inbox/InboxBell";
 import type { LatLng, MapControls, MapPlayer } from "./VenueMap";
@@ -140,10 +143,23 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
   const controls = useRef<MapControls | null>(null);
   const checkIn = useCheckIn({ venues });
 
-  // Sharing your location (Settings, off by default): while it's on, send where you are about
-  // once a minute. Friends sharing theirs show on the map either way.
-  const { data: shareData } = useQuery(SHARE_LOCATION_QUERY);
-  const sharing = shareData?.shareLocation ?? false;
+  // Sharing your location (Settings, off by default, for 15 to 60 minutes): while it's on, send
+  // where you are about once a minute, and stop when the timer runs out. Friends sharing theirs
+  // with you show on the map either way.
+  const { data: shareData, refetch: refetchSharing } = useQuery(LOCATION_SHARING_QUERY);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  const shareUntil = shareData?.locationSharing.until
+    ? new Date(shareData.locationSharing.until)
+    : null;
+  const sharing = !!shareData?.locationSharing.on && !!shareUntil && shareUntil.getTime() > now;
+  const [stopSharing, { loading: stopping }] = useMutation(SET_SHARE_LOCATION, {
+    variables: { on: false },
+    refetchQueries: [{ query: LOCATION_SHARING_QUERY }, { query: SHARE_LOCATION_QUERY }],
+  });
   const [sendLocation] = useMutation(UPDATE_SHARED_LOCATION);
   const { data: sharedData } = useQuery(SHARED_LOCATIONS_QUERY, {
     pollInterval: LOCATION_SEND_MS,
@@ -156,13 +172,13 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         (p) =>
           void sendLocation({
             variables: { latitude: p.coords.latitude, longitude: p.coords.longitude },
-          }).catch(() => {}),
+          }).catch(() => void refetchSharing()),
         () => {},
       );
     send();
     const timer = setInterval(send, LOCATION_SEND_MS);
     return () => clearInterval(timer);
-  }, [sharing, sendLocation]);
+  }, [sharing, sendLocation, refetchSharing]);
 
   // Where the player is, for the dot and the locate button. Kept in this page; sent only while
   // they share their location (above).
@@ -346,6 +362,16 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         >
           Couldn&apos;t load the venues. Check your connection and reload the page.
         </div>
+      )}
+
+      {sharing && shareUntil && (
+        <SharingBanner
+          viewers={shareData!.locationSharing.viewers}
+          until={shareUntil}
+          now={now}
+          onStop={() => void stopSharing()}
+          stopping={stopping}
+        />
       )}
 
       {/* Top left: the Inbox */}

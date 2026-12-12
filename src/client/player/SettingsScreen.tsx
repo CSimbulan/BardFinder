@@ -17,14 +17,29 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { deleteAccountAction, signOutAction } from "@/app/auth-actions";
 import { ChangePasswordForm } from "@/client/components/auth-forms";
 import { Field, Notice } from "@/client/components/auth-ui";
 import { PageHeader } from "@/client/components/PageHeader";
 import { Tutorial } from "@/client/components/Tutorial";
-import { ME_QUERY, SET_SHARE_LOCATION, SHARE_LOCATION_QUERY } from "@/client/operations";
+import {
+  FRIEND_NAMES_QUERY,
+  LOCATION_SHARING_QUERY,
+  ME_QUERY,
+  SET_LOCATION_AUDIENCE,
+  SET_SHARE_LOCATION,
+  SHARE_LOCATION_QUERY,
+} from "@/client/operations";
 import { promptInstall, useInstallState, type InstallState } from "@/client/pwa";
+import { endsAt, SHARE_MINUTES, type ShareMinutes } from "@/lib/location-sharing";
 
 // Settings, carried over from the old app. The Preferences toggles are left out until they do
 // something. Change Password moved here from the placeholder home page, and Delete Account
@@ -128,16 +143,82 @@ const INSTALL_NOTE: Record<InstallState, string> = {
   manual: "In your browser's menu, choose Install or Add to Home Screen",
 };
 
+const SHARE_LABELS: Record<ShareMinutes, string> = { 15: "15 Min", 30: "30 Min", 60: "1 Hour" };
+
+/** A pill button in a row of choices (Share For, Who Can See Me). */
+function Choice({
+  selected,
+  onClick,
+  disabled,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        font: "inherit",
+        padding: "6px 12px",
+        borderRadius: 999,
+        border: "2px solid #241c2b",
+        background: selected ? "#2f6584" : "#fbf4e3",
+        color: selected ? "#fff" : "#241c2b",
+        fontWeight: 700,
+        fontSize: 12,
+        cursor: disabled ? "default" : "pointer",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+const subheading: CSSProperties = {
+  color: "#241c2b",
+  fontWeight: 700,
+  fontSize: 12,
+  margin: "0 0 6px",
+};
+
 /**
- * Privacy: Share My Location (off unless they turn it on). Off, where they are never leaves the
- * device; on, friends (and admins) see them on the map while the app is open.
+ * Privacy: Share My Location (off unless they turn it on, and always for 15, 30 or 60 minutes).
+ * Off, where they are never leaves the device, though the map and check-ins still use it there.
+ * On, only friends see them (all, or the ones they pick): never other players or admins.
  */
 function PrivacySection() {
-  const { data } = useQuery(SHARE_LOCATION_QUERY);
-  const [setShare, { loading }] = useMutation(SET_SHARE_LOCATION, {
-    refetchQueries: [{ query: SHARE_LOCATION_QUERY }],
+  const refetchQueries = [{ query: LOCATION_SHARING_QUERY }, { query: SHARE_LOCATION_QUERY }];
+  const { data } = useQuery(LOCATION_SHARING_QUERY);
+  const { data: friendsData } = useQuery(FRIEND_NAMES_QUERY);
+  const [setShare, { loading }] = useMutation(SET_SHARE_LOCATION, { refetchQueries });
+  const [setAudience, { loading: savingAudience }] = useMutation(SET_LOCATION_AUDIENCE, {
+    refetchQueries,
   });
-  const on = data?.shareLocation ?? false;
+  const [minutes, setMinutes] = useState<ShareMinutes>(30);
+  const now = useNow();
+  const sharing = data?.locationSharing;
+  const on = !!sharing?.on && !!sharing.until && new Date(sharing.until).getTime() > now;
+  const friends = friendsData?.friends ?? [];
+  const chosen = new Set(sharing?.friendIds ?? []);
+
+  const start = (m: ShareMinutes) => {
+    setMinutes(m);
+    void setShare({ variables: { on: true, minutes: m } });
+  };
+  const pickFriend = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    void setAudience({ variables: { audience: "CHOSEN", friendIds: [...next] } });
+  };
+  const viewers = sharing?.viewers ?? 0;
+
   return (
     <div style={card}>
       <SectionTitle>PRIVACY</SectionTitle>
@@ -146,7 +227,7 @@ function PrivacySection() {
         role="switch"
         aria-checked={on}
         disabled={loading || !data}
-        onClick={() => void setShare({ variables: { on: !on } })}
+        onClick={() => void setShare({ variables: on ? { on: false } : { on: true, minutes } })}
         style={{ ...rowStyle, cursor: "pointer" }}
         {...hover}
       >
@@ -155,8 +236,10 @@ function PrivacySection() {
           label="Share My Location"
           sublabel={
             on
-              ? "On: your friends see you on the map while the app is open"
-              : "Off: only you see where you are"
+              ? `On until ${endsAt(sharing!.until!)}: ${
+                  viewers === 1 ? "1 friend sees" : `${viewers} friends see`
+                } you on the map`
+              : "Off: hidden from other players and friends"
           }
           color="#a8436b"
           chevron={false}
@@ -187,8 +270,99 @@ function PrivacySection() {
           />
         </span>
       </button>
+      <div style={{ padding: "12px 16px", borderBottom: "2px solid #241c2b" }}>
+        <p style={subheading}>Share For</p>
+        <div role="group" aria-label="Share For" style={{ display: "flex", gap: 6 }}>
+          {SHARE_MINUTES.map((m) => (
+            <Choice
+              key={m}
+              selected={minutes === m}
+              disabled={loading}
+              onClick={() => (on ? start(m) : setMinutes(m))}
+            >
+              {SHARE_LABELS[m]}
+            </Choice>
+          ))}
+        </div>
+        <p style={{ color: "#5d5163", fontSize: 11, margin: "6px 0 0" }}>
+          {on
+            ? "Pick a time to restart the timer from now."
+            : "Sharing turns itself off when the time is up."}
+        </p>
+      </div>
+      <div style={{ padding: "12px 16px", borderBottom: "2px solid #241c2b" }}>
+        <p style={subheading}>Who Can See Me</p>
+        <div role="group" aria-label="Who Can See Me" style={{ display: "flex", gap: 6 }}>
+          <Choice
+            selected={sharing?.audience !== "CHOSEN"}
+            disabled={savingAudience || !data}
+            onClick={() => void setAudience({ variables: { audience: "ALL", friendIds: [] } })}
+          >
+            All Friends
+          </Choice>
+          <Choice
+            selected={sharing?.audience === "CHOSEN"}
+            disabled={savingAudience || !data}
+            onClick={() =>
+              void setAudience({ variables: { audience: "CHOSEN", friendIds: [...chosen] } })
+            }
+          >
+            Only Friends I Pick
+          </Choice>
+        </div>
+        {sharing?.audience === "CHOSEN" && (
+          <div style={{ marginTop: 10 }}>
+            {friends.length === 0 ? (
+              <p style={{ color: "#5d5163", fontSize: 12, margin: 0 }}>
+                You have no friends to pick yet.
+              </p>
+            ) : (
+              friends.map((f) => (
+                <label
+                  key={f.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "6px 0",
+                    fontSize: 14,
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={chosen.has(f.id)}
+                    disabled={savingAudience}
+                    onChange={() => pickFriend(f.id)}
+                    style={{ width: 18, height: 18, accentColor: "#2f6584" }}
+                  />
+                  {f.playerName}
+                </label>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+      <div style={{ display: "flex", gap: 10, padding: "12px 16px" }}>
+        <Shield size={16} color="#2f6584" aria-hidden="true" style={{ flexShrink: 0 }} />
+        <p style={{ color: "#241c2b", fontSize: 11, margin: 0 }}>
+          Only friends you share with can ever see where you are: never other players or BardFinder
+          admins. Turning sharing off only hides you from people. The app still uses your
+          phone&apos;s location on this device for the map and check-ins, and doesn&apos;t save it.
+        </p>
+      </div>
     </div>
   );
+}
+
+/** The time now, updated every 15 seconds (for timers running out). */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
 }
 
 /** Install the app on this device, and the welcome tutorial again. */
