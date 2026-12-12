@@ -78,7 +78,9 @@ jobs:
     name: E2E
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/rebuild') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Runs take about 20 minutes, so 20 cut slow ones off mid-test. Minutes are billed for time
+    # used, so a higher limit costs nothing on runs that pass.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
