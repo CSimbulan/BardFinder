@@ -13,6 +13,7 @@ import { addPlacesSchema } from "./places";
 import { addOneOffSchema } from "./one-offs";
 import { addHostingSchema } from "./hosting";
 import { addTicketSchema } from "./tickets";
+import { addHandleSchema } from "./handles";
 import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
 import { addSupportSchema } from "./support";
@@ -175,6 +176,7 @@ export function buildSchema() {
   addPlacesSchema(builder);
   addHostingSchema(builder);
   addTicketSchema(builder);
+  addHandleSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

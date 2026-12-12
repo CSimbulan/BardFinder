@@ -9,6 +9,7 @@ import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
 import { MyEventsScreen } from "./MyEventsScreen";
 import { SearchMatches } from "./SearchMatches";
+import { LinkJump, RecentSearches, ScanButton, SearchTip } from "./SearchExtras";
 import { genreLabel } from "@/lib/character";
 import { EVENT_GENRES, genreColor, isFree, showDay, showIsOn, showTime } from "@/lib/events";
 import { addDays, torontoDay } from "@/lib/toronto-time";
@@ -210,6 +211,7 @@ export function DiscoverScreen({
                   outline: "none",
                 }}
               />
+              {!query && <ScanButton onMessage={show} />}
               {query && (
                 <button
                   type="button"
@@ -277,13 +279,23 @@ export function DiscoverScreen({
             })}
           </div>
 
+          <SearchTip searched={!!query} />
+          <RecentSearches typed={query} onPick={setQuery} />
+          <LinkJump typed={query} />
           <SearchMatches typed={query} onBandShows={setBandShowIds} />
 
           {loading ? (
             Array.from({ length: 5 }).map((_, i) => <EventCardSkeleton key={i} />)
           ) : isSearching ? (
             filtered.length === 0 ? (
-              <Empty title="No shows found" text="Try a different search or filter">
+              <Empty
+                title="No shows found"
+                text={
+                  q
+                    ? `Nothing matches "${query.trim()}". Check the spelling, or try a band, a venue or a street.`
+                    : "Nothing on for that. Try another day or genre."
+                }
+              >
                 <button
                   type="button"
                   className="h-btn h-btn--cream"

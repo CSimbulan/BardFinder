@@ -26,22 +26,24 @@ enum Role {
 
 /// A person who signs in with their email and password.
 model User {
-  id              String    @id @default(cuid())
+  hostHandle      Handle?        @relation("HostHandle")
+  showReminders   ShowReminder[]
+  id              String         @id @default(cuid())
   /// Lower-cased. Never shown to other users.
-  email           String    @unique
+  email           String         @unique
   /// Their sign-in name, as typed: 3-20 letters, digits or _. Never shown to other users (players
   /// see Profile.playerName). Unique ignoring case, through usernameKey.
   username        String
   /// username lower-cased, for sign-in lookups. A CHECK constraint keeps it in step.
-  usernameKey     String    @unique
+  usernameKey     String         @unique
   /// Set once they open the confirmation link.
   emailVerifiedAt DateTime?
   /// "scrypt$N$r$p$salt$key" (see src/server/auth/passwords.ts).
   passwordHash    String
-  role            Role      @default(USER)
+  role            Role           @default(USER)
   /// Bumped to sign out every session (password change or reset).
-  sessionVersion  Int       @default(0)
-  createdAt       DateTime  @default(now())
+  sessionVersion  Int            @default(0)
+  createdAt       DateTime       @default(now())
   /// When they last opened the app (updated at most hourly), for the admins' activity ticker.
   lastActiveAt    DateTime?
 
@@ -250,6 +252,7 @@ enum VenueSource {
 /// A place that hosts live music. Ids: v1…v33 (hand-picked), osm-<type>-<id>, tm-<id>, user-<id>
 /// (approved Add Venue submissions).
 model Venue {
+  handle       Handle?
   /// Fields the sync jobs keep up to date.
   id           String      @id
   name         String
@@ -336,7 +339,8 @@ enum EventStatus {
 }
 
 model Event {
-  id              String      @id @default(cuid())
+  reminders       ShowReminder[]
+  id              String         @id @default(cuid())
   source          EventSource
   /// The source's own id (Ticketmaster's), null for user events.
   externalId      String?
@@ -344,28 +348,28 @@ model Event {
   artistName      String
   description     String?
   venueId         String
-  venue           Venue       @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  venue           Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
   startsAt        DateTime
   doorsAt         DateTime?
   endsAt          DateTime?
-  genres          String[]    @default([])
+  genres          String[]       @default([])
   priceMinCents   Int?
   priceMaxCents   Int?
   ticketUrl       String?
   imageUrl        String?
-  isFeatured      Boolean     @default(false)
+  isFeatured      Boolean        @default(false)
   /// The artist's links: { spotify, instagram, website, bandcamp, soundcloud }.
-  links           Json        @default("{}")
+  links           Json           @default("{}")
   createdById     String?
-  createdBy       User?       @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  status          EventStatus @default(ACTIVE)
+  createdBy       User?          @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  status          EventStatus    @default(ACTIVE)
   /// The venue that said yes to this show (or the one its owner or an admin made it at). A show
   /// moved to another venue asks that venue again.
   approvedVenueId String?
   /// For imported events: the last sync that still listed it.
   lastSeenAt      DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   /// Bands use it to ask to join the lineup (player events only; made when the organiser asks).
   inviteCode      String?   @unique
@@ -780,6 +784,7 @@ model ArtistProfile {
   slots     LineupSlot[]
   followers ArtistFollow[]
   announced ShowAnnouncement[]
+  handle    Handle?
 
   @@index([name])
 }
@@ -883,4 +888,32 @@ model WaitlistEntry {
 
   @@id([eventId, userId])
   @@index([eventId, createdAt])
+}
+
+/// Short links on the app's own address: /therainbirds (a band), /horseshoe (a venue), /maya (a
+/// host). One list for all three, first come first served. App pages and show codes are never
+/// names (src/lib/handles.ts).
+model Handle {
+  name      String         @id
+  artistId  String?        @unique
+  artist    ArtistProfile? @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  venueId   String?        @unique
+  venue     Venue?         @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  /// A host's link: opens their shows coming up.
+  hostId    String?        @unique
+  host      User?          @relation("HostHandle", fields: [hostId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+}
+
+/// Reminders already sent, so the reminder job never sends one twice.
+model ShowReminder {
+  eventId String
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// DAY_BEFORE, SHOW_DAY (guests) or GUEST_LIST (the host, on show day).
+  kind    String
+  sentAt  DateTime @default(now())
+
+  @@id([eventId, userId, kind])
 }
