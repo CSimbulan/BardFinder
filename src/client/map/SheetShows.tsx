@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import {
   artistPath,
+  FreePill,
   isTonight,
   mainGenre,
   priceText,
   type ShowEvent,
 } from "@/client/events/shared";
 import { genreLabel } from "@/lib/character";
-import { showDay, showTime } from "@/lib/events";
+import { isFree, showDay, showTime } from "@/lib/events";
 
 // The bottom sheet's shows, ported from the old map page: a "Live Tonight" strip and tonight's
 // list, then (expanded) the next few shows and tonight's full details.
@@ -124,16 +125,13 @@ export function SheetTonight({ events }: { events: ShowEvent[] }) {
                 {mainGenre(e) ? ` · ${genreLabel(mainGenre(e)!)}` : ""}
               </p>
             </div>
-            <span
-              style={{
-                color: e.priceMinCents === 0 ? "#2f7048" : "#8a6410",
-                fontWeight: 800,
-                fontSize: "14px",
-                flexShrink: 0,
-              }}
-            >
-              {priceText(e, "Free")}
-            </span>
+            {isFree(e.priceMinCents) ? (
+              <FreePill />
+            ) : (
+              <span style={{ color: "#8a6410", fontWeight: 800, fontSize: "14px", flexShrink: 0 }}>
+                {priceText(e)}
+              </span>
+            )}
           </div>
         ))}
       </div>
@@ -171,16 +169,20 @@ export function SheetExpanded({ events }: { events: ShowEvent[] }) {
                   {showDay(e.startsAt)} · {showTime(e.startsAt)}
                 </p>
               </div>
-              <span
-                style={{
-                  color: "#5d5163",
-                  fontWeight: 700,
-                  fontSize: "12px",
-                  flexShrink: 0,
-                }}
-              >
-                {priceText(e)}
-              </span>
+              {isFree(e.priceMinCents) ? (
+                <FreePill />
+              ) : (
+                <span
+                  style={{
+                    color: "#5d5163",
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    flexShrink: 0,
+                  }}
+                >
+                  {priceText(e)}
+                </span>
+              )}
             </div>
           ))}
         </div>

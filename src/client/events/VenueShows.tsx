@@ -3,11 +3,12 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { genreLabel } from "@/lib/character";
-import { genreColor, showDay, showTime } from "@/lib/events";
+import { genreColor, isFree, showDay, showTime } from "@/lib/events";
 import { distanceMeters } from "@/lib/venues";
 import { VenueGlyph } from "@/client/components/VenueGlyph";
 import {
   artistPath,
+  FreePill,
   mainGenre,
   priceColor,
   priceText,
@@ -137,17 +138,23 @@ export function VenueTonight({ events, footer }: { events: ShowEvent[]; footer?:
                 )}
               </div>
               <div style={{ textAlign: "right", flexShrink: 0 }}>
-                <p
-                  style={{
-                    color: priceColor(e),
-                    fontWeight: 900,
-                    fontSize: "1.1rem",
-                    margin: "0 0 2px",
-                    fontFamily: "'Space Mono', monospace",
-                  }}
-                >
-                  {priceText(e, "Free")}
-                </p>
+                {isFree(e.priceMinCents) ? (
+                  <p style={{ margin: "0 0 4px" }}>
+                    <FreePill />
+                  </p>
+                ) : (
+                  <p
+                    style={{
+                      color: priceColor(e),
+                      fontWeight: 900,
+                      fontSize: "1.1rem",
+                      margin: "0 0 2px",
+                      fontFamily: "'Space Mono', monospace",
+                    }}
+                  >
+                    {priceText(e)}
+                  </p>
+                )}
                 {e.ticketUrl && (
                   <a
                     href={e.ticketUrl}
@@ -273,9 +280,13 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
               {e.artistName !== e.title ? ` · 🎤 ${e.artistName}` : ""}
             </p>
           </Link>
-          <span style={{ color: priceColor(e), fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>
-            {priceText(e)}
-          </span>
+          {isFree(e.priceMinCents) ? (
+            <FreePill />
+          ) : (
+            <span style={{ color: priceColor(e), fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>
+              {priceText(e)}
+            </span>
+          )}
         </div>
       ))}
       {events.length > UPCOMING_SHOWN && (
