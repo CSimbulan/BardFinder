@@ -242,6 +242,13 @@ export const EVENT_QUERY = graphql(`
       canRate
       myRating
       reportedByMe
+      spotsLeft
+      onWaitlist
+      waitlistCount
+      myTicket {
+        code
+        usedAt
+      }
       access {
         stepFree
         washroom
@@ -1795,6 +1802,32 @@ export const SUPPORT_VENUE_QUERY = graphql(`
     venue(id: $id) {
       id
       name
+    }
+  }
+`);
+
+export const JOIN_WAITLIST = graphql(`
+  mutation JoinWaitlist($eventId: ID!, $join: Boolean!) {
+    joinWaitlist(eventId: $eventId, join: $join)
+  }
+`);
+
+export const GUEST_LIST_QUERY = graphql(`
+  query GuestList($eventId: ID!) {
+    guestList(eventId: $eventId) {
+      code
+      name
+      usedAt
+    }
+  }
+`);
+
+export const ADMIT_GUESTS = graphql(`
+  mutation AdmitGuests($eventId: ID!, $admits: [AdmitInput!]!) {
+    admitGuests(eventId: $eventId, admits: $admits) {
+      code
+      name
+      usedAt
     }
   }
 `);

@@ -73,6 +73,7 @@ model User {
   supportHandled     SupportRequest[]     @relation("SupportHandler")
   showReports        ShowReport[]
   showRatings        ShowRating[]
+  waitlist           WaitlistEntry[]
 }
 
 /// Where a player is, kept only while they share their location (Settings → Share My Location,
@@ -374,9 +375,10 @@ model Event {
 
   /// The show's short link (bardfinder.app/k7q3): pop-ups and house shows, on the first day.
   /// The host puts it in their post so an admin can tell the post is theirs. Never reused.
-  showCode String?      @unique
+  showCode String?         @unique
   reports  ShowReport[]
   ratings  ShowRating[]
+  waitlist WaitlistEntry[]
 
   /// One-off shows (pop-ups, house shows) running over several days: each day is its own Event,
   /// and the days share this id (the Add Venue submission's).
@@ -412,11 +414,15 @@ model Event {
 }
 
 model Rsvp {
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  eventId   String
-  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId    String
+  event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  /// Pop-ups and house shows: the free ticket's secret (in the guest's QR code), and when the
+  /// door let them in. Null for other shows.
+  ticketCode String?   @unique
+  usedAt     DateTime?
 
   @@id([userId, eventId])
   @@index([eventId])
@@ -864,4 +870,17 @@ model ShowRating {
   createdAt DateTime @default(now())
 
   @@id([eventId, userId])
+}
+
+/// Waiting for a spot at a full pop-up or house show, first come first served. When someone going
+/// drops out, the first in line gets their spot (and a ticket) and is told.
+model WaitlistEntry {
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
+  @@index([eventId, createdAt])
 }

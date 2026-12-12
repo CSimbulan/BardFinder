@@ -29,7 +29,7 @@ type Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": typeof types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": typeof types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": typeof types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": typeof types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      spotsLeft\n      onWaitlist\n      waitlistCount\n      myTicket {\n        code\n        usedAt\n      }\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": typeof types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": typeof types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": typeof types.UpdateEventDocument,
@@ -146,6 +146,9 @@ type Documents = {
     "\n  mutation SendSupportRequest($kind: SupportRequestKind!, $venueId: ID, $message: String!) {\n    sendSupportRequest(kind: $kind, venueId: $venueId, message: $message) {\n      ...SupportRequestFields\n    }\n  }\n": typeof types.SendSupportRequestDocument,
     "\n  mutation AnswerSupportRequest(\n    $id: ID!\n    $status: SupportRequestStatus!\n    $note: String\n    $giveVenueBack: Boolean\n  ) {\n    answerSupportRequest(id: $id, status: $status, note: $note, giveVenueBack: $giveVenueBack) {\n      ...SupportRequestFields\n    }\n  }\n": typeof types.AnswerSupportRequestDocument,
     "\n  query SupportVenue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n    }\n  }\n": typeof types.SupportVenueDocument,
+    "\n  mutation JoinWaitlist($eventId: ID!, $join: Boolean!) {\n    joinWaitlist(eventId: $eventId, join: $join)\n  }\n": typeof types.JoinWaitlistDocument,
+    "\n  query GuestList($eventId: ID!) {\n    guestList(eventId: $eventId) {\n      code\n      name\n      usedAt\n    }\n  }\n": typeof types.GuestListDocument,
+    "\n  mutation AdmitGuests($eventId: ID!, $admits: [AdmitInput!]!) {\n    admitGuests(eventId: $eventId, admits: $admits) {\n      code\n      name\n      usedAt\n    }\n  }\n": typeof types.AdmitGuestsDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    xp\n    checkInCount\n    approvedHost\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -163,7 +166,7 @@ const documents: Documents = {
     "\n  query EventsBetween($from: String!, $to: String!) {\n    eventsBetween(from: $from, to: $to) {\n      ...EventFields\n    }\n  }\n": types.EventsBetweenDocument,
     "\n  query MyEvents {\n    myRsvpEvents {\n      ...EventFields\n    }\n    myCreatedEvents {\n      ...EventFields\n    }\n  }\n": types.MyEventsDocument,
     "\n  query ArtistEvents($name: String!) {\n    artistEvents(name: $name) {\n      ...EventFields\n    }\n  }\n": types.ArtistEventsDocument,
-    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": types.EventDocument,
+    "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      spotsLeft\n      onWaitlist\n      waitlistCount\n      myTicket {\n        code\n        usedAt\n      }\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n": types.EventDocument,
     "\n  mutation SetRsvp($eventId: ID!, $going: Boolean!) {\n    setRsvp(eventId: $eventId, going: $going) {\n      id\n      isGoing\n      goingCount\n    }\n  }\n": types.SetRsvpDocument,
     "\n  mutation CreateEvent($input: EventInput!) {\n    createEvent(input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.CreateEventDocument,
     "\n  mutation UpdateEvent($id: ID!, $input: EventInput!) {\n    updateEvent(id: $id, input: $input) {\n      ...EventFields\n      description\n    }\n  }\n": types.UpdateEventDocument,
@@ -280,6 +283,9 @@ const documents: Documents = {
     "\n  mutation SendSupportRequest($kind: SupportRequestKind!, $venueId: ID, $message: String!) {\n    sendSupportRequest(kind: $kind, venueId: $venueId, message: $message) {\n      ...SupportRequestFields\n    }\n  }\n": types.SendSupportRequestDocument,
     "\n  mutation AnswerSupportRequest(\n    $id: ID!\n    $status: SupportRequestStatus!\n    $note: String\n    $giveVenueBack: Boolean\n  ) {\n    answerSupportRequest(id: $id, status: $status, note: $note, giveVenueBack: $giveVenueBack) {\n      ...SupportRequestFields\n    }\n  }\n": types.AnswerSupportRequestDocument,
     "\n  query SupportVenue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n    }\n  }\n": types.SupportVenueDocument,
+    "\n  mutation JoinWaitlist($eventId: ID!, $join: Boolean!) {\n    joinWaitlist(eventId: $eventId, join: $join)\n  }\n": types.JoinWaitlistDocument,
+    "\n  query GuestList($eventId: ID!) {\n    guestList(eventId: $eventId) {\n      code\n      name\n      usedAt\n    }\n  }\n": types.GuestListDocument,
+    "\n  mutation AdmitGuests($eventId: ID!, $admits: [AdmitInput!]!) {\n    admitGuests(eventId: $eventId, admits: $admits) {\n      code\n      name\n      usedAt\n    }\n  }\n": types.AdmitGuestsDocument,
 };
 
 /**
@@ -359,7 +365,7 @@ export function graphql(source: "\n  query ArtistEvents($name: String!) {\n    a
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      spotsLeft\n      onWaitlist\n      waitlistCount\n      myTicket {\n        code\n        usedAt\n      }\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Event($id: ID!) {\n    event(id: $id) {\n      ...EventFields\n      description\n      canManageLineup\n      ageLimit\n      capacity\n      rainPlan\n      rainNote\n      rainPlanOn\n      directions\n      oneOff\n      showCode\n      host {\n        id\n        name\n        approved\n      }\n      canRate\n      myRating\n      reportedByMe\n      spotsLeft\n      onWaitlist\n      waitlistCount\n      myTicket {\n        code\n        usedAt\n      }\n      access {\n        stepFree\n        washroom\n        seating\n        quiet\n        note\n      }\n      seriesDays {\n        eventId\n        day\n        cancelled\n      }\n      lineup {\n        ...LineupSlotFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -824,6 +830,18 @@ export function graphql(source: "\n  mutation AnswerSupportRequest(\n    $id: ID
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query SupportVenue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  query SupportVenue($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation JoinWaitlist($eventId: ID!, $join: Boolean!) {\n    joinWaitlist(eventId: $eventId, join: $join)\n  }\n"): (typeof documents)["\n  mutation JoinWaitlist($eventId: ID!, $join: Boolean!) {\n    joinWaitlist(eventId: $eventId, join: $join)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query GuestList($eventId: ID!) {\n    guestList(eventId: $eventId) {\n      code\n      name\n      usedAt\n    }\n  }\n"): (typeof documents)["\n  query GuestList($eventId: ID!) {\n    guestList(eventId: $eventId) {\n      code\n      name\n      usedAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdmitGuests($eventId: ID!, $admits: [AdmitInput!]!) {\n    admitGuests(eventId: $eventId, admits: $admits) {\n      code\n      name\n      usedAt\n    }\n  }\n"): (typeof documents)["\n  mutation AdmitGuests($eventId: ID!, $admits: [AdmitInput!]!) {\n    admitGuests(eventId: $eventId, admits: $admits) {\n      code\n      name\n      usedAt\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

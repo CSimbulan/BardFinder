@@ -48,6 +48,14 @@ enum Admission {
   PAID
 }
 
+input AdmitInput {
+  """When the door let them in."""
+  at: DateTime!
+
+  """The ticket secret, or the scanned text."""
+  code: String!
+}
+
 """The artist's pages elsewhere. Each is a full URL, or null."""
 type ArtistLinks {
   appleMusic: String
@@ -305,6 +313,14 @@ type Event {
   """The signed-in player's thumbs up (true) or down (false); null if none."""
   myRating: Boolean
 
+  """
+  The signed-in player's ticket, when they're going to a pop-up or house show.
+  """
+  myTicket: Ticket
+
+  """Whether the signed-in player is waiting for a spot."""
+  onWaitlist: Boolean!
+
   """A pop-up or house show, posted as a show."""
   oneOff: Boolean!
 
@@ -336,12 +352,18 @@ type Event {
   """
   showCode: String
   source: EventSource!
+
+  """Pop-ups and house shows with a capacity: spots left. Null otherwise."""
+  spotsLeft: Int
   startsAt: DateTime!
   status: EventStatus!
   ticketUrl: String
   title: String!
   venue: Venue!
   venueId: ID!
+
+  """How many are waiting for a spot."""
+  waitlistCount: Int!
 }
 
 """
@@ -432,6 +454,13 @@ type FriendRequest {
 type GenreCount {
   count: Int!
   genre: String!
+}
+
+"""Someone on a show's guest list (for the door)."""
+type Guest {
+  code: String!
+  name: String!
+  usedAt: DateTime
 }
 
 """Who runs a pop-up or house show."""
@@ -588,6 +617,11 @@ type Mutation {
   acceptSlotApplication(id: ID!): OpenSlot!
 
   """
+  Door mode: send the tickets the door let in (it may have been offline). Each counts as that guest's check-in while the show is on. Returns the guest list as the server has it.
+  """
+  admitGuests(admits: [AdmitInput!]!, eventId: ID!): [Guest!]!
+
+  """
   Admins: move a request along: LOOKING (looking into it), RESOLVED or DECLINED. The player gets a notice and an email. giveVenueBack (VENUE_REMOVED, resolving) makes them the venue's manager again.
   """
   answerSupportRequest(
@@ -713,6 +747,11 @@ type Mutation {
   Admins: ask a player (by username or account email) to run the venue. It goes to their Inbox; they become its manager when they accept. Replaces any request still waiting.
   """
   inviteVenueManager(venueId: ID!, who: String!): Venue!
+
+  """
+  Wait for a spot at a full pop-up or house show (join: true), or stop waiting.
+  """
+  joinWaitlist(eventId: ID!, join: Boolean!): Boolean!
 
   """
   Admins: a venue left to the admins goes back on the map with no manager (ask someone to run it from Owners).
@@ -1169,6 +1208,11 @@ type Query {
   """The signed-in player's friends, by name."""
   friends: [Player!]!
 
+  """
+  The host's guest list for Door mode: everyone going, with their ticket. The door saves it to work with no signal.
+  """
+  guestList(eventId: ID!): [Guest!]!
+
   """Admins: profiles taken down, to put back."""
   hiddenArtists: [ArtistProfile!]!
 
@@ -1495,6 +1539,12 @@ enum SupportRequestStatus {
   """Sent; no admin has looked yet."""
   OPEN
   RESOLVED
+}
+
+"""A free ticket: its secret goes in the QR code the door scans."""
+type Ticket {
+  code: String!
+  usedAt: DateTime
 }
 
 """A place with live music."""
