@@ -1363,6 +1363,9 @@ export default function VenueMap({
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
+  // Some browsers (old phones, locked-down ones) can't draw a WebGL2 map: say so, don't crash.
+  const [noMap, setNoMap] = useState(() => !document.createElement("canvas").getContext("webgl2"));
+  const noWebGL = useRef(noMap);
   const onSelectRef = useRef(onSelect);
   const onBusker = useRef(onSelectBusker);
   const onBearingRef = useRef(onBearing);
@@ -1377,20 +1380,27 @@ export default function VenueMap({
   // The map itself, once.
   useEffect(() => {
     maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
-    if (!box.current) return;
+    if (!box.current || noWebGL.current) return;
     const start = userRef.current ?? CITY_HALL;
-    const map = new maplibregl.Map({
-      container: box.current,
-      style: STYLE,
-      center: [start[1], start[0]],
-      zoom: ZOOM,
-      pitch: PITCH,
-      maxPitch: 65,
-      // Far enough out that a phone can see the whole square and the planets round it.
-      minZoom: 8.5,
-      maxZoom: 19,
-      attributionControl: false,
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: box.current,
+        style: STYLE,
+        center: [start[1], start[0]],
+        zoom: ZOOM,
+        pitch: PITCH,
+        maxPitch: 65,
+        // Far enough out that a phone can see the whole square and the planets round it.
+        minZoom: 8.5,
+        maxZoom: 19,
+        attributionControl: false,
+      });
+    } catch {
+      // WebGL2 there but failing to start: same message, on the next tick.
+      const timer = window.setTimeout(() => setNoMap(true));
+      return () => window.clearTimeout(timer);
+    }
     mapRef.current = map;
     const el = map.getContainer();
     const animate = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
@@ -1634,6 +1644,27 @@ export default function VenueMap({
       {/* Its own layer, so pins far off behind the horizon never draw over the sky band. */}
       <div ref={box} style={{ position: "absolute", inset: 0, zIndex: 0, isolation: "isolate" }} />
       <MapSky />
+      {noMap && (
+        <div
+          role="status"
+          className="h-stk"
+          style={{
+            position: "absolute",
+            top: "38%",
+            left: 24,
+            right: 24,
+            zIndex: 5,
+            padding: "16px 18px",
+            textAlign: "center",
+            fontSize: 14,
+            lineHeight: 1.5,
+          }}
+        >
+          <strong>This browser can&apos;t draw the map.</strong>
+          <br />
+          Tonight&apos;s shows are all on the Shows tab.
+        </div>
+      )}
     </div>
   );
 }
