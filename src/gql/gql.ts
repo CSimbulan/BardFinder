@@ -120,7 +120,10 @@ type Documents = {
     "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n        followedByMe\n        upcomingShows {\n          id\n          startsAt\n          venue {\n            id\n            name\n          }\n        }\n      }\n    }\n  }\n": typeof types.SearchDocument,
     "\n  mutation RespondToShowRequest($id: ID!, $accept: Boolean!) {\n    respondToShowRequest(id: $id, accept: $accept) {\n      id\n      status\n      canDecide\n    }\n  }\n": typeof types.RespondToShowRequestDocument,
     "\n  query ShareLocation {\n    shareLocation\n  }\n": typeof types.ShareLocationDocument,
-    "\n  mutation SetShareLocation($on: Boolean!) {\n    setShareLocation(on: $on)\n  }\n": typeof types.SetShareLocationDocument,
+    "\n  query LocationSharing {\n    locationSharing {\n      on\n      until\n      audience\n      friendIds\n      viewers\n    }\n  }\n": typeof types.LocationSharingDocument,
+    "\n  query FriendNames {\n    friends {\n      id\n      playerName\n    }\n  }\n": typeof types.FriendNamesDocument,
+    "\n  mutation SetShareLocation($on: Boolean!, $minutes: Int) {\n    setShareLocation(on: $on, minutes: $minutes)\n  }\n": typeof types.SetShareLocationDocument,
+    "\n  mutation SetLocationAudience($audience: LocationAudience!, $friendIds: [ID!]) {\n    setLocationAudience(audience: $audience, friendIds: $friendIds)\n  }\n": typeof types.SetLocationAudienceDocument,
     "\n  mutation UpdateSharedLocation($latitude: Float!, $longitude: Float!) {\n    updateSharedLocation(latitude: $latitude, longitude: $longitude)\n  }\n": typeof types.UpdateSharedLocationDocument,
     "\n  query SharedLocations {\n    sharedLocations {\n      latitude\n      longitude\n      updatedAt\n      player {\n        id\n        playerName\n      }\n    }\n  }\n": typeof types.SharedLocationsDocument,
     "\n  query StatSheet {\n    me {\n      id\n      profile {\n        id\n        stats {\n          since\n          gigs\n          venues\n          hours\n          genres {\n            genre\n            count\n          }\n          months {\n            month\n            count\n          }\n        }\n      }\n    }\n  }\n": typeof types.StatSheetDocument,
@@ -238,7 +241,10 @@ const documents: Documents = {
     "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n        followedByMe\n        upcomingShows {\n          id\n          startsAt\n          venue {\n            id\n            name\n          }\n        }\n      }\n    }\n  }\n": types.SearchDocument,
     "\n  mutation RespondToShowRequest($id: ID!, $accept: Boolean!) {\n    respondToShowRequest(id: $id, accept: $accept) {\n      id\n      status\n      canDecide\n    }\n  }\n": types.RespondToShowRequestDocument,
     "\n  query ShareLocation {\n    shareLocation\n  }\n": types.ShareLocationDocument,
-    "\n  mutation SetShareLocation($on: Boolean!) {\n    setShareLocation(on: $on)\n  }\n": types.SetShareLocationDocument,
+    "\n  query LocationSharing {\n    locationSharing {\n      on\n      until\n      audience\n      friendIds\n      viewers\n    }\n  }\n": types.LocationSharingDocument,
+    "\n  query FriendNames {\n    friends {\n      id\n      playerName\n    }\n  }\n": types.FriendNamesDocument,
+    "\n  mutation SetShareLocation($on: Boolean!, $minutes: Int) {\n    setShareLocation(on: $on, minutes: $minutes)\n  }\n": types.SetShareLocationDocument,
+    "\n  mutation SetLocationAudience($audience: LocationAudience!, $friendIds: [ID!]) {\n    setLocationAudience(audience: $audience, friendIds: $friendIds)\n  }\n": types.SetLocationAudienceDocument,
     "\n  mutation UpdateSharedLocation($latitude: Float!, $longitude: Float!) {\n    updateSharedLocation(latitude: $latitude, longitude: $longitude)\n  }\n": types.UpdateSharedLocationDocument,
     "\n  query SharedLocations {\n    sharedLocations {\n      latitude\n      longitude\n      updatedAt\n      player {\n        id\n        playerName\n      }\n    }\n  }\n": types.SharedLocationsDocument,
     "\n  query StatSheet {\n    me {\n      id\n      profile {\n        id\n        stats {\n          since\n          gigs\n          venues\n          hours\n          genres {\n            genre\n            count\n          }\n          months {\n            month\n            count\n          }\n        }\n      }\n    }\n  }\n": types.StatSheetDocument,
@@ -691,7 +697,19 @@ export function graphql(source: "\n  query ShareLocation {\n    shareLocation\n 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SetShareLocation($on: Boolean!) {\n    setShareLocation(on: $on)\n  }\n"): (typeof documents)["\n  mutation SetShareLocation($on: Boolean!) {\n    setShareLocation(on: $on)\n  }\n"];
+export function graphql(source: "\n  query LocationSharing {\n    locationSharing {\n      on\n      until\n      audience\n      friendIds\n      viewers\n    }\n  }\n"): (typeof documents)["\n  query LocationSharing {\n    locationSharing {\n      on\n      until\n      audience\n      friendIds\n      viewers\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query FriendNames {\n    friends {\n      id\n      playerName\n    }\n  }\n"): (typeof documents)["\n  query FriendNames {\n    friends {\n      id\n      playerName\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetShareLocation($on: Boolean!, $minutes: Int) {\n    setShareLocation(on: $on, minutes: $minutes)\n  }\n"): (typeof documents)["\n  mutation SetShareLocation($on: Boolean!, $minutes: Int) {\n    setShareLocation(on: $on, minutes: $minutes)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetLocationAudience($audience: LocationAudience!, $friendIds: [ID!]) {\n    setLocationAudience(audience: $audience, friendIds: $friendIds)\n  }\n"): (typeof documents)["\n  mutation SetLocationAudience($audience: LocationAudience!, $friendIds: [ID!]) {\n    setLocationAudience(audience: $audience, friendIds: $friendIds)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

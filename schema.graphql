@@ -402,12 +402,37 @@ enum LineupStatus {
   REQUESTED
 }
 
+enum LocationAudience {
+  """All your friends."""
+  ALL
+
+  """Only the friends you picked."""
+  CHOSEN
+}
+
 """Where the player is, as their phone reports it."""
 input LocationInput {
   """Metres, as the phone reports it."""
   accuracy: Float!
   latitude: Float!
   longitude: Float!
+}
+
+"""The signed-in player's location sharing."""
+type LocationSharing {
+  audience: LocationAudience!
+
+  """The friends picked for CHOSEN (still friends only)."""
+  friendIds: [ID!]!
+
+  """Sharing right now (the timer hasn't run out)."""
+  on: Boolean!
+
+  """When sharing switches itself off (while on)."""
+  until: DateTime
+
+  """How many friends can see you while you share."""
+  viewers: Int!
 }
 
 """The signed-in user."""
@@ -690,13 +715,27 @@ type Mutation {
   """
   setLineupSetTime(minutes: Int, slotId: ID!, startTime: String): Event!
 
+  """
+  Who sees you while you share: all your friends, or only the ones you pick. Works on or off.
+  """
+  setLocationAudience(
+    audience: LocationAudience!
+
+    """The friends to pick, for CHOSEN."""
+    friendIds: [ID!]
+  ): Boolean!
+
   """Say you're going to a show (going: true), or not any more (false)."""
   setRsvp(eventId: ID!, going: Boolean!): Event!
 
   """
-  Turn sharing your location on or off. Off deletes where you were straight away.
+  Start sharing your location for 15, 30 or 60 minutes, or stop. Stopping deletes where you were straight away.
   """
-  setShareLocation(on: Boolean!): Boolean!
+  setShareLocation(
+    """15, 30 or 60. Needed to turn sharing on."""
+    minutes: Int
+    on: Boolean!
+  ): Boolean!
 
   """
   Admins: take a venue off the map (and its shows out of lists), or put it back.
@@ -741,7 +780,7 @@ type Mutation {
   updateProfile(favoriteGenres: [String!], playerName: String): Profile!
 
   """
-  While sharing: where you are now (the map sends it about once a minute). Refused while sharing is off.
+  While sharing: where you are now (the map sends it about once a minute). Refused while sharing is off or its time is up.
   """
   updateSharedLocation(latitude: Float!, longitude: Float!): Boolean!
 }
@@ -978,6 +1017,11 @@ type Query {
   """
   latestNotice: Notification
 
+  """
+  The signed-in player's location sharing: on or off, until when, and who sees.
+  """
+  locationSharing: LocationSharing!
+
   """Venues the signed-in player manages."""
   managedVenues: [Venue!]!
 
@@ -1053,13 +1097,11 @@ type Query {
   """
   sentFriendRequests: [FriendRequest!]!
 
-  """
-  Whether the signed-in player shares their location (off unless they turn it on).
-  """
+  """Whether the signed-in player is sharing their location right now."""
   shareLocation: Boolean!
 
   """
-  Friends sharing their location right now (admins: everyone sharing). Never the signed-in player.
+  Friends sharing their location with you right now. Never the signed-in player, and never anyone who isn't your friend, whatever your role.
   """
   sharedLocations: [SharedLocation!]!
 
@@ -1131,7 +1173,7 @@ type SearchSuggestions {
   venues: [Venue!]!
 }
 
-"""Where a player who shares their location is."""
+"""Where a friend who shares their location with you is."""
 type SharedLocation {
   latitude: Float!
   longitude: Float!

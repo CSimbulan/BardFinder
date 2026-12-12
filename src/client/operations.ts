@@ -1455,9 +1455,37 @@ export const SHARE_LOCATION_QUERY = graphql(`
   }
 `);
 
+export const LOCATION_SHARING_QUERY = graphql(`
+  query LocationSharing {
+    locationSharing {
+      on
+      until
+      audience
+      friendIds
+      viewers
+    }
+  }
+`);
+
+/** Just the names of your friends, for picking who sees your location. */
+export const FRIEND_NAMES_QUERY = graphql(`
+  query FriendNames {
+    friends {
+      id
+      playerName
+    }
+  }
+`);
+
 export const SET_SHARE_LOCATION = graphql(`
-  mutation SetShareLocation($on: Boolean!) {
-    setShareLocation(on: $on)
+  mutation SetShareLocation($on: Boolean!, $minutes: Int) {
+    setShareLocation(on: $on, minutes: $minutes)
+  }
+`);
+
+export const SET_LOCATION_AUDIENCE = graphql(`
+  mutation SetLocationAudience($audience: LocationAudience!, $friendIds: [ID!]) {
+    setLocationAudience(audience: $audience, friendIds: $friendIds)
   }
 `);
 

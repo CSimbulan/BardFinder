@@ -74,8 +74,9 @@ model User {
 }
 
 /// Where a player is, kept only while they share their location (Settings → Share My Location,
-/// off by default). Friends and admins see it on the map; turning sharing off deletes it, and it's
-/// ignored once it's older than LOCATION_FRESH_MS (src/lib/location-sharing.ts).
+/// off by default, 15 to 60 minutes). Only the friends they chose see it on the map, never admins;
+/// turning sharing off or the timer running out deletes it, and it's ignored once it's older than
+/// LOCATION_FRESH_MS (src/lib/location-sharing.ts).
 model SharedLocation {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -140,7 +141,7 @@ model Profile {
   lookChangedAt    DateTime?
   /// When they finished or skipped the welcome tutorial; null shows it on the map.
   tutorialSeenAt   DateTime?
-  /// { shareLocation }: see src/lib/location-sharing.ts
+  /// { shareLocation, shareUntil, shareAudience, shareFriendIds }: see src/lib/location-sharing.ts
   settings         Json      @default("{}")
   /// Balances; CHECK constraints keep them at 0 or more. Changed only with a PointEntry.
   points           Int       @default(0)
