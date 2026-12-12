@@ -19,6 +19,7 @@ import { db, type Tx } from "../db/client";
 import { venueDeciders } from "../events/access";
 import { emailNotice, notify, notifyAdmins } from "../notify";
 import { validHours } from "../venues/hours";
+import { deleteVenue, keepVenue, removalDeadline } from "../venues/removal";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
 import type { Context } from "./context";
@@ -34,6 +35,16 @@ const dayText = (date: Date) => date.toISOString().slice(0, 10);
 /** Whether the signed-in user runs this venue (its manager) or is an admin. */
 async function canManage(ctx: Context, venue: { ownerId: string | null }) {
   return ctx.userId !== null && (venue.ownerId === ctx.userId || (await isAdmin(ctx)));
+}
+
+/** Admin removal actions only work on venues left to the admins. */
+async function requireAwaitingRemoval(venueId: string) {
+  const venue = await db().venue.findUnique({
+    where: { id: venueId },
+    select: { removalRequestedAt: true },
+  });
+  if (!venue) throw notFound("Venue");
+  if (!venue.removalRequestedAt) throw badInput("That venue isn't waiting to be removed");
 }
 
 /** The venue, if the signed-in user may manage it; otherwise NOT_FOUND (ids don't leak). */
@@ -218,6 +229,33 @@ export function addVenueSchema(builder: Builder) {
     }),
   });
 
+  const VenueRemoval = builder
+    .objectRef<{
+      requestedAt: Date;
+      deadline: Date;
+      formerUsername: string | null;
+      formerEmail: string | null;
+      addedByPlayer: boolean;
+    }>("VenueRemoval")
+    .implement({
+      description:
+        "A venue whose manager deleted their account and left it to the admins. Admins only.",
+      fields: (t) => ({
+        requestedAt: t.expose("requestedAt", { type: "DateTime" }),
+        deadline: t.expose("deadline", {
+          type: "DateTime",
+          description: "When an admin should have kept, given away or deleted it by.",
+        }),
+        overdue: t.boolean({ resolve: (r) => r.deadline.getTime() < Date.now() }),
+        formerUsername: t.exposeString("formerUsername", { nullable: true }),
+        formerEmail: t.exposeString("formerEmail", { nullable: true }),
+        addedByPlayer: t.exposeBoolean("addedByPlayer", {
+          description:
+            "Added through Add Venue, so Delete removes it for good; otherwise a sync would bring it back, so Delete hides it.",
+        }),
+      }),
+    });
+
   builder.prismaObjectFields("Venue", (t) => ({
     hasManager: t.boolean({
       description: "Whether someone runs this venue on BardFinder.",
@@ -232,6 +270,22 @@ export function addVenueSchema(builder: Builder) {
       resolve: (venue, _args, ctx) => canManage(ctx, venue),
     }),
     hidden: t.exposeBoolean("hidden", { description: "Taken off the map by an admin." }),
+    pendingRemoval: t.field({
+      type: VenueRemoval,
+      nullable: true,
+      description:
+        "Admins: set while the venue waits for an admin because its manager deleted their account.",
+      resolve: async (venue, _args, ctx) =>
+        venue.removalRequestedAt && (await isAdmin(ctx))
+          ? {
+              requestedAt: venue.removalRequestedAt,
+              deadline: removalDeadline(venue.removalRequestedAt),
+              formerUsername: venue.formerOwnerUsername,
+              formerEmail: venue.formerOwnerEmail,
+              addedByPlayer: venue.source === "USER",
+            }
+          : null,
+    }),
     hoursOverride: t.exposeString("hoursOverride", {
       nullable: true,
       description: "Hours the manager or an admin entered (they win over OpenStreetMap's).",
@@ -454,6 +508,20 @@ export function addVenueSchema(builder: Builder) {
         });
       },
     }),
+    venuesAwaitingRemoval: t.prismaField({
+      type: ["Venue"],
+      description:
+        "Admins: venues whose manager deleted their account and left them to the admins, oldest first.",
+      resolve: async (query, _root, _args, ctx) => {
+        await requireAdmin(ctx);
+        return db().venue.findMany({
+          ...query,
+          where: { removalRequestedAt: { not: null } },
+          orderBy: { removalRequestedAt: "asc" },
+          take: 200,
+        });
+      },
+    }),
     hiddenVenues: t.prismaField({
       type: ["Venue"],
       description: "Admins: venues taken off the map.",
@@ -461,7 +529,7 @@ export function addVenueSchema(builder: Builder) {
         await requireAdmin(ctx);
         return db().venue.findMany({
           ...query,
-          where: { hidden: true },
+          where: { hidden: true, removalRequestedAt: null },
           orderBy: { name: "asc" },
           take: 200,
         });
@@ -772,6 +840,30 @@ export function addVenueSchema(builder: Builder) {
         });
         if (!exists) throw notFound("Venue");
         return db().venue.update({ ...query, where: { id: venueId }, data: { hidden } });
+      },
+    }),
+
+    keepVenue: t.prismaField({
+      type: "Venue",
+      description:
+        "Admins: a venue left to the admins goes back on the map with no manager (ask someone to run it from Owners).",
+      args: { venueId: t.arg.id({ required: true }) },
+      resolve: async (query, _root, { venueId }, ctx) => {
+        await requireAdmin(ctx);
+        await requireAwaitingRemoval(venueId);
+        await db().$transaction((tx) => keepVenue(tx, venueId));
+        return db().venue.findUniqueOrThrow({ ...query, where: { id: venueId } });
+      },
+    }),
+
+    deleteVenue: t.boolean({
+      description:
+        "Admins: remove a venue left to the admins. Added venues are deleted with their shows; synced ones (which a sync would bring back) stay hidden with no manager. True if deleted, false if hidden.",
+      args: { venueId: t.arg.id({ required: true }) },
+      resolve: async (_root, { venueId }, ctx) => {
+        await requireAdmin(ctx);
+        await requireAwaitingRemoval(venueId);
+        return db().$transaction((tx) => deleteVenue(tx, venueId));
       },
     }),
 

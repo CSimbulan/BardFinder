@@ -33,6 +33,7 @@ import { Tutorial } from "@/client/components/Tutorial";
 import {
   FRIEND_NAMES_QUERY,
   LOCATION_SHARING_QUERY,
+  MANAGED_VENUES_QUERY,
   ME_QUERY,
   SET_LOCATION_AUDIENCE,
   SET_SHARE_LOCATION,
@@ -621,6 +622,8 @@ function DeleteAccountDialog({
   dialogRef: React.RefObject<HTMLDialogElement | null>;
 }) {
   const [state, action, pending] = useActionState(deleteAccountAction, null);
+  const { data: managed } = useQuery(MANAGED_VENUES_QUERY, { fetchPolicy: "cache-and-network" });
+  const venues = managed?.managedVenues ?? [];
   // A new form (and so an empty password) each time it opens.
   const [opened, setOpened] = useState(0);
   const close = () => dialogRef.current?.close();
@@ -653,6 +656,7 @@ function DeleteAccountDialog({
           This deletes your character, points, coins, items, check-ins and RSVPs straight away. It
           can&apos;t be undone. Events you created stay up, without your name.
         </p>
+        {venues.length > 0 && <VenueChoices venues={venues} />}
         {state?.error && <Notice tone="error">{state.error}</Notice>}
         <Field
           label="Password"
@@ -675,3 +679,45 @@ function DeleteAccountDialog({
     </dialog>
   );
 }
+
+/** What happens to each venue the player runs; Leave to Admin unless they pick otherwise. */
+function VenueChoices({ venues }: { venues: { id: string; name: string }[] }) {
+  return (
+    <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 10 }}>
+      <legend
+        style={{ color: "#241c2b", fontSize: "13px", fontWeight: 700, padding: 0, marginBottom: 4 }}
+      >
+        Your Venues
+      </legend>
+      <p style={{ color: "#5d5163", fontSize: "12px", lineHeight: 1.5, margin: 0 }}>
+        Choose what happens to each venue you run. Left to an admin, it comes off the map and an
+        admin keeps it, gives it to someone else or removes it within a week. We&apos;ll email you,
+        so you can ask for it back.
+      </p>
+      {venues.map((v) => (
+        <label
+          key={v.id}
+          style={{ display: "grid", gap: 4, color: "#241c2b", fontSize: "13px", fontWeight: 700 }}
+        >
+          {v.name}
+          <select name={`venue:${v.id}`} defaultValue="ADMIN" style={selectStyle}>
+            <option value="ADMIN">Leave to Admin</option>
+            <option value="KEEP">Keep on Map Without Me</option>
+            <option value="DELETE">Delete Venue</option>
+          </select>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+const selectStyle = {
+  width: "100%",
+  padding: "9px 10px",
+  borderRadius: "0.75rem",
+  border: "1.5px solid rgba(36,28,43,0.25)",
+  background: "#fffaf0",
+  color: "#241c2b",
+  fontSize: "13px",
+  fontWeight: 400,
+} as const;

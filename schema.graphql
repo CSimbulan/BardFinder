@@ -557,6 +557,11 @@ type Mutation {
   """
   deleteArtistProfile: Boolean!
 
+  """
+  Admins: remove a venue left to the admins. Added venues are deleted with their shows; synced ones (which a sync would bring back) stay hidden with no manager. True if deleted, false if hidden.
+  """
+  deleteVenue(venueId: ID!): Boolean!
+
   """Take a pin off the map: your own, or any pin if you're an admin."""
   endBuskerPin(id: ID!): Boolean!
 
@@ -590,6 +595,11 @@ type Mutation {
   Admins: ask a player (by username or account email) to run the venue. It goes to their Inbox; they become its manager when they accept. Replaces any request still waiting.
   """
   inviteVenueManager(venueId: ID!, who: String!): Venue!
+
+  """
+  Admins: a venue left to the admins goes back on the map with no manager (ask someone to run it from Owners).
+  """
+  keepVenue(venueId: ID!): Venue!
 
   """Mark every notice read. Returns how many were unread."""
   markInboxRead: Int!
@@ -1125,6 +1135,11 @@ type Query {
 
   """Requests to run a venue waiting for the signed-in player's answer."""
   venueManagerInvites: [VenueManagerInvite!]!
+
+  """
+  Admins: venues whose manager deleted their account and left them to the admins, oldest first.
+  """
+  venuesAwaitingRemoval: [Venue!]!
 }
 
 enum ReviewStatus {
@@ -1342,6 +1357,11 @@ type Venue {
 
   """The request to run this venue waiting for an answer. Admins only."""
   pendingManagerInvite: VenueManagerInvite
+
+  """
+  Admins: set while the venue waits for an admin because its manager deleted their account.
+  """
+  pendingRemoval: VenueRemoval
   phone: String
 
   """
@@ -1416,6 +1436,23 @@ type VenuePlayed {
   name: String!
   shows: Int!
   venueId: ID!
+}
+
+"""
+A venue whose manager deleted their account and left it to the admins. Admins only.
+"""
+type VenueRemoval {
+  """
+  Added through Add Venue, so Delete removes it for good; otherwise a sync would bring it back, so Delete hides it.
+  """
+  addedByPlayer: Boolean!
+
+  """When an admin should have kept, given away or deleted it by."""
+  deadline: DateTime!
+  formerEmail: String
+  formerUsername: String
+  overdue: Boolean!
+  requestedAt: DateTime!
 }
 
 """A venue a player asked to add. Seen by them and by admins."""

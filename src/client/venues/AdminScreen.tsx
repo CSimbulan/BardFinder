@@ -26,12 +26,24 @@ import { showDay, showTime } from "@/lib/events";
 import { ADD_VENUE_TYPES, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { typeLabel, venueIcon } from "@/lib/venues";
 import { AdminOwners } from "./AdminOwners";
+import { AdminRemovals } from "./AdminRemovals";
 import { dayText, inputStyle } from "./form-ui";
 
 // The admin page: new venues to approve, venue claims, players' shows (waiting ones to approve,
-// recent ones to hide), who runs each venue, and hidden venues to put back. Admins only (the route checks).
+// recent ones to hide), who runs each venue, venues left by managers who deleted their account,
+// and hidden venues to put back. Admins only (the route checks).
 
-type Tab = "venues" | "claims" | "shows" | "owners" | "hidden" | "buskers";
+type Tab = "venues" | "claims" | "shows" | "owners" | "removals" | "hidden" | "buskers";
+
+const TABS: readonly Tab[] = [
+  "venues",
+  "claims",
+  "shows",
+  "owners",
+  "removals",
+  "hidden",
+  "buskers",
+];
 
 const card = {
   background: "rgba(251,244,227,0.9)",
@@ -178,7 +190,7 @@ const button = (bg: string, color = "#241c2b", border = "none") =>
     cursor: "pointer",
   }) as const;
 
-export function AdminScreen() {
+export function AdminScreen({ initialTab }: { initialTab?: string }) {
   // New submissions and claims show up within 30 s while the page is in view.
   const { data, loading } = useQuery(ADMIN_QUERY, {
     fetchPolicy: "cache-and-network",
@@ -214,7 +226,10 @@ export function AdminScreen() {
   const hiddenShows = hiddenShowData?.adminHiddenEvents ?? [];
   const buskers = buskerData?.buskerPins ?? [];
   const { show, toast } = useToast();
-  const [tab, setTab] = useState<Tab>("venues");
+  // A link can open a tab, e.g. /admin?tab=removals from the Inbox.
+  const [tab, setTab] = useState<Tab>(
+    TABS.includes(initialTab as Tab) ? (initialTab as Tab) : "venues",
+  );
   const [makeManager, setMakeManager] = useState<Record<string, boolean>>({});
   const [rejecting, setRejecting] = useState<{
     what: string;
@@ -236,6 +251,7 @@ export function AdminScreen() {
   const pendingShows = data?.pendingEvents ?? [];
   const recentShows = data?.recentPlayerEvents ?? [];
   const hidden = data?.hiddenVenues ?? [];
+  const removals = data?.venuesAwaitingRemoval ?? [];
   const stats = data?.adminStats;
 
   const tabs: [Tab, string][] = [
@@ -243,6 +259,7 @@ export function AdminScreen() {
     ["claims", `Claims (${claims.length})`],
     ["shows", `Shows (${pendingShows.length})`],
     ["owners", "Owners"],
+    ["removals", `Removals (${removals.length})`],
     ["hidden", `Hidden (${hidden.length + hiddenArtists.length + hiddenShows.length})`],
     ["buskers", `Buskers (${buskers.length})`],
   ];
@@ -799,6 +816,9 @@ export function AdminScreen() {
               )))}
 
         {tab === "owners" && <AdminOwners />}
+        {tab === "removals" && (
+          <AdminRemovals onDone={(text, ok) => show(text, ok ? "green" : "red")} />
+        )}
 
         {tab === "buskers" &&
           (buskers.length === 0 ? (

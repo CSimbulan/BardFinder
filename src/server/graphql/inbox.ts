@@ -2,6 +2,7 @@ import { db } from "../db/client";
 import { showRequestsFor } from "../events/access";
 import { notify } from "../notify";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
+import { venueTakenOver } from "../venues/removal";
 import { isAdmin, requireAdmin } from "./access";
 import type { Builder } from "./builder";
 import type { Context } from "./context";
@@ -390,6 +391,7 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
               select: { ownerId: true },
             });
             await tx.venue.update({ where: { id: invite.venueId }, data: { ownerId: userId } });
+            await venueTakenOver(tx, invite.venueId);
             if (before.ownerId && before.ownerId !== userId) {
               await notify(
                 [before.ownerId],

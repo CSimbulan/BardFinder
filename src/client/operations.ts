@@ -734,6 +734,9 @@ export const ADMIN_QUERY = graphql(`
       address
       venueType
     }
+    venuesAwaitingRemoval {
+      id
+    }
   }
 `);
 
@@ -819,6 +822,40 @@ export const ADMIN_VENUE_OWNERS_QUERY = graphql(`
       hasManager
       ...VenueOwnerFields
     }
+  }
+`);
+
+export const VENUES_AWAITING_REMOVAL_QUERY = graphql(`
+  query VenuesAwaitingRemoval {
+    venuesAwaitingRemoval {
+      id
+      name
+      address
+      pendingRemoval {
+        requestedAt
+        deadline
+        overdue
+        formerUsername
+        formerEmail
+        addedByPlayer
+      }
+      ...VenueOwnerFields
+    }
+  }
+`);
+
+export const KEEP_VENUE = graphql(`
+  mutation KeepVenue($venueId: ID!) {
+    keepVenue(venueId: $venueId) {
+      id
+      hidden
+    }
+  }
+`);
+
+export const DELETE_VENUE = graphql(`
+  mutation DeleteVenue($venueId: ID!) {
+    deleteVenue(venueId: $venueId)
   }
 `);
 
