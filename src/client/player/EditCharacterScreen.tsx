@@ -18,8 +18,8 @@ import { STORE_ITEMS, type Slot, type StoreItem } from "@/lib/store-catalog";
 import { CustomiseLook, draftFrom, draftToCharacter } from "./CustomiseLook";
 
 // The Bag: the character on a stage, the five equipment slots under it, and tabs for changing the
-// look (saved with Save) or the clothes (each change saved straight away). It lives in My Bard's
-// Bag tab (`embedded`); /edit-character sends people there.
+// look (saved with Save) or the clothes (each change saved straight away). Its own page, /bag
+// (My Bard's Bag button opens it; /edit-character and /profile?tab=bag send people there).
 
 export const SLOT_INFO: { key: Slot; label: string; icon: string }[] = [
   { key: "hat", label: "HEAD", icon: "🎩" },
@@ -70,8 +70,7 @@ function EditCharacter({
     if (!canSave) return;
     try {
       await updateCharacter({ variables: { character: draftToCharacter(draft) } });
-      if (embedded) show("✓ Look saved");
-      else router.push("/profile");
+      show("✓ Look saved");
     } catch (err) {
       show(errorMessage(err), "red");
     }

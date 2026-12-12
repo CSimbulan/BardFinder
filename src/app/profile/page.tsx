@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import { ProfileScreen } from "@/client/player/ProfileScreen";
 import { requirePlayer } from "@/server/auth/session";
 import { AppFrame } from "../app-frame";
 
-/** My Bard. ?tab=bag opens the Bag (outfit and gear), ?tab=trophies the trophies. */
+/** My Bard. ?tab=trophies opens the trophies; ?tab=bag (old links) goes to the Bag's own page. */
 export default async function ProfilePage({
   searchParams,
 }: {
@@ -10,9 +11,10 @@ export default async function ProfilePage({
 }) {
   const user = await requirePlayer("/profile");
   const { tab } = await searchParams;
+  if (tab === "bag") redirect("/bag");
   return (
     <AppFrame user={user}>
-      <ProfileScreen startTab={tab === "bag" || tab === "trophies" ? tab : "info"} />
+      <ProfileScreen startTab={tab === "trophies" ? tab : "info"} />
     </AppFrame>
   );
 }

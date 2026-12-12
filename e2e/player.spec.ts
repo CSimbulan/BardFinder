@@ -69,7 +69,10 @@ test("claim a free item in the store, then take it off and on in My Bard's Bag",
   await expect(page.getByRole("button", { name: "Black Tee: ✓ Equipped" })).toBeVisible();
 
   // Edit Character: the top slot has it; tapping the owned item takes it off and puts it back.
-  await page.goto("/profile?tab=bag");
+  // My Bard's Bag button opens the Bag's own page.
+  await page.goto("/profile");
+  await page.getByRole("link", { name: "Bag", exact: true }).click();
+  await expect(page).toHaveURL(/\/bag$/);
   await page.getByRole("button", { name: "Top: Black Tee" }).click();
   const tee = page.getByRole("button", { name: "Black Tee", exact: true });
   await expect(tee).toHaveAttribute("aria-pressed", "true");
@@ -79,16 +82,18 @@ test("claim a free item in the store, then take it off and on in My Bard's Bag",
   await tee.click();
   await expect(page.getByText("✓ Black Tee equipped!")).toBeVisible();
 
-  // A new look is saved with Save, staying in My Bard's Bag.
+  // A new look is saved with Save, staying in the Bag.
   await page.getByRole("button", { name: "Change Look" }).click();
   await page.getByRole("button", { name: "Curly" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("✓ Look saved")).toBeVisible();
   await expect(page.getByRole("button", { name: "Top: Black Tee" })).toBeVisible();
 
-  // The old address lands here too.
+  // The old addresses land here too.
   await page.goto("/edit-character");
-  await expect(page).toHaveURL(/\/profile\?tab=bag$/);
+  await expect(page).toHaveURL(/\/bag$/);
+  await page.goto("/profile?tab=bag");
+  await expect(page).toHaveURL(/\/bag$/);
 });
 
 test("delete an account with its password", async ({ page }) => {

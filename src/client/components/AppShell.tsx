@@ -443,7 +443,7 @@ function RightDrawer({
 
         <div style={{ padding: "8px 12px 16px" }}>
           <Link
-            href="/profile?tab=bag"
+            href="/bag"
             onClick={onClose}
             className="h-btn"
             style={{ width: "100%" }}
