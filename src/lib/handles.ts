@@ -21,6 +21,7 @@ export const RESERVED_HANDLES = new Set([
   "apple-icon",
   "artist",
   "artists",
+  "bag", // The Bag's own page (its own PR).
   "calendar",
   "character",
   "create-event",
