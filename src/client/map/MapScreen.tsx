@@ -39,7 +39,7 @@ import { genreLabel } from "@/lib/character";
 import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import type { MapVenue } from "@/lib/venues";
-import { BottomSheet } from "./BottomSheet";
+import { BottomSheet, SHEET_OPEN_HEIGHT } from "./BottomSheet";
 import { SharingBanner } from "./SharingBanner";
 import { useMapVenues } from "./use-map-venues";
 import { InboxBell } from "@/client/inbox/InboxBell";
@@ -251,12 +251,13 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     focused.current = true;
     const venue = venues.find((v) => v.id === id);
     if (!venue) return;
-    // The map may still be loading: try until its controls are there.
+    // The card opens on the first tick; the map may still be loading (slowly on some machines),
+    // so wait for its controls, then glide over with the venue above the card rather than under it.
     let tries = 0;
     const timer = window.setInterval(() => {
-      if (controls.current || ++tries > 40) {
-        setSelected(venue);
-        controls.current?.focus([venue.latitude, venue.longitude]);
+      if (tries === 0) setSelected(venue);
+      if (controls.current || ++tries > 300) {
+        controls.current?.focus([venue.latitude, venue.longitude], SHEET_OPEN_HEIGHT);
         window.clearInterval(timer);
       }
     }, 100);
@@ -370,6 +371,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
           now={now}
           onStop={() => void stopSharing()}
           stopping={stopping}
+          top={top + 92}
         />
       )}
 

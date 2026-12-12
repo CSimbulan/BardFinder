@@ -200,13 +200,16 @@ function PrivacySection() {
   const [setShare, { loading }] = useMutation(SET_SHARE_LOCATION, { refetchQueries });
   const [setAudience, { loading: savingAudience }] = useMutation(SET_LOCATION_AUDIENCE, {
     refetchQueries,
+    awaitRefetchQueries: true,
   });
   const [minutes, setMinutes] = useState<ShareMinutes>(30);
   const now = useNow();
   const sharing = data?.locationSharing;
   const on = !!sharing?.on && !!sharing.until && new Date(sharing.until).getTime() > now;
   const friends = friendsData?.friends ?? [];
-  const chosen = new Set(sharing?.friendIds ?? []);
+  // Ticks show at once; the server's list takes over once it has answered.
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const chosen = new Set(picked ?? sharing?.friendIds ?? []);
 
   const start = (m: ShareMinutes) => {
     setMinutes(m);
@@ -216,7 +219,10 @@ function PrivacySection() {
     const next = new Set(chosen);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    void setAudience({ variables: { audience: "CHOSEN", friendIds: [...next] } });
+    setPicked([...next]);
+    void setAudience({ variables: { audience: "CHOSEN", friendIds: [...next] } }).finally(() =>
+      setPicked(null),
+    );
   };
   const viewers = sharing?.viewers ?? 0;
 
@@ -333,7 +339,6 @@ function PrivacySection() {
                   <input
                     type="checkbox"
                     checked={chosen.has(f.id)}
-                    disabled={savingAudience}
                     onChange={() => pickFriend(f.id)}
                     style={{ width: 18, height: 18, accentColor: "#2f6584" }}
                   />

@@ -46,6 +46,25 @@ test.describe("with the location at the Horseshoe", () => {
   });
 });
 
+test("Show on Map glides to the venue and opens its details, with its pin above them", async ({
+  page,
+}) => {
+  await devSignIn(page);
+  await page.goto("/venue/v33");
+  await page.getByRole("link", { name: "Show on Map" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Charlemagne Cocktail Bar" });
+  await expect(sheet.getByText("100 Portland St")).toBeVisible();
+  // Zoomed in past the clusters, with the venue's own pin showing above the sheet.
+  const pin = page.getByRole("button", { name: "Charlemagne Cocktail Bar", exact: true });
+  await expect(pin).toBeInViewport();
+  await expect(async () => {
+    const pinBox = await pin.boundingBox();
+    const sheetBox = await sheet.boundingBox();
+    expect(pinBox!.y + pinBox!.height).toBeLessThan(sheetBox!.y);
+  }).toPass();
+});
+
 test("only admins can open a venue's printable QR code", async ({ page }) => {
   await devSignIn(page);
   await page.goto("/venue/v1/qr");

@@ -12,12 +12,14 @@ export function SharingBanner({
   now,
   onStop,
   stopping,
+  top,
 }: {
   viewers: number;
   until: Date;
   now: number;
   onStop: () => void;
   stopping: boolean;
+  top: number;
 }) {
   const minutes = Math.max(1, Math.ceil((until.getTime() - now) / 60_000));
   return (
@@ -25,16 +27,16 @@ export function SharingBanner({
       role="status"
       style={{
         position: "absolute",
-        // Just above the genre filter, Live Now and Busker row.
-        bottom: 230,
-        left: "50%",
-        transform: "translateX(-50%)",
+        // Under the wordmark, clear of the buttons down the right and the check-in card below.
+        top,
+        left: 14,
+        right: 76,
+        margin: "0 auto",
         zIndex: 20,
         display: "flex",
         alignItems: "center",
         gap: 8,
         width: "max-content",
-        maxWidth: "calc(100% - 28px)",
         padding: "6px 6px 6px 12px",
         background: "#fbf4e3",
         border: "2px solid #241c2b",
@@ -47,7 +49,7 @@ export function SharingBanner({
     >
       <MapPin size={14} color="#a8436b" aria-hidden="true" style={{ flexShrink: 0 }} />
       <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.25 }}>
-        <span>Sharing your location</span>
+        <span>Sharing location</span>
         <span style={{ fontWeight: 400, fontSize: 11 }}>
           {viewers === 1 ? "1 friend" : `${viewers} friends`} · {minutes} min left
         </span>
