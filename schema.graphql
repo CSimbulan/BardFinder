@@ -137,6 +137,11 @@ type BuskerPin {
   """PERFORMING only."""
   name: String
 
+  """
+  The closest place on the map within 300 m, for "Playing near ...". Null when none is that close.
+  """
+  nearPlace: String
+
   """Players who spotted them."""
   sightings: Int!
   spottedByMe: Boolean!

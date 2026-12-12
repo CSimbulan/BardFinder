@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMutation } from "@apollo/client/react";
 import { useRef, useState } from "react";
 import { errorMessage } from "@/client/apollo/errors";
@@ -63,9 +64,18 @@ export function ShowLinkBox({ event, onMessage }: { event: Show; onMessage: Say 
         Put it in your post&apos;s caption or your bio: it tells us the post is yours, and fans tap
         it to find the show.
       </p>
-      <button type="button" className="bf-button" onClick={copy}>
-        Copy link
-      </button>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="bf-button" onClick={copy}>
+          Copy link
+        </button>
+        <Link
+          href={`/event/${event.id}/poster`}
+          className="bf-button"
+          style={{ textDecoration: "none" }}
+        >
+          🖨️ Poster with QR code
+        </Link>
+      </div>
     </div>
   );
 }
