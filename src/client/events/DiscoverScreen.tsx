@@ -8,11 +8,12 @@ import { useState, type ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
 import { genreLabel } from "@/lib/character";
-import { EVENT_GENRES, genreColor, showDay, showTime } from "@/lib/events";
+import { EVENT_GENRES, genreColor, isFree, showDay, showTime } from "@/lib/events";
 import { addDays, torontoDay } from "@/lib/toronto-time";
 import {
   headlinerPath,
   EventCardSkeleton,
+  FreePill,
   isTonight,
   mainGenre,
   priceText,
@@ -422,7 +423,11 @@ export function EventCard({
             </span>
           )}
         </div>
-        <span style={{ fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{priceText(e, "FREE")}</span>
+        {isFree(e.priceMinCents) ? (
+          <FreePill />
+        ) : (
+          <span style={{ fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{priceText(e)}</span>
+        )}
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
