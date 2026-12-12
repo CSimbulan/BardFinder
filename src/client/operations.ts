@@ -594,6 +594,8 @@ export const MANAGED_SLOT_FIELDS = graphql(`
   fragment ManagedSlotFields on OpenSlot {
     ...OpenSlotFields
     applications {
+      id
+      status
       artistName
       spotifyUrl
       instagram
@@ -643,6 +645,22 @@ export const POST_OPEN_SLOT = graphql(`
 export const CLOSE_OPEN_SLOT = graphql(`
   mutation CloseOpenSlot($id: ID!, $filled: Boolean!) {
     closeOpenSlot(id: $id, filled: $filled) {
+      ...ManagedSlotFields
+    }
+  }
+`);
+
+export const ACCEPT_SLOT_APPLICATION = graphql(`
+  mutation AcceptSlotApplication($id: ID!) {
+    acceptSlotApplication(id: $id) {
+      ...ManagedSlotFields
+    }
+  }
+`);
+
+export const DECLINE_SLOT_APPLICATION = graphql(`
+  mutation DeclineSlotApplication($id: ID!) {
+    declineSlotApplication(id: $id) {
       ...ManagedSlotFields
     }
   }
@@ -1146,6 +1164,7 @@ export const LINEUP_EVENT_FIELDS = graphql(`
     doorsAt
     endsAt
     canManageLineup
+    lineupChangesUnsent
     inviteCode
     venue {
       id
@@ -1319,6 +1338,14 @@ export const REMOVE_FROM_LINEUP = graphql(`
 export const MOVE_LINEUP_SLOT = graphql(`
   mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {
     moveLineupSlot(slotId: $slotId, earlier: $earlier) {
+      ...LineupEventFields
+    }
+  }
+`);
+
+export const NOTIFY_LINEUP_CHANGE = graphql(`
+  mutation NotifyLineupChange($eventId: ID!) {
+    notifyLineupChange(eventId: $eventId) {
       ...LineupEventFields
     }
   }

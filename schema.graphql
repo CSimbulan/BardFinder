@@ -242,6 +242,11 @@ type Event {
   """The confirmed bands, in running order."""
   lineup: [LineupSlot!]!
 
+  """
+  Whoever runs the show only: the running order or set times changed since the bands were last told.
+  """
+  lineupChangesUnsent: Boolean!
+
   """Whoever runs the show only: bands invited, and bands asking to join."""
   lineupWaiting: [LineupSlot!]
   links: ArtistLinks!
@@ -429,6 +434,11 @@ type MonthCount {
 """Every change goes through one of these."""
 type Mutation {
   """
+  The venue's manager (or an admin): book the act that applied. Fills the slot and turns the other applicants down.
+  """
+  acceptSlotApplication(id: ID!): OpenSlot!
+
+  """
   Admins: move a request along: LOOKING (looking into it), RESOLVED or DECLINED. The player gets a notice and an email. giveVenueBack (VENUE_REMOVED, resolving) makes them the venue's manager again.
   """
   answerSupportRequest(
@@ -499,6 +509,11 @@ type Mutation {
   createEvent(input: EventInput!): Event!
 
   """
+  The venue's manager (or an admin): turn down one act that applied. The slot stays open.
+  """
+  declineSlotApplication(id: ID!): OpenSlot!
+
+  """
   Delete the signed-in player's artist profile, and take it off every lineup.
   """
   deleteArtistProfile: Boolean!
@@ -544,6 +559,11 @@ type Mutation {
   Organisers: make the code bands use to ask to join the lineup, or replace it (the old one stops working).
   """
   newEventInviteCode(eventId: ID!): Event!
+
+  """
+  Organisers: send every band on the lineup the new running order and set times, as an Inbox notice and an email (at most 10 times a day per show).
+  """
+  notifyLineupChange(eventId: ID!): Event!
 
   """
   The venue's manager (or an admin): post a night you need an act for. At most 10 a day per venue.
@@ -1096,10 +1116,12 @@ type SharedLocation {
 type SlotApplication {
   artistName: String!
   createdAt: DateTime!
+  id: ID!
   instagram: String
   message: String
   playerName: String
   spotifyUrl: String
+  status: SlotApplicationStatus!
 }
 
 input SlotApplicationInput {
@@ -1107,6 +1129,17 @@ input SlotApplicationInput {
   instagram: String
   message: String
   spotifyUrl: String
+}
+
+enum SlotApplicationStatus {
+  """The venue picked this act; the slot is filled."""
+  ACCEPTED
+
+  """The venue went with another act."""
+  DECLINED
+
+  """Waiting for the venue."""
+  PENDING
 }
 
 type SpotResult {

@@ -106,8 +106,14 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await owner.getByRole("tab", { name: "Open Slots" }).click();
   await owner.getByRole("button", { name: /1 applicant/ }).click();
   await expect(owner.getByText(/· from /)).toBeVisible();
+  // The manager accepts the application: the band is booked and the slot is filled.
+  await owner.getByRole("button", { name: "Accept The Rest Stops for Opening Act Wanted" }).click();
+  await expect(owner.getByText("✓ The Rest Stops is booked!")).toBeVisible();
+  await expect(owner.getByText("✓ FILLED")).toBeVisible();
+  await expect(owner.getByText("✓ Booked")).toBeVisible();
   await band.reload();
   await expect(band.getByRole("button", { name: "Request Approved" })).toBeVisible();
+  await expect(band.getByRole("button", { name: "Apply" })).toBeHidden();
 });
 
 test("only admins can open the admin page, and players can claim a venue", async ({ page }) => {

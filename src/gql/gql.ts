@@ -55,11 +55,13 @@ type Documents = {
     "\n  mutation RequestToPlay($venueId: ID!, $input: PlayRequestInput!) {\n    requestToPlay(venueId: $venueId, input: $input) {\n      id\n      status\n    }\n  }\n": typeof types.RequestToPlayDocument,
     "\n  mutation ApplyToSlot($slotId: ID!, $input: SlotApplicationInput!) {\n    applyToSlot(slotId: $slotId, input: $input) {\n      ...OpenSlotFields\n    }\n  }\n": typeof types.ApplyToSlotDocument,
     "\n  fragment PlayRequestFields on PlayRequest {\n    id\n    artistName\n    genre\n    spotifyUrl\n    instagram\n    message\n    preferredDate\n    status\n    createdAt\n    playerName\n  }\n": typeof types.PlayRequestFieldsFragmentDoc,
-    "\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n": typeof types.ManagedSlotFieldsFragmentDoc,
+    "\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      id\n      status\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n": typeof types.ManagedSlotFieldsFragmentDoc,
     "\n  query VenueDashboard($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      venueType\n      hours\n      hoursOverride\n      canManage\n      playRequests {\n        ...PlayRequestFields\n      }\n      managedSlots {\n        ...ManagedSlotFields\n      }\n    }\n  }\n": typeof types.VenueDashboardDocument,
     "\n  mutation RespondToPlayRequest($id: ID!, $approve: Boolean!) {\n    respondToPlayRequest(id: $id, approve: $approve) {\n      ...PlayRequestFields\n    }\n  }\n": typeof types.RespondToPlayRequestDocument,
     "\n  mutation PostOpenSlot($venueId: ID!, $input: OpenSlotInput!) {\n    postOpenSlot(venueId: $venueId, input: $input) {\n      ...ManagedSlotFields\n    }\n  }\n": typeof types.PostOpenSlotDocument,
     "\n  mutation CloseOpenSlot($id: ID!, $filled: Boolean!) {\n    closeOpenSlot(id: $id, filled: $filled) {\n      ...ManagedSlotFields\n    }\n  }\n": typeof types.CloseOpenSlotDocument,
+    "\n  mutation AcceptSlotApplication($id: ID!) {\n    acceptSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n": typeof types.AcceptSlotApplicationDocument,
+    "\n  mutation DeclineSlotApplication($id: ID!) {\n    declineSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n": typeof types.DeclineSlotApplicationDocument,
     "\n  mutation ReopenOpenSlot($id: ID!) {\n    reopenOpenSlot(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n": typeof types.ReopenOpenSlotDocument,
     "\n  mutation SetVenueHours($venueId: ID!, $hours: String) {\n    setVenueHours(venueId: $venueId, hours: $hours) {\n      id\n      hours\n      hoursOverride\n    }\n  }\n": typeof types.SetVenueHoursDocument,
     "\n  query ManagedVenues {\n    managedVenues {\n      id\n      name\n      venueType\n    }\n  }\n": typeof types.ManagedVenuesDocument,
@@ -92,7 +94,7 @@ type Documents = {
     "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n": typeof types.EndBuskerPinDocument,
     "\n  fragment ArtistFields on ArtistProfile {\n    id\n    name\n    genre\n    bio\n    hidden\n    mine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n  }\n": typeof types.ArtistFieldsFragmentDoc,
     "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.LineupSlotFieldsFragmentDoc,
-    "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": typeof types.LineupEventFieldsFragmentDoc,
+    "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    lineupChangesUnsent\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": typeof types.LineupEventFieldsFragmentDoc,
     "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.MyArtistProfileDocument,
     "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": typeof types.ArtistProfileDocument,
     "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n": typeof types.ArtistProfilesNamedDocument,
@@ -110,6 +112,7 @@ type Documents = {
     "\n  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {\n    reviewLineupRequest(slotId: $slotId, approve: $approve) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.ReviewLineupRequestDocument,
     "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": typeof types.RemoveFromLineupDocument,
     "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.MoveLineupSlotDocument,
+    "\n  mutation NotifyLineupChange($eventId: ID!) {\n    notifyLineupChange(eventId: $eventId) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.NotifyLineupChangeDocument,
     "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": typeof types.SetLineupSetTimeDocument,
     "\n  query SearchSuggestions {\n    searchSuggestions {\n      events {\n        id\n        title\n        artistName\n        startsAt\n        goingCount\n        venue {\n          id\n          name\n        }\n      }\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": typeof types.SearchSuggestionsDocument,
     "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": typeof types.SearchDocument,
@@ -168,11 +171,13 @@ const documents: Documents = {
     "\n  mutation RequestToPlay($venueId: ID!, $input: PlayRequestInput!) {\n    requestToPlay(venueId: $venueId, input: $input) {\n      id\n      status\n    }\n  }\n": types.RequestToPlayDocument,
     "\n  mutation ApplyToSlot($slotId: ID!, $input: SlotApplicationInput!) {\n    applyToSlot(slotId: $slotId, input: $input) {\n      ...OpenSlotFields\n    }\n  }\n": types.ApplyToSlotDocument,
     "\n  fragment PlayRequestFields on PlayRequest {\n    id\n    artistName\n    genre\n    spotifyUrl\n    instagram\n    message\n    preferredDate\n    status\n    createdAt\n    playerName\n  }\n": types.PlayRequestFieldsFragmentDoc,
-    "\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n": types.ManagedSlotFieldsFragmentDoc,
+    "\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      id\n      status\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n": types.ManagedSlotFieldsFragmentDoc,
     "\n  query VenueDashboard($id: ID!) {\n    venue(id: $id) {\n      id\n      name\n      venueType\n      hours\n      hoursOverride\n      canManage\n      playRequests {\n        ...PlayRequestFields\n      }\n      managedSlots {\n        ...ManagedSlotFields\n      }\n    }\n  }\n": types.VenueDashboardDocument,
     "\n  mutation RespondToPlayRequest($id: ID!, $approve: Boolean!) {\n    respondToPlayRequest(id: $id, approve: $approve) {\n      ...PlayRequestFields\n    }\n  }\n": types.RespondToPlayRequestDocument,
     "\n  mutation PostOpenSlot($venueId: ID!, $input: OpenSlotInput!) {\n    postOpenSlot(venueId: $venueId, input: $input) {\n      ...ManagedSlotFields\n    }\n  }\n": types.PostOpenSlotDocument,
     "\n  mutation CloseOpenSlot($id: ID!, $filled: Boolean!) {\n    closeOpenSlot(id: $id, filled: $filled) {\n      ...ManagedSlotFields\n    }\n  }\n": types.CloseOpenSlotDocument,
+    "\n  mutation AcceptSlotApplication($id: ID!) {\n    acceptSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n": types.AcceptSlotApplicationDocument,
+    "\n  mutation DeclineSlotApplication($id: ID!) {\n    declineSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n": types.DeclineSlotApplicationDocument,
     "\n  mutation ReopenOpenSlot($id: ID!) {\n    reopenOpenSlot(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n": types.ReopenOpenSlotDocument,
     "\n  mutation SetVenueHours($venueId: ID!, $hours: String) {\n    setVenueHours(venueId: $venueId, hours: $hours) {\n      id\n      hours\n      hoursOverride\n    }\n  }\n": types.SetVenueHoursDocument,
     "\n  query ManagedVenues {\n    managedVenues {\n      id\n      name\n      venueType\n    }\n  }\n": types.ManagedVenuesDocument,
@@ -205,7 +210,7 @@ const documents: Documents = {
     "\n  mutation EndBuskerPin($id: ID!) {\n    endBuskerPin(id: $id)\n  }\n": types.EndBuskerPinDocument,
     "\n  fragment ArtistFields on ArtistProfile {\n    id\n    name\n    genre\n    bio\n    hidden\n    mine\n    links {\n      spotify\n      appleMusic\n      bandcamp\n      soundcloud\n      instagram\n      website\n    }\n  }\n": types.ArtistFieldsFragmentDoc,
     "\n  fragment LineupSlotFields on LineupSlot {\n    id\n    status\n    position\n    setStartsAt\n    setMinutes\n    artist {\n      id\n      name\n      genre\n    }\n  }\n": types.LineupSlotFieldsFragmentDoc,
-    "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": types.LineupEventFieldsFragmentDoc,
+    "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    lineupChangesUnsent\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n": types.LineupEventFieldsFragmentDoc,
     "\n  query MyArtistProfile {\n    myArtistProfile {\n      ...ArtistFields\n      invites {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      requests {\n        id\n        event {\n          ...EventFields\n        }\n      }\n      upcomingShows {\n        ...EventFields\n      }\n    }\n  }\n": types.MyArtistProfileDocument,
     "\n  query ArtistProfile($id: ID!) {\n    artistProfile(id: $id) {\n      ...ArtistFields\n      upcomingShows {\n        ...EventFields\n      }\n      pastShows {\n        ...EventFields\n      }\n    }\n  }\n": types.ArtistProfileDocument,
     "\n  query ArtistProfilesNamed($name: String!) {\n    artistProfilesNamed(name: $name) {\n      id\n      name\n      genre\n    }\n  }\n": types.ArtistProfilesNamedDocument,
@@ -223,6 +228,7 @@ const documents: Documents = {
     "\n  mutation ReviewLineupRequest($slotId: ID!, $approve: Boolean!) {\n    reviewLineupRequest(slotId: $slotId, approve: $approve) {\n      ...LineupEventFields\n    }\n  }\n": types.ReviewLineupRequestDocument,
     "\n  mutation RemoveFromLineup($slotId: ID!) {\n    removeFromLineup(slotId: $slotId)\n  }\n": types.RemoveFromLineupDocument,
     "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n": types.MoveLineupSlotDocument,
+    "\n  mutation NotifyLineupChange($eventId: ID!) {\n    notifyLineupChange(eventId: $eventId) {\n      ...LineupEventFields\n    }\n  }\n": types.NotifyLineupChangeDocument,
     "\n  mutation SetLineupSetTime($slotId: ID!, $startTime: String, $minutes: Int) {\n    setLineupSetTime(slotId: $slotId, startTime: $startTime, minutes: $minutes) {\n      ...LineupEventFields\n    }\n  }\n": types.SetLineupSetTimeDocument,
     "\n  query SearchSuggestions {\n    searchSuggestions {\n      events {\n        id\n        title\n        artistName\n        startsAt\n        goingCount\n        venue {\n          id\n          name\n        }\n      }\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": types.SearchSuggestionsDocument,
     "\n  query Search($text: String, $genre: String) {\n    search(text: $text, genre: $genre) {\n      venues {\n        id\n        name\n        venueType\n        address\n      }\n      events {\n        ...EventFields\n      }\n      artists {\n        id\n        name\n        genre\n      }\n    }\n  }\n": types.SearchDocument,
@@ -421,7 +427,7 @@ export function graphql(source: "\n  fragment PlayRequestFields on PlayRequest {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n"): (typeof documents)["\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n"];
+export function graphql(source: "\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      id\n      status\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n"): (typeof documents)["\n  fragment ManagedSlotFields on OpenSlot {\n    ...OpenSlotFields\n    applications {\n      id\n      status\n      artistName\n      spotifyUrl\n      instagram\n      message\n      createdAt\n      playerName\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -438,6 +444,14 @@ export function graphql(source: "\n  mutation PostOpenSlot($venueId: ID!, $input
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CloseOpenSlot($id: ID!, $filled: Boolean!) {\n    closeOpenSlot(id: $id, filled: $filled) {\n      ...ManagedSlotFields\n    }\n  }\n"): (typeof documents)["\n  mutation CloseOpenSlot($id: ID!, $filled: Boolean!) {\n    closeOpenSlot(id: $id, filled: $filled) {\n      ...ManagedSlotFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AcceptSlotApplication($id: ID!) {\n    acceptSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n"): (typeof documents)["\n  mutation AcceptSlotApplication($id: ID!) {\n    acceptSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeclineSlotApplication($id: ID!) {\n    declineSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n"): (typeof documents)["\n  mutation DeclineSlotApplication($id: ID!) {\n    declineSlotApplication(id: $id) {\n      ...ManagedSlotFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -569,7 +583,7 @@ export function graphql(source: "\n  fragment LineupSlotFields on LineupSlot {\n
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n"): (typeof documents)["\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    lineupChangesUnsent\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n"): (typeof documents)["\n  fragment LineupEventFields on Event {\n    id\n    title\n    startsAt\n    doorsAt\n    endsAt\n    canManageLineup\n    lineupChangesUnsent\n    inviteCode\n    venue {\n      id\n      name\n    }\n    lineup {\n      ...LineupSlotFields\n    }\n    lineupWaiting {\n      ...LineupSlotFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -638,6 +652,10 @@ export function graphql(source: "\n  mutation RemoveFromLineup($slotId: ID!) {\n
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation MoveLineupSlot($slotId: ID!, $earlier: Boolean!) {\n    moveLineupSlot(slotId: $slotId, earlier: $earlier) {\n      ...LineupEventFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation NotifyLineupChange($eventId: ID!) {\n    notifyLineupChange(eventId: $eventId) {\n      ...LineupEventFields\n    }\n  }\n"): (typeof documents)["\n  mutation NotifyLineupChange($eventId: ID!) {\n    notifyLineupChange(eventId: $eventId) {\n      ...LineupEventFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

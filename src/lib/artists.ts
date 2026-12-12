@@ -15,6 +15,8 @@ export const LINEUP_MAX = 12;
 export const LINEUP_INVITES_PER_DAY = 30;
 /** Requests to join lineups one artist can send in a Toronto day. */
 export const LINEUP_REQUESTS_PER_DAY = 10;
+/** How often a show's organiser can send its bands the new lineup. */
+export const LINEUP_NOTIFY_PER_DAY = 10;
 /** Invite-code lookups one player can make in an hour (codes are short, so guessing is slow). */
 export const INVITE_CODE_LOOKUPS_PER_HOUR = 30;
 /** Results an artist search returns. */

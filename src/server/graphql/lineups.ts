@@ -5,6 +5,7 @@ import {
   INVITE_CODE_LOOKUPS_PER_HOUR,
   LINEUP_INVITES_PER_DAY,
   LINEUP_MAX,
+  LINEUP_NOTIFY_PER_DAY,
   LINEUP_REQUESTS_PER_DAY,
   normaliseInviteCode,
   setMinutesSchema,
@@ -21,6 +22,7 @@ import type { Builder } from "./builder";
 import type { Context } from "./context";
 import { badInput, notFound, parse, requireUserId } from "./errors";
 import { LISTED_EVENT, parseLinks, type addEventSchema } from "./events";
+import { showDay, showTime } from "../../lib/events";
 
 // Artist profiles and show lineups. A profile is public (name, genre, bio, music links) and never
 // says which player made it. The organiser of a player-made show invites artists, or shares the
@@ -96,13 +98,79 @@ async function showRunners(
   return [...new Set(runners)].filter((id) => id !== except);
 }
 
-/** Where the next band to be confirmed goes: after everyone else. */
+/** Notes that the running order or set times changed, so the organiser can tell the bands. */
+const markLineupChanged = (tx: Tx, eventId: string) =>
+  tx.event.update({ where: { id: eventId }, data: { lineupChangedAt: new Date() } });
+
+/**
+ * Where the next band to be confirmed goes: after everyone else. Called only as a band is
+ * confirmed, so it also notes that the running order changed.
+ */
 async function nextPosition(tx: Tx, eventId: string) {
   const last = await tx.lineupSlot.aggregate({
     where: { eventId, status: "CONFIRMED" },
     _max: { position: true },
   });
+  await markLineupChanged(tx, eventId);
   return (last._max.position ?? -1) + 1;
+}
+
+/** "1st", "2nd", "3rd", "4th", "11th", "12th" */
+export function ordinal(n: number) {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+}
+
+type RunningSlot = {
+  artistId: string;
+  name: string;
+  setStartsAt: Date | null;
+  setMinutes: number | null;
+};
+
+/** "8:30 PM, 45 min", "8:30 PM", "45 min" or "no set time yet" */
+function setSummary(slot: { setStartsAt: Date | null; setMinutes: number | null }) {
+  const parts = [
+    slot.setStartsAt && showTime(slot.setStartsAt),
+    slot.setMinutes && `${slot.setMinutes} min`,
+  ];
+  return parts.filter(Boolean).join(", ") || "no set time yet";
+}
+
+/**
+ * The notice a band gets with the new lineup: where they play, then the whole running order.
+ * Exported for tests.
+ */
+export function lineupNotice(
+  show: { id: string; title: string; startsAt: Date },
+  order: RunningSlot[],
+  artistId: string,
+) {
+  const at = order.findIndex((s) => s.artistId === artistId);
+  const mine = order[at]!;
+  const when =
+    mine.setStartsAt && mine.setMinutes
+      ? `, at ${showTime(mine.setStartsAt)} for ${mine.setMinutes} min`
+      : mine.setStartsAt
+        ? `, at ${showTime(mine.setStartsAt)}`
+        : mine.setMinutes
+          ? `, for ${mine.setMinutes} min`
+          : ". No set time yet";
+  const list = order.map(
+    (s, i) => `${i + 1}. ${s.name}${i === at ? " (you)" : ""}: ${setSummary(s)}`,
+  );
+  return {
+    kind: "LINEUP" as const,
+    title: `Lineup update for ${show.title}`,
+    body: [
+      `The organiser changed the lineup for ${showDay(show.startsAt, { comma: true })}. You play ${ordinal(at + 1)} of ${order.length}${when}.`,
+      "",
+      "Running order:",
+      ...list,
+    ].join("\n"),
+    link: `/event/${show.id}`,
+  };
 }
 
 /** Bands on the lineup or invited: the lineup is full at LINEUP_MAX. */
@@ -258,6 +326,12 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
       description: "Whoever runs the show only: the code bands use to ask to join the lineup.",
       resolve: async (event, _args, ctx) =>
         (await managesEvent(db(), ctx.userId, event)) ? event.inviteCode : null,
+    }),
+    lineupChangesUnsent: t.boolean({
+      description:
+        "Whoever runs the show only: the running order or set times changed since the bands were last told.",
+      resolve: async (event, _args, ctx) =>
+        event.lineupChangedAt !== null && (await managesEvent(db(), ctx.userId, event)),
     }),
     canManageLineup: t.boolean({
       description:
@@ -715,6 +789,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
         await db().$transaction(async (tx) => {
           await tx.lineupSlot.delete({ where: { id: slot.id } });
           if (slot.status !== "CONFIRMED") return; // invites and requests go quietly
+          await markLineupChanged(tx, slot.eventId);
           const [band, show] = await Promise.all([
             tx.artistProfile.findUniqueOrThrow({
               where: { id: slot.artistId },
@@ -774,6 +849,7 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           for (const [position, { id }] of order.entries()) {
             await tx.lineupSlot.update({ where: { id }, data: { position } });
           }
+          await markLineupChanged(tx, slot.eventId);
           return slot.eventId;
         });
         await syncHeadliner(db(), eventId);
@@ -803,10 +879,65 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
             if ("error" in result) throw badInput(result.error);
             setStartsAt = result.at;
           }
-          await tx.lineupSlot.update({ where: { id: slot.id }, data: { setStartsAt, setMinutes } });
+          if (
+            slot.setStartsAt?.getTime() !== setStartsAt?.getTime() ||
+            slot.setMinutes !== setMinutes
+          ) {
+            await tx.lineupSlot.update({
+              where: { id: slot.id },
+              data: { setStartsAt, setMinutes },
+            });
+            await markLineupChanged(tx, slot.eventId);
+          }
           return slot.eventId;
         });
         await syncHeadliner(db(), eventId);
+        return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
+      },
+    }),
+    notifyLineupChange: t.prismaField({
+      type: "Event",
+      description: `Organisers: send every band on the lineup the new running order and set times, as an Inbox notice and an email (at most ${LINEUP_NOTIFY_PER_DAY} times a day per show).`,
+      args: { eventId: t.arg.id({ required: true }) },
+      resolve: async (query, _root, args, ctx) => {
+        const userId = requireUserId(ctx);
+        const eventId = String(args.eventId);
+        await db().$transaction(async (tx) => {
+          await lockEvent(tx, eventId);
+          const event = await organisedEvent(tx, userId, eventId);
+          if (!event.lineupChangedAt) throw badInput("The bands already have the latest lineup");
+          const slots = await tx.lineupSlot.findMany({
+            where: { eventId, status: "CONFIRMED", artist: SHOWN_ARTIST },
+            orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+            select: {
+              artistId: true,
+              setStartsAt: true,
+              setMinutes: true,
+              artist: { select: { name: true, userId: true } },
+            },
+          });
+          const order = slots.map((s) => ({
+            artistId: s.artistId,
+            name: s.artist.name,
+            setStartsAt: s.setStartsAt,
+            setMinutes: s.setMinutes,
+          }));
+          // Whoever pressed the button knows already, even when they're one of the bands.
+          const bands = slots.filter((s) => s.artist.userId !== userId);
+          if (
+            bands.length &&
+            (await hitLimit(`lineup-notify:${eventId}`, LINEUP_NOTIFY_PER_DAY, DAY_MS))
+          ) {
+            throw badInput(limitMessage(LINEUP_NOTIFY_PER_DAY, "notify the bands"));
+          }
+          for (const band of bands) {
+            await notify([band.artist.userId], lineupNotice(event, order, band.artistId), {
+              tx,
+              email: true,
+            });
+          }
+          await tx.event.update({ where: { id: eventId }, data: { lineupChangedAt: null } });
+        });
         return db().event.findUniqueOrThrow({ ...query, where: { id: eventId } });
       },
     }),

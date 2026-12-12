@@ -509,6 +509,8 @@ export function addEventSchema(builder: Builder) {
               where: { id: { in: outside.map((s) => s.id) } },
               data: { setStartsAt: null },
             });
+            // The lineup page then offers to send the bands their new (empty) set times.
+            await db().event.update({ where: { id }, data: { lineupChangedAt: new Date() } });
           }
         }
         const after = await db().event.update({

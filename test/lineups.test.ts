@@ -559,4 +559,78 @@ describe("lineup requests in the Inbox", () => {
     expect((await titles(ann)).at(-1)).toBe("Bob's Band left the lineup for Queen West Punk Night");
     expect(cats).toBeTruthy();
   });
+
+  it("tells every band the new running order when the organiser presses Notify Bands", async () => {
+    const UNSENT = `query ($id: ID!) { event(id: $id) { lineupChangesUnsent lineup { id } } }`;
+    const NOTIFY = `mutation ($eventId: ID!) { notifyLineupChange(eventId: $eventId) { lineupChangesUnsent } }`;
+    const unsent = async (userId: string) =>
+      (await ok(UNSENT, { id: show }, userId)).event.lineupChangesUnsent as boolean;
+    const ann = await newPlayer("Ann");
+    const bob = await newPlayer("Bob");
+    const cat = await newPlayer("Cat");
+    const show = await newShow(ann);
+    // Ann plays her own show; Bob's and Cat's bands are invited and say yes.
+    await ok(INVITE, { eventId: show, artistId: await newArtist(ann, "Ann Arbor") }, ann);
+    for (const [uid, name] of [
+      [bob, "Bob's Band"],
+      [cat, "Cat Power Trio"],
+    ] as const) {
+      await ok(INVITE, { eventId: show, artistId: await newArtist(uid, name) }, ann);
+      await ok(
+        RESPOND,
+        { slotId: (await ok(INBOX, {}, uid)).myLineupInvites[0].id, accept: true },
+        uid,
+      );
+    }
+    // Bands joining changed the running order; only Ann sees that.
+    expect(await unsent(ann)).toBe(true);
+    expect(await unsent(bob)).toBe(false);
+    expect((await refused(NOTIFY, { eventId: show }, bob)).code).toBe("NOT_FOUND");
+
+    // Bob's Band moves up to open, at 9:30 pm for 40 minutes.
+    let { lineup } = (await ok(UNSENT, { id: show }, ann)).event;
+    await ok(MOVE, { slotId: lineup[1].id, earlier: true }, ann);
+    ({ lineup } = (await ok(UNSENT, { id: show }, ann)).event);
+    await ok(SET_TIME, { slotId: lineup[0].id, startTime: "21:30", minutes: 40 }, ann);
+    outbox.length = 0;
+    expect((await ok(NOTIFY, { eventId: show }, ann)).notifyLineupChange).toEqual({
+      lineupChangesUnsent: false,
+    });
+
+    // Bob and Cat each get one notice and one email; Ann made the change, so she gets none.
+    const update = "Lineup update for Queen West Punk Night";
+    expect((await titles(bob)).filter((t) => t === update)).toHaveLength(1);
+    expect((await titles(cat)).filter((t) => t === update)).toHaveLength(1);
+    expect(await titles(ann)).not.toContain(update);
+    const bobs = await db().notification.findFirstOrThrow({
+      where: { userId: bob, title: update },
+    });
+    expect(bobs.link).toBe(`/event/${show}`);
+    expect(bobs.body).toContain("You play 1st of 3, at 9:30 PM for 40 min.");
+    expect(bobs.body).toContain(
+      "Running order:\n1. Bob's Band (you): 9:30 PM, 40 min\n2. Ann Arbor: no set time yet\n3. Cat Power Trio: no set time yet",
+    );
+    const cats = await db().notification.findFirstOrThrow({
+      where: { userId: cat, title: update },
+    });
+    expect(cats.body).toContain("You play 3rd of 3. No set time yet.");
+    await vi.waitFor(() =>
+      expect(
+        outbox
+          .filter((e) => e.subject === update)
+          .map((e) => e.to)
+          .sort(),
+      ).toEqual(["bob@example.com", "cat@example.com"]),
+    );
+
+    // Nothing new to send until something changes; saving the same set time isn't a change.
+    expect(await unsent(ann)).toBe(false);
+    expect((await refused(NOTIFY, { eventId: show }, ann)).message).toBe(
+      "The bands already have the latest lineup",
+    );
+    await ok(SET_TIME, { slotId: lineup[0].id, startTime: "21:30", minutes: 40 }, ann);
+    expect(await unsent(ann)).toBe(false);
+    await ok(SET_TIME, { slotId: lineup[0].id, startTime: "21:45", minutes: 40 }, ann);
+    expect(await unsent(ann)).toBe(true);
+  });
 });

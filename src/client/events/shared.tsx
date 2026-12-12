@@ -149,6 +149,27 @@ export function priceText(event: Pick<ShowEvent, "priceMinCents">, free = "🆓"
   return isFree(event.priceMinCents) ? free : priceLabel(event.priceMinCents) || "TBA";
 }
 
+/** The light blue "FREE" pill that lists show in place of a free show's price. */
+export function FreePill() {
+  return (
+    <span
+      style={{
+        flexShrink: 0,
+        background: "#bfe0f5",
+        color: "#241c2b",
+        border: "2px solid #241c2b",
+        borderRadius: 999,
+        padding: "2px 9px",
+        fontSize: 12,
+        fontWeight: 700,
+        letterSpacing: "0.04em",
+      }}
+    >
+      FREE
+    </span>
+  );
+}
+
 /** Green for free shows, gold for paid ones. */
 export const priceColor = (event: Pick<ShowEvent, "priceMinCents">) =>
   isFree(event.priceMinCents) ? "#a6d9b9" : "#f2d184";

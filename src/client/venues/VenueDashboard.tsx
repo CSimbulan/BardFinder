@@ -7,7 +7,9 @@ import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import {
+  ACCEPT_SLOT_APPLICATION,
   CLOSE_OPEN_SLOT,
+  DECLINE_SLOT_APPLICATION,
   REOPEN_OPEN_SLOT,
   POST_OPEN_SLOT,
   RESPOND_TO_PLAY_REQUEST,
@@ -29,7 +31,7 @@ import { firstProblem, openSlotSchema, payText, REQUESTS_POLL_MS } from "@/lib/v
 import { dayText, ErrorNote, inputStyle } from "./form-ui";
 
 // The venue dashboard, ported from the old app's: Requests to Play to approve or decline, the
-// approved ones, open slots (post one, see who applied, mark it filled or cancel it), and a new
+// approved ones, open slots (post one, accept who applied, mark it filled or cancel it), and a new
 // Hours tab. The old Venue Pro lock is gone: everything is free for now.
 
 type Tab = "requests" | "approved" | "slots" | "hours";
@@ -123,8 +125,8 @@ function CancelSlotDialog({
           Cancel This Slot?
         </h2>
         <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
-          {slot?.title} comes off the venue page and takes no more applications. This can&apos;t be
-          undone.
+          {slot?.title} comes off the venue page and takes no more applications. Anyone still
+          waiting hears it was cancelled. This can&apos;t be undone.
         </p>
         {error && (
           <p role="alert" style={{ color: "#a83a2a", fontSize: "13px", margin: 0 }}>
@@ -352,6 +354,12 @@ export function VenueDashboard({ id }: { id: string }) {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
   });
   const [reopen] = useMutation(REOPEN_OPEN_SLOT, {
+    refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
+  });
+  const [acceptApplication, { loading: accepting }] = useMutation(ACCEPT_SLOT_APPLICATION, {
+    refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
+  });
+  const [declineApplication, { loading: declining }] = useMutation(DECLINE_SLOT_APPLICATION, {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
   });
   const { show, toast } = useToast();
@@ -961,7 +969,7 @@ export function VenueDashboard({ id }: { id: string }) {
                   <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
                     {slot.applications.map((a) => (
                       <div
-                        key={`${a.artistName}-${a.createdAt}`}
+                        key={a.id}
                         style={{
                           background: "#fbf4e3",
                           borderRadius: "0.75rem",
@@ -981,6 +989,18 @@ export function VenueDashboard({ id }: { id: string }) {
                             <span style={{ color: "#5d5163", fontWeight: 400 }}>
                               {" "}
                               · from {a.playerName}
+                            </span>
+                          )}
+                          {a.status === "ACCEPTED" && (
+                            <span style={{ color: "#2f7048", fontSize: "11px", fontWeight: 800 }}>
+                              {" "}
+                              ✓ Booked
+                            </span>
+                          )}
+                          {a.status === "DECLINED" && (
+                            <span style={{ color: "#5d5163", fontSize: "11px", fontWeight: 400 }}>
+                              {" "}
+                              · declined
                             </span>
                           )}
                         </p>
@@ -1013,6 +1033,47 @@ export function VenueDashboard({ id }: { id: string }) {
                                 color="#a8436b"
                                 bg="rgba(225,48,108,0.1)"
                               />
+                            )}
+                          </div>
+                        )}
+                        {slot.status === "OPEN" && a.status !== "ACCEPTED" && (
+                          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                            <button
+                              type="button"
+                              disabled={accepting || declining}
+                              aria-label={`Accept ${a.artistName} for ${slot.title}`}
+                              onClick={async () => {
+                                try {
+                                  await acceptApplication({ variables: { id: a.id } });
+                                  soundBuy();
+                                  show(`✓ ${a.artistName} is booked!`, "green");
+                                } catch (err) {
+                                  show(errorMessage(err), "red");
+                                }
+                              }}
+                              className="bf-button bf-button-primary"
+                              style={{ flex: 2, fontSize: "12px", padding: "8px" }}
+                            >
+                              Accept
+                            </button>
+                            {a.status === "PENDING" && (
+                              <button
+                                type="button"
+                                disabled={accepting || declining}
+                                aria-label={`Decline ${a.artistName} for ${slot.title}`}
+                                onClick={async () => {
+                                  try {
+                                    await declineApplication({ variables: { id: a.id } });
+                                    show(`${a.artistName} declined`, "red");
+                                  } catch (err) {
+                                    show(errorMessage(err), "red");
+                                  }
+                                }}
+                                className="bf-button bf-button-outlined"
+                                style={{ flex: 1, fontSize: "12px", padding: "8px" }}
+                              >
+                                Decline
+                              </button>
                             )}
                           </div>
                         )}
