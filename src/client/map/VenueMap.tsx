@@ -1402,6 +1402,11 @@ export default function VenueMap({
       return () => window.clearTimeout(timer);
     }
     mapRef.current = map;
+    // North stays up: no twisting with two fingers, right-drag or Shift+arrows (the compass
+    // points the way instead).
+    map.dragRotate.disable();
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
     const el = map.getContainer();
     const animate = () => el.classList.toggle("bf-animate", map.getZoom() >= ANIMATE_FROM_ZOOM);
     const pause = () => el.classList.remove("bf-animate");
