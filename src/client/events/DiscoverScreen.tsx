@@ -2,7 +2,7 @@
 
 import { useQuery } from "@apollo/client/react";
 import { StoreLink } from "@/client/components/StoreLink";
-import { Check, Heart, Music, Plus, Search, Ticket, X } from "lucide-react";
+import { Check, ChevronRight, Heart, Mic, Music, Plus, Search, Ticket, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
@@ -282,6 +282,7 @@ export function DiscoverScreen({
             )
           ) : (
             <>
+              <HostAShow />
               {playingNow.length > 0 && (
                 <Section title="Playing now" count={playingNow.length}>
                   {playingNow.map((e) => card(e))}
@@ -315,6 +316,51 @@ export function DiscoverScreen({
         </div>
       )}
     </div>
+  );
+}
+
+/** Players can post their own shows; this keeps that in sight on the list of shows. */
+function HostAShow() {
+  return (
+    <Link
+      href="/create-event"
+      className="h-stk"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        padding: "12px 14px",
+        marginBottom: 22,
+        textDecoration: "none",
+        color: "#241c2b",
+      }}
+    >
+      <span
+        aria-hidden
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 10,
+          border: "2px solid #241c2b",
+          background: "#efb187",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        <Mic size={20} strokeWidth={2.2} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span className="h-disp" style={{ display: "block", fontSize: 15 }}>
+          Host a Show
+        </span>
+        <span style={{ display: "block", color: "#5d5163", fontSize: 12 }}>
+          Playing a gig or a jam? Put it on the map.
+        </span>
+      </span>
+      <ChevronRight size={20} strokeWidth={2.4} aria-hidden />
+    </Link>
   );
 }
 

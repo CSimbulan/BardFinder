@@ -15,6 +15,7 @@ import {
   Mail,
   MapPinPlus,
   Heart,
+  Mic,
   Pencil,
   ScanLine,
   Settings,
@@ -87,6 +88,13 @@ const ACTIONS: Action[] = [
     path: "/discover?view=mine",
     color: "#efb187",
     desc: "Going, hosting and past",
+  },
+  {
+    icon: Mic,
+    label: "Host a Show",
+    path: "/create-event",
+    color: "#eea6bd",
+    desc: "Put your own gig on the map",
   },
   {
     icon: MapPinPlus,

@@ -43,6 +43,23 @@ test("an artist's page lists their shows; the Calendar shows today's", async ({ 
   await expect(page.getByText("The Beaches", { exact: true })).toBeVisible();
 });
 
+test("Host a Show is in the More menu and on the Shows tab", async ({ page }) => {
+  await devSignIn(page);
+  await page.goto("/discover");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Host a Show/ })
+    .click();
+  await expect(page).toHaveURL(/\/create-event$/);
+
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "More" })
+    .getByRole("link", { name: /Host a Show/ })
+    .click();
+  await expect(page).toHaveURL(/\/create-event$/);
+});
+
 test("create an event, edit it, then cancel it", async ({ page }) => {
   // An admin, so it goes on without waiting for the venue (the next test covers that).
   await devSignIn(page, { admin: true });
