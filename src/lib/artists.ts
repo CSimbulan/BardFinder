@@ -45,6 +45,14 @@ export function setFits(show: ShowTimes, at: Date, minutes: number | null | unde
 }
 
 export const ARTIST_GENRES = EVENT_GENRES;
+/** The genre picker's "Other" choice: the artist types their own genre instead. */
+export const OTHER_GENRE = "other";
+/** How long a genre the artist types in can be. */
+export const ARTIST_GENRE_MAX = 30;
+
+/** Whether a stored genre is one of the listed ones (otherwise the artist typed it in). */
+export const isListedGenre = (genre: string) =>
+  (ARTIST_GENRES as readonly string[]).includes(genre);
 
 /** The music links an artist profile can have, in the order the page shows them. */
 export const ARTIST_LINKS = [
@@ -122,7 +130,10 @@ export const artistProfileSchema = z
     name: text(ARTIST_NAME_MAX, `Keep the name to ${ARTIST_NAME_MAX} characters`).pipe(
       z.string().min(1, "Enter your artist or band name"),
     ),
-    genre: z.enum(ARTIST_GENRES, "Pick a genre from the list"),
+    // A listed genre, or the artist's own (typed in after picking "Other").
+    genre: text(ARTIST_GENRE_MAX, `Keep the genre to ${ARTIST_GENRE_MAX} characters`).pipe(
+      z.string().min(1, "Type your genre"),
+    ),
     bio: text(ARTIST_BIO_MAX, `Keep the bio to ${ARTIST_BIO_MAX} characters`)
       .nullish()
       .transform((value) => value || null),

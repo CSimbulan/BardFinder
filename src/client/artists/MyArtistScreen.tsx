@@ -21,11 +21,14 @@ import { cardStyle, ErrorNote, Field, gradientButton, inputStyle } from "@/clien
 import type { ArtistFieldsFragment, EventFieldsFragment } from "@/gql/graphql";
 import {
   ARTIST_BIO_MAX,
+  ARTIST_GENRE_MAX,
   ARTIST_GENRES,
   ARTIST_LINKS,
   ARTIST_NAME_MAX,
   artistProfileSchema,
+  isListedGenre,
   normaliseInviteCode,
+  OTHER_GENRE,
 } from "@/lib/artists";
 import { genreLabel } from "@/lib/character";
 import { showDay, showTime } from "@/lib/events";
@@ -64,19 +67,28 @@ const linkPlaceholders: Record<string, string> = {
   website: "yourband.com",
 };
 
-type FormState = Record<"name" | "genre" | "bio" | (typeof ARTIST_LINKS)[number]["key"], string>;
+type FormState = Record<
+  "name" | "genre" | "otherGenre" | "bio" | (typeof ARTIST_LINKS)[number]["key"],
+  string
+>;
 
-const formFrom = (artist: ArtistFieldsFragment | null | undefined): FormState => ({
-  name: artist?.name ?? "",
-  genre: artist?.genre ?? "rock",
-  bio: artist?.bio ?? "",
-  spotify: artist?.links.spotify ?? "",
-  appleMusic: artist?.links.appleMusic ?? "",
-  bandcamp: artist?.links.bandcamp ?? "",
-  soundcloud: artist?.links.soundcloud ?? "",
-  instagram: artist?.links.instagram ?? "",
-  website: artist?.links.website ?? "",
-});
+const formFrom = (artist: ArtistFieldsFragment | null | undefined): FormState => {
+  const genre = artist?.genre ?? "rock";
+  const listed = isListedGenre(genre);
+  return {
+    name: artist?.name ?? "",
+    // A genre the artist typed in shows as "Other" with their text in the box below.
+    genre: listed ? genre : OTHER_GENRE,
+    otherGenre: listed ? "" : genre,
+    bio: artist?.bio ?? "",
+    spotify: artist?.links.spotify ?? "",
+    appleMusic: artist?.links.appleMusic ?? "",
+    bandcamp: artist?.links.bandcamp ?? "",
+    soundcloud: artist?.links.soundcloud ?? "",
+    instagram: artist?.links.instagram ?? "",
+    website: artist?.links.website ?? "",
+  };
+};
 
 /** One show in a list: when and where, linking to its page. */
 function ShowLine({ event }: { event: EventFieldsFragment }) {
@@ -123,8 +135,10 @@ function ArtistForm({
   });
 
   const submit = async () => {
+    const { otherGenre, ...fields } = form;
     const input = {
-      ...form,
+      ...fields,
+      genre: form.genre === OTHER_GENRE ? otherGenre : form.genre,
       bio: form.bio || null,
       ...Object.fromEntries(ARTIST_LINKS.map(({ key }) => [key, form[key] || null])),
     };
@@ -195,8 +209,21 @@ function ArtistForm({
                 {genreLabel(g)}
               </option>
             ))}
+            <option value={OTHER_GENRE}>Other</option>
           </select>
         </Field>
+        {form.genre === OTHER_GENRE && (
+          <Field id="artist-other-genre" label="YOUR GENRE *">
+            <input
+              id="artist-other-genre"
+              value={form.otherGenre}
+              maxLength={ARTIST_GENRE_MAX}
+              onChange={(e) => set("otherGenre")(e.target.value)}
+              placeholder="e.g. Sea shanties"
+              style={inputStyle}
+            />
+          </Field>
+        )}
         <Field id="artist-bio" label="BIO (optional)" hint={`${form.bio.length}/${ARTIST_BIO_MAX}`}>
           <textarea
             id="artist-bio"
