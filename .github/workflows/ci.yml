@@ -1,6 +1,8 @@
 # Continuous integration: GitHub runs these checks on every pull request and every push to main
 # or rebuild. Each job below runs on its own fresh Linux machine, in parallel; "CI passed" sums
-# them up and is the one check to require before a commit can land.
+# them up and is the one check to require before a commit can land. E2E (the slowest job, about
+# 20 minutes) is skipped on pushes to rebuild: those come from pull requests that already ran it
+# on the same code, and the repository's Actions minutes are limited.
 # Nothing here uses real secrets: tests run against throwaway local Postgres servers that start
 # from npm (embedded-postgres), never the Neon database.
 name: CI
@@ -74,6 +76,7 @@ jobs:
 
   e2e:
     name: E2E
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/rebuild') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -105,7 +108,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
+      # E2E may be skipped only on a push to rebuild (see its `if`); everything else must pass.
       - name: Fail unless every job passed
         run: |
           echo 'Results: ${{ toJSON(needs.*.result) }}'
-          ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+          ${{ needs.checks.result == 'success' && needs.unit.result == 'success' && needs.build.result == 'success' && (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && github.event_name == 'push' && github.ref == 'refs/heads/rebuild')) }}
