@@ -167,8 +167,8 @@ export function venueDetailsSchema(today: string = torontoDay()) {
   return z
     .object({
       venueType: z.enum(TYPE_VALUES, "Pick what kind of space it is"),
-      name: required(60, "the name", "Please fill in name and description"),
-      description: required(500, "the description", "Please fill in name and description"),
+      name: required(60, "the name", "Enter the name"),
+      description: required(500, "the description", "Add a short description"),
       address: required(120, "the address", "Enter the address"),
       latitude: z
         .number("Pin the location on the map")
@@ -232,10 +232,21 @@ export const submissionParts = ({
   confirmPermission,
 });
 
+/** A form problem: its words, and the field it's about (the last name in its path), if any. */
+export type Problem = { message: string; field: string | null };
+
+/** The first problem a schema finds, with the field it's about, or null. */
+export function firstIssue(schema: z.ZodType, value: unknown): Problem | null {
+  const result = schema.safeParse(value);
+  if (result.success) return null;
+  const issue = result.error.issues[0];
+  const field = issue?.path.findLast((part) => typeof part === "string");
+  return { message: issue?.message ?? "Check the form", field: field ?? null };
+}
+
 /** The first problem with the Details step, or null. */
-export function venueDetailsError(input: VenueSubmissionInput, today?: string): string | null {
-  const result = venueDetailsSchema(today).safeParse(input);
-  return result.success ? null : (result.error.issues[0]?.message ?? "Check the form");
+export function venueDetailsError(input: VenueSubmissionInput, today?: string): Problem | null {
+  return firstIssue(venueDetailsSchema(today), input);
 }
 
 // ── Claims ──

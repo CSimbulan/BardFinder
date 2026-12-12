@@ -542,6 +542,26 @@ export const SUBMIT_VENUE = graphql(`
   }
 `);
 
+export const PLACE_SEARCH_QUERY = graphql(`
+  query PlaceSearch($text: String!, $general: Boolean) {
+    placeSearch(text: $text, general: $general) {
+      label
+      latitude
+      longitude
+    }
+  }
+`);
+
+export const PLACE_AT_QUERY = graphql(`
+  query PlaceAt($latitude: Float!, $longitude: Float!, $general: Boolean) {
+    placeAt(latitude: $latitude, longitude: $longitude, general: $general) {
+      label
+      latitude
+      longitude
+    }
+  }
+`);
+
 export const CLAIM_VENUE = graphql(`
   mutation ClaimVenue($venueId: ID!, $input: VenueClaimInput!) {
     claimVenue(venueId: $venueId, input: $input) {

@@ -853,6 +853,13 @@ input PerformingPinInput {
   tipLink: String
 }
 
+"""A spot in Toronto, in words, for the Add Venue address box."""
+type Place {
+  label: String!
+  latitude: Float!
+  longitude: Float!
+}
+
 """
 An artist asking a venue for a gig. Seen by them and the venue's manager.
 """
@@ -1081,6 +1088,14 @@ type Query {
 
   """Admins: submissions waiting for review, oldest first."""
   pendingVenueSubmissions: [VenueSubmission!]!
+
+  """The words for the spot at a pin, or null when nothing is known there."""
+  placeAt(general: Boolean, latitude: Float!, longitude: Float!): Place
+
+  """
+  Up to 5 places in Toronto matching the text. `general` leaves house numbers out (house shows).
+  """
+  placeSearch(general: Boolean, text: String!): [Place!]!
 
   """A friend's profile. Anyone else is NOT_FOUND."""
   player(id: ID!): Player!

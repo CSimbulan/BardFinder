@@ -9,6 +9,7 @@ import { addLineupSchema } from "./lineups";
 import { addLocationSchema } from "./location";
 import { addPlayerSchema } from "./player";
 import { addPointsSchema } from "./points";
+import { addPlacesSchema } from "./places";
 import { addSearchSchema } from "./search";
 import { addSocialSchema } from "./social";
 import { addSupportSchema } from "./support";
@@ -168,6 +169,7 @@ export function buildSchema() {
   addLocationSchema(builder, socialTypes);
   addLineupSchema(builder, eventTypes);
   addSearchSchema(builder);
+  addPlacesSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }

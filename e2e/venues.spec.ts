@@ -30,7 +30,10 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   // Forgetting the pin is caught before the next step.
   await owner.getByRole("button", { name: "Next: Verify & Submit →" }).click();
   await expect(owner.getByText("Pin the location on the map")).toBeVisible();
-  await owner.locator(".leaflet-container").click();
+  // Pinned by the GPS button (the map itself needs WebGL, which CI's Firefox lacks).
+  await owner.context().grantPermissions(["geolocation"]);
+  await owner.context().setGeolocation({ latitude: 43.6487, longitude: -79.3958 });
+  await owner.getByRole("button", { name: /Pin my exact location/ }).click();
   await expect(owner.getByRole("button", { name: /Location pinned!/ })).toBeVisible();
   await owner.getByRole("button", { name: "Next: Verify & Submit →" }).click();
   await owner.getByRole("checkbox", { name: /accurate and truthful/ }).click();

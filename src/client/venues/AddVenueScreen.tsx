@@ -1,29 +1,38 @@
 "use client";
 
-import { useMutation, useQuery } from "@apollo/client/react";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
-import { MY_SUBMISSIONS_QUERY, SUBMIT_VENUE } from "@/client/operations";
+import {
+  MY_SUBMISSIONS_QUERY,
+  PLACE_AT_QUERY,
+  PLACE_SEARCH_QUERY,
+  SUBMIT_VENUE,
+} from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
+import { distanceText, metresBetween, type Place, PIN_MATCH_METRES } from "@/lib/places";
 import {
   ADD_VENUE_TYPES,
-  firstProblem,
+  firstIssue,
   hasEventDate,
   isSecureType,
   submissionParts,
   venueDetailsError,
   venueSubmissionSchema,
+  type Problem,
   type VenueSubmissionInput,
 } from "@/lib/venue-forms";
+import { AddressField } from "./AddressField";
 import {
   cardStyle,
   Checkbox,
   ErrorNote,
   Field,
+  FieldError,
   gradientButton,
   inputStyle,
   labelStyle,
@@ -88,6 +97,25 @@ const toInput = (form: Form): VenueSubmissionInput => ({
 
 const typeOf = (value: string) => ADD_VENUE_TYPES.find((t) => t.value === value);
 
+/** Where each form field is, so a problem can show under it and take the focus there. */
+const FIELD_IDS: Record<string, string> = {
+  name: "venue-name",
+  description: "venue-description",
+  address: "venue-address",
+  latitude: "venue-pin",
+  longitude: "venue-pin",
+  eventDate: "venue-date",
+  capacity: "venue-capacity",
+  phone: "venue-phone",
+  website: "venue-website",
+  instagram: "venue-instagram",
+  facebook: "venue-facebook",
+  socialLink: "venue-social",
+};
+
+/** Where the address came from: typed by hand, a picked suggestion, or filled in from the pin. */
+type AddressFrom = "typed" | "picked" | "pin";
+
 const NAME_PLACEHOLDER: Record<string, string> = {
   house_show: "e.g. The Basement Sessions",
   popup: "e.g. Queen West Summer Pop-Up",
@@ -110,7 +138,13 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<Form>(emptyForm);
   const [error, setError] = useState<string | null>(null);
+  const [fieldProblem, setFieldProblem] = useState<Problem | null>(null);
+  const [addressFrom, setAddressFrom] = useState<AddressFrom>("typed");
+  const [pinNote, setPinNote] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [locating, setLocating] = useState(false);
+  const client = useApolloClient();
+  const pinAsk = useRef(0);
   const { data: mine } = useQuery(MY_SUBMISSIONS_QUERY);
   const [submitVenue, { loading }] = useMutation(SUBMIT_VENUE, {
     refetchQueries: [MY_SUBMISSIONS_QUERY],
@@ -130,8 +164,65 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
 
   const go = (next: number) => {
     setError(null);
+    setFieldProblem(null);
     setStep(next);
     window.scrollTo({ top: 0 });
+  };
+
+  /** The problem under a field, if it's that field's. */
+  const problemAt = (...fields: string[]) =>
+    fieldProblem?.field && fields.includes(fieldProblem.field) ? fieldProblem.message : null;
+
+  /** Show a problem: under its field (and focus it) when it has one, else at the top. */
+  const show = (problem: Problem) => {
+    soundError();
+    const id = problem.field ? FIELD_IDS[problem.field] : undefined;
+    if (!id) {
+      setFieldProblem(null);
+      setError(problem.message);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    setError(null);
+    setFieldProblem(problem);
+    window.setTimeout(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ block: "center" });
+      el?.focus({ preventScroll: true });
+    });
+  };
+
+  const general = form.venueType === "house_show";
+
+  /** A pin placed on the map or by GPS: the address follows it. */
+  const placePin = (latitude: number, longitude: number) => {
+    setForm((f) => ({ ...f, latitude, longitude }));
+    setFieldProblem(null);
+    const ask = ++pinAsk.current;
+    void client
+      .query({ query: PLACE_AT_QUERY, variables: { latitude, longitude, general } })
+      .then(({ data }) => {
+        const label = data?.placeAt?.label;
+        if (ask !== pinAsk.current || !label) return;
+        setForm((f) => ({ ...f, address: label }));
+        setAddressFrom("pin");
+        setPinNote("Address updated to match your pin.");
+      })
+      .catch(() => {});
+  };
+
+  /** A suggestion picked from the address box: it sets both the address and the pin. */
+  const pickPlace = (place: Place) => {
+    pinAsk.current++;
+    setForm((f) => ({
+      ...f,
+      address: place.label,
+      latitude: place.latitude,
+      longitude: place.longitude,
+    }));
+    setAddressFrom("picked");
+    setPinNote(null);
+    setFieldProblem(null);
   };
 
   const locate = () => {
@@ -142,7 +233,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setForm((f) => ({ ...f, latitude: p.coords.latitude, longitude: p.coords.longitude }));
+        placePin(p.coords.latitude, p.coords.longitude);
         setLocating(false);
       },
       () => {
@@ -153,24 +244,64 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
     );
   };
 
-  const next = () => {
+  /** The first place the search finds for the typed address, or null (or offline). */
+  const findAddress = async (): Promise<Place | null> => {
+    try {
+      const { data } = await client.query({
+        query: PLACE_SEARCH_QUERY,
+        variables: { text: form.address.trim(), general },
+      });
+      return data?.placeSearch[0] ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const next = async () => {
+    // A typed address with no pin yet: put the pin there, and let them check it.
+    if (!pin && addressFrom === "typed" && form.address.trim()) {
+      setChecking(true);
+      const found = await findAddress();
+      setChecking(false);
+      if (found) {
+        setForm((f) => ({ ...f, latitude: found.latitude, longitude: found.longitude }));
+        setPinNote("We put the pin at this address. Check it's right, then tap Next.");
+        show({ message: "Check the pin is in the right spot, then tap Next.", field: "latitude" });
+        return;
+      }
+    }
     const problem = venueDetailsError(toInput(form));
     if (problem) {
-      setError(problem);
-      soundError();
+      show(problem);
       return;
+    }
+    // A typed address and a pin far apart: one of them is wrong.
+    if (pin && addressFrom === "typed") {
+      setChecking(true);
+      const found = await findAddress();
+      setChecking(false);
+      if (found) {
+        const metres = metresBetween(pin, [found.latitude, found.longitude]);
+        if (metres > PIN_MATCH_METRES) {
+          show({
+            message: `Your pin is ${distanceText(metres)} from this address. Pick a suggestion or move the pin.`,
+            field: "address",
+          });
+          return;
+        }
+      }
     }
     go(2);
   };
 
   const submit = async () => {
-    const problem = firstProblem(venueSubmissionSchema(), submissionParts(toInput(form)));
+    const problem = firstIssue(venueSubmissionSchema(), submissionParts(toInput(form)));
     if (problem) {
-      setError(problem);
-      soundError();
+      show(problem.field === "socialLink" ? problem : { ...problem, field: null });
       return;
     }
     setError(null);
+    setFieldProblem(null);
     try {
       await submitVenue({ variables: { input: toInput(form) } });
       soundBuy();
@@ -319,7 +450,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                             whiteSpace: "nowrap",
                           }}
                         >
-                          ID required
+                          Checked first
                         </span>
                       )}
                       <span aria-hidden style={{ color: "#2f6584", fontSize: "14px" }}>
@@ -411,7 +542,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                       fontSize: "13px",
                     }}
                   >
-                    Enhanced verification required
+                    An admin checks it first
                   </p>
                   <p
                     style={{
@@ -421,8 +552,9 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                       lineHeight: 1.5,
                     }}
                   >
-                    House shows and pop-ups require a social media link and identity confirmation
-                    before going live on the map. This keeps the community safe.
+                    On the last step you&apos;ll paste a link to a public post about this event
+                    (Instagram, Facebook or similar). An admin checks it before it goes on the map.
+                    This keeps everyone safe.
                   </p>
                 </div>
               </div>
@@ -433,9 +565,10 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 {type?.label} Details
               </h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <Field id="venue-name" label="VENUE / EVENT NAME *">
+                <Field id="venue-name" label="VENUE / EVENT NAME *" error={problemAt("name")}>
                   <input
                     id="venue-name"
+                    aria-invalid={!!problemAt("name") || undefined}
                     style={inputStyle}
                     value={form.name}
                     maxLength={60}
@@ -443,9 +576,14 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     placeholder={NAME_PLACEHOLDER[form.venueType] ?? "e.g. The Rusty Anchor"}
                   />
                 </Field>
-                <Field id="venue-description" label="DESCRIPTION *">
+                <Field
+                  id="venue-description"
+                  label="DESCRIPTION *"
+                  error={problemAt("description")}
+                >
                   <textarea
                     id="venue-description"
+                    aria-invalid={!!problemAt("description") || undefined}
                     style={{ ...inputStyle, minHeight: 90, resize: "vertical" }}
                     value={form.description}
                     maxLength={500}
@@ -459,25 +597,32 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 <Field
                   id="venue-address"
                   label="ADDRESS *"
+                  error={problemAt("address")}
                   hint={
-                    form.venueType === "house_show"
+                    pinNote ??
+                    (general
                       ? "Exact address won't be shown publicly — only the neighbourhood pin"
-                      : undefined
+                      : "Start typing and pick a suggestion, or drop the pin on the map below")
                   }
                 >
-                  <input
+                  <AddressField
                     id="venue-address"
-                    style={inputStyle}
                     value={form.address}
-                    maxLength={120}
-                    onChange={(e) => set("address", e.target.value)}
+                    general={general}
+                    invalid={!!problemAt("address")}
                     placeholder={
                       ADDRESS_PLACEHOLDER[form.venueType] ?? "e.g. 123 Queen St W, Toronto, ON"
                     }
+                    onType={(text) => {
+                      set("address", text);
+                      setAddressFrom("typed");
+                      setPinNote(null);
+                    }}
+                    onPick={pickPlace}
                   />
                 </Field>
 
-                <div>
+                <div id="venue-pin" tabIndex={-1}>
                   <span style={labelStyle}>LOCATION ON THE MAP *</span>
                   <button
                     type="button"
@@ -503,30 +648,30 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                         ? `Location pinned! (${pin[0].toFixed(4)}, ${pin[1].toFixed(4)})`
                         : "Pin my exact location (stand at the venue)"}
                   </button>
-                  <PinPicker
-                    pin={pin}
-                    onPick={(latitude, longitude) =>
-                      setForm((f) => ({ ...f, latitude, longitude }))
-                    }
-                  />
+                  <PinPicker pin={pin} onPick={placePin} />
+                  {problemAt("latitude", "longitude") && (
+                    <FieldError id="venue-pin-error">
+                      {problemAt("latitude", "longitude")}
+                    </FieldError>
+                  )}
                   <p style={{ color: "#5d5163", fontSize: "11px", margin: "4px 0 0" }}>
-                    Or tap the map where it is. Drag the pin to move it. Map © Stadia Maps ©
-                    OpenMapTiles © OpenStreetMap
+                    Or tap the map where it is. Drag the pin to move it: the address follows.
                   </p>
                 </div>
 
                 {hasEventDate(form.venueType) && (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <Field id="venue-date" label="EVENT DATE *">
+                    <Field id="venue-date" label="EVENT DATE *" error={problemAt("eventDate")}>
                       <input
                         id="venue-date"
                         type="date"
+                        aria-invalid={!!problemAt("eventDate") || undefined}
                         style={inputStyle}
                         value={form.eventDate}
                         onChange={(e) => set("eventDate", e.target.value)}
                       />
                     </Field>
-                    <Field id="venue-capacity" label="MAX CAPACITY">
+                    <Field id="venue-capacity" label="MAX CAPACITY" error={problemAt("capacity")}>
                       <input
                         id="venue-capacity"
                         type="number"
@@ -541,7 +686,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                   </div>
                 )}
 
-                <Field id="venue-phone" label="PHONE (optional)">
+                <Field id="venue-phone" label="PHONE (optional)" error={problemAt("phone")}>
                   <input
                     id="venue-phone"
                     type="tel"
@@ -552,7 +697,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     placeholder="(416) 555-0123"
                   />
                 </Field>
-                <Field id="venue-website" label="WEBSITE (optional)">
+                <Field id="venue-website" label="WEBSITE (optional)" error={problemAt("website")}>
                   <input
                     id="venue-website"
                     type="url"
@@ -562,7 +707,16 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     placeholder="https://yoursite.com"
                   />
                 </Field>
-                <Field id="venue-instagram" label="INSTAGRAM (optional)">
+                <Field
+                  id="venue-instagram"
+                  label={secure ? "YOUR INSTAGRAM (optional)" : "VENUE'S INSTAGRAM (optional)"}
+                  error={problemAt("instagram")}
+                  hint={
+                    secure
+                      ? "So people can find you. The event post comes on the last step."
+                      : undefined
+                  }
+                >
                   <input
                     id="venue-instagram"
                     style={inputStyle}
@@ -571,7 +725,11 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                     placeholder="@yourhandle"
                   />
                 </Field>
-                <Field id="venue-facebook" label="FACEBOOK (optional)">
+                <Field
+                  id="venue-facebook"
+                  label={secure ? "YOUR FACEBOOK (optional)" : "VENUE'S FACEBOOK (optional)"}
+                  error={problemAt("facebook")}
+                >
                   <input
                     id="venue-facebook"
                     type="url"
@@ -585,10 +743,11 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
 
               <button
                 type="button"
-                onClick={next}
+                onClick={() => void next()}
+                disabled={checking}
                 style={{ ...gradientButton(canProceed), marginTop: 20 }}
               >
-                Next: Verify & Submit →
+                {checking ? "Checking the address…" : "Next: Verify & Submit →"}
               </button>
             </div>
           </div>
@@ -614,6 +773,7 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
                 <Field
                   id="venue-social"
                   label="SOCIAL MEDIA / EVENT LINK *"
+                  error={problemAt("socialLink")}
                   hint="Must show the event name, date, and location. Private accounts won't be accepted."
                 >
                   <input
