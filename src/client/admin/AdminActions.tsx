@@ -28,6 +28,7 @@ import {
   ADMIN_FLAG_MUTATION,
   ADMIN_LIFT_SUSPENSION_MUTATION,
   ADMIN_RENEW_VENUE_MUTATION,
+  ADMIN_RESTORE_ACCOUNT_MUTATION,
   ADMIN_RESTORE_MUTATION,
   ADMIN_REVEAL_EMAIL_MUTATION,
   ADMIN_SET_HELPER_MUTATION,
@@ -59,7 +60,8 @@ type Action =
   | "helper"
   | "signout"
   | "suspend"
-  | "lift";
+  | "lift"
+  | "unleave";
 
 const NOUN: Record<AdminKind, string> = {
   venue: "venue",
@@ -113,7 +115,9 @@ export function AdminActions({
   const [signOut, signingOut] = useMutation(ADMIN_SIGN_OUT_EVERYWHERE_MUTATION);
   const [suspend, suspending] = useMutation(ADMIN_SUSPEND_MUTATION);
   const [lift, lifting] = useMutation(ADMIN_LIFT_SUSPENSION_MUTATION);
+  const [restoreAccount, restoringAccount] = useMutation(ADMIN_RESTORE_ACCOUNT_MUTATION);
   const busy = [
+    restoringAccount,
     adjusting,
     stamping,
     helping,
@@ -212,6 +216,9 @@ export function AdminActions({
       } else if (open === "lift") {
         await lift({ variables: { userId: id, reason } });
         onDone("They can sign in again. They've been emailed.");
+      } else if (open === "unleave") {
+        await restoreAccount({ variables: { userId: id, reason } });
+        onDone("Restored. They can sign in again and have been emailed.");
       } else if (open === "email") {
         const result = await reveal({ variables: { userId: id, reason } });
         setEmail(result.data?.adminRevealEmail ?? null);
@@ -241,7 +248,14 @@ export function AdminActions({
   add(kind === "venue" && owner, "edit", <Pencil size={16} aria-hidden />, "Edit details");
   add(kind === "venue" && owner, "renew", <CalendarCheck size={16} aria-hidden />, "Still open");
   add(kind === "player" && owner, "email", <Mail size={16} aria-hidden />, "Show email");
-  const player = kind === "player" && owner && !has("Admin");
+  const leaving = record.flags.some((f) => f.endsWith("(they asked)"));
+  const player = kind === "player" && owner && !has("Admin") && !leaving;
+  add(
+    kind === "player" && owner && leaving,
+    "unleave",
+    <RotateCcw size={16} aria-hidden />,
+    "Restore account",
+  );
   add(player, "balance", <Coins size={16} aria-hidden />, "Points / gems");
   add(
     player,
@@ -279,6 +293,8 @@ export function AdminActions({
     signout: "Why? (e.g. they asked, lost phone) This is logged.",
     suspend: "Why suspend them? They're emailed this reason.",
     lift: "Why lift it? They're emailed this reason.",
+    unleave:
+      "Why restore it? (e.g. they emailed us on Dec 14 from their account's address) This is logged.",
   };
 
   return (

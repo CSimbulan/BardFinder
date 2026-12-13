@@ -21,9 +21,11 @@ import {
   adminSearch,
 } from "../admin/lookup";
 import { deleteForever, restore, softDelete } from "../admin/deletion";
+import { dashboard, type DashTile, type HelperDay } from "../admin/dashboard";
 import {
   adjustBalance,
   lift,
+  restoreAccount,
   setHelper,
   setHostStamp,
   signOutEverywhere,
@@ -195,7 +197,55 @@ export function addAdminSchema(builder: Builder) {
     }),
   });
 
+  const TileRef = builder.objectRef<DashTile>("AdminTile").implement({
+    fields: (t) => ({
+      label: t.exposeString("label"),
+      value: t.exposeInt("value"),
+      path: t.exposeString("path", { nullable: true }),
+    }),
+  });
+  const HelperDayRef = builder.objectRef<HelperDay>("AdminHelperDay").implement({
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      name: t.exposeString("name"),
+      hides: t.exposeInt("hides"),
+      flags: t.exposeInt("flags"),
+    }),
+  });
+  const RecentRef = builder
+    .objectRef<LogEntry & { path: string; what: string }>("AdminRecentAction")
+    .implement({
+      fields: (t) => ({
+        id: t.exposeID("id"),
+        action: t.exposeString("action"),
+        reason: t.exposeString("reason"),
+        by: t.exposeString("by"),
+        at: t.expose("at", { type: "DateTime" }),
+        what: t.exposeString("what"),
+        path: t.exposeString("path"),
+      }),
+    });
+  type Dash = Awaited<ReturnType<typeof dashboard>>;
+  const DashRef = builder.objectRef<Dash>("AdminDashboard").implement({
+    fields: (t) => ({
+      waiting: t.field({ type: [TileRef], resolve: (d) => d.waiting }),
+      week: t.field({ type: [TileRef], resolve: (d) => d.week }),
+      cleanup: t.field({ type: [TileRef], resolve: (d) => d.cleanup }),
+      helpers: t.field({ type: [HelperDayRef], resolve: (d) => d.helpers }),
+      recent: t.field({ type: [RecentRef], resolve: (d) => d.recent }),
+    }),
+  });
+
   builder.queryFields((t) => ({
+    adminDashboard: t.field({
+      type: DashRef,
+      description: "Admins: what's waiting, this week's numbers, helpers today, latest actions.",
+      resolve: async (_root, _args, ctx) => {
+        const { level } = await requireStaff(ctx);
+        if (level !== "OWNER") throw forbidden("Admins only");
+        return dashboard();
+      },
+    }),
     adminLevel: t.string({
       nullable: true,
       description: "OWNER for admins, HELPER for helpers, null for everyone else.",
@@ -435,6 +485,18 @@ export function addAdminSchema(builder: Builder) {
       resolve: async (_root, { userId, reason }, ctx) => {
         const adminId = await ownersOnly(ctx);
         await attempt(() => lift(adminId, String(userId), reason));
+        return true;
+      },
+    }),
+    adminRestoreAccount: t.boolean({
+      description: "Admins: undo a player's own account deletion (inside its 30 days).",
+      args: {
+        userId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { userId, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => restoreAccount(adminId, String(userId), reason));
         return true;
       },
     }),

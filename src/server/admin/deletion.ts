@@ -7,6 +7,7 @@ import type { Prisma } from "../../generated/prisma/client";
 import type { AdminKind } from "../../lib/admin";
 import { db } from "../db/client";
 import { notify } from "../notify";
+import { eraseAccount } from "../auth/accounts";
 import { deleteVenue } from "../venues/removal";
 import { AdminActionError, cleanReason, logAction } from "./actions";
 
@@ -218,7 +219,10 @@ export async function deleteForever(
   });
 }
 
-/** The daily clean-up: really delete everything whose 30 days are up. Returns how many. */
+/**
+ * The daily clean-up: really delete everything whose 30 days are up (admin deletions, and
+ * accounts their owners deleted). Returns how many.
+ */
 export async function purgeExpired(now = new Date()) {
   const due = { deleteAfter: { lte: now } };
   const [venues, shows, bands] = await Promise.all([
@@ -251,6 +255,19 @@ export async function purgeExpired(now = new Date()) {
     } catch (err) {
       // One that fails (say, deleted by hand meanwhile) mustn't stop the rest.
       console.error(`[cleanup] couldn't delete ${kind} ${id}`, err);
+    }
+  }
+  // Accounts their owners deleted 30 days ago and didn't come back to.
+  const accounts = await db().user.findMany({
+    where: due,
+    select: { id: true },
+  });
+  for (const a of accounts) {
+    try {
+      await eraseAccount(a.id);
+      deleted++;
+    } catch (err) {
+      console.error(`[cleanup] couldn't delete account ${a.id}`, err);
     }
   }
   return deleted;

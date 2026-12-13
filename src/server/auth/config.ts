@@ -31,7 +31,7 @@ class WrongPassword extends CredentialsSignin {
   code = "wrong_password";
 }
 
-/** A right password for a suspended account (the sign-in page says why). */
+/** A right password for a suspended or deleted account (the sign-in page says why). */
 export const SUSPENDED = "suspended";
 class Suspended extends CredentialsSignin {
   code = SUSPENDED;
@@ -57,7 +57,8 @@ const providers: Provider[] = [
         throw err;
       }
       if (!user) throw new WrongPassword();
-      if (isSuspended(user)) throw new Suspended();
+      // Suspended, or deleted and waiting out its 30 days: the sign-in page says which.
+      if (isSuspended(user) || user.deleteAfter) throw new Suspended();
       return { id: user.id, email: user.email };
     },
   }),

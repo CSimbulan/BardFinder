@@ -653,8 +653,9 @@ function DeleteAccountDialog({
           Delete Account?
         </h2>
         <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
-          This deletes your character, points, coins, items, check-ins and RSVPs straight away. It
-          can&apos;t be undone. Events you created stay up, without your name.
+          Your account, character, points, coins, items, check-ins and RSVPs are deleted, and
+          you&apos;re signed out. Events you created stay up, without your name. We keep a copy for
+          30 days in case you change your mind: email us within that time to restore it.
         </p>
         {venues.length > 0 && <VenueChoices venues={venues} />}
         {state?.error && <Notice tone="error">{state.error}</Notice>}

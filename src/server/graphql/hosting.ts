@@ -104,11 +104,16 @@ export function addHostingSchema(builder: Builder) {
       select: {
         venue: { select: { venueType: true } },
         createdBy: {
-          select: { id: true, profile: { select: { playerName: true, approvedHostAt: true } } },
+          select: {
+            id: true,
+            deleteAfter: true,
+            profile: { select: { playerName: true, approvedHostAt: true } },
+          },
         },
       },
+      // A deleted host (inside their 30 days) shows as no host, as after the real deletion.
       resolve: (e) =>
-        isOneOff(e.venue.venueType) && e.createdBy
+        isOneOff(e.venue.venueType) && e.createdBy && !e.createdBy.deleteAfter
           ? {
               id: e.createdBy.id,
               name: e.createdBy.profile?.playerName ?? "A host",

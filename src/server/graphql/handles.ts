@@ -74,6 +74,7 @@ export function addHandleSchema(builder: Builder) {
           ...query,
           where: {
             createdById: hostId,
+            createdBy: { deleteAfter: null },
             status: "ACTIVE",
             startsAt: { gte: new Date(Date.now() - 6 * 3_600_000) },
             venue: { venueType: { in: ["popup", "house_show"] } },
@@ -86,8 +87,12 @@ export function addHandleSchema(builder: Builder) {
       nullable: true,
       args: { hostId: t.arg.id({ required: true }) },
       resolve: async (_root, { hostId }) =>
-        (await db().profile.findUnique({ where: { userId: hostId }, select: { playerName: true } }))
-          ?.playerName ?? null,
+        (
+          await db().profile.findFirst({
+            where: { userId: hostId, user: { deleteAfter: null } },
+            select: { playerName: true },
+          })
+        )?.playerName ?? null,
     }),
     handleProblem: t.string({
       nullable: true,

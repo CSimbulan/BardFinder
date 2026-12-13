@@ -385,6 +385,8 @@ const ACTION_LABEL: Record<string, string> = {
   SIGN_OUT: "Signed them out everywhere",
   SUSPEND: "Suspended",
   LIFT: "Lifted the suspension",
+  ACCOUNT_DELETE: "Deleted their account (30 days to restore)",
+  RESTORE_ACCOUNT: "Restored the account",
 };
 
 const describe = (changes: unknown): string[] =>
@@ -407,7 +409,9 @@ function entry(a: Prisma.AdminActionGetPayload<{ include: typeof byName }>): Log
       ? (a.admin.profile?.playerName ?? a.admin.username)
       : a.adminId
         ? "A former admin"
-        : "The daily clean-up",
+        : a.action === "ACCOUNT_DELETE"
+          ? "They did, in Settings"
+          : "The daily clean-up",
     at: a.createdAt,
     changes: describe(a.changes),
     open: a.action === "FLAG" && !a.resolvedAt,
@@ -423,6 +427,20 @@ export async function logFor(kind: AdminKind, id: string, take = 30): Promise<Lo
     take,
   });
   return rows.map(entry);
+}
+
+/** The latest admin actions on anything, newest first, with where they point. */
+export async function latestActions(take = 15) {
+  const rows = await db().adminAction.findMany({
+    include: byName,
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+  return rows.map((a) => ({
+    ...entry(a),
+    what: a.kind,
+    path: adminPath(a.kind as AdminKind, a.targetId),
+  }));
 }
 
 /** Flags no owner has dealt with yet, oldest first, with where they point. */

@@ -50,6 +50,9 @@ model User {
   suspendedUntil  DateTime?
   /// Why, shown to them on the sign-in page.
   suspendReason   String?
+  /// Set when they delete their own account: signed out (venues handed over at once), really
+  /// deleted after this unless they sign in again first, which cancels it.
+  deleteAfter     DateTime?
   createdAt       DateTime       @default(now())
   /// When they last opened the app (updated at most hourly), for the admins' activity ticker.
   lastActiveAt    DateTime?

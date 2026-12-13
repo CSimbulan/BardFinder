@@ -511,3 +511,31 @@ describe("admin player tools", () => {
     expect(await suspensionFor("maya@example.com")).toBeNull();
   });
 });
+
+const DASH = `query { adminDashboard { waiting { label value path } week { label value } cleanup { label value } helpers { name hides flags } recent { action what path by } } }`;
+
+describe("admin dashboard", () => {
+  it("counts what's waiting and shows helpers' day and the latest actions; admins only", async () => {
+    const { admin, show, venue } = await setUp();
+    const helper = await newHelper("helen");
+    await db().event.update({ where: { id: show.id }, data: { status: "PENDING" } });
+    await run(HIDE, { kind: "show", id: show.id, hidden: true, reason: "Spam" }, helper);
+    await run(FLAG, { kind: "venue", id: venue.id, note: "Looks closed" }, helper);
+    await run(DELETE, { kind: "venue", id: venue.id, reason: "Closed" }, admin);
+
+    expect((await run(DASH, {}, helper)).errors?.[0]?.message).toBe("Admins only");
+    const d = (await run(DASH, {}, admin)).data!.adminDashboard;
+    const value = (list: { label: string; value: number }[], label: string) =>
+      list.find((t) => t.label === label)?.value;
+    expect(value(d.waiting, "Flags from helpers")).toBe(1);
+    expect(value(d.cleanup, "Deleting (30 days)")).toBe(1);
+    expect(value(d.week, "New players")).toBe(3);
+    expect(d.helpers).toEqual([{ name: "helen", hides: 1, flags: 1 }]);
+    expect(d.recent.map((r: { action: string }) => r.action)).toEqual([
+      "Deleted (30 days to undo)",
+      "Flagged for an admin",
+      "Hid it",
+    ]);
+    expect(d.recent[0]).toMatchObject({ what: "venue", by: "boss" });
+  });
+});
