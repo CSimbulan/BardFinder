@@ -28,6 +28,60 @@ type AdminAccount {
   username: String!
 }
 
+"""One labelled fact on an admin page."""
+type AdminFact {
+  label: String!
+
+  """The page this fact opens, if any."""
+  link: AdminLink
+  value: String!
+}
+
+"""One venue, show, player or band in admin search results or lists."""
+type AdminHit {
+  """Short warnings such as "Hidden", "Waiting" or "Cancelled"."""
+  flags: [String!]!
+  id: ID!
+
+  """venue, show, player or band"""
+  kind: String!
+  subtitle: String!
+  title: String!
+}
+
+type AdminLink {
+  id: ID!
+  kind: String!
+}
+
+type AdminList {
+  """What to say when the list is empty."""
+  empty: String!
+  items: [AdminHit!]!
+  title: String!
+}
+
+"""Everything admins can see about one venue, show, player or band."""
+type AdminRecord {
+  facts: [AdminFact!]!
+  flags: [String!]!
+  id: ID!
+  kind: String!
+  lists: [AdminList!]!
+
+  """Its public page in the app, if it has one."""
+  publicPath: String
+  subtitle: String!
+  title: String!
+}
+
+type AdminSearchResults {
+  bands: [AdminHit!]!
+  players: [AdminHit!]!
+  shows: [AdminHit!]!
+  venues: [AdminHit!]!
+}
+
 """Counts for the admin page."""
 type AdminStats {
   """Upcoming listed shows."""
@@ -1183,6 +1237,16 @@ type Profile {
 type Query {
   """Admins: shows taken down, latest date first (at most 100)."""
   adminHiddenEvents: [Event!]!
+
+  """
+  Admins: everything about one venue, show, player or band; null if it's gone.
+  """
+  adminRecord(id: ID!, kind: String!): AdminRecord
+
+  """
+  Admins: venues (name, address), shows (title, band, show code), players (name, username, friend code, whole email) and bands, plus whatever a short link opens. Hidden and waiting things too.
+  """
+  adminSearch(text: String!): AdminSearchResults!
   adminStats: AdminStats!
 
   """
