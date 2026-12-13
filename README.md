@@ -172,5 +172,17 @@ from a venue id. Make someone an admin with `npm run admin:grant -- <email or us
 ## Deploying
 
 The app runs on **Vercel**. Set the variables from `.env.example` in the project's settings (with
-production values), and apply migrations to the production database with
-`npx prisma migrate deploy` before deploying a change that adds one.
+production values).
+
+**Migrations apply themselves.** On Production builds, `npm run build` first runs
+`scripts/migrate-on-deploy.mts`, which applies any new migrations (`prisma migrate deploy`) to the
+database in `DIRECT_URL`, then builds. Preview builds, local builds and CI skip it.
+
+- `DIRECT_URL` is the production Neon string with **Connection pooling off**, set in Vercel for
+  **Production only**. Never tick Preview: every branch would then migrate the live database.
+- If it's missing, pooled, or a migration fails, the build fails and the previous version stays live.
+- The migration runs a minute or two before the new code goes live, so the old code briefly runs
+  against the new database. Adding tables and columns (nullable or with a default) is safe.
+  Renaming or dropping a column, or adding a required one with no default, takes two deploys: first
+  add the new one and stop using the old one, then drop the old one.
+- Read each PR's `migration.sql` before merging: once merged, it runs on the live database.
