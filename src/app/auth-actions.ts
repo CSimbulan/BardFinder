@@ -7,13 +7,14 @@ import {
   AccountError,
   TooManySignInAttempts,
   changePassword,
-  deleteAccount,
   requestPasswordEmail,
   resendVerification,
   resetPassword,
+  scheduleAccountDeletion,
   signUp,
+  suspensionFor,
 } from "@/server/auth/accounts";
-import { auth, signIn, signOut, TOO_MANY_ATTEMPTS } from "@/server/auth/config";
+import { auth, signIn, signOut, SUSPENDED, TOO_MANY_ATTEMPTS } from "@/server/auth/config";
 import { safeReturnPath } from "@/lib/return-path";
 import { configuredSiteUrl } from "@/server/env";
 import { clientIp, FORM_LIMITS, hitLimit, TOO_MANY_FROM_NETWORK } from "@/server/rate-limit";
@@ -87,6 +88,14 @@ function failure(err: unknown, values?: Record<string, string>): FormState {
   throw err;
 }
 
+/** Like failure, but a suspended or deleted account (right password) is told why. */
+async function signInFailure(err: unknown, login: string, values?: Record<string, string>) {
+  if (err instanceof AuthError && (err as { code?: string }).code === SUSPENDED) {
+    return { error: (await suspensionFor(login)) ?? "This account is suspended.", values };
+  }
+  return failure(err, values);
+}
+
 export async function signInWithPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
     await passwordSignIn(
@@ -95,7 +104,7 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
       safeReturnPath(field(formData, "next")) ?? "/",
     );
   } catch (err) {
-    return failure(err, kept(formData, ["login"]));
+    return signInFailure(err, field(formData, "login"), kept(formData, ["login"]));
   }
   return null;
 }
@@ -208,7 +217,8 @@ export async function changePasswordAction(
 }
 
 /**
- * Delete the account (after checking the password), then sign out to the start screen. Fields
+ * Delete the account in 30 days (after checking the password; signing in cancels it), then sign
+ * out to the start screen. Fields
  * named venue:<id> say what happens to each venue they ran (deleteAccount checks the values).
  */
 export async function deleteAccountAction(
@@ -224,7 +234,7 @@ export async function deleteAccountAction(
     }
   }
   try {
-    await deleteAccount(session.user.id, field(formData, "password"), choices);
+    await scheduleAccountDeletion(session.user.id, field(formData, "password"), choices);
   } catch (err) {
     return failure(err);
   }

@@ -310,3 +310,108 @@ describe("deleting an account", () => {
     expect(await db().user.count()).toBe(0);
   });
 });
+
+describe("deleting your own account from Settings (30 days to change your mind)", () => {
+  it("hands venues over now, signs you out, and deletes the rest after 30 days", async () => {
+    const { userId } = await signUp(
+      { email: "dee@example.com", username: "dee", password: "correct horse" },
+      "http://localhost:3000",
+    );
+    await ok(CREATE, { name: "Dee", character: LOOK }, userId);
+    await db().venue.create({
+      data: {
+        id: "dee-bar",
+        name: "Dee's Bar",
+        latitude: 43.65,
+        longitude: -79.4,
+        venueType: "bar",
+        source: "OSM",
+        ownerId: userId,
+      },
+    });
+    const { scheduleAccountDeletion, currentSessionState } =
+      await import("../src/server/auth/accounts");
+    const { purgeExpired } = await import("../src/server/admin/deletion");
+
+    await expect(scheduleAccountDeletion(userId, "wrong horse")).rejects.toThrow(
+      "That password is wrong",
+    );
+    const when = await scheduleAccountDeletion(userId, "correct horse");
+    expect((when.getTime() - Date.now()) / 86_400_000).toBeGreaterThan(29.9);
+    // Signed out (and kept out), venue handed over now, account still there.
+    expect(await currentSessionState(userId)).toBeNull();
+    expect((await db().venue.findUniqueOrThrow({ where: { id: "dee-bar" } })).ownerId).toBeNull();
+    expect(await db().user.count({ where: { id: userId } })).toBe(1);
+
+    expect(await purgeExpired()).toBe(0);
+    expect(await purgeExpired(new Date(Date.now() + 31 * 86_400_000))).toBe(1);
+    expect(await db().user.count({ where: { id: userId } })).toBe(0);
+  });
+
+  it("looks deleted to them and everyone else until an admin restores it", async () => {
+    const { userId } = await signUp(
+      { email: "eve@example.com", username: "eve", password: "correct horse" },
+      "http://localhost:3000",
+    );
+    await ok(CREATE, { name: "Eve", character: LOOK }, userId);
+    const friend = await newUser("fay");
+    await db().friendship.create({
+      data: {
+        requesterId: friend,
+        addresseeId: userId,
+        pairKey: [friend, userId].sort().join(":"),
+        status: "ACCEPTED",
+        acceptedAt: new Date(),
+      },
+    });
+    const band = await db().artistProfile.create({
+      data: { userId, name: "Eve's Band", genre: "jazz" },
+    });
+    const FRIENDS = `query { friends { playerName } }`;
+    expect((await ok(FRIENDS, {}, friend)).friends).toEqual([{ playerName: "Eve" }]);
+
+    const accounts = await import("../src/server/auth/accounts");
+    await accounts.scheduleAccountDeletion(userId, "correct horse");
+
+    // Gone for them: signed out, and signing in (right password) says it was deleted.
+    expect(await accounts.currentSessionState(userId)).toBeNull();
+    expect(await accounts.suspensionFor("eve")).toMatch(
+      /^This account was deleted\. Changed your mind\? Email us/,
+    );
+    // Gone for others: not a friend any more, band page down.
+    expect((await ok(FRIENDS, {}, friend)).friends).toEqual([]);
+    expect((await db().artistProfile.findUniqueOrThrow({ where: { id: band.id } })).hidden).toBe(
+      true,
+    );
+
+    // An admin restores it: all back.
+    const admin = await newUser("boss");
+    await db().user.update({ where: { id: admin }, data: { role: "ADMIN" } });
+    const { restoreAccount } = await import("../src/server/admin/players");
+    await restoreAccount(admin, userId, "She emailed us");
+    expect(await accounts.currentSessionState(userId)).not.toBeNull();
+    expect(await accounts.suspensionFor("eve")).toBeNull();
+    expect((await ok(FRIENDS, {}, friend)).friends).toEqual([{ playerName: "Eve" }]);
+    expect((await db().artistProfile.findUniqueOrThrow({ where: { id: band.id } })).hidden).toBe(
+      false,
+    );
+    await expect(restoreAccount(admin, userId, "Again")).rejects.toThrow(
+      "They haven't deleted their account",
+    );
+  });
+
+  it("signing up again with the same email wipes the old account at once", async () => {
+    const first = await signUp(
+      { email: "gus@example.com", username: "gus", password: "correct horse" },
+      "http://localhost:3000",
+    );
+    const { scheduleAccountDeletion } = await import("../src/server/auth/accounts");
+    await scheduleAccountDeletion(first.userId, "correct horse");
+    const second = await signUp(
+      { email: "gus@example.com", username: "gus2", password: "another horse" },
+      "http://localhost:3000",
+    );
+    expect(second.userId).not.toBe(first.userId);
+    expect(await db().user.count({ where: { id: first.userId } })).toBe(0);
+  });
+});
