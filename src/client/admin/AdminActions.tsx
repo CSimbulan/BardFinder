@@ -1,12 +1,26 @@
 "use client";
 
 import { useMutation } from "@apollo/client/react";
-import { CalendarCheck, Eye, EyeOff, Flag, Mail, Pencil } from "lucide-react";
+import {
+  CalendarCheck,
+  Eye,
+  EyeOff,
+  Flag,
+  Mail,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  XOctagon,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import {
+  ADMIN_DELETE_FOREVER_MUTATION,
+  ADMIN_DELETE_MUTATION,
   ADMIN_EDIT_VENUE_MUTATION,
   ADMIN_FLAG_MUTATION,
   ADMIN_RENEW_VENUE_MUTATION,
+  ADMIN_RESTORE_MUTATION,
   ADMIN_REVEAL_EMAIL_MUTATION,
   ADMIN_SET_HIDDEN_MUTATION,
 } from "@/client/operations";
@@ -18,7 +32,8 @@ import type { AdminKind } from "@/lib/admin";
 // for changes to someone's stuff, in the notice they get. Helpers get Flag and Hide only.
 
 type PageRecord = NonNullable<AdminRecordQuery["adminRecord"]>;
-type Action = "hide" | "show" | "edit" | "renew" | "flag" | "email";
+type Action =
+  "hide" | "show" | "edit" | "renew" | "flag" | "email" | "delete" | "restore" | "forever";
 
 const NOUN: Record<AdminKind, string> = {
   venue: "venue",
@@ -42,6 +57,8 @@ export function AdminActions({
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [typedName, setTypedName] = useState("");
+  const router = useRouter();
   const v = record.venueFields;
   const [edit, setEdit] = useState({
     name: v?.name ?? "",
@@ -57,12 +74,24 @@ export function AdminActions({
   const [renew, renewing] = useMutation(ADMIN_RENEW_VENUE_MUTATION);
   const [flag, flagging] = useMutation(ADMIN_FLAG_MUTATION);
   const [reveal, revealing] = useMutation(ADMIN_REVEAL_EMAIL_MUTATION);
-  const busy =
-    hiding.loading || editing.loading || renewing.loading || flagging.loading || revealing.loading;
+  const [softDelete, deleting] = useMutation(ADMIN_DELETE_MUTATION);
+  const [restore, restoring] = useMutation(ADMIN_RESTORE_MUTATION);
+  const [destroy, destroying] = useMutation(ADMIN_DELETE_FOREVER_MUTATION);
+  const busy = [
+    hiding,
+    editing,
+    renewing,
+    flagging,
+    revealing,
+    deleting,
+    restoring,
+    destroying,
+  ].some((m) => m.loading);
 
   const choose = (action: Action) => {
     setOpen(open === action ? null : action);
     setReason("");
+    setTypedName("");
     setProblem(null);
   };
 
@@ -97,6 +126,26 @@ export function AdminActions({
       } else if (open === "flag") {
         await flag({ variables: { kind, id, note: reason } });
         onDone("Flagged for an admin.");
+      } else if (open === "delete") {
+        const result = await softDelete({ variables: { kind, id, reason } });
+        const when = result.data?.adminDelete
+          ? new Date(result.data.adminDelete).toLocaleDateString("en-CA", { dateStyle: "long" })
+          : "in 30 days";
+        onDone(`Hidden. It'll be deleted on ${when} unless you restore it.`);
+      } else if (open === "restore") {
+        await restore({ variables: { kind, id, reason } });
+        onDone("Restored. They've been told.");
+      } else if (open === "forever") {
+        if (typedName.trim() !== record.title.trim()) {
+          setProblem(`Type “${record.title}” exactly to confirm`);
+          return;
+        }
+        const result = await destroy({ variables: { kind, id, reason } });
+        if (result.data?.adminDeleteForever) {
+          router.push("/admin");
+          return;
+        }
+        onDone("It came from a venue list, so it's kept hidden with nobody running it.");
       } else if (open === "email") {
         const result = await reveal({ variables: { userId: id, reason } });
         setEmail(result.data?.adminRevealEmail ?? null);
@@ -110,31 +159,26 @@ export function AdminActions({
     }
   };
 
-  const hideable = kind !== "player";
-  const buttons: [Action, ReactNode, string][] = [
-    ...(hideable && !record.hidden
-      ? [["hide", <EyeOff key="i" size={16} aria-hidden />, "Hide"] as [Action, ReactNode, string]]
-      : []),
-    ...(hideable && record.hidden && owner
-      ? [["show", <Eye key="i" size={16} aria-hidden />, "Put back"] as [Action, ReactNode, string]]
-      : []),
-    ...(kind === "venue" && owner
-      ? ([
-          ["edit", <Pencil key="i" size={16} aria-hidden />, "Edit details"],
-          ["renew", <CalendarCheck key="i" size={16} aria-hidden />, "Still open"],
-        ] as [Action, ReactNode, string][])
-      : []),
-    ...(kind === "player" && owner
-      ? [
-          ["email", <Mail key="i" size={16} aria-hidden />, "Show email"] as [
-            Action,
-            ReactNode,
-            string,
-          ],
-        ]
-      : []),
-    ["flag", <Flag key="i" size={16} aria-hidden />, owner ? "Flag" : "Flag for an admin"],
-  ];
+  const deletingNow = record.flags.some((f) => f.startsWith("Deleting"));
+  const things = kind !== "player";
+  const buttons: [Action, ReactNode, string][] = [];
+  const add = (on: boolean, action: Action, icon: ReactNode, label: string) => {
+    if (on) buttons.push([action, icon, label]);
+  };
+  add(things && !deletingNow && !record.hidden, "hide", <EyeOff size={16} aria-hidden />, "Hide");
+  add(
+    things && !deletingNow && record.hidden && owner,
+    "show",
+    <Eye size={16} aria-hidden />,
+    "Put back",
+  );
+  add(kind === "venue" && owner, "edit", <Pencil size={16} aria-hidden />, "Edit details");
+  add(kind === "venue" && owner, "renew", <CalendarCheck size={16} aria-hidden />, "Still open");
+  add(kind === "player" && owner, "email", <Mail size={16} aria-hidden />, "Show email");
+  add(true, "flag", <Flag size={16} aria-hidden />, owner ? "Flag" : "Flag for an admin");
+  add(things && owner && !deletingNow, "delete", <Trash2 size={16} aria-hidden />, "Delete");
+  add(things && owner && deletingNow, "restore", <RotateCcw size={16} aria-hidden />, "Restore");
+  add(things && owner, "forever", <XOctagon size={16} aria-hidden />, "Delete forever");
 
   const PROMPT: Record<Action, string> = {
     hide: `Why hide this ${NOUN[kind]}? They'll see this reason.`,
@@ -143,6 +187,9 @@ export function AdminActions({
     renew: "How did you check? (e.g. called them, their Instagram posted this week)",
     flag: "What should an admin look at?",
     email: "Why do you need their email? This is logged.",
+    delete: `Why delete this ${NOUN[kind]}? It's hidden now and gone in 30 days unless restored. They'll see this reason.`,
+    restore: "Why restore it? They'll see this reason.",
+    forever: "Why delete it for good, right now? This can't be undone.",
   };
 
   return (
@@ -200,6 +247,16 @@ export function AdminActions({
                   />
                 </label>
               ))}
+            {open === "forever" && (
+              <label style={{ fontSize: 12, fontWeight: 700, color: "#a8436b" }}>
+                Type “{record.title}” to confirm
+                <input
+                  value={typedName}
+                  onChange={(e) => setTypedName(e.target.value)}
+                  style={{ ...inputStyle, marginTop: 4 }}
+                />
+              </label>
+            )}
             <label style={{ fontSize: 12, fontWeight: 700 }}>
               {PROMPT[open]}
               <textarea

@@ -165,6 +165,9 @@ type Documents = {
     "\n  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {\n    adminFlag(kind: $kind, id: $id, note: $note)\n  }\n": typeof types.AdminFlagDocument,
     "\n  mutation AdminResolveFlag($id: ID!, $note: String!) {\n    adminResolveFlag(id: $id, note: $note)\n  }\n": typeof types.AdminResolveFlagDocument,
     "\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminRevealEmailDocument,
+    "\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n": typeof types.AdminDeleteDocument,
+    "\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n": typeof types.AdminRestoreDocument,
+    "\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n": typeof types.AdminDeleteForeverDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    xp\n    checkInCount\n    approvedHost\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -318,6 +321,9 @@ const documents: Documents = {
     "\n  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {\n    adminFlag(kind: $kind, id: $id, note: $note)\n  }\n": types.AdminFlagDocument,
     "\n  mutation AdminResolveFlag($id: ID!, $note: String!) {\n    adminResolveFlag(id: $id, note: $note)\n  }\n": types.AdminResolveFlagDocument,
     "\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n": types.AdminRevealEmailDocument,
+    "\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n": types.AdminDeleteDocument,
+    "\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n": types.AdminRestoreDocument,
+    "\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n": types.AdminDeleteForeverDocument,
 };
 
 /**
@@ -938,6 +944,18 @@ export function graphql(source: "\n  mutation AdminResolveFlag($id: ID!, $note: 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

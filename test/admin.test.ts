@@ -332,3 +332,86 @@ describe("admin actions", () => {
     expect(log[0]).toMatchObject({ action: "Looked at the email", reason: "Helping her sign in" });
   });
 });
+
+const DELETE = `mutation ($kind: String!, $id: ID!, $reason: String!) { adminDelete(kind: $kind, id: $id, reason: $reason) }`;
+const RESTORE = `mutation ($kind: String!, $id: ID!, $reason: String!) { adminRestore(kind: $kind, id: $id, reason: $reason) }`;
+const FOREVER = `mutation ($kind: String!, $id: ID!, $reason: String!) { adminDeleteForever(kind: $kind, id: $id, reason: $reason) }`;
+
+describe("admin deleting", () => {
+  it("hides first, tells the runner, and can be restored as it was", async () => {
+    const { admin, maya, show } = await setUp();
+    await db().event.update({ where: { id: show.id }, data: { status: "PENDING" } });
+    const when = (await run(DELETE, { kind: "show", id: show.id, reason: "Fake show" }, admin))
+      .data!.adminDelete;
+    const days = (new Date(when).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29.9);
+    expect(days).toBeLessThan(30.1);
+    const hidden = await db().event.findUniqueOrThrow({ where: { id: show.id } });
+    expect(hidden.status).toBe("HIDDEN");
+    expect((await notices(maya))[0]?.title).toBe("BardFinder removed your show");
+
+    // Hide / Put back leave it alone; search shows it's on its way out.
+    expect(
+      (await run(HIDE, { kind: "show", id: show.id, hidden: false, reason: "Back" }, admin))
+        .errors?.[0]?.message,
+    ).toMatch(/Restore it instead/);
+    const found = (await run(SEARCH, { text: "lookup night" }, admin)).data!.adminSearch;
+    expect(found.shows[0].flags.some((f: string) => f.startsWith("Deleting"))).toBe(true);
+
+    await run(RESTORE, { kind: "show", id: show.id, reason: "It's real" }, admin);
+    const back = await db().event.findUniqueOrThrow({ where: { id: show.id } });
+    expect([back.status, back.deleteAfter]).toEqual(["PENDING", null]);
+    expect((await notices(maya))[1]?.title).toBe("Your show is back");
+  });
+
+  it("really deletes after 30 days, and logs it as the daily clean-up", async () => {
+    const { admin, band } = await setUp();
+    await run(DELETE, { kind: "band", id: band.id, reason: "Spam page" }, admin);
+    const { purgeExpired } = await import("../src/server/admin/deletion");
+    expect(await purgeExpired()).toBe(0);
+    expect(await purgeExpired(new Date(Date.now() + 31 * 86_400_000))).toBe(1);
+    expect(await db().artistProfile.findUnique({ where: { id: band.id } })).toBeNull();
+    const log = (await run(LOG, { kind: "band", id: band.id }, admin)).data!.adminRecord;
+    expect(log).toBeNull();
+    const last = await db().adminAction.findFirstOrThrow({
+      where: { targetId: band.id },
+      orderBy: { createdAt: "desc" },
+    });
+    expect([last.action, last.adminId, last.reason]).toEqual([
+      "DELETE_FOREVER",
+      null,
+      "30 days passed",
+    ]);
+  });
+
+  it("deletes forever now; synced venues stay hidden instead; helpers can't delete", async () => {
+    const { admin, venue } = await setUp();
+    const helper = await newHelper("helen");
+    expect(
+      (await run(DELETE, { kind: "venue", id: venue.id, reason: "Closed" }, helper)).errors?.[0]
+        ?.message,
+    ).toBe("Only admins can do that");
+    expect(
+      (await run(FOREVER, { kind: "venue", id: venue.id, reason: "Test data" }, admin)).data!
+        .adminDeleteForever,
+    ).toBe(true);
+    expect(await db().venue.findUnique({ where: { id: venue.id } })).toBeNull();
+
+    const synced = await db().venue.create({
+      data: {
+        id: "osm/node/1",
+        name: "Synced Bar",
+        latitude: 43.65,
+        longitude: -79.4,
+        venueType: "bar",
+        source: "OSM",
+      },
+    });
+    expect(
+      (await run(FOREVER, { kind: "venue", id: synced.id, reason: "Closed down" }, admin)).data!
+        .adminDeleteForever,
+    ).toBe(false);
+    const kept = await db().venue.findUniqueOrThrow({ where: { id: synced.id } });
+    expect([kept.hidden, kept.deleteAfter]).toEqual([true, null]);
+  });
+});

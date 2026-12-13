@@ -749,6 +749,16 @@ type Mutation {
   acceptSlotApplication(id: ID!): OpenSlot!
 
   """
+  Admins: delete a venue, show or band page. It's hidden now and really deleted after 30 days unless restored. Returns when.
+  """
+  adminDelete(id: ID!, kind: String!, reason: String!): DateTime!
+
+  """
+  Admins: delete it now, for good. False for synced venues, which stay hidden instead (a sync would bring them back).
+  """
+  adminDeleteForever(id: ID!, kind: String!, reason: String!): Boolean!
+
+  """
   Admins: correct a venue's details (only the fields given change), with a reason; its manager is told.
   """
   adminEditVenue(address: String, id: ID!, instagram: String, latitude: Float, longitude: Float, name: String, phone: String, reason: String!, website: String): Boolean!
@@ -761,6 +771,9 @@ type Mutation {
 
   """Admins: mark a flag as dealt with."""
   adminResolveFlag(id: ID!, note: String!): Boolean!
+
+  """Admins: stop a deletion and put it back as it was."""
+  adminRestore(id: ID!, kind: String!, reason: String!): Boolean!
 
   """Admins: a player's whole email, to help them. Logged with the reason."""
   adminRevealEmail(reason: String!, userId: ID!): String!
