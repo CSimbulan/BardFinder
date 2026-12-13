@@ -135,6 +135,7 @@ const PLAYER_HIT = {
   username: true,
   role: true,
   suspendedUntil: true,
+  deleteAfter: true,
   profile: { select: { playerName: true, level: true, friendCode: true } },
 } satisfies Prisma.UserSelect;
 
@@ -147,11 +148,13 @@ const playerHit = (u: Prisma.UserGetPayload<{ select: typeof PLAYER_HIT }>): Adm
 });
 
 /** Admin / Helper / Suspended tags for a player. */
-function playerFlags(u: { role: string; suspendedUntil: Date | null }) {
+function playerFlags(u: { role: string; suspendedUntil: Date | null; deleteAfter: Date | null }) {
   const flags: string[] = [];
   if (u.role === "ADMIN") flags.push("Admin");
   if (u.role === "HELPER") flags.push("Helper");
   if (u.suspendedUntil && u.suspendedUntil > new Date()) flags.push("Suspended");
+  const deleting = deletingFlag(u.deleteAfter);
+  if (deleting) flags.push(`${deleting} (they asked)`);
   return flags;
 }
 

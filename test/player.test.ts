@@ -310,3 +310,57 @@ describe("deleting an account", () => {
     expect(await db().user.count()).toBe(0);
   });
 });
+
+describe("deleting your own account from Settings (30 days to change your mind)", () => {
+  it("hands venues over now, signs you out, and deletes the rest after 30 days", async () => {
+    const { userId } = await signUp(
+      { email: "dee@example.com", username: "dee", password: "correct horse" },
+      "http://localhost:3000",
+    );
+    await ok(CREATE, { name: "Dee", character: LOOK }, userId);
+    await db().venue.create({
+      data: {
+        id: "dee-bar",
+        name: "Dee's Bar",
+        latitude: 43.65,
+        longitude: -79.4,
+        venueType: "bar",
+        source: "OSM",
+        ownerId: userId,
+      },
+    });
+    const { scheduleAccountDeletion, currentSessionState } =
+      await import("../src/server/auth/accounts");
+    const { purgeExpired } = await import("../src/server/admin/deletion");
+
+    await expect(scheduleAccountDeletion(userId, "wrong horse")).rejects.toThrow(
+      "That password is wrong",
+    );
+    const when = await scheduleAccountDeletion(userId, "correct horse");
+    expect((when.getTime() - Date.now()) / 86_400_000).toBeGreaterThan(29.9);
+    // Signed out, venue handed over now, account still there.
+    expect((await currentSessionState(userId))?.sv).toBe(1);
+    expect((await db().venue.findUniqueOrThrow({ where: { id: "dee-bar" } })).ownerId).toBeNull();
+    expect(await db().user.count({ where: { id: userId } })).toBe(1);
+
+    expect(await purgeExpired()).toBe(0);
+    expect(await purgeExpired(new Date(Date.now() + 31 * 86_400_000))).toBe(1);
+    expect(await db().user.count({ where: { id: userId } })).toBe(0);
+  });
+
+  it("is cancelled by signing in again", async () => {
+    await signUp(
+      { email: "eve@example.com", username: "eve", password: "correct horse" },
+      "http://localhost:3000",
+    );
+    const user = await db().user.findUniqueOrThrow({ where: { email: "eve@example.com" } });
+    const { scheduleAccountDeletion, recordSignIn } = await import("../src/server/auth/accounts");
+    await scheduleAccountDeletion(user.id, "correct horse");
+    await recordSignIn("eve@example.com", "password");
+    expect((await db().user.findUniqueOrThrow({ where: { id: user.id } })).deleteAfter).toBeNull();
+    const notice = await db().notification.findFirstOrThrow({ where: { userId: user.id } });
+    expect(notice.title).toBe("Welcome back");
+    const { purgeExpired } = await import("../src/server/admin/deletion");
+    expect(await purgeExpired(new Date(Date.now() + 31 * 86_400_000))).toBe(0);
+  });
+});

@@ -45,7 +45,11 @@ test("a manager leaves their venue to the admins, and an admin keeps it", async 
   // Dev sign-in accounts have no password: any text passes.
   await dialog.getByLabel("Password").fill("anything");
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(owner.getByText("Your account and everything in it were deleted.")).toBeVisible();
+  await expect(
+    owner.getByText(
+      "Your account will be deleted in 30 days. Changed your mind? Sign in again before then.",
+    ),
+  ).toBeVisible();
 
   // The admin's Inbox notice opens the Removals tab.
   await admin.goto("/inbox");

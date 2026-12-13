@@ -589,7 +589,7 @@ export function SettingsScreen({
             <RowContent
               icon={Trash2}
               label="Delete Account"
-              sublabel="Permanently delete your account and data"
+              sublabel="Delete your account and data (30 days to change your mind)"
               danger
             />
           </button>
@@ -653,8 +653,9 @@ function DeleteAccountDialog({
           Delete Account?
         </h2>
         <p style={{ color: "#241c2b", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
-          This deletes your character, points, coins, items, check-ins and RSVPs straight away. It
-          can&apos;t be undone. Events you created stay up, without your name.
+          You&apos;ll be signed out, and in 30 days your character, points, coins, items, check-ins
+          and RSVPs are deleted for good. Changed your mind? Just sign in again before then. Events
+          you created stay up, without your name.
         </p>
         {venues.length > 0 && <VenueChoices venues={venues} />}
         {state?.error && <Notice tone="error">{state.error}</Notice>}
