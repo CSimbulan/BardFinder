@@ -4,18 +4,31 @@ import { BandHeader, headerSticker } from "@/client/components/BandHeader";
 import { useQuery } from "@apollo/client/react";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
-import { STAT_SHEET_QUERY } from "@/client/operations";
+import { PLAYER_STATS_QUERY, STAT_SHEET_QUERY } from "@/client/operations";
 import { genreLabel } from "@/lib/character";
 import { genreColor } from "@/lib/events";
 
 // The Stat Sheet (H · HStats): four tiles, the favourite genre as a cassette, the genres you go
-// to, and gigs per month. Everything comes from your check-ins.
+// to, and gigs per month. Everything comes from your check-ins. With `playerId`, a friend's
+// (admins: anyone's) sheet, read-only.
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-export function StatSheetScreen() {
-  const { data, loading } = useQuery(STAT_SHEET_QUERY, { fetchPolicy: "cache-and-network" });
-  const s = data?.me?.profile?.stats;
+export function StatSheetScreen({ playerId }: { playerId?: string } = {}) {
+  const mine = useQuery(STAT_SHEET_QUERY, {
+    fetchPolicy: "cache-and-network",
+    skip: Boolean(playerId),
+  });
+  const theirs = useQuery(PLAYER_STATS_QUERY, {
+    variables: { id: playerId ?? "" },
+    fetchPolicy: "cache-and-network",
+    skip: !playerId,
+  });
+  const loading = playerId ? theirs.loading : mine.loading;
+  const s = playerId ? theirs.data?.player?.stats : mine.data?.me?.profile?.stats;
+  const name = theirs.data?.player?.playerName;
+  const you = playerId ? (name ?? "They") : "You";
+  const missing = Boolean(playerId) && !theirs.loading && !s;
   const since = s?.since
     ? `SINCE ${MONTHS[Number(s.since.slice(5, 7)) - 1]} ${s.since.slice(0, 4)}`
     : "NO GIGS YET";
@@ -42,23 +55,35 @@ export function StatSheetScreen() {
       style={{ minHeight: "100vh", background: "#f2e8d3", paddingBottom: "7rem" }}
     >
       <BandHeader
-        title="Stat Sheet"
-        subtitle={loading && !s ? " " : since}
+        title={playerId && name ? name : "Stat Sheet"}
+        subtitle={loading && !s ? " " : playerId ? `STATS · ${since}` : since}
         background="#f2d184"
-        back={{ label: "Back to My Bard", href: "/profile" }}
+        back={
+          playerId
+            ? { label: `Back to ${name ?? "their profile"}`, href: `/friends/${playerId}` }
+            : { label: "Back to My Bard", href: "/profile" }
+        }
         right={
-          <Link
-            href="/achievements"
-            aria-label="Trophy Room"
-            className="h-stk"
-            style={headerSticker}
-          >
-            <Trophy size={24} strokeWidth={2.4} aria-hidden />
-          </Link>
+          playerId ? undefined : (
+            <Link
+              href="/achievements"
+              aria-label="Trophy Room"
+              className="h-stk"
+              style={headerSticker}
+            >
+              <Trophy size={24} strokeWidth={2.4} aria-hidden />
+            </Link>
+          )
         }
       />
 
       <div style={{ maxWidth: 520, margin: "0 auto", padding: "16px 16px 0" }}>
+        {missing && (
+          <p style={{ fontWeight: 700 }}>
+            You can only see your friends&apos; stat sheets.{" "}
+            <Link href="/friends">Back to Friends</Link>
+          </p>
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
           {tiles.map(([value, label, bg]) => (
             <div
@@ -106,14 +131,16 @@ export function StatSheetScreen() {
             </span>
             <span style={{ fontSize: 13 }}>
               {top
-                ? `${top.count} of your ${s?.gigs} gig${s?.gigs === 1 ? "" : "s"}`
-                : "Check in at a show to start"}
+                ? `${top.count} of ${playerId ? "their" : "your"} ${s?.gigs} gig${s?.gigs === 1 ? "" : "s"}`
+                : playerId
+                  ? "No check-ins yet"
+                  : "Check in at a show to start"}
             </span>
           </div>
         </section>
 
         <h2 className="h-lbl" style={{ margin: "22px 2px 10px" }}>
-          Genres you go to
+          Genres {you === "You" ? "you go" : "they go"} to
         </h2>
         {genres.length === 0 ? (
           <p style={{ fontSize: 14, color: "#5d5163", margin: 0 }}>Nothing yet.</p>
@@ -204,13 +231,15 @@ export function StatSheetScreen() {
           ))}
         </div>
 
-        <Link
-          href="/achievements"
-          className="h-btn h-btn--cream"
-          style={{ marginTop: 20, width: "100%" }}
-        >
-          <Trophy size={18} strokeWidth={2.4} aria-hidden /> Trophy Room
-        </Link>
+        {!playerId && (
+          <Link
+            href="/achievements"
+            className="h-btn h-btn--cream"
+            style={{ marginTop: 20, width: "100%" }}
+          >
+            <Trophy size={18} strokeWidth={2.4} aria-hidden /> Trophy Room
+          </Link>
+        )}
       </div>
     </div>
   );

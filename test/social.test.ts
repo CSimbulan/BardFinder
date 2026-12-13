@@ -133,6 +133,13 @@ describe("friends", () => {
       { id: bobs.friendRequests[0].id, to: { playerName: "Bob" } },
     ]);
     expect((await refused(PLAYER, { id: ann.id }, bob.id)).code).toBe("NOT_FOUND");
+    // An admin can open anyone's profile, friends or not (from the admin look-up).
+    const admin = await newPlayer("Ada", { admin: true });
+    expect((await ok(PLAYER, { id: ann.id }, admin.id)).player).toEqual({
+      playerName: "Ann",
+      achievements: [],
+      goingTo: [],
+    });
     // Only Bob can answer it.
     expect(
       (await refused(RESPOND, { id: bobs.friendRequests[0].id, accept: true }, ann.id)).code,
@@ -176,6 +183,11 @@ describe("friends", () => {
     expect((await ok(PLAYER, { id: ann.id }, bob.id)).player.goingTo).toEqual([
       { title: "Jazz Night" },
     ]);
+    // Friends see each other's Stat Sheet; other players don't.
+    const STATS = `query ($id: ID!) { player(id: $id) { stats { gigs venues } } }`;
+    expect((await ok(STATS, { id: ann.id }, bob.id)).player.stats).toEqual({ gigs: 1, venues: 1 });
+    const cal = await newPlayer("Cal");
+    expect((await refused(STATS, { id: ann.id }, cal.id)).code).toBe("NOT_FOUND");
     const going = await ok(
       `query ($id: ID!) { event(id: $id) { friendsGoing { playerName } } }`,
       { id: event.id },
@@ -202,7 +214,8 @@ describe("friends", () => {
       "You're already friends",
     );
 
-    // Friends never see check-ins, location, balances or email: the Player type has none.
+    // Friends never see check-ins, location, balances or email: the Player type has none. (Stats
+    // are only totals: gigs, venues, genres and gigs per month, never where or when.)
     const fields = await ok(`{ __type(name: "Player") { fields { name } } }`, {}, bob.id);
     expect(fields.__type.fields.map((f: { name: string }) => f.name).sort()).toEqual([
       "achievements",
@@ -214,6 +227,7 @@ describe("friends", () => {
       "level",
       "playerName",
       "relation",
+      "stats",
     ]);
 
     // Removing ends it both ways.

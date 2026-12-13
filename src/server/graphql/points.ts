@@ -27,6 +27,28 @@ import { lockProfile } from "../db/locks";
 import { checkInDays, questFacts } from "../points/records";
 import { VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
+
+/** A player's Stat Sheet, from their check-ins. */
+export async function statsFor(userId: string): Promise<StatSheet> {
+  const rows = await db().checkIn.findMany({
+    where: { userId },
+    select: {
+      day: true,
+      venueId: true,
+      event: { select: { genres: true, startsAt: true, endsAt: true } },
+    },
+  });
+  return statSheet(
+    rows.map((r) => ({
+      day: r.day.toISOString().slice(0, 10),
+      venueId: r.venueId,
+      genres: r.event?.genres ?? [],
+      startsAt: r.event?.startsAt ?? null,
+      endsAt: r.event?.endsAt ?? null,
+    })),
+    torontoDay(),
+  );
+}
 import { badInput, notFound, parse, requireUserId } from "./errors";
 
 // Points: check-ins (the venue's QR code or being there, while a show is on), levels and the coin each new level earns, daily quests
@@ -301,26 +323,7 @@ export function addPointsSchema(builder: Builder) {
     stats: t.field({
       type: StatSheetRef,
       description: "The Stat Sheet, from their check-ins.",
-      resolve: async (profile) => {
-        const rows = await db().checkIn.findMany({
-          where: { userId: profile.userId },
-          select: {
-            day: true,
-            venueId: true,
-            event: { select: { genres: true, startsAt: true, endsAt: true } },
-          },
-        });
-        return statSheet(
-          rows.map((r) => ({
-            day: r.day.toISOString().slice(0, 10),
-            venueId: r.venueId,
-            genres: r.event?.genres ?? [],
-            startsAt: r.event?.startsAt ?? null,
-            endsAt: r.event?.endsAt ?? null,
-          })),
-          torontoDay(),
-        );
-      },
+      resolve: (profile) => statsFor(profile.userId),
     }),
     weekStreak: t.int({
       description: "Weeks in a row with a check-in (this week, or last week while this has none).",
@@ -500,4 +503,8 @@ export function addPointsSchema(builder: Builder) {
       },
     }),
   }));
+
+  return { StatSheetRef };
 }
+
+export type PointsTypes = ReturnType<typeof addPointsSchema>;

@@ -30,6 +30,7 @@ import type { Context } from "./context";
 import { badInput, notFound, parse, requireUserId } from "./errors";
 import type { addPlayerSchema } from "./player";
 import { LISTED_EVENT } from "./events";
+import { statsFor, type PointsTypes } from "./points";
 
 /** How close a place has to be for a busker to be "Playing near" it. */
 const NEAR_PLACE_METERS = 300;
@@ -122,6 +123,10 @@ function friendsGoingByEvent(ctx: Context): Promise<Map<string, Profile[]>> {
 const isFriend = async (ctx: Context, userId: string) =>
   (await relations(ctx)).get(userId) === "FRIENDS";
 
+/** Friends see each other's profiles; admins can see anyone's (from the admin look-up). */
+const canSeeProfile = async (ctx: Context, userId: string) =>
+  (await isFriend(ctx, userId)) || (await isAdmin(ctx));
+
 /** Live pins: not ended, not expired. */
 const livePin = (now = new Date()): Prisma.BuskerPinWhereInput => ({
   endedAt: null,
@@ -164,7 +169,11 @@ async function playerProfile(userId: string, client: Tx | ReturnType<typeof db> 
 }
 
 /** Adds friends, friend requests and busker pins to the schema being built. */
-export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }: PlayerTypes) {
+export function addSocialSchema(
+  builder: Builder,
+  { CharacterRef, EquippedRef }: PlayerTypes,
+  { StatSheetRef }: PointsTypes,
+) {
   const FriendRelation = builder.enumType("FriendRelation", {
     values: {
       NONE: {},
@@ -197,11 +206,20 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
         resolve: async (profile, _args, ctx) =>
           (await relations(ctx)).get(profile.userId) ?? "NONE",
       }),
+      stats: t.field({
+        type: StatSheetRef,
+        nullable: true,
+        description:
+          "Their Stat Sheet (gigs, venues, genres they go to). Friends (and admins) only.",
+        resolve: async (profile, _args, ctx) =>
+          (await canSeeProfile(ctx, profile.userId)) ? statsFor(profile.userId) : null,
+      }),
       achievements: t.stringList({
         nullable: true,
-        description: "The trophies they've earned (ids from src/lib/progress.ts). Friends only.",
+        description:
+          "The trophies they've earned (ids from src/lib/progress.ts). Friends (and admins) only.",
         resolve: async (profile, _args, ctx) => {
-          if (!(await isFriend(ctx, profile.userId))) return null;
+          if (!(await canSeeProfile(ctx, profile.userId))) return null;
           const checkIns = await db().checkIn.count({ where: { userId: profile.userId } });
           return earnedAchievements(checkIns).map((a) => a.type);
         },
@@ -209,9 +227,9 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
       goingTo: t.prismaField({
         type: ["Event"],
         nullable: true,
-        description: `Upcoming shows they're going to, soonest first (at most ${FRIEND_SHOWS}). Friends only.`,
+        description: `Upcoming shows they're going to, soonest first (at most ${FRIEND_SHOWS}). Friends (and admins) only.`,
         resolve: async (query, profile, _args, ctx) => {
-          if (!(await isFriend(ctx, profile.userId))) return null;
+          if (!(await canSeeProfile(ctx, profile.userId))) return null;
           return db().event.findMany({
             ...query,
             where: {
@@ -414,11 +432,11 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
     }),
     player: t.field({
       type: Player,
-      description: "A friend's profile. Anyone else is NOT_FOUND.",
+      description: "A friend's profile (admins: anyone's). Anyone else is NOT_FOUND.",
       args: { id: t.arg.id({ required: true }) },
       resolve: async (_root, { id }, ctx) => {
         requireUserId(ctx);
-        if (!(await isFriend(ctx, String(id)))) throw notFound("Player");
+        if (!(await canSeeProfile(ctx, String(id)))) throw notFound("Player");
         return playerProfile(String(id));
       },
     }),

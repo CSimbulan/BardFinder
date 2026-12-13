@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@apollo/client/react";
+import { BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import { FRIENDS_QUERY, PLAYER_QUERY, REMOVE_FRIEND } from "@/client/operations";
+import { genreLabel } from "@/lib/character";
 import { genreColor, showDay, showTime } from "@/lib/events";
 import { ACHIEVEMENTS } from "@/lib/progress";
 import { cardStyle, RemoveFriendDialog } from "./shared";
@@ -69,7 +71,10 @@ export function FriendScreen({ id }: { id: string }) {
   return (
     <div className="page-enter" style={{ padding: "0 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
       {toast}
-      <PageHeader title={friend.playerName} subtitle="Friend" />
+      <PageHeader
+        title={friend.playerName}
+        subtitle={friend.relation === "FRIENDS" ? "Friend" : "Player"}
+      />
       <div style={{ margin: "16px 0" }}>
         <CityAvatar
           look={friend.character}
@@ -82,6 +87,36 @@ export function FriendScreen({ id }: { id: string }) {
         <span className="pill pill-cyan">Level {friend.level}</span>
         <span className="pill pill-cyan">🏆 {earned.size} trophies</span>
       </div>
+
+      <h2 className="section-title">FAVE GENRES</h2>
+      {friend.favoriteGenres.length === 0 ? (
+        <p style={{ color: "#5d5163", fontSize: "13px", margin: "0 0 16px" }}>
+          {friend.playerName} hasn&apos;t picked any yet.
+        </p>
+      ) : (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
+          {friend.favoriteGenres.map((g) => (
+            <span
+              key={g}
+              className="h-chip"
+              style={{
+                background: `${genreColor(g)}40`,
+                borderColor: genreColor(g),
+                textTransform: "capitalize",
+              }}
+            >
+              {genreLabel(g)}
+            </span>
+          ))}
+        </div>
+      )}
+      <Link
+        href={`/friends/${friend.id}/stats`}
+        className="h-btn h-btn--cream"
+        style={{ width: "100%", marginBottom: 20 }}
+      >
+        <BarChart3 size={18} strokeWidth={2.4} aria-hidden /> Stat sheet
+      </Link>
 
       <h2 className="section-title">TROPHIES</h2>
       <div
@@ -99,8 +134,8 @@ export function FriendScreen({ id }: { id: string }) {
               key={a.type}
               title={a.desc}
               style={{
-                background: has ? `${a.color}15` : "#5d5163",
-                border: `1px solid ${has ? `${a.color}50` : "#5d5163"}`,
+                background: has ? `${a.color}15` : "rgba(36,28,43,0.04)",
+                border: `1px solid ${has ? `${a.color}50` : "rgba(36,28,43,0.12)"}`,
                 borderRadius: "1rem",
                 padding: "10px 6px",
                 textAlign: "center",
@@ -166,14 +201,17 @@ export function FriendScreen({ id }: { id: string }) {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="bf-button bf-button-outlined"
-        style={{ width: "100%" }}
-      >
-        Remove Friend
-      </button>
+      {/* An admin looking at someone who isn't their friend has nothing to remove. */}
+      {friend.relation === "FRIENDS" && (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="bf-button bf-button-outlined"
+          style={{ width: "100%" }}
+        >
+          Remove Friend
+        </button>
+      )}
 
       <RemoveFriendDialog
         friend={confirming ? friend : null}
