@@ -1174,7 +1174,7 @@ Another player as the signed-in player sees them. Achievements and shows only fo
 """
 type Player {
   """
-  The trophies they've earned (ids from src/lib/progress.ts). Friends only.
+  The trophies they've earned (ids from src/lib/progress.ts). Friends (and admins) only.
   """
   achievements: [String!]
   character: Character
@@ -1182,7 +1182,7 @@ type Player {
   favoriteGenres: [String!]!
 
   """
-  Upcoming shows they're going to, soonest first (at most 20). Friends only.
+  Upcoming shows they're going to, soonest first (at most 20). Friends (and admins) only.
   """
   goingTo: [Event!]
   id: ID!
@@ -1418,7 +1418,7 @@ type Query {
   """
   placeSearch(general: Boolean, text: String!): [Place!]!
 
-  """A friend's profile. Anyone else is NOT_FOUND."""
+  """A friend's profile (admins: anyone's). Anyone else is NOT_FOUND."""
   player(id: ID!): Player!
 
   """Look up a player by friend code (at most 30 lookups an hour)."""

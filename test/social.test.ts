@@ -133,6 +133,13 @@ describe("friends", () => {
       { id: bobs.friendRequests[0].id, to: { playerName: "Bob" } },
     ]);
     expect((await refused(PLAYER, { id: ann.id }, bob.id)).code).toBe("NOT_FOUND");
+    // An admin can open anyone's profile, friends or not (from the admin look-up).
+    const admin = await newPlayer("Ada", { admin: true });
+    expect((await ok(PLAYER, { id: ann.id }, admin.id)).player).toEqual({
+      playerName: "Ann",
+      achievements: [],
+      goingTo: [],
+    });
     // Only Bob can answer it.
     expect(
       (await refused(RESPOND, { id: bobs.friendRequests[0].id, accept: true }, ann.id)).code,

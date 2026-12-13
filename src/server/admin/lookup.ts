@@ -432,7 +432,8 @@ async function playerRecord(id: string): Promise<AdminRecord | null> {
       ...(u.emailVerifiedAt ? [] : ["Email not confirmed"]),
       ...(p?.characterCreated ? [] : ["No character yet"]),
     ],
-    publicPath: null,
+    // Their profile as friends see it (admins can open anyone's).
+    publicPath: p ? `/friends/${u.id}` : null,
     facts: [
       fact("Email", maskEmail(u.email)),
       fact("Friend code", p?.friendCode),

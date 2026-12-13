@@ -69,7 +69,10 @@ export function FriendScreen({ id }: { id: string }) {
   return (
     <div className="page-enter" style={{ padding: "0 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
       {toast}
-      <PageHeader title={friend.playerName} subtitle="Friend" />
+      <PageHeader
+        title={friend.playerName}
+        subtitle={friend.relation === "FRIENDS" ? "Friend" : "Player"}
+      />
       <div style={{ margin: "16px 0" }}>
         <CityAvatar
           look={friend.character}
@@ -166,14 +169,17 @@ export function FriendScreen({ id }: { id: string }) {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className="bf-button bf-button-outlined"
-        style={{ width: "100%" }}
-      >
-        Remove Friend
-      </button>
+      {/* An admin looking at someone who isn't their friend has nothing to remove. */}
+      {friend.relation === "FRIENDS" && (
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="bf-button bf-button-outlined"
+          style={{ width: "100%" }}
+        >
+          Remove Friend
+        </button>
+      )}
 
       <RemoveFriendDialog
         friend={confirming ? friend : null}
