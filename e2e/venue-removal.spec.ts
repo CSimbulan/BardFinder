@@ -23,7 +23,7 @@ test("a manager leaves their venue to the admins, and an admin keeps it", async 
   // The admin asks the player to run The Horseshoe Tavern; the player accepts.
   await admin.goto("/admin");
   await admin.getByRole("tab", { name: "Owners" }).click();
-  await admin.getByRole("searchbox").fill("Horseshoe Tavern");
+  await admin.getByPlaceholder("Find any venue by name…").fill("Horseshoe Tavern");
   const ownerCard = admin.locator("div", {
     has: admin.getByRole("link", { name: "The Horseshoe Tavern" }),
   });
