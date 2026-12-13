@@ -7,6 +7,8 @@ export type SignedInUser = {
   id: string;
   email: string;
   isAdmin: boolean;
+  /** A helper: may open the admin tools (search, look, flag, hide). Never counts as an admin. */
+  isHelper: boolean;
   /** Whether their email is confirmed (false shows the confirm-your-email banner). */
   verified: boolean;
   /** Whether they've made their character (every new account does that first, at /character). */
@@ -44,6 +46,7 @@ export async function currentUser(): Promise<SignedInUser | null> {
     id: user.id,
     email: user.email,
     isAdmin: user.role === "ADMIN",
+    isHelper: user.role === "HELPER",
     verified: session.user.verified,
     characterCreated: user.profile?.characterCreated ?? false,
   };

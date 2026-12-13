@@ -15,7 +15,7 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  */
 type Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    xp\n    checkInCount\n    approvedHost\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": typeof types.ProfileFieldsFragmentDoc,
-    "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.MeDocument,
+    "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      isHelper\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": typeof types.MeDocument,
     "\n  mutation CreateCharacter(\n    $playerName: String!\n    $character: CharacterInput!\n    $favoriteGenres: [String!]!\n  ) {\n    createCharacter(\n      playerName: $playerName\n      character: $character\n      favoriteGenres: $favoriteGenres\n    ) {\n      ...ProfileFields\n    }\n  }\n": typeof types.CreateCharacterDocument,
     "\n  mutation FinishTutorial {\n    finishTutorial {\n      id\n      tutorialSeen\n    }\n  }\n": typeof types.FinishTutorialDocument,
     "\n  mutation UpdateCharacter($character: CharacterInput!) {\n    updateCharacter(character: $character) {\n      ...ProfileFields\n    }\n  }\n": typeof types.UpdateCharacterDocument,
@@ -156,11 +156,30 @@ type Documents = {
     "\n  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {\n    setHandle(kind: $kind, id: $id, name: $name)\n  }\n": typeof types.SetHandleDocument,
     "\n  fragment AdminHitFields on AdminHit {\n    kind\n    id\n    title\n    subtitle\n    flags\n  }\n": typeof types.AdminHitFieldsFragmentDoc,
     "\n  query AdminSearch($text: String!) {\n    adminSearch(text: $text) {\n      venues {\n        ...AdminHitFields\n      }\n      shows {\n        ...AdminHitFields\n      }\n      players {\n        ...AdminHitFields\n      }\n      bands {\n        ...AdminHitFields\n      }\n    }\n  }\n": typeof types.AdminSearchDocument,
-    "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n": typeof types.AdminRecordDocument,
+    "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      hidden\n      venueFields {\n        name\n        address\n        phone\n        website\n        instagram\n        latitude\n        longitude\n      }\n      log {\n        id\n        action\n        reason\n        by\n        at\n        changes\n        open\n      }\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n": typeof types.AdminRecordDocument,
+    "\n  query AdminLevel {\n    adminLevel\n  }\n": typeof types.AdminLevelDocument,
+    "\n  query AdminOpenFlags {\n    adminOpenFlags {\n      id\n      reason\n      by\n      at\n      path\n    }\n  }\n": typeof types.AdminOpenFlagsDocument,
+    "\n  mutation AdminSetHidden($kind: String!, $id: ID!, $hidden: Boolean!, $reason: String!) {\n    adminSetHidden(kind: $kind, id: $id, hidden: $hidden, reason: $reason)\n  }\n": typeof types.AdminSetHiddenDocument,
+    "\n  mutation AdminEditVenue(\n    $id: ID!\n    $reason: String!\n    $name: String\n    $address: String\n    $phone: String\n    $website: String\n    $instagram: String\n    $latitude: Float\n    $longitude: Float\n  ) {\n    adminEditVenue(\n      id: $id\n      reason: $reason\n      name: $name\n      address: $address\n      phone: $phone\n      website: $website\n      instagram: $instagram\n      latitude: $latitude\n      longitude: $longitude\n    )\n  }\n": typeof types.AdminEditVenueDocument,
+    "\n  mutation AdminRenewVenue($id: ID!, $reason: String!) {\n    adminRenewVenue(id: $id, reason: $reason)\n  }\n": typeof types.AdminRenewVenueDocument,
+    "\n  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {\n    adminFlag(kind: $kind, id: $id, note: $note)\n  }\n": typeof types.AdminFlagDocument,
+    "\n  mutation AdminResolveFlag($id: ID!, $note: String!) {\n    adminResolveFlag(id: $id, note: $note)\n  }\n": typeof types.AdminResolveFlagDocument,
+    "\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminRevealEmailDocument,
+    "\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n": typeof types.AdminDeleteDocument,
+    "\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n": typeof types.AdminRestoreDocument,
+    "\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n": typeof types.AdminDeleteForeverDocument,
+    "\n  mutation AdminAdjustBalance($userId: ID!, $reason: String!, $gems: Boolean!, $amount: Int!) {\n    adminAdjustBalance(userId: $userId, reason: $reason, gems: $gems, amount: $amount)\n  }\n": typeof types.AdminAdjustBalanceDocument,
+    "\n  mutation AdminSetHostStamp($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHostStamp(userId: $userId, reason: $reason, on: $on)\n  }\n": typeof types.AdminSetHostStampDocument,
+    "\n  mutation AdminSetHelper($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHelper(userId: $userId, reason: $reason, on: $on)\n  }\n": typeof types.AdminSetHelperDocument,
+    "\n  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {\n    adminSignOutEverywhere(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminSignOutEverywhereDocument,
+    "\n  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {\n    adminSuspend(userId: $userId, reason: $reason, days: $days)\n  }\n": typeof types.AdminSuspendDocument,
+    "\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminLiftSuspensionDocument,
+    "\n  query AdminDashboard {\n    adminDashboard {\n      waiting {\n        label\n        value\n        path\n      }\n      week {\n        label\n        value\n      }\n      cleanup {\n        label\n        value\n      }\n      helpers {\n        id\n        name\n        hides\n        flags\n      }\n      recent {\n        id\n        action\n        reason\n        by\n        at\n        what\n        path\n      }\n    }\n  }\n": typeof types.AdminDashboardDocument,
+    "\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminRestoreAccountDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    xp\n    checkInCount\n    approvedHost\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
-    "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.MeDocument,
+    "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      isHelper\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n": types.MeDocument,
     "\n  mutation CreateCharacter(\n    $playerName: String!\n    $character: CharacterInput!\n    $favoriteGenres: [String!]!\n  ) {\n    createCharacter(\n      playerName: $playerName\n      character: $character\n      favoriteGenres: $favoriteGenres\n    ) {\n      ...ProfileFields\n    }\n  }\n": types.CreateCharacterDocument,
     "\n  mutation FinishTutorial {\n    finishTutorial {\n      id\n      tutorialSeen\n    }\n  }\n": types.FinishTutorialDocument,
     "\n  mutation UpdateCharacter($character: CharacterInput!) {\n    updateCharacter(character: $character) {\n      ...ProfileFields\n    }\n  }\n": types.UpdateCharacterDocument,
@@ -301,7 +320,26 @@ const documents: Documents = {
     "\n  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {\n    setHandle(kind: $kind, id: $id, name: $name)\n  }\n": types.SetHandleDocument,
     "\n  fragment AdminHitFields on AdminHit {\n    kind\n    id\n    title\n    subtitle\n    flags\n  }\n": types.AdminHitFieldsFragmentDoc,
     "\n  query AdminSearch($text: String!) {\n    adminSearch(text: $text) {\n      venues {\n        ...AdminHitFields\n      }\n      shows {\n        ...AdminHitFields\n      }\n      players {\n        ...AdminHitFields\n      }\n      bands {\n        ...AdminHitFields\n      }\n    }\n  }\n": types.AdminSearchDocument,
-    "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n": types.AdminRecordDocument,
+    "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      hidden\n      venueFields {\n        name\n        address\n        phone\n        website\n        instagram\n        latitude\n        longitude\n      }\n      log {\n        id\n        action\n        reason\n        by\n        at\n        changes\n        open\n      }\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n": types.AdminRecordDocument,
+    "\n  query AdminLevel {\n    adminLevel\n  }\n": types.AdminLevelDocument,
+    "\n  query AdminOpenFlags {\n    adminOpenFlags {\n      id\n      reason\n      by\n      at\n      path\n    }\n  }\n": types.AdminOpenFlagsDocument,
+    "\n  mutation AdminSetHidden($kind: String!, $id: ID!, $hidden: Boolean!, $reason: String!) {\n    adminSetHidden(kind: $kind, id: $id, hidden: $hidden, reason: $reason)\n  }\n": types.AdminSetHiddenDocument,
+    "\n  mutation AdminEditVenue(\n    $id: ID!\n    $reason: String!\n    $name: String\n    $address: String\n    $phone: String\n    $website: String\n    $instagram: String\n    $latitude: Float\n    $longitude: Float\n  ) {\n    adminEditVenue(\n      id: $id\n      reason: $reason\n      name: $name\n      address: $address\n      phone: $phone\n      website: $website\n      instagram: $instagram\n      latitude: $latitude\n      longitude: $longitude\n    )\n  }\n": types.AdminEditVenueDocument,
+    "\n  mutation AdminRenewVenue($id: ID!, $reason: String!) {\n    adminRenewVenue(id: $id, reason: $reason)\n  }\n": types.AdminRenewVenueDocument,
+    "\n  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {\n    adminFlag(kind: $kind, id: $id, note: $note)\n  }\n": types.AdminFlagDocument,
+    "\n  mutation AdminResolveFlag($id: ID!, $note: String!) {\n    adminResolveFlag(id: $id, note: $note)\n  }\n": types.AdminResolveFlagDocument,
+    "\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n": types.AdminRevealEmailDocument,
+    "\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n": types.AdminDeleteDocument,
+    "\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n": types.AdminRestoreDocument,
+    "\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n": types.AdminDeleteForeverDocument,
+    "\n  mutation AdminAdjustBalance($userId: ID!, $reason: String!, $gems: Boolean!, $amount: Int!) {\n    adminAdjustBalance(userId: $userId, reason: $reason, gems: $gems, amount: $amount)\n  }\n": types.AdminAdjustBalanceDocument,
+    "\n  mutation AdminSetHostStamp($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHostStamp(userId: $userId, reason: $reason, on: $on)\n  }\n": types.AdminSetHostStampDocument,
+    "\n  mutation AdminSetHelper($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHelper(userId: $userId, reason: $reason, on: $on)\n  }\n": types.AdminSetHelperDocument,
+    "\n  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {\n    adminSignOutEverywhere(userId: $userId, reason: $reason)\n  }\n": types.AdminSignOutEverywhereDocument,
+    "\n  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {\n    adminSuspend(userId: $userId, reason: $reason, days: $days)\n  }\n": types.AdminSuspendDocument,
+    "\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n": types.AdminLiftSuspensionDocument,
+    "\n  query AdminDashboard {\n    adminDashboard {\n      waiting {\n        label\n        value\n        path\n      }\n      week {\n        label\n        value\n      }\n      cleanup {\n        label\n        value\n      }\n      helpers {\n        id\n        name\n        hides\n        flags\n      }\n      recent {\n        id\n        action\n        reason\n        by\n        at\n        what\n        path\n      }\n    }\n  }\n": types.AdminDashboardDocument,
+    "\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n": types.AdminRestoreAccountDocument,
 };
 
 /**
@@ -325,7 +363,7 @@ export function graphql(source: "\n  fragment ProfileFields on Profile {\n    id
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      isHelper\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      email\n      username\n      emailVerified\n      isAdmin\n      isHelper\n      ownedItemIds\n      profile {\n        ...ProfileFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -889,7 +927,83 @@ export function graphql(source: "\n  query AdminSearch($text: String!) {\n    ad
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      hidden\n      venueFields {\n        name\n        address\n        phone\n        website\n        instagram\n        latitude\n        longitude\n      }\n      log {\n        id\n        action\n        reason\n        by\n        at\n        changes\n        open\n      }\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      hidden\n      venueFields {\n        name\n        address\n        phone\n        website\n        instagram\n        latitude\n        longitude\n      }\n      log {\n        id\n        action\n        reason\n        by\n        at\n        changes\n        open\n      }\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminLevel {\n    adminLevel\n  }\n"): (typeof documents)["\n  query AdminLevel {\n    adminLevel\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminOpenFlags {\n    adminOpenFlags {\n      id\n      reason\n      by\n      at\n      path\n    }\n  }\n"): (typeof documents)["\n  query AdminOpenFlags {\n    adminOpenFlags {\n      id\n      reason\n      by\n      at\n      path\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSetHidden($kind: String!, $id: ID!, $hidden: Boolean!, $reason: String!) {\n    adminSetHidden(kind: $kind, id: $id, hidden: $hidden, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminSetHidden($kind: String!, $id: ID!, $hidden: Boolean!, $reason: String!) {\n    adminSetHidden(kind: $kind, id: $id, hidden: $hidden, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminEditVenue(\n    $id: ID!\n    $reason: String!\n    $name: String\n    $address: String\n    $phone: String\n    $website: String\n    $instagram: String\n    $latitude: Float\n    $longitude: Float\n  ) {\n    adminEditVenue(\n      id: $id\n      reason: $reason\n      name: $name\n      address: $address\n      phone: $phone\n      website: $website\n      instagram: $instagram\n      latitude: $latitude\n      longitude: $longitude\n    )\n  }\n"): (typeof documents)["\n  mutation AdminEditVenue(\n    $id: ID!\n    $reason: String!\n    $name: String\n    $address: String\n    $phone: String\n    $website: String\n    $instagram: String\n    $latitude: Float\n    $longitude: Float\n  ) {\n    adminEditVenue(\n      id: $id\n      reason: $reason\n      name: $name\n      address: $address\n      phone: $phone\n      website: $website\n      instagram: $instagram\n      latitude: $latitude\n      longitude: $longitude\n    )\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRenewVenue($id: ID!, $reason: String!) {\n    adminRenewVenue(id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRenewVenue($id: ID!, $reason: String!) {\n    adminRenewVenue(id: $id, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {\n    adminFlag(kind: $kind, id: $id, note: $note)\n  }\n"): (typeof documents)["\n  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {\n    adminFlag(kind: $kind, id: $id, note: $note)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminResolveFlag($id: ID!, $note: String!) {\n    adminResolveFlag(id: $id, note: $note)\n  }\n"): (typeof documents)["\n  mutation AdminResolveFlag($id: ID!, $note: String!) {\n    adminResolveFlag(id: $id, note: $note)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRevealEmail($userId: ID!, $reason: String!) {\n    adminRevealEmail(userId: $userId, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {\n    adminDelete(kind: $kind, id: $id, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {\n    adminRestore(kind: $kind, id: $id, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {\n    adminDeleteForever(kind: $kind, id: $id, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminAdjustBalance($userId: ID!, $reason: String!, $gems: Boolean!, $amount: Int!) {\n    adminAdjustBalance(userId: $userId, reason: $reason, gems: $gems, amount: $amount)\n  }\n"): (typeof documents)["\n  mutation AdminAdjustBalance($userId: ID!, $reason: String!, $gems: Boolean!, $amount: Int!) {\n    adminAdjustBalance(userId: $userId, reason: $reason, gems: $gems, amount: $amount)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSetHostStamp($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHostStamp(userId: $userId, reason: $reason, on: $on)\n  }\n"): (typeof documents)["\n  mutation AdminSetHostStamp($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHostStamp(userId: $userId, reason: $reason, on: $on)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSetHelper($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHelper(userId: $userId, reason: $reason, on: $on)\n  }\n"): (typeof documents)["\n  mutation AdminSetHelper($userId: ID!, $reason: String!, $on: Boolean!) {\n    adminSetHelper(userId: $userId, reason: $reason, on: $on)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {\n    adminSignOutEverywhere(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {\n    adminSignOutEverywhere(userId: $userId, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {\n    adminSuspend(userId: $userId, reason: $reason, days: $days)\n  }\n"): (typeof documents)["\n  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {\n    adminSuspend(userId: $userId, reason: $reason, days: $days)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminDashboard {\n    adminDashboard {\n      waiting {\n        label\n        value\n        path\n      }\n      week {\n        label\n        value\n      }\n      cleanup {\n        label\n        value\n      }\n      helpers {\n        id\n        name\n        hides\n        flags\n      }\n      recent {\n        id\n        action\n        reason\n        by\n        at\n        what\n        path\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminDashboard {\n    adminDashboard {\n      waiting {\n        label\n        value\n        path\n      }\n      week {\n        label\n        value\n      }\n      cleanup {\n        label\n        value\n      }\n      helpers {\n        id\n        name\n        hides\n        flags\n      }\n      recent {\n        id\n        action\n        reason\n        by\n        at\n        what\n        path\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

@@ -73,6 +73,10 @@ export function buildSchema() {
       }),
       emailVerified: t.boolean({ resolve: (user) => user.emailVerifiedAt !== null }),
       isAdmin: t.boolean({ resolve: (user) => user.role === "ADMIN" }),
+      isHelper: t.boolean({
+        description: "A helper: can use the admin tools to look, flag and hide. Never an admin.",
+        resolve: (user) => user.role === "HELPER",
+      }),
       profile: t.relation("profile", { nullable: true }),
     }),
   });

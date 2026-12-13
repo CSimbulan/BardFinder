@@ -22,12 +22,15 @@ datasource db {
 enum Role {
   USER
   ADMIN
+  /// Can search, look, flag things for an admin and hide things (a few a day). Nothing else.
+  HELPER
 }
 
 /// A person who signs in with their email and password.
 model User {
   hostHandle      Handle?        @relation("HostHandle")
   showReminders   ShowReminder[]
+  adminActions    AdminAction[]
   id              String         @id @default(cuid())
   /// Lower-cased. Never shown to other users.
   email           String         @unique
@@ -43,6 +46,13 @@ model User {
   role            Role           @default(USER)
   /// Bumped to sign out every session (password change or reset).
   sessionVersion  Int            @default(0)
+  /// Set when an admin suspends the account: no signing in until then. Cleared on lift.
+  suspendedUntil  DateTime?
+  /// Why, shown to them on the sign-in page.
+  suspendReason   String?
+  /// Set when they delete their own account: signed out (venues handed over at once), really
+  /// deleted after this unless they sign in again first, which cancels it.
+  deleteAfter     DateTime?
   createdAt       DateTime       @default(now())
   /// When they last opened the app (updated at most hourly), for the admins' activity ticker.
   lastActiveAt    DateTime?
@@ -291,6 +301,10 @@ model Venue {
 
   /// Set when its manager deleted their account and left it to the admins: it's off the map
   /// (hidden) until an admin keeps it, gives it to someone or deletes it (aim: within a week).
+  /// When an admin last checked it's still open (Renew).
+  checkedAt           DateTime?
+  /// Set when an admin deletes it: hidden until then, really deleted after this (or restored).
+  deleteAfter         DateTime?
   removalRequestedAt  DateTime?
   /// Who ran it, kept only while it's waiting for an admin, so they can email them or give it
   /// back if they sign up again.
@@ -399,6 +413,8 @@ model Event {
   rainNote     String?
   /// When the host switched the rain plan on (everyone going was told); null while it's dry.
   rainPlanOnAt DateTime?
+  /// Set when an admin deletes it: hidden until then, really deleted after this (or restored).
+  deleteAfter  DateTime?
   /// What getting in is like: { stepFree, washroom, seating, quiet } each "yes", "no" or
   /// "unsure", and a note. Null when the host didn't say.
   access       Json?
@@ -769,22 +785,24 @@ model BuskerSighting {
 
 /// A player's public artist or band page. One per player; names aren't reserved.
 model ArtistProfile {
-  id        String             @id @default(cuid())
-  userId    String             @unique
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  genre     String
-  bio       String?
+  id          String             @id @default(cuid())
+  userId      String             @unique
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  genre       String
+  bio         String?
   /// { spotify, appleMusic, bandcamp, soundcloud, instagram, website }: full https links.
-  links     Json               @default("{}")
+  links       Json               @default("{}")
   /// Taken down by an admin: off searches, lineups and its page.
-  hidden    Boolean            @default(false)
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
-  slots     LineupSlot[]
-  followers ArtistFollow[]
-  announced ShowAnnouncement[]
-  handle    Handle?
+  hidden      Boolean            @default(false)
+  /// Set when an admin deletes it: hidden until then, really deleted after this (or restored).
+  deleteAfter DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  slots       LineupSlot[]
+  followers   ArtistFollow[]
+  announced   ShowAnnouncement[]
+  handle      Handle?
 
   @@index([name])
 }
@@ -916,4 +934,27 @@ model ShowReminder {
   sentAt  DateTime @default(now())
 
   @@id([eventId, userId, kind])
+}
+
+/// Everything an admin or helper does in the admin tools: who, when, to what, why, and what
+/// changed. Never edited or deleted from the app. A FLAG is a helper asking an admin to look;
+/// resolvedAt is set when an admin has.
+model AdminAction {
+  id         String    @id @default(cuid())
+  adminId    String?
+  admin      User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  /// venue, show, player or band
+  kind       String
+  targetId   String
+  /// HIDE, SHOW, EDIT, RENEW, FLAG, REVEAL_EMAIL…
+  action     String
+  reason     String
+  /// Changed fields: { field: [before, after] }.
+  changes    Json?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([kind, targetId, createdAt])
+  @@index([createdAt])
+  @@index([action, resolvedAt])
 }

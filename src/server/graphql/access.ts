@@ -4,6 +4,7 @@
 import type { Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
+import { type StaffLevel, staffLevel } from "../admin/actions";
 import type { Context } from "./context";
 import { badInput, forbidden, notFound, requireUserId } from "./errors";
 
@@ -28,6 +29,14 @@ export async function requireAdmin(ctx: Context): Promise<string> {
   const userId = requireUserId(ctx);
   if (!(await isAdmin(ctx))) throw forbidden("Admins only");
   return userId;
+}
+
+/** Admins (OWNER) and helpers (HELPER): the admin tools. Helpers never count as admins. */
+export async function requireStaff(ctx: Context): Promise<{ userId: string; level: StaffLevel }> {
+  const userId = requireUserId(ctx);
+  const level = await staffLevel(userId);
+  if (!level) throw forbidden("Admins only");
+  return { userId, level };
 }
 
 /**

@@ -74,7 +74,14 @@ const VENUE_HIT = {
   active: true,
   approved: true,
   removalRequestedAt: true,
+  deleteAfter: true,
 } satisfies Prisma.VenueSelect;
+
+/** "Deleting Jan 12" for things an admin deleted (30 days to restore). */
+export const deletingFlag = (d: Date | null) =>
+  d
+    ? `Deleting ${d.toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric" })}`
+    : null;
 
 function venueFlags(v: Prisma.VenueGetPayload<{ select: typeof VENUE_HIT }>) {
   const flags: string[] = [];
@@ -82,6 +89,8 @@ function venueFlags(v: Prisma.VenueGetPayload<{ select: typeof VENUE_HIT }>) {
   if (v.hidden) flags.push("Hidden");
   if (!v.active) flags.push("Closed");
   if (v.removalRequestedAt) flags.push("Left to admins");
+  const deleting = deletingFlag(v.deleteAfter);
+  if (deleting) flags.push(deleting);
   return flags;
 }
 
@@ -98,6 +107,7 @@ const SHOW_HIT = {
   title: true,
   startsAt: true,
   status: true,
+  deleteAfter: true,
   venue: { select: { name: true } },
 } satisfies Prisma.EventSelect;
 
@@ -113,15 +123,19 @@ const showHit = (e: Prisma.EventGetPayload<{ select: typeof SHOW_HIT }>): AdminH
   id: e.id,
   title: e.title,
   subtitle: `${day(e.startsAt)} · ${e.venue.name}`,
-  flags: [STATUS_FLAG[e.status] ?? e.status, e.startsAt < new Date() ? "Past" : null].filter(
-    (f): f is string => !!f,
-  ),
+  flags: [
+    e.status in STATUS_FLAG ? STATUS_FLAG[e.status] : e.status,
+    e.startsAt < new Date() ? "Past" : null,
+    deletingFlag(e.deleteAfter),
+  ].filter((f): f is string => !!f),
 });
 
 const PLAYER_HIT = {
   id: true,
   username: true,
   role: true,
+  suspendedUntil: true,
+  deleteAfter: true,
   profile: { select: { playerName: true, level: true, friendCode: true } },
 } satisfies Prisma.UserSelect;
 
@@ -130,14 +144,26 @@ const playerHit = (u: Prisma.UserGetPayload<{ select: typeof PLAYER_HIT }>): Adm
   id: u.id,
   title: u.profile?.playerName ?? u.username,
   subtitle: `@${u.username} · Lv ${u.profile?.level ?? 1} · ${u.profile?.friendCode ?? "no code"}`,
-  flags: u.role === "ADMIN" ? ["Admin"] : [],
+  flags: playerFlags(u),
 });
+
+/** Admin / Helper / Suspended tags for a player. */
+function playerFlags(u: { role: string; suspendedUntil: Date | null; deleteAfter: Date | null }) {
+  const flags: string[] = [];
+  if (u.role === "ADMIN") flags.push("Admin");
+  if (u.role === "HELPER") flags.push("Helper");
+  if (u.suspendedUntil && u.suspendedUntil > new Date()) flags.push("Suspended");
+  const deleting = deletingFlag(u.deleteAfter);
+  if (deleting) flags.push(`${deleting} (they asked)`);
+  return flags;
+}
 
 const BAND_HIT = {
   id: true,
   name: true,
   genre: true,
   hidden: true,
+  deleteAfter: true,
   _count: { select: { followers: true } },
 } satisfies Prisma.ArtistProfileSelect;
 
@@ -146,7 +172,7 @@ const bandHit = (a: Prisma.ArtistProfileGetPayload<{ select: typeof BAND_HIT }>)
   id: a.id,
   title: a.name,
   subtitle: `${a.genre} · ${a._count.followers} follower${a._count.followers === 1 ? "" : "s"}`,
-  flags: a.hidden ? ["Hidden"] : [],
+  flags: [a.hidden ? "Hidden" : null, deletingFlag(a.deleteAfter)].filter((f): f is string => !!f),
 });
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
@@ -160,7 +186,10 @@ const dedupe = (hits: AdminHit[]) => {
  * Venues by name or address; shows by title, band or show code; players by name, username,
  * friend code or whole email; bands by name. A short link (bard.website/maya) finds what it opens.
  */
-export async function adminSearch(typed: string): Promise<AdminSearch> {
+export async function adminSearch(
+  typed: string,
+  { emails }: { emails: boolean } = { emails: true },
+): Promise<AdminSearch> {
   const text = typed.trim().replace(/^@/, "");
   const empty: AdminSearch = { venues: [], shows: [], players: [], bands: [] };
   if (text.length < ADMIN_SEARCH_MIN) return empty;
@@ -183,7 +212,7 @@ export async function adminSearch(typed: string): Promise<AdminSearch> {
     ? await db().event.findUnique({ where: { showCode: code }, select: SHOW_HIT })
     : null;
   const friendCode = normaliseFriendCode(text);
-  const email = looksLikeEmail(text) ? text.toLowerCase() : null;
+  const email = emails && looksLikeEmail(text) ? text.toLowerCase() : null;
 
   const [venues, shows, players, bands] = await Promise.all([
     db().venue.findMany({
@@ -304,6 +333,7 @@ async function venueRecord(id: string): Promise<AdminRecord | null> {
       fact("Previous manager", v.formerOwnerUsername),
       fact("Added", day(v.createdAt)),
       fact("Last changed", day(v.updatedAt)),
+      fact("Checked open", v.checkedAt ? day(v.checkedAt) : "Never"),
     ],
     lists: [
       { title: "Coming up", items: upcoming.map(showHit), empty: "No shows coming up." },
@@ -428,7 +458,8 @@ async function playerRecord(id: string): Promise<AdminRecord | null> {
     title: p?.playerName ?? u.username,
     subtitle: `@${u.username}`,
     flags: [
-      ...(u.role === "ADMIN" ? ["Admin"] : []),
+      ...playerFlags(u),
+      ...(p?.approvedHostAt ? ["Approved host"] : []),
       ...(u.emailVerifiedAt ? [] : ["Email not confirmed"]),
       ...(p?.characterCreated ? [] : ["No character yet"]),
     ],
@@ -436,6 +467,14 @@ async function playerRecord(id: string): Promise<AdminRecord | null> {
     facts: [
       fact("Email", maskEmail(u.email)),
       fact("Friend code", p?.friendCode),
+      fact(
+        "Suspended",
+        u.suspendedUntil && u.suspendedUntil > new Date()
+          ? u.suspendedUntil.getFullYear() > 9000
+            ? `Until lifted. ${u.suspendReason ?? ""}`
+            : `Until ${day(u.suspendedUntil)}. ${u.suspendReason ?? ""}`
+          : null,
+      ),
       fact("Level", p ? `${p.level} (${p.xp} XP)` : null),
       fact("Points", p?.points),
       fact("Gems", p?.coins),
@@ -484,7 +523,7 @@ async function bandRecord(id: string): Promise<AdminRecord | null> {
     id: a.id,
     title: a.name,
     subtitle: a.genre,
-    flags: a.hidden ? ["Hidden"] : [],
+    flags: bandHit(a).flags,
     publicPath: `/artists/${a.id}`,
     facts: [
       fact("Page run by", a.user.profile?.playerName ?? a.user.username, {

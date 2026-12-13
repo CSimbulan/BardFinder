@@ -43,6 +43,7 @@ const KIND_ICON: Record<string, string> = {
   SHOW_REMINDER: "⏰",
   SLOT_APPLICATION: "📋",
   ADMIN_REVIEW: "🛡️",
+  ADMIN_CHANGE: "🛡️",
   VENUE_REVIEW: "🗺️",
   PLAY_REQUEST: "🎶",
   FRIEND: "👋",

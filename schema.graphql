@@ -28,6 +28,14 @@ type AdminAccount {
   username: String!
 }
 
+type AdminDashboard {
+  cleanup: [AdminTile!]!
+  helpers: [AdminHelperDay!]!
+  recent: [AdminRecentAction!]!
+  waiting: [AdminTile!]!
+  week: [AdminTile!]!
+}
+
 """One labelled fact on an admin page."""
 type AdminFact {
   label: String!
@@ -35,6 +43,24 @@ type AdminFact {
   """The page this fact opens, if any."""
   link: AdminLink
   value: String!
+}
+
+"""A helper (or admin) asking an admin to look at something."""
+type AdminFlag {
+  at: DateTime!
+  by: String!
+  id: ID!
+
+  """The admin page it's about."""
+  path: String!
+  reason: String!
+}
+
+type AdminHelperDay {
+  flags: Int!
+  hides: Int!
+  id: ID!
+  name: String!
 }
 
 """One venue, show, player or band in admin search results or lists."""
@@ -61,18 +87,53 @@ type AdminList {
   title: String!
 }
 
+"""One thing an admin or helper did."""
+type AdminLogEntry {
+  """What they did, e.g. "Hid it"."""
+  action: String!
+  at: DateTime!
+  by: String!
+
+  """"field: before → after" lines."""
+  changes: [String!]!
+  id: ID!
+
+  """A flag no admin has dealt with yet."""
+  open: Boolean!
+  reason: String!
+}
+
+type AdminRecentAction {
+  action: String!
+  at: DateTime!
+  by: String!
+  id: ID!
+  path: String!
+  reason: String!
+  what: String!
+}
+
 """Everything admins can see about one venue, show, player or band."""
 type AdminRecord {
   facts: [AdminFact!]!
   flags: [String!]!
+
+  """Whether it's hidden from the app."""
+  hidden: Boolean!
   id: ID!
   kind: String!
   lists: [AdminList!]!
+
+  """What admins and helpers have done to it, newest first."""
+  log: [AdminLogEntry!]!
 
   """Its public page in the app, if it has one."""
   publicPath: String
   subtitle: String!
   title: String!
+
+  """For venues: the details the edit form starts from."""
+  venueFields: AdminVenueFields
 }
 
 type AdminSearchResults {
@@ -95,6 +156,23 @@ type AdminStats {
 
   """Visible venues."""
   venues: Int!
+}
+
+type AdminTile {
+  label: String!
+  path: String
+  value: Int!
+}
+
+"""A venue's details as they are now, for the admin edit form."""
+type AdminVenueFields {
+  address: String
+  instagram: String
+  latitude: Float!
+  longitude: Float!
+  name: String!
+  phone: String
+  website: String
 }
 
 enum Admission {
@@ -663,6 +741,11 @@ type Me {
   id: ID!
   isAdmin: Boolean!
 
+  """
+  A helper: can use the admin tools to look, flag and hide. Never an admin.
+  """
+  isHelper: Boolean!
+
   """This month's quests (Toronto) and how far along each is."""
   monthlyQuests: [DailyQuest!]!
 
@@ -695,6 +778,66 @@ type Mutation {
   The venue's manager (or an admin): book the act that applied. Fills the slot and turns the other applicants down.
   """
   acceptSlotApplication(id: ID!): OpenSlot!
+
+  """
+  Admins: add (or, negative, take) points or gems. Returns the new balance.
+  """
+  adminAdjustBalance(amount: Int!, gems: Boolean!, reason: String!, userId: ID!): Int!
+
+  """
+  Admins: delete a venue, show or band page. It's hidden now and really deleted after 30 days unless restored. Returns when.
+  """
+  adminDelete(id: ID!, kind: String!, reason: String!): DateTime!
+
+  """
+  Admins: delete it now, for good. False for synced venues, which stay hidden instead (a sync would bring them back).
+  """
+  adminDeleteForever(id: ID!, kind: String!, reason: String!): Boolean!
+
+  """
+  Admins: correct a venue's details (only the fields given change), with a reason; its manager is told.
+  """
+  adminEditVenue(address: String, id: ID!, instagram: String, latitude: Float, longitude: Float, name: String, phone: String, reason: String!, website: String): Boolean!
+
+  """Admins and helpers: ask an admin to look at something."""
+  adminFlag(id: ID!, kind: String!, note: String!): Boolean!
+
+  """Admins: let a suspended player sign in again."""
+  adminLiftSuspension(reason: String!, userId: ID!): Boolean!
+
+  """Admins: mark a venue as checked and still open today."""
+  adminRenewVenue(id: ID!, reason: String!): Boolean!
+
+  """Admins: mark a flag as dealt with."""
+  adminResolveFlag(id: ID!, note: String!): Boolean!
+
+  """Admins: stop a deletion and put it back as it was."""
+  adminRestore(id: ID!, kind: String!, reason: String!): Boolean!
+
+  """Admins: undo a player's own account deletion (inside its 30 days)."""
+  adminRestoreAccount(reason: String!, userId: ID!): Boolean!
+
+  """Admins: a player's whole email, to help them. Logged with the reason."""
+  adminRevealEmail(reason: String!, userId: ID!): String!
+
+  """Admins: make a player a Helper, or turn Helper off."""
+  adminSetHelper(on: Boolean!, reason: String!, userId: ID!): Boolean!
+
+  """
+  Hide a venue, show or band page (or put it back), with a reason; whoever runs it is told. Helpers can only hide, a few a day.
+  """
+  adminSetHidden(hidden: Boolean!, id: ID!, kind: String!, reason: String!): Boolean!
+
+  """Admins: give or take the Approved Host stamp."""
+  adminSetHostStamp(on: Boolean!, reason: String!, userId: ID!): Boolean!
+
+  """Admins: end every session a player has."""
+  adminSignOutEverywhere(reason: String!, userId: ID!): Boolean!
+
+  """
+  Admins: sign a player out and stop them signing in for some days (null: until lifted). Returns until when.
+  """
+  adminSuspend(days: Int, reason: String!, userId: ID!): DateTime!
 
   """
   Door mode: send the tickets the door let in (it may have been offline). Each counts as that guest's check-in while the show is on. Returns the guest list as the server has it.
@@ -1235,16 +1378,27 @@ type Profile {
 }
 
 type Query {
+  """
+  Admins: what's waiting, this week's numbers, helpers today, latest actions.
+  """
+  adminDashboard: AdminDashboard!
+
   """Admins: shows taken down, latest date first (at most 100)."""
   adminHiddenEvents: [Event!]!
 
+  """OWNER for admins, HELPER for helpers, null for everyone else."""
+  adminLevel: String
+
+  """Admins: flags waiting for an admin, oldest first."""
+  adminOpenFlags: [AdminFlag!]!
+
   """
-  Admins: everything about one venue, show, player or band; null if it's gone.
+  Admins and helpers: everything about one venue, show, player or band; null if it's gone. Helpers don't see emails.
   """
   adminRecord(id: ID!, kind: String!): AdminRecord
 
   """
-  Admins: venues (name, address), shows (title, band, show code), players (name, username, friend code, whole email) and bands, plus whatever a short link opens. Hidden and waiting things too.
+  Admins and helpers: venues (name, address), shows (title, band, show code), players (name, username, friend code; admins also a whole email) and bands, plus whatever a short link opens. Hidden and waiting things too.
   """
   adminSearch(text: String!): AdminSearchResults!
   adminStats: AdminStats!

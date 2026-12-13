@@ -56,7 +56,12 @@ function relations(ctx: Context): Promise<Map<string, Relation>> {
   if (!load) {
     load = db()
       .friendship.findMany({
-        where: { OR: [{ requesterId: userId }, { addresseeId: userId }] },
+        // A deleted account (still inside its 30 days) is gone to everyone else.
+        where: {
+          OR: [{ requesterId: userId }, { addresseeId: userId }],
+          requester: { deleteAfter: null },
+          addressee: { deleteAfter: null },
+        },
         select: { requesterId: true, addresseeId: true, status: true },
       })
       .then(
@@ -364,7 +369,11 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
       resolve: (query, _root, _args, ctx) =>
         db().friendship.findMany({
           ...query,
-          where: { addresseeId: requireUserId(ctx), status: "PENDING" },
+          where: {
+            addresseeId: requireUserId(ctx),
+            status: "PENDING",
+            requester: { deleteAfter: null },
+          },
           orderBy: { createdAt: "desc" },
         }),
     }),
@@ -374,7 +383,11 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
       resolve: (query, _root, _args, ctx) =>
         db().friendship.findMany({
           ...query,
-          where: { requesterId: requireUserId(ctx), status: "PENDING" },
+          where: {
+            requesterId: requireUserId(ctx),
+            status: "PENDING",
+            addressee: { deleteAfter: null },
+          },
           orderBy: { createdAt: "desc" },
         }),
     }),
@@ -390,8 +403,11 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
         if (await hitLimit(`friend-code:${userId}`, CODE_LOOKUPS_PER_HOUR, 60 * 60_000)) {
           throw badInput("That's a lot of codes. Try again in an hour.");
         }
-        const profile = await db().profile.findUnique({ where: { friendCode } });
-        if (!profile?.characterCreated) return null;
+        const profile = await db().profile.findUnique({
+          where: { friendCode },
+          include: { user: { select: { deleteAfter: true } } },
+        });
+        if (!profile?.characterCreated || profile.user.deleteAfter) return null;
         if (profile.userId === userId) throw badInput("That's your own code");
         return profile;
       },
@@ -430,8 +446,13 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
         const friendCode = normaliseFriendCode(code);
         if (!friendCode) throw badInput("Friend codes are 6 letters and numbers");
         const result = await asPlayer(userId, "add friends", async (tx) => {
-          const other = await tx.profile.findUnique({ where: { friendCode } });
-          if (!other?.characterCreated) throw badInput("No player has that code");
+          const other = await tx.profile.findUnique({
+            where: { friendCode },
+            include: { user: { select: { deleteAfter: true } } },
+          });
+          if (!other?.characterCreated || other.user.deleteAfter) {
+            throw badInput("No player has that code");
+          }
           if (other.userId === userId) throw badInput("That's your own code");
           const key = pairKey(userId, other.userId);
           const existing = await tx.friendship.findUnique({ where: { pairKey: key } });
