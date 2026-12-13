@@ -46,6 +46,10 @@ model User {
   role            Role           @default(USER)
   /// Bumped to sign out every session (password change or reset).
   sessionVersion  Int            @default(0)
+  /// Set when an admin suspends the account: no signing in until then. Cleared on lift.
+  suspendedUntil  DateTime?
+  /// Why, shown to them on the sign-in page.
+  suspendReason   String?
   createdAt       DateTime       @default(now())
   /// When they last opened the app (updated at most hourly), for the admins' activity ticker.
   lastActiveAt    DateTime?

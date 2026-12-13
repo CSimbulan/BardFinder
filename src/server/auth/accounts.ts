@@ -20,6 +20,7 @@ import {
 } from "../venues/removal";
 import { countHit } from "../rate-limit";
 import { hashPassword, hashToken, newToken, passwordSchema, verifyPassword } from "./passwords";
+import { isSuspended, suspensionMessage } from "../admin/players";
 
 // Email-and-password accounts: sign-up, confirming the email, resetting and changing passwords,
 // and what a session needs to know at each sign-in. Framework-free (no next/* or Auth.js), so
@@ -426,6 +427,20 @@ export async function checkPassword(login: unknown, password: unknown): Promise<
   return null;
 }
 
+/**
+ * Why the account behind this login can't sign in, if it's suspended. Only asked after a right
+ * password (the sign-in said "suspended"), so it never tells strangers anything.
+ */
+export async function suspensionFor(login: unknown): Promise<string | null> {
+  const where = parseLogin(login);
+  if (!where) return null;
+  const user = await db().user.findUnique({
+    where,
+    select: { suspendedUntil: true, suspendReason: true },
+  });
+  return user ? suspensionMessage(user) : null;
+}
+
 /** What a session token carries about the user, to notice sign-outs and confirmations. */
 export type SessionState = { uid: string; sv: number; verified: boolean };
 
@@ -452,6 +467,7 @@ export async function recordSignIn(
   }
   if (process.env.NODE_ENV === "production") throw new Error("Dev sign-in is off in production");
   const user = await findOrCreateDevUser(address);
+  if (isSuspended(user)) throw new AccountError(suspensionMessage(user) ?? "Suspended");
   const role = admin ? "ADMIN" : "USER";
   if (user.role !== role) await db().user.update({ where: { id: user.id }, data: { role } });
   return stateOf(user);
@@ -506,7 +522,8 @@ async function freeDevUsername(tx: Tx, email: string): Promise<string> {
 export async function currentSessionState(userId: string): Promise<SessionState | null> {
   const user = await db().user.findUnique({
     where: { id: userId },
-    select: { id: true, sessionVersion: true, emailVerifiedAt: true },
+    select: { id: true, sessionVersion: true, emailVerifiedAt: true, suspendedUntil: true },
   });
-  return user ? stateOf(user) : null;
+  // A suspended account is signed out at its next check.
+  return user && !isSuspended(user) ? stateOf(user) : null;
 }

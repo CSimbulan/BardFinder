@@ -377,6 +377,14 @@ const ACTION_LABEL: Record<string, string> = {
   DELETE: "Deleted (30 days to undo)",
   RESTORE: "Restored",
   DELETE_FOREVER: "Deleted for good",
+  ADJUST: "Changed points or gems",
+  STAMP_ON: "Gave the host stamp",
+  STAMP_OFF: "Took the host stamp",
+  HELPER_ON: "Made them a Helper",
+  HELPER_OFF: "Turned Helper off",
+  SIGN_OUT: "Signed them out everywhere",
+  SUSPEND: "Suspended",
+  LIFT: "Lifted the suspension",
 };
 
 const describe = (changes: unknown): string[] =>

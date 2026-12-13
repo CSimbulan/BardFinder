@@ -134,6 +134,7 @@ const PLAYER_HIT = {
   id: true,
   username: true,
   role: true,
+  suspendedUntil: true,
   profile: { select: { playerName: true, level: true, friendCode: true } },
 } satisfies Prisma.UserSelect;
 
@@ -142,8 +143,17 @@ const playerHit = (u: Prisma.UserGetPayload<{ select: typeof PLAYER_HIT }>): Adm
   id: u.id,
   title: u.profile?.playerName ?? u.username,
   subtitle: `@${u.username} · Lv ${u.profile?.level ?? 1} · ${u.profile?.friendCode ?? "no code"}`,
-  flags: u.role === "ADMIN" ? ["Admin"] : [],
+  flags: playerFlags(u),
 });
+
+/** Admin / Helper / Suspended tags for a player. */
+function playerFlags(u: { role: string; suspendedUntil: Date | null }) {
+  const flags: string[] = [];
+  if (u.role === "ADMIN") flags.push("Admin");
+  if (u.role === "HELPER") flags.push("Helper");
+  if (u.suspendedUntil && u.suspendedUntil > new Date()) flags.push("Suspended");
+  return flags;
+}
 
 const BAND_HIT = {
   id: true,
@@ -445,7 +455,8 @@ async function playerRecord(id: string): Promise<AdminRecord | null> {
     title: p?.playerName ?? u.username,
     subtitle: `@${u.username}`,
     flags: [
-      ...(u.role === "ADMIN" ? ["Admin"] : []),
+      ...playerFlags(u),
+      ...(p?.approvedHostAt ? ["Approved host"] : []),
       ...(u.emailVerifiedAt ? [] : ["Email not confirmed"]),
       ...(p?.characterCreated ? [] : ["No character yet"]),
     ],
@@ -453,6 +464,14 @@ async function playerRecord(id: string): Promise<AdminRecord | null> {
     facts: [
       fact("Email", maskEmail(u.email)),
       fact("Friend code", p?.friendCode),
+      fact(
+        "Suspended",
+        u.suspendedUntil && u.suspendedUntil > new Date()
+          ? u.suspendedUntil.getFullYear() > 9000
+            ? `Until lifted. ${u.suspendReason ?? ""}`
+            : `Until ${day(u.suspendedUntil)}. ${u.suspendReason ?? ""}`
+          : null,
+      ),
       fact("Level", p ? `${p.level} (${p.xp} XP)` : null),
       fact("Points", p?.points),
       fact("Gems", p?.coins),

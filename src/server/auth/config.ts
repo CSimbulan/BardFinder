@@ -2,6 +2,7 @@ import NextAuth, { AuthError, CredentialsSignin, type DefaultSession } from "nex
 import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
+import { isSuspended } from "../admin/players";
 import {
   checkPassword,
   currentSessionState,
@@ -30,6 +31,12 @@ class WrongPassword extends CredentialsSignin {
   code = "wrong_password";
 }
 
+/** A right password for a suspended account (the sign-in page says why). */
+export const SUSPENDED = "suspended";
+class Suspended extends CredentialsSignin {
+  code = SUSPENDED;
+}
+
 /** Too many wrong passwords for this email lately (see SIGN_IN_LIMIT). */
 export const TOO_MANY_ATTEMPTS = "too_many_attempts";
 class TooManyAttempts extends CredentialsSignin {
@@ -50,6 +57,7 @@ const providers: Provider[] = [
         throw err;
       }
       if (!user) throw new WrongPassword();
+      if (isSuspended(user)) throw new Suspended();
       return { id: user.id, email: user.email };
     },
   }),

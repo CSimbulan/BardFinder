@@ -21,6 +21,14 @@ import {
   adminSearch,
 } from "../admin/lookup";
 import { deleteForever, restore, softDelete } from "../admin/deletion";
+import {
+  adjustBalance,
+  lift,
+  setHelper,
+  setHostStamp,
+  signOutEverywhere,
+  suspend,
+} from "../admin/players";
 import { db } from "../db/client";
 import type { Builder } from "./builder";
 import { requireStaff } from "./access";
@@ -355,6 +363,79 @@ export function addAdminSchema(builder: Builder) {
       resolve: async (_root, { kind, id, reason }, ctx) => {
         const adminId = await ownersOnly(ctx);
         return attempt(() => deleteForever(adminId, kindArg(kind), String(id), reason));
+      },
+    }),
+    adminAdjustBalance: t.int({
+      description: "Admins: add (or, negative, take) points or gems. Returns the new balance.",
+      args: {
+        userId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+        gems: t.arg.boolean({ required: true }),
+        amount: t.arg.int({ required: true }),
+      },
+      resolve: async (_root, { userId, reason, gems, amount }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        return attempt(() =>
+          adjustBalance(adminId, String(userId), gems ? "COINS" : "POINTS", amount, reason),
+        );
+      },
+    }),
+    adminSetHostStamp: t.boolean({
+      description: "Admins: give or take the Approved Host stamp.",
+      args: {
+        userId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+        on: t.arg.boolean({ required: true }),
+      },
+      resolve: async (_root, { userId, reason, on }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => setHostStamp(adminId, String(userId), on, reason));
+        return on;
+      },
+    }),
+    adminSetHelper: t.boolean({
+      description: "Admins: make a player a Helper, or turn Helper off.",
+      args: {
+        userId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+        on: t.arg.boolean({ required: true }),
+      },
+      resolve: async (_root, { userId, reason, on }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => setHelper(adminId, String(userId), on, reason));
+        return on;
+      },
+    }),
+    adminSignOutEverywhere: t.boolean({
+      description: "Admins: end every session a player has.",
+      args: { userId: t.arg.id({ required: true }), reason: t.arg.string({ required: true }) },
+      resolve: async (_root, { userId, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => signOutEverywhere(adminId, String(userId), reason));
+        return true;
+      },
+    }),
+    adminSuspend: t.field({
+      type: "DateTime",
+      description:
+        "Admins: sign a player out and stop them signing in for some days (null: until lifted). Returns until when.",
+      args: {
+        userId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+        days: t.arg.int(),
+      },
+      resolve: async (_root, { userId, reason, days }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        return attempt(() => suspend(adminId, String(userId), days ?? null, reason));
+      },
+    }),
+    adminLiftSuspension: t.boolean({
+      description: "Admins: let a suspended player sign in again.",
+      args: { userId: t.arg.id({ required: true }), reason: t.arg.string({ required: true }) },
+      resolve: async (_root, { userId, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => lift(adminId, String(userId), reason));
+        return true;
       },
     }),
   }));

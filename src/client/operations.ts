@@ -2044,3 +2044,39 @@ export const ADMIN_DELETE_FOREVER_MUTATION = graphql(`
     adminDeleteForever(kind: $kind, id: $id, reason: $reason)
   }
 `);
+
+export const ADMIN_ADJUST_BALANCE_MUTATION = graphql(`
+  mutation AdminAdjustBalance($userId: ID!, $reason: String!, $gems: Boolean!, $amount: Int!) {
+    adminAdjustBalance(userId: $userId, reason: $reason, gems: $gems, amount: $amount)
+  }
+`);
+
+export const ADMIN_SET_HOST_STAMP_MUTATION = graphql(`
+  mutation AdminSetHostStamp($userId: ID!, $reason: String!, $on: Boolean!) {
+    adminSetHostStamp(userId: $userId, reason: $reason, on: $on)
+  }
+`);
+
+export const ADMIN_SET_HELPER_MUTATION = graphql(`
+  mutation AdminSetHelper($userId: ID!, $reason: String!, $on: Boolean!) {
+    adminSetHelper(userId: $userId, reason: $reason, on: $on)
+  }
+`);
+
+export const ADMIN_SIGN_OUT_EVERYWHERE_MUTATION = graphql(`
+  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {
+    adminSignOutEverywhere(userId: $userId, reason: $reason)
+  }
+`);
+
+export const ADMIN_SUSPEND_MUTATION = graphql(`
+  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {
+    adminSuspend(userId: $userId, reason: $reason, days: $days)
+  }
+`);
+
+export const ADMIN_LIFT_SUSPENSION_MUTATION = graphql(`
+  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {
+    adminLiftSuspension(userId: $userId, reason: $reason)
+  }
+`);

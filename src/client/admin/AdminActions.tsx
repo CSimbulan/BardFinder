@@ -2,7 +2,13 @@
 
 import { useMutation } from "@apollo/client/react";
 import {
+  Ban,
+  BadgeCheck,
   CalendarCheck,
+  Coins,
+  LogOut,
+  ShieldCheck,
+  Unlock,
   Eye,
   EyeOff,
   Flag,
@@ -15,14 +21,20 @@ import {
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import {
+  ADMIN_ADJUST_BALANCE_MUTATION,
   ADMIN_DELETE_FOREVER_MUTATION,
   ADMIN_DELETE_MUTATION,
   ADMIN_EDIT_VENUE_MUTATION,
   ADMIN_FLAG_MUTATION,
+  ADMIN_LIFT_SUSPENSION_MUTATION,
   ADMIN_RENEW_VENUE_MUTATION,
   ADMIN_RESTORE_MUTATION,
   ADMIN_REVEAL_EMAIL_MUTATION,
+  ADMIN_SET_HELPER_MUTATION,
   ADMIN_SET_HIDDEN_MUTATION,
+  ADMIN_SET_HOST_STAMP_MUTATION,
+  ADMIN_SIGN_OUT_EVERYWHERE_MUTATION,
+  ADMIN_SUSPEND_MUTATION,
 } from "@/client/operations";
 import { inputStyle } from "@/client/venues/form-ui";
 import type { AdminRecordQuery } from "@/gql/graphql";
@@ -33,7 +45,21 @@ import type { AdminKind } from "@/lib/admin";
 
 type PageRecord = NonNullable<AdminRecordQuery["adminRecord"]>;
 type Action =
-  "hide" | "show" | "edit" | "renew" | "flag" | "email" | "delete" | "restore" | "forever";
+  | "hide"
+  | "show"
+  | "edit"
+  | "renew"
+  | "flag"
+  | "email"
+  | "delete"
+  | "restore"
+  | "forever"
+  | "balance"
+  | "stamp"
+  | "helper"
+  | "signout"
+  | "suspend"
+  | "lift";
 
 const NOUN: Record<AdminKind, string> = {
   venue: "venue",
@@ -58,6 +84,10 @@ export function AdminActions({
   const [problem, setProblem] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [typedName, setTypedName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [gems, setGems] = useState(false);
+  const [days, setDays] = useState("7");
+  const has = (flag: string) => record.flags.includes(flag);
   const router = useRouter();
   const v = record.venueFields;
   const [edit, setEdit] = useState({
@@ -77,7 +107,19 @@ export function AdminActions({
   const [softDelete, deleting] = useMutation(ADMIN_DELETE_MUTATION);
   const [restore, restoring] = useMutation(ADMIN_RESTORE_MUTATION);
   const [destroy, destroying] = useMutation(ADMIN_DELETE_FOREVER_MUTATION);
+  const [adjust, adjusting] = useMutation(ADMIN_ADJUST_BALANCE_MUTATION);
+  const [stamp, stamping] = useMutation(ADMIN_SET_HOST_STAMP_MUTATION);
+  const [helper, helping] = useMutation(ADMIN_SET_HELPER_MUTATION);
+  const [signOut, signingOut] = useMutation(ADMIN_SIGN_OUT_EVERYWHERE_MUTATION);
+  const [suspend, suspending] = useMutation(ADMIN_SUSPEND_MUTATION);
+  const [lift, lifting] = useMutation(ADMIN_LIFT_SUSPENSION_MUTATION);
   const busy = [
+    adjusting,
+    stamping,
+    helping,
+    signingOut,
+    suspending,
+    lifting,
     hiding,
     editing,
     renewing,
@@ -146,6 +188,30 @@ export function AdminActions({
           return;
         }
         onDone("It came from a venue list, so it's kept hidden with nobody running it.");
+      } else if (open === "balance") {
+        const result = await adjust({
+          variables: { userId: id, reason, gems, amount: Number(amount) },
+        });
+        onDone(
+          `Done. They now have ${result.data?.adminAdjustBalance ?? "?"} ${gems ? "gems" : "points"}.`,
+        );
+      } else if (open === "stamp") {
+        await stamp({ variables: { userId: id, reason, on: !has("Approved host") } });
+        onDone("Done. They've been told.");
+      } else if (open === "helper") {
+        await helper({ variables: { userId: id, reason, on: !has("Helper") } });
+        onDone("Done. They've been told.");
+      } else if (open === "signout") {
+        await signOut({ variables: { userId: id, reason } });
+        onDone("Signed out everywhere (within 5 minutes).");
+      } else if (open === "suspend") {
+        await suspend({
+          variables: { userId: id, reason, days: days === "lifted" ? null : Number(days) },
+        });
+        onDone("Suspended and signed out. They've been emailed why.");
+      } else if (open === "lift") {
+        await lift({ variables: { userId: id, reason } });
+        onDone("They can sign in again. They've been emailed.");
       } else if (open === "email") {
         const result = await reveal({ variables: { userId: id, reason } });
         setEmail(result.data?.adminRevealEmail ?? null);
@@ -175,6 +241,23 @@ export function AdminActions({
   add(kind === "venue" && owner, "edit", <Pencil size={16} aria-hidden />, "Edit details");
   add(kind === "venue" && owner, "renew", <CalendarCheck size={16} aria-hidden />, "Still open");
   add(kind === "player" && owner, "email", <Mail size={16} aria-hidden />, "Show email");
+  const player = kind === "player" && owner && !has("Admin");
+  add(player, "balance", <Coins size={16} aria-hidden />, "Points / gems");
+  add(
+    player,
+    "stamp",
+    <BadgeCheck size={16} aria-hidden />,
+    has("Approved host") ? "Take host stamp" : "Give host stamp",
+  );
+  add(
+    player && !has("Suspended"),
+    "helper",
+    <ShieldCheck size={16} aria-hidden />,
+    has("Helper") ? "Turn Helper off" : "Make Helper",
+  );
+  add(player, "signout", <LogOut size={16} aria-hidden />, "Sign out everywhere");
+  add(player && !has("Suspended"), "suspend", <Ban size={16} aria-hidden />, "Suspend");
+  add(player && has("Suspended"), "lift", <Unlock size={16} aria-hidden />, "Lift suspension");
   add(true, "flag", <Flag size={16} aria-hidden />, owner ? "Flag" : "Flag for an admin");
   add(things && owner && !deletingNow, "delete", <Trash2 size={16} aria-hidden />, "Delete");
   add(things && owner && deletingNow, "restore", <RotateCcw size={16} aria-hidden />, "Restore");
@@ -190,6 +273,12 @@ export function AdminActions({
     delete: `Why delete this ${NOUN[kind]}? It's hidden now and gone in 30 days unless restored. They'll see this reason.`,
     restore: "Why restore it? They'll see this reason.",
     forever: "Why delete it for good, right now? This can't be undone.",
+    balance: "Why? They'll see this reason.",
+    stamp: "Why? They'll see this reason.",
+    helper: "Why? This is logged.",
+    signout: "Why? (e.g. they asked, lost phone) This is logged.",
+    suspend: "Why suspend them? They're emailed this reason.",
+    lift: "Why lift it? They're emailed this reason.",
   };
 
   return (
@@ -247,6 +336,47 @@ export function AdminActions({
                   />
                 </label>
               ))}
+            {open === "balance" && (
+              <div style={{ display: "flex", gap: 8, alignItems: "end" }}>
+                <label style={{ fontSize: 12, fontWeight: 700, flex: 1 }}>
+                  Amount (negative takes away)
+                  <input
+                    type="number"
+                    step={1}
+                    required
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    style={{ ...inputStyle, marginTop: 4 }}
+                  />
+                </label>
+                <label style={{ fontSize: 12, fontWeight: 700, flex: 1 }}>
+                  Of
+                  <select
+                    value={gems ? "gems" : "points"}
+                    onChange={(e) => setGems(e.target.value === "gems")}
+                    style={{ ...inputStyle, marginTop: 4 }}
+                  >
+                    <option value="points">Points</option>
+                    <option value="gems">Gems</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            {open === "suspend" && (
+              <label style={{ fontSize: 12, fontWeight: 700 }}>
+                For how long
+                <select
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                  style={{ ...inputStyle, marginTop: 4 }}
+                >
+                  <option value="1">1 day</option>
+                  <option value="7">7 days</option>
+                  <option value="30">30 days</option>
+                  <option value="lifted">Until lifted</option>
+                </select>
+              </label>
+            )}
             {open === "forever" && (
               <label style={{ fontSize: 12, fontWeight: 700, color: "#a8436b" }}>
                 Type “{record.title}” to confirm
