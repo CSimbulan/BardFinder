@@ -166,9 +166,9 @@ export function buildSchema() {
   builder.mutationType({ description: "Every change goes through one of these." });
   const playerTypes = addPlayerSchema(builder);
   const eventTypes = addEventSchema(builder);
-  addPointsSchema(builder);
+  const pointsTypes = addPointsSchema(builder);
   addVenueSchema(builder, addOneOffSchema(builder));
-  const socialTypes = addSocialSchema(builder, playerTypes);
+  const socialTypes = addSocialSchema(builder, playerTypes, pointsTypes);
   const inboxTypes = addInboxSchema(builder, socialTypes);
   addSupportSchema(builder, socialTypes, inboxTypes);
   addLocationSchema(builder, socialTypes);

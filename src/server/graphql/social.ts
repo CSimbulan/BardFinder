@@ -30,6 +30,7 @@ import type { Context } from "./context";
 import { badInput, notFound, parse, requireUserId } from "./errors";
 import type { addPlayerSchema } from "./player";
 import { LISTED_EVENT } from "./events";
+import { statsFor, type PointsTypes } from "./points";
 
 /** How close a place has to be for a busker to be "Playing near" it. */
 const NEAR_PLACE_METERS = 300;
@@ -163,7 +164,11 @@ async function playerProfile(userId: string, client: Tx | ReturnType<typeof db> 
 }
 
 /** Adds friends, friend requests and busker pins to the schema being built. */
-export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }: PlayerTypes) {
+export function addSocialSchema(
+  builder: Builder,
+  { CharacterRef, EquippedRef }: PlayerTypes,
+  { StatSheetRef }: PointsTypes,
+) {
   const FriendRelation = builder.enumType("FriendRelation", {
     values: {
       NONE: {},
@@ -195,6 +200,14 @@ export function addSocialSchema(builder: Builder, { CharacterRef, EquippedRef }:
         type: FriendRelation,
         resolve: async (profile, _args, ctx) =>
           (await relations(ctx)).get(profile.userId) ?? "NONE",
+      }),
+      stats: t.field({
+        type: StatSheetRef,
+        nullable: true,
+        description:
+          "Their Stat Sheet (gigs, venues, genres they go to). Friends (and admins) only.",
+        resolve: async (profile, _args, ctx) =>
+          (await canSeeProfile(ctx, profile.userId)) ? statsFor(profile.userId) : null,
       }),
       achievements: t.stringList({
         nullable: true,

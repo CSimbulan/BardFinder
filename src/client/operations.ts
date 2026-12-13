@@ -1728,6 +1728,29 @@ export const STAT_SHEET_QUERY = graphql(`
   }
 `);
 
+export const PLAYER_STATS_QUERY = graphql(`
+  query PlayerStats($id: ID!) {
+    player(id: $id) {
+      id
+      playerName
+      stats {
+        since
+        gigs
+        venues
+        hours
+        genres {
+          genre
+          count
+        }
+        months {
+          month
+          count
+        }
+      }
+    }
+  }
+`);
+
 export const SUPPORT_REQUEST_FIELDS = graphql(`
   fragment SupportRequestFields on SupportRequest {
     id

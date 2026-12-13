@@ -1189,6 +1189,11 @@ type Player {
   level: Int!
   playerName: String!
   relation: FriendRelation!
+
+  """
+  Their Stat Sheet (gigs, venues, genres they go to). Friends (and admins) only.
+  """
+  stats: StatSheet
 }
 
 """A player's public profile."""
