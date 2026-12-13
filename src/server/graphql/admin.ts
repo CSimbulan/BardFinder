@@ -20,6 +20,7 @@ import {
   adminRecord,
   adminSearch,
 } from "../admin/lookup";
+import { deleteForever, restore, softDelete } from "../admin/deletion";
 import { db } from "../db/client";
 import type { Builder } from "./builder";
 import { requireStaff } from "./access";
@@ -314,6 +315,46 @@ export function addAdminSchema(builder: Builder) {
       resolve: async (_root, { userId, reason }, ctx) => {
         const adminId = await ownersOnly(ctx);
         return attempt(() => revealEmail(adminId, String(userId), reason));
+      },
+    }),
+    adminDelete: t.field({
+      type: "DateTime",
+      description:
+        "Admins: delete a venue, show or band page. It's hidden now and really deleted after 30 days unless restored. Returns when.",
+      args: {
+        kind: t.arg.string({ required: true }),
+        id: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { kind, id, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        return attempt(() => softDelete(adminId, kindArg(kind), String(id), reason));
+      },
+    }),
+    adminRestore: t.boolean({
+      description: "Admins: stop a deletion and put it back as it was.",
+      args: {
+        kind: t.arg.string({ required: true }),
+        id: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { kind, id, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => restore(adminId, kindArg(kind), String(id), reason));
+        return true;
+      },
+    }),
+    adminDeleteForever: t.boolean({
+      description:
+        "Admins: delete it now, for good. False for synced venues, which stay hidden instead (a sync would bring them back).",
+      args: {
+        kind: t.arg.string({ required: true }),
+        id: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { kind, id, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        return attempt(() => deleteForever(adminId, kindArg(kind), String(id), reason));
       },
     }),
   }));

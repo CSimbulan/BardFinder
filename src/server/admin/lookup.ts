@@ -74,7 +74,14 @@ const VENUE_HIT = {
   active: true,
   approved: true,
   removalRequestedAt: true,
+  deleteAfter: true,
 } satisfies Prisma.VenueSelect;
+
+/** "Deleting Jan 12" for things an admin deleted (30 days to restore). */
+export const deletingFlag = (d: Date | null) =>
+  d
+    ? `Deleting ${d.toLocaleDateString("en-CA", { timeZone: "America/Toronto", month: "short", day: "numeric" })}`
+    : null;
 
 function venueFlags(v: Prisma.VenueGetPayload<{ select: typeof VENUE_HIT }>) {
   const flags: string[] = [];
@@ -82,6 +89,8 @@ function venueFlags(v: Prisma.VenueGetPayload<{ select: typeof VENUE_HIT }>) {
   if (v.hidden) flags.push("Hidden");
   if (!v.active) flags.push("Closed");
   if (v.removalRequestedAt) flags.push("Left to admins");
+  const deleting = deletingFlag(v.deleteAfter);
+  if (deleting) flags.push(deleting);
   return flags;
 }
 
@@ -98,6 +107,7 @@ const SHOW_HIT = {
   title: true,
   startsAt: true,
   status: true,
+  deleteAfter: true,
   venue: { select: { name: true } },
 } satisfies Prisma.EventSelect;
 
@@ -116,6 +126,7 @@ const showHit = (e: Prisma.EventGetPayload<{ select: typeof SHOW_HIT }>): AdminH
   flags: [
     e.status in STATUS_FLAG ? STATUS_FLAG[e.status] : e.status,
     e.startsAt < new Date() ? "Past" : null,
+    deletingFlag(e.deleteAfter),
   ].filter((f): f is string => !!f),
 });
 
@@ -139,6 +150,7 @@ const BAND_HIT = {
   name: true,
   genre: true,
   hidden: true,
+  deleteAfter: true,
   _count: { select: { followers: true } },
 } satisfies Prisma.ArtistProfileSelect;
 
@@ -147,7 +159,7 @@ const bandHit = (a: Prisma.ArtistProfileGetPayload<{ select: typeof BAND_HIT }>)
   id: a.id,
   title: a.name,
   subtitle: `${a.genre} · ${a._count.followers} follower${a._count.followers === 1 ? "" : "s"}`,
-  flags: a.hidden ? ["Hidden"] : [],
+  flags: [a.hidden ? "Hidden" : null, deletingFlag(a.deleteAfter)].filter((f): f is string => !!f),
 });
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
@@ -489,7 +501,7 @@ async function bandRecord(id: string): Promise<AdminRecord | null> {
     id: a.id,
     title: a.name,
     subtitle: a.genre,
-    flags: a.hidden ? ["Hidden"] : [],
+    flags: bandHit(a).flags,
     publicPath: `/artists/${a.id}`,
     facts: [
       fact("Page run by", a.user.profile?.playerName ?? a.user.username, {

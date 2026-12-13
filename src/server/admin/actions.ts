@@ -65,19 +65,28 @@ async function runnerOf(kind: AdminKind, id: string) {
   if (kind === "venue") {
     const v = await db().venue.findUnique({
       where: { id },
-      select: { name: true, hidden: true, owner: staff },
+      select: { name: true, hidden: true, deleteAfter: true, owner: staff },
     });
-    return v && { name: v.name, hidden: v.hidden, runner: v.owner, path: `/venue/${id}` };
+    return (
+      v && {
+        name: v.name,
+        hidden: v.hidden,
+        deleting: !!v.deleteAfter,
+        runner: v.owner,
+        path: `/venue/${id}`,
+      }
+    );
   }
   if (kind === "show") {
     const e = await db().event.findUnique({
       where: { id },
-      select: { title: true, status: true, createdBy: staff },
+      select: { title: true, status: true, deleteAfter: true, createdBy: staff },
     });
     return (
       e && {
         name: e.title,
         hidden: e.status === "HIDDEN",
+        deleting: !!e.deleteAfter,
         runner: e.createdBy,
         path: `/event/${id}`,
       }
@@ -86,9 +95,17 @@ async function runnerOf(kind: AdminKind, id: string) {
   if (kind === "band") {
     const a = await db().artistProfile.findUnique({
       where: { id },
-      select: { name: true, hidden: true, user: staff },
+      select: { name: true, hidden: true, deleteAfter: true, user: staff },
     });
-    return a && { name: a.name, hidden: a.hidden, runner: a.user, path: `/artists/${id}` };
+    return (
+      a && {
+        name: a.name,
+        hidden: a.hidden,
+        deleting: !!a.deleteAfter,
+        runner: a.user,
+        path: `/artists/${id}`,
+      }
+    );
   }
   return null;
 }
@@ -115,6 +132,7 @@ export async function setHidden(
   const reason = cleanReason(reasonText);
   if (kind === "player") refuse("Accounts can't be hidden");
   const thing = (await runnerOf(kind, id)) ?? refuse("It doesn't exist any more");
+  if (thing.deleting) refuse("It's waiting to be deleted. Restore it instead");
   if (thing.hidden === hidden) refuse(hidden ? "It's already hidden" : "It isn't hidden");
   if (level === "HELPER") {
     if (!hidden) refuse("Only admins can put things back. Flag it instead");
@@ -356,6 +374,9 @@ const ACTION_LABEL: Record<string, string> = {
   FLAG: "Flagged for an admin",
   RESOLVE_FLAG: "Dealt with a flag",
   REVEAL_EMAIL: "Looked at the email",
+  DELETE: "Deleted (30 days to undo)",
+  RESTORE: "Restored",
+  DELETE_FOREVER: "Deleted for good",
 };
 
 const describe = (changes: unknown): string[] =>
@@ -374,7 +395,11 @@ function entry(a: Prisma.AdminActionGetPayload<{ include: typeof byName }>): Log
     id: a.id,
     action: ACTION_LABEL[a.action] ?? a.action,
     reason: a.reason,
-    by: a.admin ? (a.admin.profile?.playerName ?? a.admin.username) : "A former admin",
+    by: a.admin
+      ? (a.admin.profile?.playerName ?? a.admin.username)
+      : a.adminId
+        ? "A former admin"
+        : "The daily clean-up",
     at: a.createdAt,
     changes: describe(a.changes),
     open: a.action === "FLAG" && !a.resolvedAt,

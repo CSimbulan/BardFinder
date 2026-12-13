@@ -2026,3 +2026,21 @@ export const ADMIN_REVEAL_EMAIL_MUTATION = graphql(`
     adminRevealEmail(userId: $userId, reason: $reason)
   }
 `);
+
+export const ADMIN_DELETE_MUTATION = graphql(`
+  mutation AdminDelete($kind: String!, $id: ID!, $reason: String!) {
+    adminDelete(kind: $kind, id: $id, reason: $reason)
+  }
+`);
+
+export const ADMIN_RESTORE_MUTATION = graphql(`
+  mutation AdminRestore($kind: String!, $id: ID!, $reason: String!) {
+    adminRestore(kind: $kind, id: $id, reason: $reason)
+  }
+`);
+
+export const ADMIN_DELETE_FOREVER_MUTATION = graphql(`
+  mutation AdminDeleteForever($kind: String!, $id: ID!, $reason: String!) {
+    adminDeleteForever(kind: $kind, id: $id, reason: $reason)
+  }
+`);

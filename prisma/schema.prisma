@@ -296,6 +296,8 @@ model Venue {
   /// (hidden) until an admin keeps it, gives it to someone or deletes it (aim: within a week).
   /// When an admin last checked it's still open (Renew).
   checkedAt           DateTime?
+  /// Set when an admin deletes it: hidden until then, really deleted after this (or restored).
+  deleteAfter         DateTime?
   removalRequestedAt  DateTime?
   /// Who ran it, kept only while it's waiting for an admin, so they can email them or give it
   /// back if they sign up again.
@@ -404,6 +406,8 @@ model Event {
   rainNote     String?
   /// When the host switched the rain plan on (everyone going was told); null while it's dry.
   rainPlanOnAt DateTime?
+  /// Set when an admin deletes it: hidden until then, really deleted after this (or restored).
+  deleteAfter  DateTime?
   /// What getting in is like: { stepFree, washroom, seating, quiet } each "yes", "no" or
   /// "unsure", and a note. Null when the host didn't say.
   access       Json?
@@ -774,22 +778,24 @@ model BuskerSighting {
 
 /// A player's public artist or band page. One per player; names aren't reserved.
 model ArtistProfile {
-  id        String             @id @default(cuid())
-  userId    String             @unique
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  genre     String
-  bio       String?
+  id          String             @id @default(cuid())
+  userId      String             @unique
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  genre       String
+  bio         String?
   /// { spotify, appleMusic, bandcamp, soundcloud, instagram, website }: full https links.
-  links     Json               @default("{}")
+  links       Json               @default("{}")
   /// Taken down by an admin: off searches, lineups and its page.
-  hidden    Boolean            @default(false)
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
-  slots     LineupSlot[]
-  followers ArtistFollow[]
-  announced ShowAnnouncement[]
-  handle    Handle?
+  hidden      Boolean            @default(false)
+  /// Set when an admin deletes it: hidden until then, really deleted after this (or restored).
+  deleteAfter DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  slots       LineupSlot[]
+  followers   ArtistFollow[]
+  announced   ShowAnnouncement[]
+  handle      Handle?
 
   @@index([name])
 }
