@@ -3,8 +3,7 @@
 #
 # OFF until switched on: it runs only when the repository variable TICKETMASTER_IMPORT is "on"
 # (Settings → Secrets and variables → Actions → Variables). Read Ticketmaster's terms first; see
-# "Event import" in README.md. GitHub runs scheduled workflows from the default branch only, so the
-# schedule starts once the rebuild is on main.
+# "Event import" in README.md. GitHub runs scheduled workflows from the default branch (main) only.
 #
 # Needs two repository secrets: DATABASE_URL (the production database, as for the venue sync) and
 # TICKETMASTER_API_KEY (the Consumer Key from developer.ticketmaster.com).

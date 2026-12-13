@@ -120,8 +120,9 @@ npm run sync:venues                # fetch and save
 Refresh it with `npm run sync:venues -- --dry-run --out prisma/seed/osm-venues-toronto.json`.
 
 **Weekly refresh:** `.github/workflows/sync-venues.yml` runs the sync every Monday (and from
-**Actions → Sync venues → Run workflow**) once the rebuild is on `main`. It needs a repository secret
-named `DATABASE_URL` holding the production database's connection string (set up at the switch-over).
+**Actions → Sync venues → Run workflow**). It needs a repository secret named `DATABASE_URL` holding the
+production database's connection string (set up at the switch-over), so it's turned off on GitHub until
+then: add the secret, then **Actions → Sync venues → Enable workflow**.
 
 ---
 
@@ -155,8 +156,7 @@ today's dates). `--from <file>` only writes to a local database.
 
 **Turning it on** (after the terms check): add the repository secrets `TICKETMASTER_API_KEY` (the
 Consumer Key from developer.ticketmaster.com) and `DATABASE_URL`, then the repository **variable**
-`TICKETMASTER_IMPORT` = `on`. `.github/workflows/sync-events.yml` then runs daily once the rebuild is on
-`main`.
+`TICKETMASTER_IMPORT` = `on`. `.github/workflows/sync-events.yml` then runs daily.
 
 ---
 

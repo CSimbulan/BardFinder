@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { devSignIn, skipInFirefox } from "./helpers";
 
 // The map, venue pages and the admin QR page on dev:local, which loads the hand-picked venues
@@ -6,6 +6,24 @@ import { devSignIn, skipInFirefox } from "./helpers";
 
 // The Horseshoe Tavern (v1), where the tests pretend to be standing.
 const HORSESHOE = { latitude: 43.6490702, longitude: -79.3958951 };
+
+/**
+ * After Show on Map: the venue's details are open, and its pin is picked out, zoomed in past the
+ * clusters, in the middle of the strip of map left between the sky band and the details.
+ */
+async function expectPinInMiddle(page: Page, name: string) {
+  const sheet = page.getByRole("dialog", { name });
+  const pin = page.getByRole("button", { name, exact: true });
+  await expect(pin).toBeInViewport();
+  await expect(pin).toHaveClass(/bf-pin-btn--picked/);
+  await expect(async () => {
+    const pinBox = (await pin.locator(".bf-pin").boundingBox())!;
+    const skyBox = (await page.locator(".bf-sky").boundingBox())!;
+    const sheetBox = (await sheet.boundingBox())!;
+    const middle = (skyBox.y + skyBox.height + sheetBox.y) / 2;
+    expect(Math.abs(pinBox.y + pinBox.height / 2 - middle)).toBeLessThan(12);
+  }).toPass();
+}
 
 test.describe("with the location at the Horseshoe", () => {
   test.use({ geolocation: HORSESHOE, permissions: ["geolocation"] });
@@ -47,7 +65,7 @@ test.describe("with the location at the Horseshoe", () => {
   });
 });
 
-test("Show on Map glides to the venue and opens its details, with its pin above them", async ({
+test("Show on Map glides to the venue and opens its details, with its pin in view", async ({
   page,
 }) => {
   skipInFirefox();
@@ -57,14 +75,30 @@ test("Show on Map glides to the venue and opens its details, with its pin above 
 
   const sheet = page.getByRole("dialog", { name: "Charlemagne Cocktail Bar" });
   await expect(sheet.getByText("100 Portland St")).toBeVisible();
-  // Zoomed in past the clusters, with the venue's own pin showing above the sheet.
-  const pin = page.getByRole("button", { name: "Charlemagne Cocktail Bar", exact: true });
-  await expect(pin).toBeInViewport();
-  await expect(async () => {
-    const pinBox = await pin.boundingBox();
-    const sheetBox = await sheet.boundingBox();
-    expect(pinBox!.y + pinBox!.height).toBeLessThan(sheetBox!.y);
-  }).toPass();
+  await expectPinInMiddle(page, "Charlemagne Cocktail Bar");
+});
+
+test("Show on Map works after the map has been open, reaching the venue inside the app", async ({
+  page,
+}) => {
+  skipInFirefox();
+  // Signing in lands on the map, so the venue list is already loaded when Show on Map comes back
+  // to it (unlike opening the venue page straight from its address, as in the test above).
+  await devSignIn(page);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search shows" }).fill("Sneaky");
+  await page.getByRole("link", { name: "Sneaky Dee's" }).first().click();
+  await expect(page).toHaveURL(/\/venue\/v5$/);
+  await page.getByRole("link", { name: "Show on Map" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Sneaky Dee's" });
+  await expect(sheet.getByText(/431 College St/)).toBeVisible();
+  await expectPinInMiddle(page, "Sneaky Dee's");
+  // Closing the details lets the pin go back to normal.
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "Sneaky Dee's", exact: true })).not.toHaveClass(
+    /bf-pin-btn--picked/,
+  );
 });
 
 test("only admins can open a venue's printable QR code", async ({ page }) => {

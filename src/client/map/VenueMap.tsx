@@ -27,15 +27,23 @@ export type MapControls = {
   overview: (on: boolean) => void;
   /**
    * Glide over to a place and zoom in (a venue opened from its page's Show on Map), keeping it in
-   * the middle of the part of the map not covered by the bottom `covered` share of the screen.
+   * the middle of the strip of map left showing between the sky band and the bottom `covered`
+   * share of the screen. With `venueId`, it's that venue's pin that lands in the middle.
    */
-  focus: (at: LatLng, covered?: number) => void;
+  focus: (at: LatLng, covered?: number, venueId?: string) => void;
 };
 
 export const CITY_HALL: LatLng = [43.6532, -79.3832];
 const OVERVIEW_CENTER: LatLng = [43.665, -79.39];
 const ZOOM = 16;
 const PITCH = 58;
+/** How far Show on Map zooms in. */
+const FOCUS_ZOOM = 16.5;
+/**
+ * About how far a picked pin's middle stands above its venue's spot on the ground at FOCUS_ZOOM
+ * (the roof it sits on, plus half the pin): a first guess, put right once the pin is drawn.
+ */
+const PIN_RISE = 48;
 /** Pins stop clustering from this zoom. */
 const CLUSTER_MAX_ZOOM = 14;
 /** Pins move only from this zoom in (see venue-map.css). */
@@ -787,6 +795,8 @@ type Props = {
   /** Drawn at their location; null shows a plain dot. */
   player: MapPlayer | null;
   onSelect: (venue: MapVenue) => void;
+  /** The venue whose card is open: its pin is picked out and pulses. */
+  selectedId?: string | null;
   /** Street musicians on the map right now. */
   buskers: MapBusker[];
   /** Friends sharing their location (Settings → Share My Location). */
@@ -1354,6 +1364,7 @@ export default function VenueMap({
   userLocation,
   player,
   onSelect,
+  selectedId = null,
   buskers,
   friends = [],
   onSelectBusker,
@@ -1370,7 +1381,9 @@ export default function VenueMap({
   const onBusker = useRef(onSelectBusker);
   const onBearingRef = useRef(onBearing);
   const userRef = useRef(userLocation);
+  const selectedRef = useRef(selectedId);
   useEffect(() => {
+    selectedRef.current = selectedId;
     onSelectRef.current = onSelect;
     onBusker.current = onSelectBusker;
     onBearingRef.current = onBearing;
@@ -1456,12 +1469,36 @@ export default function VenueMap({
           pitch: on ? 30 : PITCH,
         });
       },
-      focus: (at, covered = 0) => {
+      focus: (at, covered = 0, venueId) => {
         const map = mapRef.current;
         if (!map) return;
-        // Fly over and zoom in, with the venue in the middle of the part the card leaves showing.
-        const shift = (map.getCanvas().clientHeight * covered) / 2;
-        map.flyTo({ center: [at[1], at[0]], zoom: 16.5, offset: [0, -shift], duration: 1200 });
+        const height = map.getCanvas().clientHeight;
+        // The strip of map left showing: under the sky band, above the card.
+        const sky = box.current?.parentElement?.querySelector<HTMLElement>(".bf-sky");
+        const middle = ((sky?.offsetHeight ?? 0) + height * (1 - covered)) / 2;
+        // The pin stands on its building, above the venue's spot: aim the spot lower, so the pin
+        // itself lands in the middle.
+        const rise = venueId ? PIN_RISE : 0;
+        map.flyTo({
+          center: [at[1], at[0]],
+          zoom: FOCUS_ZOOM,
+          offset: [0, middle + rise - height / 2],
+          duration: 1200,
+        });
+        if (!venueId) return;
+        // Roofs differ in height, so once landed (pins redrawn), and again once settled (map
+        // loaded, real roof heights in), measure where the pin really is and nudge it the rest of
+        // the way. A big gap means the player has moved the map since: leave it.
+        const nudge = () =>
+          requestAnimationFrame(() => {
+            const pin = box.current?.querySelector(`[data-venue="${CSS.escape(venueId)}"] .bf-pin`);
+            if (!pin || map.isMoving()) return;
+            const r = pin.getBoundingClientRect();
+            const off = r.top + r.height / 2 - map.getCanvas().getBoundingClientRect().top - middle;
+            if (Math.abs(off) > 4 && Math.abs(off) < 150) map.panBy([0, off], { duration: 300 });
+          });
+        map.once("moveend", nudge);
+        map.once("idle", nudge);
       },
     };
   }, [controlsRef]);
@@ -1553,6 +1590,7 @@ export default function VenueMap({
           live = liveVenueIds.has(venue.id);
           el = venuePin(venue, venueSigns.get(venue.id));
           el.dataset.venue = venue.id;
+          if (venue.id === selectedRef.current) el.classList.add("bf-pin-btn--picked");
           el.style.setProperty("--bf-h", String(heightOf(venue.id)));
           el.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -1594,6 +1632,12 @@ export default function VenueMap({
       for (const marker of shown.values()) marker.remove();
     };
   }, [venues, liveVenueIds, venueSigns, ready]);
+
+  // Pick out the pin of the venue whose card is open (pins drawn later check selectedRef).
+  useEffect(() => {
+    for (const el of box.current?.querySelectorAll<HTMLElement>("[data-venue]") ?? [])
+      el.classList.toggle("bf-pin-btn--picked", el.dataset.venue === selectedId);
+  }, [selectedId]);
 
   // The player where they are.
   const playerKey = player ? JSON.stringify(player) : "";

@@ -300,25 +300,34 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
     }
   };
   // Show on Map from a venue's page: /?venue=<id> centres on it and opens its card, once.
+  // It only counts as done once the timer has run: React can start this effect, clean it up and
+  // start it again straight away (Strict Mode does in development, when the venue list is already
+  // loaded on arrival), and the clean-up cancels the first timer before it fires.
   const focused = useRef(false);
   useEffect(() => {
     if (focused.current || !venues) return;
     const id = new URLSearchParams(window.location.search).get("venue");
     if (!id) return;
-    focused.current = true;
     const venue = venues.find((v) => v.id === id);
-    if (!venue) return;
+    if (!venue) {
+      focused.current = true;
+      window.history.replaceState(null, "", "/");
+      return;
+    }
     // The card opens on the first tick; the map may still be loading (slowly on some machines),
     // so wait for its controls, then glide over with the venue above the card rather than under it.
     let tries = 0;
     const timer = window.setInterval(() => {
-      if (tries === 0) setSelected(venue);
+      if (tries === 0) {
+        focused.current = true;
+        window.history.replaceState(null, "", "/");
+        setSelected(venue);
+      }
       if (controls.current || ++tries > 300) {
-        controls.current?.focus([venue.latitude, venue.longitude], SHEET_OPEN_HEIGHT);
+        controls.current?.focus([venue.latitude, venue.longitude], SHEET_OPEN_HEIGHT, venue.id);
         window.clearInterval(timer);
       }
     }, 100);
-    window.history.replaceState(null, "", "/");
     return () => window.clearInterval(timer);
   }, [venues]);
   // The nav's SCAN button: /?scan=1 opens the check-in scanner, once.
@@ -385,6 +394,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             userLocation={userLocation}
             player={player}
             onSelect={setSelected}
+            selectedId={selected?.id ?? null}
             buskers={buskers}
             friends={friendsHere.map((f) => ({
               id: f.player.id,
