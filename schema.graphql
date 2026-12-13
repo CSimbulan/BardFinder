@@ -28,6 +28,14 @@ type AdminAccount {
   username: String!
 }
 
+type AdminDashboard {
+  cleanup: [AdminTile!]!
+  helpers: [AdminHelperDay!]!
+  recent: [AdminRecentAction!]!
+  waiting: [AdminTile!]!
+  week: [AdminTile!]!
+}
+
 """One labelled fact on an admin page."""
 type AdminFact {
   label: String!
@@ -46,6 +54,13 @@ type AdminFlag {
   """The admin page it's about."""
   path: String!
   reason: String!
+}
+
+type AdminHelperDay {
+  flags: Int!
+  hides: Int!
+  id: ID!
+  name: String!
 }
 
 """One venue, show, player or band in admin search results or lists."""
@@ -86,6 +101,16 @@ type AdminLogEntry {
   """A flag no admin has dealt with yet."""
   open: Boolean!
   reason: String!
+}
+
+type AdminRecentAction {
+  action: String!
+  at: DateTime!
+  by: String!
+  id: ID!
+  path: String!
+  reason: String!
+  what: String!
 }
 
 """Everything admins can see about one venue, show, player or band."""
@@ -131,6 +156,12 @@ type AdminStats {
 
   """Visible venues."""
   venues: Int!
+}
+
+type AdminTile {
+  label: String!
+  path: String
+  value: Int!
 }
 
 """A venue's details as they are now, for the admin edit form."""
@@ -1344,6 +1375,11 @@ type Profile {
 }
 
 type Query {
+  """
+  Admins: what's waiting, this week's numbers, helpers today, latest actions.
+  """
+  adminDashboard: AdminDashboard!
+
   """Admins: shows taken down, latest date first (at most 100)."""
   adminHiddenEvents: [Event!]!
 

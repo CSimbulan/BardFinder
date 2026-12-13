@@ -425,6 +425,20 @@ export async function logFor(kind: AdminKind, id: string, take = 30): Promise<Lo
   return rows.map(entry);
 }
 
+/** The latest admin actions on anything, newest first, with where they point. */
+export async function latestActions(take = 15) {
+  const rows = await db().adminAction.findMany({
+    include: byName,
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+  return rows.map((a) => ({
+    ...entry(a),
+    what: a.kind,
+    path: adminPath(a.kind as AdminKind, a.targetId),
+  }));
+}
+
 /** Flags no owner has dealt with yet, oldest first, with where they point. */
 export async function openFlags() {
   const rows = await db().adminAction.findMany({

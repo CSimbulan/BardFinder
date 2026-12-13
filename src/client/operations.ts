@@ -2080,3 +2080,38 @@ export const ADMIN_LIFT_SUSPENSION_MUTATION = graphql(`
     adminLiftSuspension(userId: $userId, reason: $reason)
   }
 `);
+
+export const ADMIN_DASHBOARD_QUERY = graphql(`
+  query AdminDashboard {
+    adminDashboard {
+      waiting {
+        label
+        value
+        path
+      }
+      week {
+        label
+        value
+      }
+      cleanup {
+        label
+        value
+      }
+      helpers {
+        id
+        name
+        hides
+        flags
+      }
+      recent {
+        id
+        action
+        reason
+        by
+        at
+        what
+        path
+      }
+    }
+  }
+`);
