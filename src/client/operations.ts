@@ -41,6 +41,7 @@ export const ME_QUERY = graphql(`
       username
       emailVerified
       isAdmin
+      isHelper
       ownedItemIds
       profile {
         ...ProfileFields
@@ -1912,6 +1913,25 @@ export const ADMIN_RECORD_QUERY = graphql(`
       subtitle
       flags
       publicPath
+      hidden
+      venueFields {
+        name
+        address
+        phone
+        website
+        instagram
+        latitude
+        longitude
+      }
+      log {
+        id
+        action
+        reason
+        by
+        at
+        changes
+        open
+      }
       facts {
         label
         value
@@ -1928,5 +1948,81 @@ export const ADMIN_RECORD_QUERY = graphql(`
         }
       }
     }
+  }
+`);
+
+/** Admin page: who's asking (OWNER, HELPER or null). */
+export const ADMIN_LEVEL_QUERY = graphql(`
+  query AdminLevel {
+    adminLevel
+  }
+`);
+
+/** Flags from helpers waiting for an admin. */
+export const ADMIN_OPEN_FLAGS_QUERY = graphql(`
+  query AdminOpenFlags {
+    adminOpenFlags {
+      id
+      reason
+      by
+      at
+      path
+    }
+  }
+`);
+
+export const ADMIN_SET_HIDDEN_MUTATION = graphql(`
+  mutation AdminSetHidden($kind: String!, $id: ID!, $hidden: Boolean!, $reason: String!) {
+    adminSetHidden(kind: $kind, id: $id, hidden: $hidden, reason: $reason)
+  }
+`);
+
+export const ADMIN_EDIT_VENUE_MUTATION = graphql(`
+  mutation AdminEditVenue(
+    $id: ID!
+    $reason: String!
+    $name: String
+    $address: String
+    $phone: String
+    $website: String
+    $instagram: String
+    $latitude: Float
+    $longitude: Float
+  ) {
+    adminEditVenue(
+      id: $id
+      reason: $reason
+      name: $name
+      address: $address
+      phone: $phone
+      website: $website
+      instagram: $instagram
+      latitude: $latitude
+      longitude: $longitude
+    )
+  }
+`);
+
+export const ADMIN_RENEW_VENUE_MUTATION = graphql(`
+  mutation AdminRenewVenue($id: ID!, $reason: String!) {
+    adminRenewVenue(id: $id, reason: $reason)
+  }
+`);
+
+export const ADMIN_FLAG_MUTATION = graphql(`
+  mutation AdminFlag($kind: String!, $id: ID!, $note: String!) {
+    adminFlag(kind: $kind, id: $id, note: $note)
+  }
+`);
+
+export const ADMIN_RESOLVE_FLAG_MUTATION = graphql(`
+  mutation AdminResolveFlag($id: ID!, $note: String!) {
+    adminResolveFlag(id: $id, note: $note)
+  }
+`);
+
+export const ADMIN_REVEAL_EMAIL_MUTATION = graphql(`
+  mutation AdminRevealEmail($userId: ID!, $reason: String!) {
+    adminRevealEmail(userId: $userId, reason: $reason)
   }
 `);

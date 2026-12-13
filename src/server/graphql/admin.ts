@@ -1,5 +1,17 @@
 import { isAdminKind } from "../../lib/admin";
 import {
+  AdminActionError,
+  type LogEntry,
+  editVenue,
+  flag,
+  logFor,
+  openFlags,
+  renewVenue,
+  resolveFlag,
+  revealEmail,
+  setHidden,
+} from "../admin/actions";
+import {
   type AdminFact,
   type AdminHit,
   type AdminList,
@@ -8,12 +20,29 @@ import {
   adminRecord,
   adminSearch,
 } from "../admin/lookup";
+import { db } from "../db/client";
 import type { Builder } from "./builder";
-import { requireAdmin } from "./access";
-import { badInput } from "./errors";
+import { requireStaff } from "./access";
+import { badInput, forbidden } from "./errors";
 
-// The admin look-up: search everything, and a page of facts for one venue, show, player or band.
-// Admins only, read-only. Emails are matched only whole and shown part-hidden.
+// The admin tools: search everything, a page of facts for one venue, show, player or band, and
+// the actions on it. Owners (admins) do everything; helpers search, look, flag and hide a few a
+// day, and never see emails. Every action is logged with a reason.
+
+/** Runs an action, turning its refusals into messages for the person. */
+async function attempt<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (err) {
+    if (err instanceof AdminActionError) throw badInput(err.message);
+    throw err;
+  }
+}
+
+function kindArg(kind: string) {
+  if (!isAdminKind(kind)) throw badInput("Unknown kind");
+  return kind;
+}
 
 export function addAdminSchema(builder: Builder) {
   const HitRef = builder.objectRef<AdminHit>("AdminHit").implement({
@@ -55,6 +84,42 @@ export function addAdminSchema(builder: Builder) {
     }),
   });
 
+  const LogRef = builder.objectRef<LogEntry>("AdminLogEntry").implement({
+    description: "One thing an admin or helper did.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      action: t.exposeString("action", { description: 'What they did, e.g. "Hid it".' }),
+      reason: t.exposeString("reason"),
+      by: t.exposeString("by"),
+      at: t.expose("at", { type: "DateTime" }),
+      changes: t.exposeStringList("changes", { description: '"field: before → after" lines.' }),
+      open: t.exposeBoolean("open", { description: "A flag no admin has dealt with yet." }),
+    }),
+  });
+
+  const VenueFieldsRef = builder
+    .objectRef<{
+      name: string;
+      address: string | null;
+      phone: string | null;
+      website: string | null;
+      instagram: string | null;
+      latitude: number;
+      longitude: number;
+    }>("AdminVenueFields")
+    .implement({
+      description: "A venue's details as they are now, for the admin edit form.",
+      fields: (t) => ({
+        name: t.exposeString("name"),
+        address: t.exposeString("address", { nullable: true }),
+        phone: t.exposeString("phone", { nullable: true }),
+        website: t.exposeString("website", { nullable: true }),
+        instagram: t.exposeString("instagram", { nullable: true }),
+        latitude: t.exposeFloat("latitude"),
+        longitude: t.exposeFloat("longitude"),
+      }),
+    });
+
   const RecordRef = builder.objectRef<AdminRecord>("AdminRecord").implement({
     description: "Everything admins can see about one venue, show, player or band.",
     fields: (t) => ({
@@ -63,12 +128,41 @@ export function addAdminSchema(builder: Builder) {
       title: t.exposeString("title"),
       subtitle: t.exposeString("subtitle"),
       flags: t.exposeStringList("flags"),
+      hidden: t.boolean({
+        description: "Whether it's hidden from the app.",
+        resolve: (r) => r.flags.includes("Hidden"),
+      }),
       publicPath: t.exposeString("publicPath", {
         nullable: true,
         description: "Its public page in the app, if it has one.",
       }),
       facts: t.field({ type: [FactRef], resolve: (r) => r.facts }),
       lists: t.field({ type: [ListRef], resolve: (r) => r.lists }),
+      log: t.field({
+        type: [LogRef],
+        description: "What admins and helpers have done to it, newest first.",
+        resolve: (r) => logFor(r.kind, r.id),
+      }),
+      venueFields: t.field({
+        type: VenueFieldsRef,
+        nullable: true,
+        description: "For venues: the details the edit form starts from.",
+        resolve: (r) =>
+          r.kind === "venue"
+            ? db().venue.findUnique({
+                where: { id: r.id },
+                select: {
+                  name: true,
+                  address: true,
+                  phone: true,
+                  website: true,
+                  instagram: true,
+                  latitude: true,
+                  longitude: true,
+                },
+              })
+            : null,
+      }),
     }),
   });
 
@@ -81,26 +175,145 @@ export function addAdminSchema(builder: Builder) {
     }),
   });
 
+  const FlagRef = builder.objectRef<LogEntry & { path: string }>("AdminFlag").implement({
+    description: "A helper (or admin) asking an admin to look at something.",
+    fields: (t) => ({
+      id: t.exposeID("id"),
+      reason: t.exposeString("reason"),
+      by: t.exposeString("by"),
+      at: t.expose("at", { type: "DateTime" }),
+      path: t.exposeString("path", { description: "The admin page it's about." }),
+    }),
+  });
+
   builder.queryFields((t) => ({
+    adminLevel: t.string({
+      nullable: true,
+      description: "OWNER for admins, HELPER for helpers, null for everyone else.",
+      resolve: async (_root, _args, ctx) => {
+        if (!ctx.userId) return null;
+        try {
+          return (await requireStaff(ctx)).level;
+        } catch {
+          return null;
+        }
+      },
+    }),
     adminSearch: t.field({
       type: SearchRef,
       description:
-        "Admins: venues (name, address), shows (title, band, show code), players (name, username, friend code, whole email) and bands, plus whatever a short link opens. Hidden and waiting things too.",
+        "Admins and helpers: venues (name, address), shows (title, band, show code), players (name, username, friend code; admins also a whole email) and bands, plus whatever a short link opens. Hidden and waiting things too.",
       args: { text: t.arg.string({ required: true }) },
       resolve: async (_root, { text }, ctx) => {
-        await requireAdmin(ctx);
-        return adminSearch(text);
+        const { level } = await requireStaff(ctx);
+        return adminSearch(text, { emails: level === "OWNER" });
       },
     }),
     adminRecord: t.field({
       type: RecordRef,
       nullable: true,
-      description: "Admins: everything about one venue, show, player or band; null if it's gone.",
+      description:
+        "Admins and helpers: everything about one venue, show, player or band; null if it's gone. Helpers don't see emails.",
       args: { kind: t.arg.string({ required: true }), id: t.arg.id({ required: true }) },
       resolve: async (_root, { kind, id }, ctx) => {
-        await requireAdmin(ctx);
-        if (!isAdminKind(kind)) throw badInput("Unknown kind");
-        return adminRecord(kind, String(id));
+        const { level } = await requireStaff(ctx);
+        const record = await adminRecord(kindArg(kind), String(id));
+        if (record && level !== "OWNER") {
+          record.facts = record.facts.filter((f) => f.label !== "Email");
+        }
+        return record;
+      },
+    }),
+    adminOpenFlags: t.field({
+      type: [FlagRef],
+      description: "Admins: flags waiting for an admin, oldest first.",
+      resolve: async (_root, _args, ctx) => {
+        const { level } = await requireStaff(ctx);
+        if (level !== "OWNER") throw forbidden("Admins only");
+        return openFlags();
+      },
+    }),
+  }));
+
+  const ownersOnly = async (ctx: Parameters<typeof requireStaff>[0]) => {
+    const staff = await requireStaff(ctx);
+    if (staff.level !== "OWNER") throw forbidden("Only admins can do that");
+    return staff.userId;
+  };
+
+  builder.mutationFields((t) => ({
+    adminSetHidden: t.boolean({
+      description:
+        "Hide a venue, show or band page (or put it back), with a reason; whoever runs it is told. Helpers can only hide, a few a day.",
+      args: {
+        kind: t.arg.string({ required: true }),
+        id: t.arg.id({ required: true }),
+        hidden: t.arg.boolean({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { kind, id, hidden, reason }, ctx) => {
+        const { userId, level } = await requireStaff(ctx);
+        await attempt(() => setHidden(userId, level, kindArg(kind), String(id), hidden, reason));
+        return hidden;
+      },
+    }),
+    adminEditVenue: t.boolean({
+      description:
+        "Admins: correct a venue's details (only the fields given change), with a reason; its manager is told.",
+      args: {
+        id: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+        name: t.arg.string(),
+        address: t.arg.string(),
+        phone: t.arg.string(),
+        website: t.arg.string(),
+        instagram: t.arg.string(),
+        latitude: t.arg.float(),
+        longitude: t.arg.float(),
+      },
+      resolve: async (_root, { id, reason, ...edit }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => editVenue(adminId, String(id), edit, reason));
+        return true;
+      },
+    }),
+    adminRenewVenue: t.boolean({
+      description: "Admins: mark a venue as checked and still open today.",
+      args: { id: t.arg.id({ required: true }), reason: t.arg.string({ required: true }) },
+      resolve: async (_root, { id, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => renewVenue(adminId, String(id), reason));
+        return true;
+      },
+    }),
+    adminFlag: t.boolean({
+      description: "Admins and helpers: ask an admin to look at something.",
+      args: {
+        kind: t.arg.string({ required: true }),
+        id: t.arg.id({ required: true }),
+        note: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { kind, id, note }, ctx) => {
+        const { userId } = await requireStaff(ctx);
+        await attempt(() => flag(userId, kindArg(kind), String(id), note));
+        return true;
+      },
+    }),
+    adminResolveFlag: t.boolean({
+      description: "Admins: mark a flag as dealt with.",
+      args: { id: t.arg.id({ required: true }), note: t.arg.string({ required: true }) },
+      resolve: async (_root, { id, note }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => resolveFlag(adminId, String(id), note));
+        return true;
+      },
+    }),
+    adminRevealEmail: t.string({
+      description: "Admins: a player's whole email, to help them. Logged with the reason.",
+      args: { userId: t.arg.id({ required: true }), reason: t.arg.string({ required: true }) },
+      resolve: async (_root, { userId, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        return attempt(() => revealEmail(adminId, String(userId), reason));
       },
     }),
   }));

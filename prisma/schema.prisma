@@ -22,12 +22,15 @@ datasource db {
 enum Role {
   USER
   ADMIN
+  /// Can search, look, flag things for an admin and hide things (a few a day). Nothing else.
+  HELPER
 }
 
 /// A person who signs in with their email and password.
 model User {
   hostHandle      Handle?        @relation("HostHandle")
   showReminders   ShowReminder[]
+  adminActions    AdminAction[]
   id              String         @id @default(cuid())
   /// Lower-cased. Never shown to other users.
   email           String         @unique
@@ -291,6 +294,8 @@ model Venue {
 
   /// Set when its manager deleted their account and left it to the admins: it's off the map
   /// (hidden) until an admin keeps it, gives it to someone or deletes it (aim: within a week).
+  /// When an admin last checked it's still open (Renew).
+  checkedAt           DateTime?
   removalRequestedAt  DateTime?
   /// Who ran it, kept only while it's waiting for an admin, so they can email them or give it
   /// back if they sign up again.
@@ -916,4 +921,27 @@ model ShowReminder {
   sentAt  DateTime @default(now())
 
   @@id([eventId, userId, kind])
+}
+
+/// Everything an admin or helper does in the admin tools: who, when, to what, why, and what
+/// changed. Never edited or deleted from the app. A FLAG is a helper asking an admin to look;
+/// resolvedAt is set when an admin has.
+model AdminAction {
+  id         String    @id @default(cuid())
+  adminId    String?
+  admin      User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  /// venue, show, player or band
+  kind       String
+  targetId   String
+  /// HIDE, SHOW, EDIT, RENEW, FLAG, REVEAL_EMAIL…
+  action     String
+  reason     String
+  /// Changed fields: { field: [before, after] }.
+  changes    Json?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([kind, targetId, createdAt])
+  @@index([createdAt])
+  @@index([action, resolvedAt])
 }

@@ -257,7 +257,7 @@ function RightDrawer({
       desc: unread > 0 ? "Requests and updates waiting" : "Requests and updates",
     },
     ...ACTIONS,
-    ...(data?.me?.isAdmin
+    ...(data?.me?.isAdmin || data?.me?.isHelper
       ? [
           {
             icon: ShieldCheck,

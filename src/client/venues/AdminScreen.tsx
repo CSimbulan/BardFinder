@@ -29,6 +29,7 @@ import { showDay, showTime } from "@/lib/events";
 import { ADD_VENUE_TYPES, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { typeLabel, venueIcon } from "@/lib/venues";
 import { AdminSearch } from "@/client/admin/AdminSearch";
+import { OpenFlags } from "@/client/admin/OpenFlags";
 import { AdminOwners } from "./AdminOwners";
 import { AdminRemovals } from "./AdminRemovals";
 import { dayText, inputStyle } from "./form-ui";
@@ -278,6 +279,7 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
       <PageHeader title="Admin" subtitle="BardFinder control panel" />
       <div style={{ padding: "1rem" }}>
         <AdminSearch />
+        <OpenFlags />
         <div
           style={{
             display: "grid",

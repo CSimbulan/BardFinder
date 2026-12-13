@@ -6,10 +6,12 @@ import Link from "next/link";
 import { PageHeader } from "@/client/components/PageHeader";
 import { ADMIN_RECORD_QUERY } from "@/client/operations";
 import { type AdminKind, adminPath, isAdminKind } from "@/lib/admin";
+import { useToast } from "@/client/components/Toast";
+import { AdminActions, AdminLog } from "./AdminActions";
 import { AdminFlag, AdminHitRow } from "./AdminSearch";
 
-// One venue, show, player or band for admins: its facts, linked to the pages they mention, and
-// lists of what's attached to it.
+// One venue, show, player or band for admins and helpers: its facts, linked to the pages they
+// mention, the fix-it buttons, lists of what's attached to it, and the admin log.
 
 const KIND_LABEL: Record<AdminKind, string> = {
   venue: "Venue",
@@ -18,8 +20,18 @@ const KIND_LABEL: Record<AdminKind, string> = {
   band: "Band",
 };
 
-export function AdminRecordScreen({ kind, id }: { kind: AdminKind; id: string }) {
-  const { data, loading, error } = useQuery(ADMIN_RECORD_QUERY, {
+export function AdminRecordScreen({
+  kind,
+  id,
+  owner,
+}: {
+  kind: AdminKind;
+  id: string;
+  /** An admin (owner); false for helpers. */
+  owner: boolean;
+}) {
+  const { show, toast } = useToast(3000);
+  const { data, loading, error, refetch } = useQuery(ADMIN_RECORD_QUERY, {
     variables: { kind, id },
     fetchPolicy: "cache-and-network",
   });
@@ -27,6 +39,7 @@ export function AdminRecordScreen({ kind, id }: { kind: AdminKind; id: string })
 
   return (
     <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 760, margin: "0 auto" }}>
+      {toast}
       <PageHeader
         title={record?.title ?? KIND_LABEL[kind]}
         subtitle={`Admin · ${KIND_LABEL[kind]}`}
@@ -92,6 +105,17 @@ export function AdminRecordScreen({ kind, id }: { kind: AdminKind; id: string })
               </dl>
             </section>
 
+            <AdminActions
+              key={record.id}
+              record={record}
+              kind={kind}
+              owner={owner}
+              onDone={(message) => {
+                show(message);
+                void refetch();
+              }}
+            />
+
             {record.lists.map((list) => (
               <section key={list.title} style={{ marginBottom: 14 }}>
                 <h2 className="h-lbl" style={{ margin: "0 2px 8px" }}>
@@ -106,6 +130,8 @@ export function AdminRecordScreen({ kind, id }: { kind: AdminKind; id: string })
                 </div>
               </section>
             ))}
+
+            <AdminLog log={record.log} />
           </>
         )}
       </div>

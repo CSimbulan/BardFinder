@@ -143,3 +143,192 @@ describe("admin look-up", () => {
     );
   });
 });
+
+const HIDE = `mutation ($kind: String!, $id: ID!, $hidden: Boolean!, $reason: String!) {
+  adminSetHidden(kind: $kind, id: $id, hidden: $hidden, reason: $reason)
+}`;
+const EDIT = `mutation ($id: ID!, $reason: String!, $name: String, $latitude: Float, $longitude: Float) {
+  adminEditVenue(id: $id, reason: $reason, name: $name, latitude: $latitude, longitude: $longitude)
+}`;
+const RENEW = `mutation ($id: ID!, $reason: String!) { adminRenewVenue(id: $id, reason: $reason) }`;
+const FLAG = `mutation ($kind: String!, $id: ID!, $note: String!) { adminFlag(kind: $kind, id: $id, note: $note) }`;
+const FLAGS = `query { adminOpenFlags { id reason by path } }`;
+const RESOLVE = `mutation ($id: ID!, $note: String!) { adminResolveFlag(id: $id, note: $note) }`;
+const REVEAL = `mutation ($userId: ID!, $reason: String!) { adminRevealEmail(userId: $userId, reason: $reason) }`;
+const LOG = `query ($kind: String!, $id: ID!) { adminRecord(kind: $kind, id: $id) { hidden log { action reason by changes open } } }`;
+
+async function newHelper(name: string) {
+  const uid = await newUser(name);
+  await db().user.update({ where: { id: uid }, data: { role: "HELPER" } });
+  return uid;
+}
+
+const notices = (userId: string) =>
+  db().notification.findMany({
+    where: { userId, kind: "ADMIN_CHANGE" },
+    orderBy: { createdAt: "asc" },
+  });
+
+describe("admin actions", () => {
+  it("lets helpers look and hide, but not see emails, put things back or touch staff's things", async () => {
+    const { admin, maya, show, venue } = await setUp();
+    const helper = await newHelper("helen");
+
+    // Looks, without emails.
+    const page = (await run(RECORD, { kind: "player", id: maya }, helper)).data!.adminRecord;
+    expect(page.facts.map((f: { label: string }) => f.label)).not.toContain("Email");
+    const byEmail = (await run(SEARCH, { text: "maya@example.com" }, helper)).data!.adminSearch;
+    expect(byEmail.players).toEqual([]);
+
+    // Hides a player's show: logged, and Maya is told why.
+    expect(
+      (await run(HIDE, { kind: "show", id: show.id, hidden: true, reason: "Spam" }, helper)).errors,
+    ).toBeUndefined();
+    expect((await db().event.findUniqueOrThrow({ where: { id: show.id } })).status).toBe("HIDDEN");
+    const [notice] = await notices(maya);
+    expect(notice?.title).toBe("BardFinder hid your show");
+    expect(notice?.body).toContain("Reason: Spam");
+
+    // Can't put it back, edit, or see the flags list.
+    expect(
+      (await run(HIDE, { kind: "show", id: show.id, hidden: false, reason: "Oops" }, helper))
+        .errors?.[0]?.message,
+    ).toMatch(/Only admins/);
+    expect(
+      (await run(EDIT, { id: venue.id, reason: "Typo", name: "X" }, helper)).errors?.[0]?.message,
+    ).toBe("Only admins can do that");
+    expect((await run(FLAGS, {}, helper)).errors?.[0]?.message).toBe("Admins only");
+
+    // Can't hide what an admin runs.
+    const adminShow = await db().event.create({
+      data: {
+        source: "USER",
+        title: "Admin Night",
+        artistName: "Boss",
+        venueId: venue.id,
+        startsAt: new Date(),
+        createdById: admin,
+      },
+    });
+    expect(
+      (await run(HIDE, { kind: "show", id: adminShow.id, hidden: true, reason: "Spam" }, helper))
+        .errors?.[0]?.message,
+    ).toMatch(/run by staff/);
+
+    // A player is refused everything.
+    expect(
+      (await run(HIDE, { kind: "show", id: show.id, hidden: true, reason: "Spam" }, maya))
+        .errors?.[0]?.message,
+    ).toBe("Admins only");
+  });
+
+  it("stops a helper after 20 hides a day", async () => {
+    const { show } = await setUp();
+    const helper = await newHelper("helen");
+    await db().adminAction.createMany({
+      data: Array.from({ length: 20 }, (_, i) => ({
+        adminId: helper,
+        kind: "show",
+        targetId: `x${i}`,
+        action: "HIDE",
+        reason: "Spam",
+      })),
+    });
+    const result = await run(
+      HIDE,
+      { kind: "show", id: show.id, hidden: true, reason: "Spam" },
+      helper,
+    );
+    expect(result.errors?.[0]?.message).toMatch(/20 things a day/);
+  });
+
+  it("puts a show back as it was, and logs who did what", async () => {
+    const { admin, show } = await setUp();
+    await db().event.update({ where: { id: show.id }, data: { status: "PENDING" } });
+    await run(HIDE, { kind: "show", id: show.id, hidden: true, reason: "Checking it" }, admin);
+    await run(HIDE, { kind: "show", id: show.id, hidden: false, reason: "Looks fine" }, admin);
+    expect((await db().event.findUniqueOrThrow({ where: { id: show.id } })).status).toBe("PENDING");
+
+    const page = (await run(LOG, { kind: "show", id: show.id }, admin)).data!.adminRecord;
+    expect(page.hidden).toBe(false);
+    expect(page.log.map((l: { action: string }) => l.action)).toEqual(["Put it back", "Hid it"]);
+    expect(page.log[0]).toMatchObject({
+      by: "boss",
+      reason: "Looks fine",
+      changes: ["status: HIDDEN → PENDING"],
+    });
+  });
+
+  it("lets admins edit and renew a venue; the manager is told about edits", async () => {
+    const { admin, maya, venue } = await setUp();
+    expect(
+      (await run(EDIT, { id: venue.id, reason: "Typo in the name", name: "Lookup Hall " }, admin))
+        .errors?.[0]?.message,
+    ).toBe("Nothing changed");
+    expect(
+      (await run(EDIT, { id: venue.id, reason: "Pin", latitude: 10, longitude: 10 }, admin))
+        .errors?.[0]?.message,
+    ).toMatch(/Toronto/);
+    expect(
+      (
+        await run(
+          EDIT,
+          {
+            id: venue.id,
+            reason: "It moved",
+            name: "Lookup Hall East",
+            latitude: 43.66,
+            longitude: -79.41,
+          },
+          admin,
+        )
+      ).errors,
+    ).toBeUndefined();
+    const saved = await db().venue.findUniqueOrThrow({ where: { id: venue.id } });
+    expect([saved.name, saved.latitude, saved.longitude]).toEqual([
+      "Lookup Hall East",
+      43.66,
+      -79.41,
+    ]);
+    const [notice] = await notices(maya);
+    expect(notice?.body).toBe("Changed on “Lookup Hall East”: name, pin. Reason: It moved");
+
+    expect(
+      (await run(RENEW, { id: venue.id, reason: "Called them" }, admin)).errors,
+    ).toBeUndefined();
+    expect(
+      (await db().venue.findUniqueOrThrow({ where: { id: venue.id } })).checkedAt,
+    ).not.toBeNull();
+    expect((await run(RENEW, { id: venue.id, reason: "x" }, admin)).errors?.[0]?.message).toBe(
+      "Say why, in a few words",
+    );
+  });
+
+  it("lets helpers flag things for admins, and admins see the whole email only by asking", async () => {
+    const { admin, maya, venue } = await setUp();
+    const helper = await newHelper("helen");
+    await run(FLAG, { kind: "venue", id: venue.id, note: "Looks closed" }, helper);
+    const flags = (await run(FLAGS, {}, admin)).data!.adminOpenFlags;
+    expect(flags).toEqual([
+      {
+        id: expect.any(String),
+        reason: "Looks closed",
+        by: "helen",
+        path: `/admin/venue/${encodeURIComponent(venue.id)}`,
+      },
+    ]);
+    await run(RESOLVE, { id: flags[0].id, note: "Called, still open" }, admin);
+    expect((await run(FLAGS, {}, admin)).data!.adminOpenFlags).toEqual([]);
+
+    expect(
+      (await run(REVEAL, { userId: maya, reason: "Helping her sign in" }, helper)).errors?.[0]
+        ?.message,
+    ).toBe("Only admins can do that");
+    expect(
+      (await run(REVEAL, { userId: maya, reason: "Helping her sign in" }, admin)).data!
+        .adminRevealEmail,
+    ).toBe("maya@example.com");
+    const log = (await run(LOG, { kind: "player", id: maya }, admin)).data!.adminRecord.log;
+    expect(log[0]).toMatchObject({ action: "Looked at the email", reason: "Helping her sign in" });
+  });
+});

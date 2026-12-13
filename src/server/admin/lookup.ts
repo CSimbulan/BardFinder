@@ -113,9 +113,10 @@ const showHit = (e: Prisma.EventGetPayload<{ select: typeof SHOW_HIT }>): AdminH
   id: e.id,
   title: e.title,
   subtitle: `${day(e.startsAt)} · ${e.venue.name}`,
-  flags: [STATUS_FLAG[e.status] ?? e.status, e.startsAt < new Date() ? "Past" : null].filter(
-    (f): f is string => !!f,
-  ),
+  flags: [
+    e.status in STATUS_FLAG ? STATUS_FLAG[e.status] : e.status,
+    e.startsAt < new Date() ? "Past" : null,
+  ].filter((f): f is string => !!f),
 });
 
 const PLAYER_HIT = {
@@ -160,7 +161,10 @@ const dedupe = (hits: AdminHit[]) => {
  * Venues by name or address; shows by title, band or show code; players by name, username,
  * friend code or whole email; bands by name. A short link (bard.website/maya) finds what it opens.
  */
-export async function adminSearch(typed: string): Promise<AdminSearch> {
+export async function adminSearch(
+  typed: string,
+  { emails }: { emails: boolean } = { emails: true },
+): Promise<AdminSearch> {
   const text = typed.trim().replace(/^@/, "");
   const empty: AdminSearch = { venues: [], shows: [], players: [], bands: [] };
   if (text.length < ADMIN_SEARCH_MIN) return empty;
@@ -183,7 +187,7 @@ export async function adminSearch(typed: string): Promise<AdminSearch> {
     ? await db().event.findUnique({ where: { showCode: code }, select: SHOW_HIT })
     : null;
   const friendCode = normaliseFriendCode(text);
-  const email = looksLikeEmail(text) ? text.toLowerCase() : null;
+  const email = emails && looksLikeEmail(text) ? text.toLowerCase() : null;
 
   const [venues, shows, players, bands] = await Promise.all([
     db().venue.findMany({
@@ -304,6 +308,7 @@ async function venueRecord(id: string): Promise<AdminRecord | null> {
       fact("Previous manager", v.formerOwnerUsername),
       fact("Added", day(v.createdAt)),
       fact("Last changed", day(v.updatedAt)),
+      fact("Checked open", v.checkedAt ? day(v.checkedAt) : "Never"),
     ],
     lists: [
       { title: "Coming up", items: upcoming.map(showHit), empty: "No shows coming up." },

@@ -4,7 +4,7 @@ import { isAdminKind } from "@/lib/admin";
 import { requirePlayer } from "@/server/auth/session";
 import { AppFrame } from "../../../app-frame";
 
-/** Admins: one venue, show, player or band. Anyone else gets "not found". */
+/** Admins and helpers: one venue, show, player or band. Anyone else gets "not found". */
 export default async function AdminRecordPage({
   params,
 }: {
@@ -12,10 +12,10 @@ export default async function AdminRecordPage({
 }) {
   const { kind, id } = await params;
   const user = await requirePlayer(`/admin/${kind}/${id}`);
-  if (!user.isAdmin || !isAdminKind(kind)) notFound();
+  if (!(user.isAdmin || user.isHelper) || !isAdminKind(kind)) notFound();
   return (
     <AppFrame user={user}>
-      <AdminRecordScreen kind={kind} id={decodeURIComponent(id)} />
+      <AdminRecordScreen kind={kind} id={decodeURIComponent(id)} owner={user.isAdmin} />
     </AppFrame>
   );
 }
