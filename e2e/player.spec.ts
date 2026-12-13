@@ -122,15 +122,16 @@ test("delete an account with its password", async ({ page }) => {
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(
     page.getByText(
-      "Your account will be deleted in 30 days. Changed your mind? Sign in again before then.",
+      "Your account was deleted. Changed your mind? Email us within 30 days to restore it.",
     ),
   ).toBeVisible();
 
-  // Signed out; signing in again within 30 days cancels it.
+  // Gone: signing in again says it was deleted and how to restore it.
   await page.goto("/signin");
   await page.getByRole("textbox", { name: "Email or Username", exact: true }).fill(address);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill("delete me please");
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await page.goto("/inbox");
-  await expect(page.getByText("Welcome back")).toBeVisible();
+  await expect(
+    page.getByText(/This account was deleted\. Changed your mind\? Email us/),
+  ).toBeVisible();
 });

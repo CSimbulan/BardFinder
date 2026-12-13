@@ -88,7 +88,7 @@ function failure(err: unknown, values?: Record<string, string>): FormState {
   throw err;
 }
 
-/** Like failure, but a suspended account (right password) is told why. */
+/** Like failure, but a suspended or deleted account (right password) is told why. */
 async function signInFailure(err: unknown, login: string, values?: Record<string, string>) {
   if (err instanceof AuthError && (err as { code?: string }).code === SUSPENDED) {
     return { error: (await suspensionFor(login)) ?? "This account is suspended.", values };

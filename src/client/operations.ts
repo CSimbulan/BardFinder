@@ -2080,3 +2080,9 @@ export const ADMIN_LIFT_SUSPENSION_MUTATION = graphql(`
     adminLiftSuspension(userId: $userId, reason: $reason)
   }
 `);
+
+export const ADMIN_RESTORE_ACCOUNT_MUTATION = graphql(`
+  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {
+    adminRestoreAccount(userId: $userId, reason: $reason)
+  }
+`);

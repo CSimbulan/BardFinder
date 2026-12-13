@@ -174,6 +174,7 @@ type Documents = {
     "\n  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {\n    adminSignOutEverywhere(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminSignOutEverywhereDocument,
     "\n  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {\n    adminSuspend(userId: $userId, reason: $reason, days: $days)\n  }\n": typeof types.AdminSuspendDocument,
     "\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminLiftSuspensionDocument,
+    "\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n": typeof types.AdminRestoreAccountDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    xp\n    checkInCount\n    approvedHost\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -336,6 +337,7 @@ const documents: Documents = {
     "\n  mutation AdminSignOutEverywhere($userId: ID!, $reason: String!) {\n    adminSignOutEverywhere(userId: $userId, reason: $reason)\n  }\n": types.AdminSignOutEverywhereDocument,
     "\n  mutation AdminSuspend($userId: ID!, $reason: String!, $days: Int) {\n    adminSuspend(userId: $userId, reason: $reason, days: $days)\n  }\n": types.AdminSuspendDocument,
     "\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n": types.AdminLiftSuspensionDocument,
+    "\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n": types.AdminRestoreAccountDocument,
 };
 
 /**
@@ -992,6 +994,10 @@ export function graphql(source: "\n  mutation AdminSuspend($userId: ID!, $reason
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminLiftSuspension($userId: ID!, $reason: String!) {\n    adminLiftSuspension(userId: $userId, reason: $reason)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n"): (typeof documents)["\n  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {\n    adminRestoreAccount(userId: $userId, reason: $reason)\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

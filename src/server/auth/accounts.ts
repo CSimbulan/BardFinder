@@ -9,7 +9,7 @@ import {
   verifyEmailMessage,
 } from "../email";
 import { configuredSiteUrl, supportEmails } from "../env";
-import { notify, notifyAdmins } from "../notify";
+import { notifyAdmins } from "../notify";
 import { bandLeaving } from "../follows";
 import {
   deleteVenue,
@@ -181,6 +181,12 @@ export async function signUp(
   const username = parse(usernameSchema, input.username);
   const password = parse(passwordSchema, input.password);
   const key = usernameKey(username);
+  // A new account with the email of one deleted in the last 30 days: the old one goes for good now.
+  const leaving = await db().user.findFirst({
+    where: { email, deleteAfter: { not: null } },
+    select: { id: true },
+  });
+  if (leaving) await eraseAccount(leaving.id);
   await assertAvailable(email, key);
   const passwordHash = await hashPassword(password);
   let user: User;
@@ -313,10 +319,10 @@ async function confirmDeletion(userId: string, password: unknown) {
 }
 
 /**
- * What Settings' Delete Account does: checks the password and hands over the venues they ran
- * straight away (as deleteAccount does), signs them out everywhere, and sets the rest of the
- * account to be really deleted after ACCOUNT_UNDO_DAYS. Signing in before then cancels that (the
- * venues stay handed over; they can ask an admin for them back). Returns when.
+ * What Settings' Delete Account does. To them and everyone else the account is gone at once:
+ * venues handed over (as deleteAccount does), band page taken down, signed out everywhere, no
+ * signing in, and hidden from friends. The rest is kept for ACCOUNT_UNDO_DAYS in case they email
+ * us to restore it (an admin's Restore account), then the daily clean-up deletes it. Returns when.
  */
 export async function scheduleAccountDeletion(
   userId: string,
@@ -327,32 +333,34 @@ export async function scheduleAccountDeletion(
   // Venues don't wait: they're handed over now, as they always were.
   await handOverVenues(user, choices);
   const when = new Date(Date.now() + ACCOUNT_UNDO_DAYS * 24 * 60 * 60 * 1000);
-  await db().user.update({
-    where: { id: userId },
-    data: { deleteAfter: when, sessionVersion: { increment: 1 } },
+  await db().$transaction(async (tx) => {
+    const band = await tx.artistProfile.findUnique({
+      where: { userId },
+      select: { id: true, hidden: true },
+    });
+    const hideBand = !!band && !band.hidden;
+    if (band && hideBand) {
+      await bandLeaving(tx, band.id, "deleted");
+      await tx.artistProfile.update({ where: { id: band.id }, data: { hidden: true } });
+    }
+    await tx.sharedLocation.deleteMany({ where: { userId } });
+    await tx.user.update({
+      where: { id: userId },
+      data: { deleteAfter: when, sessionVersion: { increment: 1 } },
+    });
+    // In the admin log, so Restore account knows what to put back.
+    await tx.adminAction.create({
+      data: {
+        adminId: null,
+        kind: "player",
+        targetId: userId,
+        action: "ACCOUNT_DELETE",
+        reason: "Deleted their account in Settings",
+        changes: { bandHidden: [false, hideBand] },
+      },
+    });
   });
   return when;
-}
-
-/** Signing in while waiting to be deleted: cancel it, and say so in their Inbox. */
-async function cancelDeletion(user: Pick<User, "id" | "deleteAfter">) {
-  if (!user.deleteAfter) return;
-  await db().$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id: user.id },
-      data: { deleteAfter: null },
-    });
-    await notify(
-      [user.id],
-      {
-        kind: "ADMIN_CHANGE",
-        title: "Welcome back",
-        body: "You signed in, so your account won't be deleted after all. If you ran a venue, ask us from Help to have it back.",
-        link: null,
-      },
-      { tx },
-    );
-  });
 }
 
 /**
@@ -503,17 +511,28 @@ export async function checkPassword(login: unknown, password: unknown): Promise<
 }
 
 /**
- * Why the account behind this login can't sign in, if it's suspended. Only asked after a right
- * password (the sign-in said "suspended"), so it never tells strangers anything.
+ * Why the account behind this login can't sign in, if it's suspended or deleted. Only asked after
+ * a right password (the sign-in said "suspended"), so it never tells strangers anything.
  */
 export async function suspensionFor(login: unknown): Promise<string | null> {
   const where = parseLogin(login);
   if (!where) return null;
   const user = await db().user.findUnique({
     where,
-    select: { suspendedUntil: true, suspendReason: true },
+    select: { suspendedUntil: true, suspendReason: true, deleteAfter: true },
   });
-  return user ? suspensionMessage(user) : null;
+  if (!user) return null;
+  return user.deleteAfter ? deletedMessage(user.deleteAfter) : suspensionMessage(user);
+}
+
+/** What the sign-in page says for a deleted account still inside its ACCOUNT_UNDO_DAYS. */
+export function deletedMessage(deleteAfter: Date) {
+  const day = deleteAfter.toLocaleDateString("en-CA", {
+    timeZone: "America/Toronto",
+    dateStyle: "long",
+  });
+  const support = supportEmails()[0];
+  return `This account was deleted. Changed your mind? Email us${support ? ` at ${support}` : ""} before ${day} and we'll restore it.`;
 }
 
 /** What a session token carries about the user, to notice sign-outs and confirmations. */
@@ -538,13 +557,12 @@ export async function recordSignIn(
   const address = email.toLowerCase();
   if (method === "password") {
     const user = await db().user.findUniqueOrThrow({ where: { email: address } });
-    await cancelDeletion(user);
     return stateOf(user);
   }
   if (process.env.NODE_ENV === "production") throw new Error("Dev sign-in is off in production");
   const user = await findOrCreateDevUser(address);
   if (isSuspended(user)) throw new AccountError(suspensionMessage(user) ?? "Suspended");
-  await cancelDeletion(user);
+  if (user.deleteAfter) throw new AccountError(deletedMessage(user.deleteAfter));
   const role = admin ? "ADMIN" : "USER";
   if (user.role !== role) await db().user.update({ where: { id: user.id }, data: { role } });
   return stateOf(user);
@@ -599,8 +617,14 @@ async function freeDevUsername(tx: Tx, email: string): Promise<string> {
 export async function currentSessionState(userId: string): Promise<SessionState | null> {
   const user = await db().user.findUnique({
     where: { id: userId },
-    select: { id: true, sessionVersion: true, emailVerifiedAt: true, suspendedUntil: true },
+    select: {
+      id: true,
+      sessionVersion: true,
+      emailVerifiedAt: true,
+      suspendedUntil: true,
+      deleteAfter: true,
+    },
   });
   // A suspended account is signed out at its next check.
-  return user && !isSuspended(user) ? stateOf(user) : null;
+  return user && !isSuspended(user) && !user.deleteAfter ? stateOf(user) : null;
 }
