@@ -28,6 +28,7 @@ import { timeLeft } from "@/lib/buskers";
 import { showDay, showTime } from "@/lib/events";
 import { ADD_VENUE_TYPES, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { typeLabel, venueIcon } from "@/lib/venues";
+import { AdminSearch } from "@/client/admin/AdminSearch";
 import { AdminOwners } from "./AdminOwners";
 import { AdminRemovals } from "./AdminRemovals";
 import { dayText, inputStyle } from "./form-ui";
@@ -276,6 +277,7 @@ export function AdminScreen({ initialTab }: { initialTab?: string }) {
       {toast}
       <PageHeader title="Admin" subtitle="BardFinder control panel" />
       <div style={{ padding: "1rem" }}>
+        <AdminSearch />
         <div
           style={{
             display: "grid",

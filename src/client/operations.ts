@@ -1870,3 +1870,63 @@ export const SET_HANDLE = graphql(`
     setHandle(kind: $kind, id: $id, name: $name)
   }
 `);
+
+/** Admin look-up: one line per venue, show, player or band. */
+export const ADMIN_HIT_FIELDS = graphql(`
+  fragment AdminHitFields on AdminHit {
+    kind
+    id
+    title
+    subtitle
+    flags
+  }
+`);
+
+/** Admin search across venues, shows, players and bands. */
+export const ADMIN_SEARCH_QUERY = graphql(`
+  query AdminSearch($text: String!) {
+    adminSearch(text: $text) {
+      venues {
+        ...AdminHitFields
+      }
+      shows {
+        ...AdminHitFields
+      }
+      players {
+        ...AdminHitFields
+      }
+      bands {
+        ...AdminHitFields
+      }
+    }
+  }
+`);
+
+/** Everything admins can see about one thing. */
+export const ADMIN_RECORD_QUERY = graphql(`
+  query AdminRecord($kind: String!, $id: ID!) {
+    adminRecord(kind: $kind, id: $id) {
+      kind
+      id
+      title
+      subtitle
+      flags
+      publicPath
+      facts {
+        label
+        value
+        link {
+          kind
+          id
+        }
+      }
+      lists {
+        title
+        empty
+        items {
+          ...AdminHitFields
+        }
+      }
+    }
+  }
+`);

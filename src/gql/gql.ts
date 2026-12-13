@@ -154,6 +154,9 @@ type Documents = {
     "\n  query LinkPath($text: String!) {\n    linkPath(text: $text)\n  }\n": typeof types.LinkPathDocument,
     "\n  query MyHostHandle {\n    myHostHandle {\n      name\n      canHave\n    }\n  }\n": typeof types.MyHostHandleDocument,
     "\n  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {\n    setHandle(kind: $kind, id: $id, name: $name)\n  }\n": typeof types.SetHandleDocument,
+    "\n  fragment AdminHitFields on AdminHit {\n    kind\n    id\n    title\n    subtitle\n    flags\n  }\n": typeof types.AdminHitFieldsFragmentDoc,
+    "\n  query AdminSearch($text: String!) {\n    adminSearch(text: $text) {\n      venues {\n        ...AdminHitFields\n      }\n      shows {\n        ...AdminHitFields\n      }\n      players {\n        ...AdminHitFields\n      }\n      bands {\n        ...AdminHitFields\n      }\n    }\n  }\n": typeof types.AdminSearchDocument,
+    "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n": typeof types.AdminRecordDocument,
 };
 const documents: Documents = {
     "\n  fragment ProfileFields on Profile {\n    id\n    playerName\n    friendCode\n    characterCreated\n    tutorialSeen\n    level\n    points\n    coins\n    xp\n    checkInCount\n    approvedHost\n    favoriteGenres\n    character {\n      skin\n      hair\n      hairColor\n      outfit\n    }\n    equipped {\n      hat\n      shirt\n      pants\n      shoes\n      accessory\n    }\n  }\n": types.ProfileFieldsFragmentDoc,
@@ -296,6 +299,9 @@ const documents: Documents = {
     "\n  query LinkPath($text: String!) {\n    linkPath(text: $text)\n  }\n": types.LinkPathDocument,
     "\n  query MyHostHandle {\n    myHostHandle {\n      name\n      canHave\n    }\n  }\n": types.MyHostHandleDocument,
     "\n  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {\n    setHandle(kind: $kind, id: $id, name: $name)\n  }\n": types.SetHandleDocument,
+    "\n  fragment AdminHitFields on AdminHit {\n    kind\n    id\n    title\n    subtitle\n    flags\n  }\n": types.AdminHitFieldsFragmentDoc,
+    "\n  query AdminSearch($text: String!) {\n    adminSearch(text: $text) {\n      venues {\n        ...AdminHitFields\n      }\n      shows {\n        ...AdminHitFields\n      }\n      players {\n        ...AdminHitFields\n      }\n      bands {\n        ...AdminHitFields\n      }\n    }\n  }\n": types.AdminSearchDocument,
+    "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n": types.AdminRecordDocument,
 };
 
 /**
@@ -872,6 +878,18 @@ export function graphql(source: "\n  query MyHostHandle {\n    myHostHandle {\n 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {\n    setHandle(kind: $kind, id: $id, name: $name)\n  }\n"): (typeof documents)["\n  mutation SetHandle($kind: HandleKind!, $id: ID, $name: String) {\n    setHandle(kind: $kind, id: $id, name: $name)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment AdminHitFields on AdminHit {\n    kind\n    id\n    title\n    subtitle\n    flags\n  }\n"): (typeof documents)["\n  fragment AdminHitFields on AdminHit {\n    kind\n    id\n    title\n    subtitle\n    flags\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminSearch($text: String!) {\n    adminSearch(text: $text) {\n      venues {\n        ...AdminHitFields\n      }\n      shows {\n        ...AdminHitFields\n      }\n      players {\n        ...AdminHitFields\n      }\n      bands {\n        ...AdminHitFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminSearch($text: String!) {\n    adminSearch(text: $text) {\n      venues {\n        ...AdminHitFields\n      }\n      shows {\n        ...AdminHitFields\n      }\n      players {\n        ...AdminHitFields\n      }\n      bands {\n        ...AdminHitFields\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query AdminRecord($kind: String!, $id: ID!) {\n    adminRecord(kind: $kind, id: $id) {\n      kind\n      id\n      title\n      subtitle\n      flags\n      publicPath\n      facts {\n        label\n        value\n        link {\n          kind\n          id\n        }\n      }\n      lists {\n        title\n        empty\n        items {\n          ...AdminHitFields\n        }\n      }\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

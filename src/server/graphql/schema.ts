@@ -2,6 +2,7 @@ import { GraphQLScalarType, Kind, lexicographicSortSchema } from "graphql";
 import { venuePoints } from "../../lib/venues";
 import { db } from "../db/client";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
+import { addAdminSchema } from "./admin";
 import { createBuilder } from "./builder";
 import { addEventSchema } from "./events";
 import { addInboxSchema } from "./inbox";
@@ -177,6 +178,7 @@ export function buildSchema() {
   addHostingSchema(builder);
   addTicketSchema(builder);
   addHandleSchema(builder);
+  addAdminSchema(builder);
 
   return lexicographicSortSchema(builder.toSchema());
 }
