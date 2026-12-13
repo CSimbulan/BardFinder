@@ -67,6 +67,30 @@ test("Show on Map glides to the venue and opens its details, with its pin above 
   }).toPass();
 });
 
+test("Show on Map works after the map has been open, reaching the venue inside the app", async ({
+  page,
+}) => {
+  skipInFirefox();
+  // Signing in lands on the map, so the venue list is already loaded when Show on Map comes back
+  // to it (unlike opening the venue page straight from its address, as in the test above).
+  await devSignIn(page);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search shows" }).fill("Sneaky");
+  await page.getByRole("link", { name: "Sneaky Dee's" }).first().click();
+  await expect(page).toHaveURL(/\/venue\/v5$/);
+  await page.getByRole("link", { name: "Show on Map" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Sneaky Dee's" });
+  await expect(sheet.getByText(/431 College St/)).toBeVisible();
+  const pin = page.getByRole("button", { name: "Sneaky Dee's", exact: true });
+  await expect(pin).toBeInViewport();
+  await expect(async () => {
+    const pinBox = await pin.boundingBox();
+    const sheetBox = await sheet.boundingBox();
+    expect(pinBox!.y + pinBox!.height).toBeLessThan(sheetBox!.y);
+  }).toPass();
+});
+
 test("only admins can open a venue's printable QR code", async ({ page }) => {
   await devSignIn(page);
   await page.goto("/venue/v1/qr");
