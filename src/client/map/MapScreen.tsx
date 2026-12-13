@@ -324,7 +324,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         setSelected(venue);
       }
       if (controls.current || ++tries > 300) {
-        controls.current?.focus([venue.latitude, venue.longitude], SHEET_OPEN_HEIGHT);
+        controls.current?.focus([venue.latitude, venue.longitude], SHEET_OPEN_HEIGHT, venue.id);
         window.clearInterval(timer);
       }
     }, 100);
@@ -394,6 +394,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             userLocation={userLocation}
             player={player}
             onSelect={setSelected}
+            selectedId={selected?.id ?? null}
             buskers={buskers}
             friends={friendsHere.map((f) => ({
               id: f.player.id,

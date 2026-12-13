@@ -418,3 +418,70 @@
 .bf-pin:not(.bf-pin--sign) {
   transform: translateY(calc(-1 * var(--bf-h, 13) * var(--bf-px-m, 0px)));
 }
+
+/* The venue whose card is open: a bigger pin over the others, ringed in rust, its badge flashing
+   rust about once a second with a ring pulsing out (transform and opacity only, like the rest). */
+.bf-pin-btn--picked {
+  z-index: 3 !important;
+}
+.bf-pin-btn--picked .bf-pin {
+  scale: 1.35;
+  transform-origin: 50% 100%;
+}
+.bf-pin-btn--picked .bf-pin__badge {
+  position: relative;
+  z-index: 0;
+  box-shadow:
+    0 3px 0 #241c2b,
+    0 0 0 3px #c8714f;
+}
+/* The flash: rust under the icon, fading in and out. */
+.bf-pin-btn--picked .bf-pin__badge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: #c8714f;
+  opacity: 0;
+}
+/* The pulse: a rust ring growing out from the badge. */
+.bf-pin-btn--picked .bf-pin__badge::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 3px solid #c8714f;
+  opacity: 0;
+}
+.bf-animate .bf-pin-btn--picked .bf-pin__badge::before {
+  animation: bf-picked-flash 1.2s ease-in-out infinite;
+}
+.bf-animate .bf-pin-btn--picked .bf-pin__badge::after {
+  animation: bf-picked-pulse 1.2s ease-out infinite;
+}
+@keyframes bf-picked-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes bf-picked-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bf-animate .bf-pin-btn--picked .bf-pin__badge::before,
+  .bf-animate .bf-pin-btn--picked .bf-pin__badge::after {
+    animation: none;
+  }
+}
