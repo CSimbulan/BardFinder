@@ -28,6 +28,14 @@ type AdminAccount {
   username: String!
 }
 
+type AdminDashboard {
+  cleanup: [AdminTile!]!
+  helpers: [AdminHelperDay!]!
+  recent: [AdminRecentAction!]!
+  waiting: [AdminTile!]!
+  week: [AdminTile!]!
+}
+
 """One labelled fact on an admin page."""
 type AdminFact {
   label: String!
@@ -46,6 +54,13 @@ type AdminFlag {
   """The admin page it's about."""
   path: String!
   reason: String!
+}
+
+type AdminHelperDay {
+  flags: Int!
+  hides: Int!
+  id: ID!
+  name: String!
 }
 
 """One venue, show, player or band in admin search results or lists."""
@@ -86,6 +101,16 @@ type AdminLogEntry {
   """A flag no admin has dealt with yet."""
   open: Boolean!
   reason: String!
+}
+
+type AdminRecentAction {
+  action: String!
+  at: DateTime!
+  by: String!
+  id: ID!
+  path: String!
+  reason: String!
+  what: String!
 }
 
 """Everything admins can see about one venue, show, player or band."""
@@ -131,6 +156,12 @@ type AdminStats {
 
   """Visible venues."""
   venues: Int!
+}
+
+type AdminTile {
+  label: String!
+  path: String
+  value: Int!
 }
 
 """A venue's details as they are now, for the admin edit form."""
@@ -749,6 +780,11 @@ type Mutation {
   acceptSlotApplication(id: ID!): OpenSlot!
 
   """
+  Admins: add (or, negative, take) points or gems. Returns the new balance.
+  """
+  adminAdjustBalance(amount: Int!, gems: Boolean!, reason: String!, userId: ID!): Int!
+
+  """
   Admins: delete a venue, show or band page. It's hidden now and really deleted after 30 days unless restored. Returns when.
   """
   adminDelete(id: ID!, kind: String!, reason: String!): DateTime!
@@ -766,6 +802,9 @@ type Mutation {
   """Admins and helpers: ask an admin to look at something."""
   adminFlag(id: ID!, kind: String!, note: String!): Boolean!
 
+  """Admins: let a suspended player sign in again."""
+  adminLiftSuspension(reason: String!, userId: ID!): Boolean!
+
   """Admins: mark a venue as checked and still open today."""
   adminRenewVenue(id: ID!, reason: String!): Boolean!
 
@@ -775,13 +814,30 @@ type Mutation {
   """Admins: stop a deletion and put it back as it was."""
   adminRestore(id: ID!, kind: String!, reason: String!): Boolean!
 
+  """Admins: undo a player's own account deletion (inside its 30 days)."""
+  adminRestoreAccount(reason: String!, userId: ID!): Boolean!
+
   """Admins: a player's whole email, to help them. Logged with the reason."""
   adminRevealEmail(reason: String!, userId: ID!): String!
+
+  """Admins: make a player a Helper, or turn Helper off."""
+  adminSetHelper(on: Boolean!, reason: String!, userId: ID!): Boolean!
 
   """
   Hide a venue, show or band page (or put it back), with a reason; whoever runs it is told. Helpers can only hide, a few a day.
   """
   adminSetHidden(hidden: Boolean!, id: ID!, kind: String!, reason: String!): Boolean!
+
+  """Admins: give or take the Approved Host stamp."""
+  adminSetHostStamp(on: Boolean!, reason: String!, userId: ID!): Boolean!
+
+  """Admins: end every session a player has."""
+  adminSignOutEverywhere(reason: String!, userId: ID!): Boolean!
+
+  """
+  Admins: sign a player out and stop them signing in for some days (null: until lifted). Returns until when.
+  """
+  adminSuspend(days: Int, reason: String!, userId: ID!): DateTime!
 
   """
   Door mode: send the tickets the door let in (it may have been offline). Each counts as that guest's check-in while the show is on. Returns the guest list as the server has it.
@@ -1322,6 +1378,11 @@ type Profile {
 }
 
 type Query {
+  """
+  Admins: what's waiting, this week's numbers, helpers today, latest actions.
+  """
+  adminDashboard: AdminDashboard!
+
   """Admins: shows taken down, latest date first (at most 100)."""
   adminHiddenEvents: [Event!]!
 

@@ -83,7 +83,9 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
 
         {accountDeleted && (
           <div style={{ marginBottom: 16 }}>
-            <Notice tone="success">Your account and everything in it were deleted.</Notice>
+            <Notice tone="success">
+              Your account was deleted. Changed your mind? Email us within 30 days to restore it.
+            </Notice>
           </div>
         )}
 

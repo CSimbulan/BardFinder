@@ -415,3 +415,127 @@ describe("admin deleting", () => {
     expect([kept.hidden, kept.deleteAfter]).toEqual([true, null]);
   });
 });
+
+const ADJUST = `mutation ($userId: ID!, $reason: String!, $gems: Boolean!, $amount: Int!) { adminAdjustBalance(userId: $userId, reason: $reason, gems: $gems, amount: $amount) }`;
+const STAMP = `mutation ($userId: ID!, $reason: String!, $on: Boolean!) { adminSetHostStamp(userId: $userId, reason: $reason, on: $on) }`;
+const HELPER = `mutation ($userId: ID!, $reason: String!, $on: Boolean!) { adminSetHelper(userId: $userId, reason: $reason, on: $on) }`;
+const SIGN_OUT = `mutation ($userId: ID!, $reason: String!) { adminSignOutEverywhere(userId: $userId, reason: $reason) }`;
+const SUSPEND = `mutation ($userId: ID!, $reason: String!, $days: Int) { adminSuspend(userId: $userId, reason: $reason, days: $days) }`;
+const LIFT = `mutation ($userId: ID!, $reason: String!) { adminLiftSuspension(userId: $userId, reason: $reason) }`;
+
+describe("admin player tools", () => {
+  it("changes points and gems, never below zero, and tells them", async () => {
+    const { admin, maya } = await setUp();
+    expect(
+      (
+        await run(
+          ADJUST,
+          { userId: maya, reason: "Lost check-in", gems: false, amount: 100 },
+          admin,
+        )
+      ).data!.adminAdjustBalance,
+    ).toBe(100);
+    expect(
+      (await run(ADJUST, { userId: maya, reason: "Too many", gems: false, amount: -500 }, admin))
+        .errors?.[0]?.message,
+    ).toBe("They only have 100");
+    expect(
+      (await run(ADJUST, { userId: maya, reason: "Prize", gems: true, amount: 5 }, admin)).data!
+        .adminAdjustBalance,
+    ).toBe(5);
+    const entries = await db().pointEntry.findMany({ where: { userId: maya, reason: "ADMIN" } });
+    expect(entries.map((e) => [e.currency, e.amount]).sort()).toEqual([
+      ["COINS", 5],
+      ["POINTS", 100],
+    ]);
+    expect((await notices(maya)).map((n) => n.title)).toEqual([
+      "BardFinder gave you 100 points",
+      "BardFinder gave you 5 gems",
+    ]);
+  });
+
+  it("gives and takes the host stamp, and turns Helper on and off", async () => {
+    const { admin, maya } = await setUp();
+    await run(STAMP, { userId: maya, reason: "Great shows", on: true }, admin);
+    expect(
+      (await db().profile.findUniqueOrThrow({ where: { userId: maya } })).approvedHostAt,
+    ).not.toBeNull();
+    expect(
+      (await run(STAMP, { userId: maya, reason: "Again", on: true }, admin)).errors?.[0]?.message,
+    ).toBe("They already have it");
+    await run(HELPER, { userId: maya, reason: "Hired her", on: true }, admin);
+    expect((await db().user.findUniqueOrThrow({ where: { id: maya } })).role).toBe("HELPER");
+    // A helper can't use these.
+    expect(
+      (await run(ADJUST, { userId: admin, reason: "Free gems", gems: true, amount: 5 }, maya))
+        .errors?.[0]?.message,
+    ).toBe("Only admins can do that");
+    await run(HELPER, { userId: maya, reason: "Contract ended", on: false }, admin);
+    expect((await db().user.findUniqueOrThrow({ where: { id: maya } })).role).toBe("USER");
+  });
+
+  it("never touches admins or yourself", async () => {
+    const { admin } = await setUp();
+    const other = await newUser("chris", true);
+    expect(
+      (await run(SUSPEND, { userId: other, reason: "Testing" }, admin)).errors?.[0]?.message,
+    ).toBe("Admins can't be changed here");
+    expect(
+      (await run(SIGN_OUT, { userId: admin, reason: "Testing" }, admin)).errors?.[0]?.message,
+    ).toBe("You can't do that to your own account");
+  });
+
+  it("suspends: signed out, can't sign in and is told why; lifting lets them back", async () => {
+    const { admin, maya } = await setUp();
+    const { currentSessionState, suspensionFor } = await import("../src/server/auth/accounts");
+    expect(await currentSessionState(maya)).not.toBeNull();
+    await run(SIGN_OUT, { userId: maya, reason: "Lost her phone" }, admin);
+    expect((await db().user.findUniqueOrThrow({ where: { id: maya } })).sessionVersion).toBe(1);
+
+    expect(
+      (await run(SUSPEND, { userId: maya, reason: "Spamming shows", days: 0 }, admin)).errors?.[0]
+        ?.message,
+    ).toMatch(/Pick 1 to 365/);
+    await run(SUSPEND, { userId: maya, reason: "Spamming shows", days: 7 }, admin);
+    expect(await currentSessionState(maya)).toBeNull();
+    expect(await suspensionFor("maya@example.com")).toMatch(
+      /^This account is suspended until .*Reason: Spamming shows/,
+    );
+    await expect(recordSignIn("maya@example.com", "dev")).rejects.toThrow(/suspended/);
+    expect(
+      (await run(RECORD, { kind: "player", id: maya }, admin)).data!.adminRecord.flags,
+    ).toContain("Suspended");
+
+    await run(LIFT, { userId: maya, reason: "Talked to her" }, admin);
+    expect(await currentSessionState(maya)).not.toBeNull();
+    expect(await suspensionFor("maya@example.com")).toBeNull();
+  });
+});
+
+const DASH = `query { adminDashboard { waiting { label value path } week { label value } cleanup { label value } helpers { name hides flags } recent { action what path by } } }`;
+
+describe("admin dashboard", () => {
+  it("counts what's waiting and shows helpers' day and the latest actions; admins only", async () => {
+    const { admin, show, venue } = await setUp();
+    const helper = await newHelper("helen");
+    await db().event.update({ where: { id: show.id }, data: { status: "PENDING" } });
+    await run(HIDE, { kind: "show", id: show.id, hidden: true, reason: "Spam" }, helper);
+    await run(FLAG, { kind: "venue", id: venue.id, note: "Looks closed" }, helper);
+    await run(DELETE, { kind: "venue", id: venue.id, reason: "Closed" }, admin);
+
+    expect((await run(DASH, {}, helper)).errors?.[0]?.message).toBe("Admins only");
+    const d = (await run(DASH, {}, admin)).data!.adminDashboard;
+    const value = (list: { label: string; value: number }[], label: string) =>
+      list.find((t) => t.label === label)?.value;
+    expect(value(d.waiting, "Flags from helpers")).toBe(1);
+    expect(value(d.cleanup, "Deleting (30 days)")).toBe(1);
+    expect(value(d.week, "New players")).toBe(3);
+    expect(d.helpers).toEqual([{ name: "helen", hides: 1, flags: 1 }]);
+    expect(d.recent.map((r: { action: string }) => r.action)).toEqual([
+      "Deleted (30 days to undo)",
+      "Flagged for an admin",
+      "Hid it",
+    ]);
+    expect(d.recent[0]).toMatchObject({ what: "venue", by: "boss" });
+  });
+});
