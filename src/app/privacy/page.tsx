@@ -175,7 +175,9 @@ export default function PrivacyPolicyPage() {
           </P>
           <P>
             We retain your data for as long as your account is active. If you delete your account,
-            your personal data is deleted within 30 days.
+            it disappears from BardFinder straight away: you&apos;re signed out and other players
+            can no longer see you. We keep a copy for 30 days in case you change your mind (email us
+            within that time and we can restore it), then your personal data is deleted for good.
           </P>
         </Section>
 

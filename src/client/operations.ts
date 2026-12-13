@@ -2115,3 +2115,9 @@ export const ADMIN_DASHBOARD_QUERY = graphql(`
     }
   }
 `);
+
+export const ADMIN_RESTORE_ACCOUNT_MUTATION = graphql(`
+  mutation AdminRestoreAccount($userId: ID!, $reason: String!) {
+    adminRestoreAccount(userId: $userId, reason: $reason)
+  }
+`);

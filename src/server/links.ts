@@ -21,7 +21,14 @@ export async function findLink(text: string): Promise<LinkTarget | null> {
   if (!handle) return null;
   if (handle.artistId) return { kind: "artist", path: `/artists/${handle.artistId}` };
   if (handle.venueId) return { kind: "venue", path: `/venue/${handle.venueId}` };
-  if (handle.hostId) return { kind: "host", hostId: handle.hostId, name };
+  if (handle.hostId) {
+    // A deleted account's link is gone too (it's kept 30 days only in case they come back).
+    const host = await db().user.findUnique({
+      where: { id: handle.hostId },
+      select: { deleteAfter: true },
+    });
+    return host && !host.deleteAfter ? { kind: "host", hostId: handle.hostId, name } : null;
+  }
   return null;
 }
 

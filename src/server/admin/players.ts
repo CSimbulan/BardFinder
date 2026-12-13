@@ -243,6 +243,53 @@ export async function lift(adminId: string, userId: string, reasonText: string) 
   );
 }
 
+/**
+ * Restore an account its owner deleted (they emailed us within the 30 days): they can sign in
+ * again, friends see them again, and a band page taken down by the deletion comes back. Venues
+ * they handed over stay handed over; give them back from the venue's admin page if asked.
+ */
+export async function restoreAccount(adminId: string, userId: string, reasonText: string) {
+  const reason = cleanReason(reasonText);
+  await target(adminId, userId);
+  const left =
+    (await db().user.findUniqueOrThrow({ where: { id: userId }, select: { deleteAfter: true } }))
+      .deleteAfter ?? refuse("They haven't deleted their account");
+  const deletion = await db().adminAction.findFirst({
+    where: { kind: "player", targetId: userId, action: "ACCOUNT_DELETE" },
+    orderBy: { createdAt: "desc" },
+    select: { changes: true },
+  });
+  const bandWasHidden =
+    (deletion?.changes as { bandHidden?: [boolean, boolean] } | null)?.bandHidden?.[1] === true;
+  await db().$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { deleteAfter: null } });
+    if (bandWasHidden) {
+      await tx.artistProfile.updateMany({ where: { userId }, data: { hidden: false } });
+    }
+    await logAction(tx, {
+      adminId,
+      kind: "player",
+      targetId: userId,
+      action: "RESTORE_ACCOUNT",
+      reason,
+      changes: {
+        deleting: [dayName(left), null],
+        ...(bandWasHidden ? { bandPage: ["hidden", "back"] } : {}),
+      },
+    });
+  });
+  await notify(
+    [userId],
+    {
+      kind: "ADMIN_CHANGE",
+      title: "Your BardFinder account is back",
+      body: "We restored your account, so you can sign in again. If you ran a venue, ask us from Help to have it back.",
+      link: "/",
+    },
+    { email: true },
+  );
+}
+
 /** For the sign-in page: why this account can't sign in, or null. Only after a right password. */
 export function suspensionMessage(user: {
   suspendedUntil: Date | null;

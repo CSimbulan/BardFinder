@@ -47,7 +47,7 @@ test("a manager leaves their venue to the admins, and an admin keeps it", async 
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(
     owner.getByText(
-      "Your account will be deleted in 30 days. Changed your mind? Sign in again before then.",
+      "Your account was deleted. Changed your mind? Email us within 30 days to restore it.",
     ),
   ).toBeVisible();
 

@@ -814,6 +814,9 @@ type Mutation {
   """Admins: stop a deletion and put it back as it was."""
   adminRestore(id: ID!, kind: String!, reason: String!): Boolean!
 
+  """Admins: undo a player's own account deletion (inside its 30 days)."""
+  adminRestoreAccount(reason: String!, userId: ID!): Boolean!
+
   """Admins: a player's whole email, to help them. Logged with the reason."""
   adminRevealEmail(reason: String!, userId: ID!): String!
 

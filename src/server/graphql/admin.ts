@@ -25,6 +25,7 @@ import { dashboard, type DashTile, type HelperDay } from "../admin/dashboard";
 import {
   adjustBalance,
   lift,
+  restoreAccount,
   setHelper,
   setHostStamp,
   signOutEverywhere,
@@ -484,6 +485,18 @@ export function addAdminSchema(builder: Builder) {
       resolve: async (_root, { userId, reason }, ctx) => {
         const adminId = await ownersOnly(ctx);
         await attempt(() => lift(adminId, String(userId), reason));
+        return true;
+      },
+    }),
+    adminRestoreAccount: t.boolean({
+      description: "Admins: undo a player's own account deletion (inside its 30 days).",
+      args: {
+        userId: t.arg.id({ required: true }),
+        reason: t.arg.string({ required: true }),
+      },
+      resolve: async (_root, { userId, reason }, ctx) => {
+        const adminId = await ownersOnly(ctx);
+        await attempt(() => restoreAccount(adminId, String(userId), reason));
         return true;
       },
     }),
