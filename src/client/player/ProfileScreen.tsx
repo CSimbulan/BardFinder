@@ -118,24 +118,8 @@ function Profile({
         right={<StoreLink points={profile.points} />}
       />
 
-      <div style={{ position: "relative" }}>
-        <div className={emote ? `bf-emote-${emote}` : undefined}>
-          <CityAvatar look={profile.character} gear={gear} size={130} fps={0} bleed />
-        </div>
-        <div
-          aria-hidden
-          style={{
-            position: "absolute",
-            right: 14,
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: 64,
-            height: 64,
-            borderRadius: "50%",
-            background: "#eea6bd",
-            border: "3px solid #2b2233",
-          }}
-        />
+      <div className={emote ? `bf-emote-${emote}` : undefined}>
+        <CityAvatar look={profile.character} gear={gear} size={130} fps={0} bleed />
       </div>
       <div style={{ padding: "0 14px" }}>
         <section
