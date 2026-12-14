@@ -18,8 +18,8 @@ import {
 
 // The venue page's show sections, ported from the old app's Venue.jsx: tonight's shows with their
 // details (and, below them, the page's Check In button), the next few shows, and other venues with
-// shows tonight. Request to Play comes back in a later milestone. The old AGE pill showed a made-up "19+" for every venue, so it's
-// left out until venues have real age limits.
+// shows tonight. The old AGE pill showed a made-up "19+" for every venue, so it's left out until
+// venues have real age limits.
 
 const sectionCard = {
   background: "rgba(251,244,227,0.9)",

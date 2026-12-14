@@ -1,7 +1,7 @@
 "use client";
 
-// Form pieces the venue screens share (Add Venue, claims, Request to Play, open slots), in the
-// old app's style: dark inputs with a cyan edge, small capital labels.
+// Form pieces the venue screens share (Add Venue, claims, open slots), in the old app's
+// style: dark inputs with a cyan edge, small capital labels.
 import type { CSSProperties, ReactNode } from "react";
 import { showDay } from "@/lib/events";
 import { torontoTime } from "@/lib/toronto-time";

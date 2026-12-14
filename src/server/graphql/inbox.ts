@@ -1,7 +1,7 @@
 import { db } from "../db/client";
 import { showRequestsFor } from "../events/access";
 import { notify } from "../notify";
-import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
+import { torontoDayRange } from "../venues/queries";
 import { venueTakenOver } from "../venues/removal";
 import { isAdmin, requireAdmin } from "./access";
 import type { Builder } from "./builder";
@@ -55,18 +55,6 @@ export const lineupRequestsFor = (userId: string, admin: boolean) => ({
       { venue: { ownerId: userId } },
       ...(admin ? [{ createdById: null, venue: { ownerId: null } }] : []),
     ],
-  },
-});
-
-/**
- * Requests to Play waiting at venues the player runs; admins answer for venues nobody runs.
- * Only venues still on the map.
- */
-export const playRequestsFor = (userId: string, admin: boolean) => ({
-  status: "PENDING" as const,
-  venue: {
-    ...VISIBLE_VENUE,
-    OR: [{ ownerId: userId }, ...(admin ? [{ ownerId: null }] : [])],
   },
 });
 
@@ -215,18 +203,6 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
           orderBy: { createdAt: "asc" },
         }),
     }),
-    myVenuePlayRequests: t.prismaField({
-      type: ["PlayRequest"],
-      description:
-        "Requests to Play waiting at venues the signed-in player runs (admins: and venues nobody runs), oldest first.",
-      resolve: async (query, _root, _args, ctx) =>
-        db().playRequest.findMany({
-          ...query,
-          where: playRequestsFor(requireUserId(ctx), await isAdmin(ctx)),
-          orderBy: { createdAt: "asc" },
-          take: INBOX_SIZE,
-        }),
-    }),
     latestNotice: t.prismaField({
       type: "Notification",
       nullable: true,
@@ -254,7 +230,6 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
           db().lineupSlot.count({ where: lineupInvitesFor(userId) }),
           db().lineupSlot.count({ where: lineupRequestsFor(userId, admin) }),
           db().friendship.count({ where: { addresseeId: userId, status: "PENDING" } }),
-          db().playRequest.count({ where: playRequestsFor(userId, admin) }),
           admin ? db().supportRequest.count({ where: { status: "OPEN" } }) : 0,
         ]);
         return counts.reduce((a, b) => a + b, 0);

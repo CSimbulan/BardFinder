@@ -68,7 +68,6 @@ model User {
   ownedVenues        Venue[]              @relation("VenueOwner")
   venueSubmissions   VenueSubmission[]
   venueClaims        VenueClaim[]
-  playRequests       PlayRequest[]
   openSlots          OpenSlot[]
   slotApplications   SlotApplication[]
   friendsAsked       Friendship[]         @relation("FriendRequester")
@@ -318,7 +317,6 @@ model Venue {
   checkIns        CheckIn[]
   submission      VenueSubmission?
   claims          VenueClaim[]
-  playRequests    PlayRequest[]
   openSlots       OpenSlot[]
   managerInvites  VenueManagerInvite[]
   supportRequests SupportRequest[]
@@ -630,34 +628,6 @@ model Notification {
   readAt    DateTime?
   createdAt DateTime  @default(now())
 
-  @@index([userId, createdAt])
-}
-
-enum PlayRequestStatus {
-  PENDING
-  APPROVED
-  DECLINED
-}
-
-/// An artist asking a venue for a gig (Request to Play). The venue's manager answers it.
-model PlayRequest {
-  id            String            @id @default(cuid())
-  venueId       String
-  venue         Venue             @relation(fields: [venueId], references: [id], onDelete: Cascade)
-  userId        String
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  artistName    String
-  genre         String?
-  spotifyUrl    String?
-  instagram     String?
-  message       String?
-  /// A night they'd like (Toronto date), if they have one in mind.
-  preferredDate DateTime?         @db.Date
-  status        PlayRequestStatus @default(PENDING)
-  respondedAt   DateTime?
-  createdAt     DateTime          @default(now())
-
-  @@index([venueId, status, createdAt])
   @@index([userId, createdAt])
 }
 

@@ -5,8 +5,6 @@ import {
   isSecureType,
   neighbourhoodPin,
   openSlotSchema,
-  playRequestSchema,
-  PLAY_REQUESTS_PER_DAY,
   SLOT_APPLICATIONS_PER_DAY,
   slotApplicationSchema,
   SLOTS_PER_DAY,
@@ -16,8 +14,7 @@ import {
   VENUE_SUBMISSIONS_PER_DAY,
 } from "../../lib/venue-forms";
 import { db, type Tx } from "../db/client";
-import { venueDeciders } from "../events/access";
-import { emailNotice, notify, notifyAdmins } from "../notify";
+import { notify, notifyAdmins } from "../notify";
 import { validHours } from "../venues/hours";
 import { deleteVenue, keepVenue, removalDeadline } from "../venues/removal";
 import { torontoDayRange, VISIBLE_VENUE } from "../venues/queries";
@@ -40,8 +37,8 @@ import type { Context } from "./context";
 import { asPlayer, isAdmin, limitMessage, requireAdmin } from "./access";
 import { badInput, forbidden, notFound, parse, requireUserId } from "./errors";
 
-// Venues players add (Add Venue), claim and book (Request to Play, open slots), each venue
-// manager's dashboard, and the admin tools. Every rule is checked here; the browser only asks.
+// Venues players add (Add Venue), claim and book (open slots), each venue manager's dashboard,
+// and the admin tools. Every rule is checked here; the browser only asks.
 
 /** "YYYY-MM-DD" for a date-only column. */
 const dayText = (date: Date) => date.toISOString().slice(0, 10);
@@ -89,7 +86,7 @@ const playerName = async (userId: string | null) =>
         ?.playerName ?? null)
     : null;
 
-/** Adds venue submissions, claims, Request to Play, open slots and the admin tools. */
+/** Adds venue submissions, claims, open slots and the admin tools. */
 export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
   const { AccessInput, LineupDayInput, AccessRef, LineupDayRef } = oneOffTypes;
   const ReviewStatus = builder.enumType("ReviewStatus", {
@@ -98,9 +95,6 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
       APPROVED: {},
       REJECTED: {},
     } as const,
-  });
-  const PlayRequestStatus = builder.enumType("PlayRequestStatus", {
-    values: { PENDING: {}, APPROVED: {}, DECLINED: {} } as const,
   });
   const OpenSlotStatus = builder.enumType("OpenSlotStatus", {
     values: { OPEN: {}, FILLED: {}, CANCELLED: {} } as const,
@@ -185,28 +179,6 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
         description: "The claimant's player name.",
         resolve: (c) => playerName(c.userId),
       }),
-      venue: t.relation("venue"),
-    }),
-  });
-
-  builder.prismaObject("PlayRequest", {
-    description: "An artist asking a venue for a gig. Seen by them and the venue's manager.",
-    fields: (t) => ({
-      id: t.exposeID("id"),
-      artistName: t.exposeString("artistName"),
-      genre: t.exposeString("genre", { nullable: true }),
-      spotifyUrl: t.exposeString("spotifyUrl", { nullable: true }),
-      instagram: t.exposeString("instagram", { nullable: true }),
-      message: t.exposeString("message", { nullable: true }),
-      preferredDate: t.string({
-        nullable: true,
-        description: "YYYY-MM-DD",
-        resolve: (r) => (r.preferredDate ? dayText(r.preferredDate) : null),
-      }),
-      status: t.expose("status", { type: PlayRequestStatus }),
-      createdAt: t.expose("createdAt", { type: "DateTime" }),
-      respondedAt: t.expose("respondedAt", { type: "DateTime", nullable: true }),
-      playerName: t.string({ nullable: true, resolve: (r) => playerName(r.userId) }),
       venue: t.relation("venue"),
     }),
   });
@@ -335,19 +307,6 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
             })
           : null,
     }),
-    myPlayRequest: t.prismaField({
-      type: "PlayRequest",
-      nullable: true,
-      description: "The signed-in player's latest Request to Play here.",
-      resolve: (query, venue, _args, ctx) =>
-        ctx.userId
-          ? db().playRequest.findFirst({
-              ...query,
-              where: { venueId: venue.id, userId: ctx.userId },
-              orderBy: { createdAt: "desc" },
-            })
-          : null,
-    }),
     openSlots: t.prismaField({
       type: ["OpenSlot"],
       description: "Open nights from today on, earliest first.",
@@ -358,19 +317,6 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
           orderBy: [{ day: "asc" }, { createdAt: "asc" }],
           take: 20,
         }),
-    }),
-    playRequests: t.prismaField({
-      type: ["PlayRequest"],
-      description: "Requests to Play here, newest first. Only the venue's manager (and admins).",
-      resolve: async (query, venue, _args, ctx) => {
-        if (!(await canManage(ctx, venue))) throw forbidden();
-        return db().playRequest.findMany({
-          ...query,
-          where: { venueId: venue.id },
-          orderBy: { createdAt: "desc" },
-          take: 100,
-        });
-      },
     }),
     managedSlots: t.prismaField({
       type: ["OpenSlot"],
@@ -435,17 +381,6 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
       contactEmail: t.string({ required: true }),
       contactPhone: t.string(),
       role: t.string({ required: true, description: "owner, manager or booker" }),
-    }),
-  });
-
-  const PlayRequestInput = builder.inputType("PlayRequestInput", {
-    fields: (t) => ({
-      artistName: t.string({ required: true }),
-      genre: t.string(),
-      spotifyUrl: t.string(),
-      instagram: t.string(),
-      message: t.string(),
-      preferredDate: t.string({ description: "YYYY-MM-DD" }),
     }),
   });
 
@@ -1022,108 +957,6 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
           where: { id: venueId },
           data: { hoursOverride: value },
         });
-      },
-    }),
-
-    requestToPlay: t.prismaField({
-      type: "PlayRequest",
-      description: `Ask a venue for a gig. One waiting request per venue; at most ${PLAY_REQUESTS_PER_DAY} a day.`,
-      args: {
-        venueId: t.arg.id({ required: true }),
-        input: t.arg({ type: PlayRequestInput, required: true }),
-      },
-      resolve: async (query, _root, { venueId, input }, ctx) => {
-        const userId = requireUserId(ctx);
-        const form = parse(playRequestSchema(torontoDay()), input);
-        const created = await asPlayer(userId, "send requests", async (tx) => {
-          const venue = await tx.venue.findFirst({
-            where: { id: venueId, ...VISIBLE_VENUE },
-            select: { ownerId: true },
-          });
-          if (!venue) throw notFound("Venue");
-          if (venue.ownerId === userId) throw badInput("You manage this venue");
-          const pending = await tx.playRequest.count({
-            where: { venueId, userId, status: "PENDING" },
-          });
-          if (pending) throw badInput("You already have a request waiting here");
-          const today = await tx.playRequest.count({
-            where: { userId, createdAt: torontoDayRange() },
-          });
-          if (today >= PLAY_REQUESTS_PER_DAY) {
-            throw badInput(limitMessage(PLAY_REQUESTS_PER_DAY, "send requests"));
-          }
-          return tx.playRequest.create({
-            ...query,
-            data: {
-              venueId,
-              userId,
-              artistName: form.artistName,
-              genre: form.genre,
-              spotifyUrl: form.spotifyUrl,
-              instagram: form.instagram,
-              message: form.message,
-              preferredDate: form.preferredDate ? dayAsDate(form.preferredDate) : null,
-            },
-          });
-        });
-        // The request waits in the venue's Inbox (myVenuePlayRequests); this emails them too.
-        const [deciders, venue] = await Promise.all([
-          venueDeciders(db(), venueId),
-          db().venue.findUniqueOrThrow({ where: { id: venueId }, select: { name: true } }),
-        ]);
-        void emailNotice(
-          deciders.filter((id) => id !== userId),
-          {
-            kind: "PLAY_REQUEST",
-            title: `${form.artistName} wants to play ${venue.name}`,
-            body: "They sent a Request to Play. Say yes or no in your Inbox.",
-            link: "/inbox",
-          },
-        );
-        return created;
-      },
-    }),
-
-    respondToPlayRequest: t.prismaField({
-      type: "PlayRequest",
-      description: "The venue's manager (or an admin): approve or decline a Request to Play.",
-      args: { id: t.arg.id({ required: true }), approve: t.arg.boolean({ required: true }) },
-      resolve: async (query, _root, { id, approve }, ctx) => {
-        const request = await db().playRequest.findUnique({
-          where: { id },
-          select: {
-            venueId: true,
-            status: true,
-            userId: true,
-            artistName: true,
-            venue: { select: { name: true } },
-          },
-        });
-        if (!request) throw notFound("Request");
-        await requireManagedVenue(ctx, request.venueId).catch(() => {
-          throw notFound("Request");
-        });
-        const updated = await db().playRequest.updateMany({
-          where: { id, status: "PENDING" },
-          data: { status: approve ? "APPROVED" : "DECLINED", respondedAt: new Date() },
-        });
-        if (!updated.count) throw badInput("This request was already answered");
-        const venue = request.venue.name;
-        await notify(
-          [request.userId],
-          {
-            kind: "PLAY_REQUEST",
-            title: approve
-              ? `${venue} said yes to ${request.artistName}`
-              : `${venue} said no this time`,
-            body: approve
-              ? `${venue} wants to book ${request.artistName}. They'll be in touch to sort out a night.`
-              : `${venue} can't book ${request.artistName} right now. Try another venue or an open slot.`,
-            link: `/venue/${request.venueId}`,
-          },
-          { email: true },
-        );
-        return db().playRequest.findUniqueOrThrow({ ...query, where: { id } });
       },
     }),
 

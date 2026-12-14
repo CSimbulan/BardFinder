@@ -401,10 +401,6 @@ export const VENUE_QUERY = graphql(`
         id
         status
       }
-      myPlayRequest {
-        id
-        status
-      }
       openSlots {
         ...OpenSlotFields
       }
@@ -534,7 +530,7 @@ export const CLAIM_QUEST = graphql(`
   }
 `);
 
-// ---- Venues: Add Venue, claims, Request to Play, open slots, the dashboard and admin ----
+// ---- Venues: Add Venue, claims, open slots, the dashboard and admin ----
 
 export const OPEN_SLOT_FIELDS = graphql(`
   fragment OpenSlotFields on OpenSlot {
@@ -672,35 +668,11 @@ export const CLAIM_VENUE = graphql(`
   }
 `);
 
-export const REQUEST_TO_PLAY = graphql(`
-  mutation RequestToPlay($venueId: ID!, $input: PlayRequestInput!) {
-    requestToPlay(venueId: $venueId, input: $input) {
-      id
-      status
-    }
-  }
-`);
-
 export const APPLY_TO_SLOT = graphql(`
   mutation ApplyToSlot($slotId: ID!, $input: SlotApplicationInput!) {
     applyToSlot(slotId: $slotId, input: $input) {
       ...OpenSlotFields
     }
-  }
-`);
-
-export const PLAY_REQUEST_FIELDS = graphql(`
-  fragment PlayRequestFields on PlayRequest {
-    id
-    artistName
-    genre
-    spotifyUrl
-    instagram
-    message
-    preferredDate
-    status
-    createdAt
-    playerName
   }
 `);
 
@@ -720,7 +692,7 @@ export const MANAGED_SLOT_FIELDS = graphql(`
   }
 `);
 
-/** The venue dashboard: requests, slots and hours. Managers and admins only. */
+/** The venue dashboard: open slots and hours. Managers and admins only. */
 export const VENUE_DASHBOARD_QUERY = graphql(`
   query VenueDashboard($id: ID!) {
     venue(id: $id) {
@@ -731,20 +703,9 @@ export const VENUE_DASHBOARD_QUERY = graphql(`
       hours
       hoursOverride
       canManage
-      playRequests {
-        ...PlayRequestFields
-      }
       managedSlots {
         ...ManagedSlotFields
       }
-    }
-  }
-`);
-
-export const RESPOND_TO_PLAY_REQUEST = graphql(`
-  mutation RespondToPlayRequest($id: ID!, $approve: Boolean!) {
-    respondToPlayRequest(id: $id, approve: $approve) {
-      ...PlayRequestFields
     }
   }
 `);
@@ -1131,13 +1092,6 @@ export const INBOX_QUERY = graphql(`
         id
         playerName
         level
-      }
-    }
-    myVenuePlayRequests {
-      ...PlayRequestFields
-      venue {
-        id
-        name
       }
     }
     venueManagerInvites {

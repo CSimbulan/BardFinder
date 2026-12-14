@@ -11,7 +11,7 @@ import { withTestDatabase } from "./helpers/db";
 
 withTestDatabase();
 
-// Add Venue submissions, venue claims, Request to Play, open slots and the admin tools, run
+// Add Venue submissions, venue claims, open slots and the admin tools, run
 // through the real schema against a throwaway Postgres.
 
 async function run(source: string, variableValues: Record<string, unknown>, userId: string | null) {
@@ -55,12 +55,6 @@ const CLAIM = `mutation ($venueId: ID!, $input: VenueClaimInput!) {
 const REVIEW_CLAIM = `mutation ($id: ID!, $approve: Boolean!) {
   reviewVenueClaim(id: $id, approve: $approve) { id status reviewNote }
 }`;
-const REQUEST = `mutation ($venueId: ID!, $input: PlayRequestInput!) {
-  requestToPlay(venueId: $venueId, input: $input) { id status artistName instagram preferredDate }
-}`;
-const RESPOND = `mutation ($id: ID!, $approve: Boolean!) {
-  respondToPlayRequest(id: $id, approve: $approve) { id status }
-}`;
 const POST_SLOT = `mutation ($venueId: ID!, $input: OpenSlotInput!) {
   postOpenSlot(venueId: $venueId, input: $input) { id title date status }
 }`;
@@ -70,13 +64,12 @@ const APPLY = `mutation ($slotId: ID!, $input: SlotApplicationInput!) {
 const VENUE = `query ($id: ID!) {
   venue(id: $id) {
     id name hidden hasManager managedByMe canManage hours
-    myClaim { status } myPlayRequest { status }
+    myClaim { status }
     openSlots { id title appliedByMe }
   }
 }`;
 const DASHBOARD = `query ($id: ID!) {
   venue(id: $id) {
-    playRequests { artistName status playerName }
     managedSlots { title status applications { artistName playerName message } }
   }
 }`;
@@ -539,42 +532,13 @@ describe("claiming a venue", () => {
   });
 });
 
-describe("Request to Play and open slots", () => {
+describe("open slots", () => {
   let owner: string;
   let ann: string;
   beforeEach(async () => {
     owner = await newUser("owner");
     ann = await newUser("ann");
     await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
-  });
-
-  it("sends a request the manager answers, one waiting request per venue", async () => {
-    const input = {
-      artistName: "The Rest Stops",
-      genre: "punk",
-      instagram: "@reststops",
-      message: "We bring a crowd.",
-      preferredDate: tomorrow(),
-    };
-    const { requestToPlay: req } = await ok(REQUEST, { venueId: "v1", input }, ann);
-    expect(req).toMatchObject({ status: "PENDING", preferredDate: tomorrow() });
-    expect((await refused(REQUEST, { venueId: "v1", input }, ann)).message).toMatch(/waiting here/);
-    expect((await refused(REQUEST, { venueId: "v1", input }, owner)).message).toBe(
-      "You manage this venue",
-    );
-
-    // Only the manager sees and answers them; others get "not found".
-    expect((await refused(DASHBOARD, { id: "v1" }, ann)).code).toBe("FORBIDDEN");
-    expect((await refused(RESPOND, { id: req.id, approve: true }, ann)).code).toBe("NOT_FOUND");
-    const { venue } = await ok(DASHBOARD, { id: "v1" }, owner);
-    expect(venue.playRequests).toEqual([
-      { artistName: "The Rest Stops", status: "PENDING", playerName: expect.any(String) },
-    ]);
-    await ok(RESPOND, { id: req.id, approve: true }, owner);
-    expect((await ok(VENUE, { id: "v1" }, ann)).venue.myPlayRequest.status).toBe("APPROVED");
-    expect((await refused(RESPOND, { id: req.id, approve: false }, owner)).message).toMatch(
-      /already answered/,
-    );
   });
 
   it("lets the manager post slots that artists apply to once", async () => {
@@ -603,6 +567,8 @@ describe("Request to Play and open slots", () => {
     expect((await refused(APPLY, { slotId: slot.id, input: application }, ann)).message).toMatch(
       /already applied/,
     );
+    // Only the manager sees the dashboard.
+    expect((await refused(DASHBOARD, { id: "v1" }, ann)).code).toBe("FORBIDDEN");
     const { venue } = await ok(DASHBOARD, { id: "v1" }, owner);
     expect(venue.managedSlots[0].applications).toEqual([
       { artistName: "The Rest Stops", playerName: expect.any(String), message: "Free that night!" },

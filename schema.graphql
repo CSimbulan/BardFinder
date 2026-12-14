@@ -1041,19 +1041,11 @@ type Mutation {
     reason: String!
   ): Boolean!
 
-  """Ask a venue for a gig. One waiting request per venue; at most 5 a day."""
-  requestToPlay(input: PlayRequestInput!, venueId: ID!): PlayRequest!
-
   """Accept or decline a request sent to the signed-in player."""
   respondToFriendRequest(accept: Boolean!, id: ID!): Boolean!
 
   """Bands: accept or decline an invite to a show's lineup."""
   respondToLineupInvite(accept: Boolean!, slotId: ID!): Boolean!
-
-  """
-  The venue's manager (or an admin): approve or decline a Request to Play.
-  """
-  respondToPlayRequest(approve: Boolean!, id: ID!): PlayRequest!
 
   """
   Say yes or no to a show waiting for your venue (or, for admins, a venue nobody runs). Its creator is told.
@@ -1286,43 +1278,6 @@ type Place {
   label: String!
   latitude: Float!
   longitude: Float!
-}
-
-"""
-An artist asking a venue for a gig. Seen by them and the venue's manager.
-"""
-type PlayRequest {
-  artistName: String!
-  createdAt: DateTime!
-  genre: String
-  id: ID!
-  instagram: String
-  message: String
-  playerName: String
-
-  """YYYY-MM-DD"""
-  preferredDate: String
-  respondedAt: DateTime
-  spotifyUrl: String
-  status: PlayRequestStatus!
-  venue: Venue!
-}
-
-input PlayRequestInput {
-  artistName: String!
-  genre: String
-  instagram: String
-  message: String
-
-  """YYYY-MM-DD"""
-  preferredDate: String
-  spotifyUrl: String
-}
-
-enum PlayRequestStatus {
-  APPROVED
-  DECLINED
-  PENDING
 }
 
 """
@@ -1561,11 +1516,6 @@ type Query {
 
   """The signed-in player's support requests, newest first (at most 20)."""
   mySupportRequests: [SupportRequest!]!
-
-  """
-  Requests to Play waiting at venues the signed-in player runs (admins: and venues nobody runs), oldest first.
-  """
-  myVenuePlayRequests: [PlayRequest!]!
 
   """The signed-in player's notices, newest first (at most 50)."""
   notifications: [Notification!]!
@@ -1878,9 +1828,6 @@ type Venue {
 
   """The signed-in player's latest claim on this venue."""
   myClaim: VenueClaim
-
-  """The signed-in player's latest Request to Play here."""
-  myPlayRequest: PlayRequest
   name: String!
 
   """Open nights from today on, earliest first."""
@@ -1900,11 +1847,6 @@ type Venue {
   """
   pendingRemoval: VenueRemoval
   phone: String
-
-  """
-  Requests to Play here, newest first. Only the venue's manager (and admins).
-  """
-  playRequests: [PlayRequest!]!
 
   """What a check-in here earns."""
   points: Int!

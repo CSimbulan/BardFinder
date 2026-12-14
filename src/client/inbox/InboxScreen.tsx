@@ -14,20 +14,17 @@ import {
   ME_QUERY,
   RESPOND_TO_FRIEND_REQUEST,
   RESPOND_TO_LINEUP_INVITE,
-  RESPOND_TO_PLAY_REQUEST,
   RESPOND_TO_SHOW_REQUEST,
   RESPOND_VENUE_MANAGER_INVITE,
   REVIEW_LINEUP_REQUEST,
 } from "@/client/operations";
 import { priceText } from "@/client/events/shared";
 import { SupportQueue } from "@/client/support/SupportQueue";
-import { dayText } from "@/client/venues/form-ui";
 import { showDay, showTime } from "@/lib/events";
 import { noticeAge } from "@/lib/inbox";
 
 // The Inbox: every request waiting for your answer (a show wanting your venue, a band invited to
-// play or asking to join your show, a Request to Play at your venue, a friend request, running a
-// venue; for admins, support requests too), then notices (a show
+// play or asking to join your show, a friend request, running a venue; for admins, support requests too), then notices (a show
 // you're going to changed, a request was answered). Opening it marks notices read.
 
 const KIND_ICON: Record<string, string> = {
@@ -46,7 +43,6 @@ const KIND_ICON: Record<string, string> = {
   ADMIN_REVIEW: "🛡️",
   ADMIN_CHANGE: "🛡️",
   VENUE_REVIEW: "🗺️",
-  PLAY_REQUEST: "🎶",
   FRIEND: "👋",
   SUPPORT: "💬",
   ACCOUNT_DELETED: "👋",
@@ -138,8 +134,7 @@ export function InboxScreen() {
   const [answerInvite, { loading: a2 }] = useMutation(RESPOND_TO_LINEUP_INVITE, refetch);
   const [answerJoin, { loading: a3 }] = useMutation(REVIEW_LINEUP_REQUEST, refetch);
   const [answerFriend, { loading: a4 }] = useMutation(RESPOND_TO_FRIEND_REQUEST, refetch);
-  const [answerPlay, { loading: a5 }] = useMutation(RESPOND_TO_PLAY_REQUEST, refetch);
-  const busy = answering || a1 || a2 || a3 || a4 || a5;
+  const busy = answering || a1 || a2 || a3 || a4;
   const { data: meData } = useQuery(ME_QUERY);
   const { show, toast } = useToast();
 
@@ -149,9 +144,7 @@ export function InboxScreen() {
   const lineupInvites = data?.myLineupInvites ?? [];
   const joinRequests = data?.myLineupRequests ?? [];
   const friendRequests = data?.friendRequests ?? [];
-  const playRequests = data?.myVenuePlayRequests ?? [];
   const requestCount =
-    playRequests.length +
     invites.length +
     showRequests.length +
     lineupInvites.length +
@@ -257,41 +250,6 @@ export function InboxScreen() {
                   reply(
                     () => answerJoin({ variables: { slotId: slot.id, approve } }),
                     approve ? `${slot.artist.name} is on the lineup` : "Request declined",
-                  )
-                }
-              />
-            ))}
-            {playRequests.map((r) => (
-              <RequestCard
-                key={r.id}
-                label={`${r.artistName} at ${r.venue.name}`}
-                busy={busy}
-                title={`${r.artistName} wants to play ${r.venue.name}`}
-                detail={
-                  <>
-                    {[
-                      r.genre,
-                      r.preferredDate ? `hoping for ${dayText(r.preferredDate)}` : null,
-                      r.instagram,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    {r.message ? (
-                      <span style={{ display: "block", marginTop: 4, whiteSpace: "pre-wrap" }}>
-                        “{r.message}”
-                      </span>
-                    ) : null}{" "}
-                    <Link href={`/venue/${r.venue.id}/dashboard`} style={{ color: "#2f6584" }}>
-                      Venue dashboard
-                    </Link>
-                  </>
-                }
-                yes="Approve"
-                no="Decline"
-                onAnswer={(approve) =>
-                  reply(
-                    () => answerPlay({ variables: { id: r.id, approve } }),
-                    approve ? `${r.artistName} will hear you said yes` : "Request declined",
                   )
                 }
               />

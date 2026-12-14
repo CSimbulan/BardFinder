@@ -13,7 +13,6 @@ import {
   DECLINE_SLOT_APPLICATION,
   REOPEN_OPEN_SLOT,
   POST_OPEN_SLOT,
-  RESPOND_TO_PLAY_REQUEST,
   SET_VENUE_HOURS,
   VENUE_DASHBOARD_QUERY,
 } from "@/client/operations";
@@ -31,11 +30,11 @@ import { torontoDay } from "@/lib/toronto-time";
 import { firstProblem, openSlotSchema, payText, REQUESTS_POLL_MS } from "@/lib/venue-forms";
 import { dayText, ErrorNote, inputStyle } from "./form-ui";
 
-// The venue dashboard, ported from the old app's: Requests to Play to approve or decline, the
-// approved ones, open slots (post one, accept who applied, mark it filled or cancel it), and a new
-// Hours tab. The old Venue Pro lock is gone: everything is free for now.
+// The venue dashboard, ported from the old app's: open slots (post one, accept who applied, mark it
+// filled or cancel it) and a new Hours tab. The old Requests to Play tabs are gone: bands don't ask
+// venues to play, venues invite them to a show's lineup. The old Venue Pro lock is gone too.
 
-type Tab = "requests" | "approved" | "slots" | "hours";
+type Tab = "slots" | "hours";
 
 const genreColor = (genre: string | null | undefined) => GENRE_COLORS[genre ?? ""] ?? "#9cc6e6";
 
@@ -340,14 +339,13 @@ function HoursEditor({
 }
 
 export function VenueDashboard({ id }: { id: string }) {
-  // Bands send requests at any time: fetch fresh on every visit, then every 30 s while in view.
+  // Bands apply to open slots at any time: fetch fresh on every visit, then every 30 s while in view.
   const { data, loading } = useQuery(VENUE_DASHBOARD_QUERY, {
     variables: { id },
     fetchPolicy: "cache-and-network",
     pollInterval: REQUESTS_POLL_MS,
     skipPollAttempt: () => document.hidden,
   });
-  const [respond] = useMutation(RESPOND_TO_PLAY_REQUEST);
   const [postSlot, { loading: posting }] = useMutation(POST_OPEN_SLOT, {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
   });
@@ -364,7 +362,7 @@ export function VenueDashboard({ id }: { id: string }) {
     refetchQueries: [{ query: VENUE_DASHBOARD_QUERY, variables: { id } }],
   });
   const { show, toast } = useToast();
-  const [tab, setTab] = useState<Tab>("requests");
+  const [tab, setTab] = useState<Tab>("slots");
   const [showNewSlot, setShowNewSlot] = useState(false);
   const [newSlot, setNewSlot] = useState(emptySlot);
   const [slotError, setSlotError] = useState<string | null>(null);
@@ -400,19 +398,11 @@ export function VenueDashboard({ id }: { id: string }) {
     );
   }
 
-  const pending = venue.playRequests.filter((r) => r.status === "PENDING");
-  const approved = venue.playRequests.filter((r) => r.status === "APPROVED");
   const openSlots = venue.managedSlots.filter((s) => s.status === "OPEN");
-
-  const answer = async (requestId: string, approve: boolean, name: string) => {
-    try {
-      await respond({ variables: { id: requestId, approve } });
-      if (approve) soundBuy();
-      show(approve ? `✓ ${name} approved!` : "Request declined", approve ? "green" : "red");
-    } catch (err) {
-      show(errorMessage(err), "red");
-    }
-  };
+  const newApplications = openSlots.reduce(
+    (n, s) => n + s.applications.filter((a) => a.status === "PENDING").length,
+    0,
+  );
 
   const post = async () => {
     const problem = firstProblem(openSlotSchema(), newSlot);
@@ -434,8 +424,6 @@ export function VenueDashboard({ id }: { id: string }) {
   };
 
   const tabs: [Tab, string][] = [
-    ["requests", `Requests (${pending.length})`],
-    ["approved", `Approved (${approved.length})`],
     ["slots", "Open Slots"],
     ["hours", "Hours"],
   ];
@@ -457,15 +445,14 @@ export function VenueDashboard({ id }: { id: string }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3,1fr)",
+            gridTemplateColumns: "repeat(2,1fr)",
             gap: 10,
             marginBottom: 14,
           }}
         >
           {[
-            { label: "REQUESTS", value: pending.length, color: "#2f6584", icon: "🎸" },
-            { label: "APPROVED", value: approved.length, color: "#2f7048", icon: "✅" },
             { label: "OPEN SLOTS", value: openSlots.length, color: "#8a6410", icon: "📋" },
+            { label: "NEW APPLICANTS", value: newApplications, color: "#2f6584", icon: "🎸" },
           ].map((s) => (
             <div
               key={s.label}
@@ -553,212 +540,6 @@ export function VenueDashboard({ id }: { id: string }) {
             </button>
           ))}
         </div>
-
-        {/* Requests */}
-        {tab === "requests" && (
-          <div>
-            {pending.length === 0 ? (
-              <div
-                style={{
-                  textAlign: "center",
-                  padding: "2rem",
-                  color: "#5d5163",
-                  fontSize: "13px",
-                }}
-              >
-                <div aria-hidden style={{ fontSize: "2.5rem", marginBottom: 10, opacity: 0.4 }}>
-                  🎸
-                </div>
-                No pending requests yet
-              </div>
-            ) : (
-              pending.map((req) => (
-                <div
-                  key={req.id}
-                  style={{
-                    background: "rgba(251,244,227,0.9)",
-                    border: "2px solid #241c2b",
-                    borderRadius: "1.25rem",
-                    padding: "14px",
-                    marginBottom: 10,
-                  }}
-                >
-                  <p
-                    style={{
-                      fontFamily: "'Space Mono', monospace",
-                      fontWeight: 800,
-                      color: "#241c2b",
-                      fontSize: "15px",
-                      margin: "0 0 3px",
-                    }}
-                  >
-                    {req.artistName}
-                  </p>
-                  <p style={{ color: "#241c2b", fontSize: "12px", margin: "0 0 6px" }}>
-                    {req.preferredDate ? `Would like ${dayText(req.preferredDate)}` : "Any night"}
-                    {req.playerName ? ` · from ${req.playerName}` : ""}
-                  </p>
-                  {req.genre && (
-                    <span
-                      style={{
-                        display: "inline-block",
-                        background: `${genreColor(req.genre)}20`,
-                        border: `1px solid ${genreColor(req.genre)}40`,
-                        borderRadius: 999,
-                        padding: "2px 8px",
-                        color: genreColor(req.genre),
-                        fontSize: "10px",
-                        fontWeight: 700,
-                        marginBottom: 8,
-                      }}
-                    >
-                      {req.genre === "other" ? "Other" : genreLabel(req.genre)}
-                    </span>
-                  )}
-                  {req.message && (
-                    <p
-                      style={{
-                        color: "#241c2b",
-                        fontSize: "12px",
-                        fontStyle: "italic",
-                        margin: "0 0 10px",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      &ldquo;{req.message}&rdquo;
-                    </p>
-                  )}
-                  {(req.spotifyUrl || req.instagram) && (
-                    <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                      {req.spotifyUrl && (
-                        <LinkButton
-                          href={req.spotifyUrl}
-                          label="Spotify"
-                          color="#1ed760"
-                          bg="rgba(30,215,96,0.1)"
-                        />
-                      )}
-                      {req.instagram && (
-                        <LinkButton
-                          href={instagramUrl(req.instagram)}
-                          label={`📸 ${req.instagram}`}
-                          color="#a8436b"
-                          bg="rgba(225,48,108,0.1)"
-                        />
-                      )}
-                    </div>
-                  )}
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() => answer(req.id, true, req.artistName)}
-                      style={{
-                        flex: 2,
-                        padding: "9px",
-                        background: "#a6d9b9",
-                        border: "none",
-                        borderRadius: "0.75rem",
-                        color: "#241c2b",
-                        fontWeight: 700,
-                        fontSize: "12px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      ✓ Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => answer(req.id, false, req.artistName)}
-                      style={{
-                        flex: 1,
-                        padding: "9px",
-                        background: "rgba(242,178,166,0.1)",
-                        border: "2px solid #241c2b",
-                        borderRadius: "0.75rem",
-                        color: "#a83a2a",
-                        fontWeight: 700,
-                        fontSize: "12px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Decline
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* Approved */}
-        {tab === "approved" && (
-          <div>
-            {approved.length === 0 ? (
-              <div
-                style={{
-                  textAlign: "center",
-                  padding: "2rem",
-                  color: "#5d5163",
-                  fontSize: "13px",
-                }}
-              >
-                <div aria-hidden style={{ fontSize: "2.5rem", marginBottom: 10, opacity: 0.4 }}>
-                  ✅
-                </div>
-                No approved shows yet
-              </div>
-            ) : (
-              approved.map((req) => (
-                <div
-                  key={req.id}
-                  style={{
-                    background: "rgba(166,217,185,0.06)",
-                    border: "2px solid #241c2b",
-                    borderRadius: "1.25rem",
-                    padding: "14px",
-                    marginBottom: 10,
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <p
-                      style={{
-                        fontFamily: "'Space Mono', monospace",
-                        fontWeight: 800,
-                        color: "#241c2b",
-                        fontSize: "14px",
-                        margin: "0 0 2px",
-                      }}
-                    >
-                      {req.artistName}
-                    </p>
-                    <p style={{ color: "#241c2b", fontSize: "12px", margin: 0 }}>
-                      {req.preferredDate ? dayText(req.preferredDate) : "Any night"}
-                      {req.instagram ? ` · ${req.instagram}` : ""}
-                    </p>
-                  </div>
-                  <span
-                    style={{
-                      background: "rgba(166,217,185,0.15)",
-                      border: "2px solid #241c2b",
-                      borderRadius: 999,
-                      padding: "3px 10px",
-                      color: "#2f7048",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    ✓ APPROVED
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        )}
 
         {/* Open slots */}
         {tab === "slots" && (

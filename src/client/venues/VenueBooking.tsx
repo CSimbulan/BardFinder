@@ -4,30 +4,22 @@ import { useMutation } from "@apollo/client/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/client/apollo/errors";
-import {
-  APPLY_TO_SLOT,
-  CLAIM_VENUE,
-  REQUEST_TO_PLAY,
-  SET_VENUE_HIDDEN,
-  VENUE_QUERY,
-} from "@/client/operations";
+import { APPLY_TO_SLOT, CLAIM_VENUE, SET_VENUE_HIDDEN } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
 import { genreLabel } from "@/lib/character";
-import { torontoDay } from "@/lib/toronto-time";
 import {
   CLAIM_ROLES,
   firstProblem,
   payText,
-  playRequestSchema,
-  REQUEST_GENRES,
   slotApplicationSchema,
   venueClaimSchema,
 } from "@/lib/venue-forms";
 import { dayText, ErrorNote, Field, inputStyle } from "./form-ui";
 import { VenueManagerTools, type OwnerVenue } from "./VenueManagerTools";
 
-// The venue page's booking parts: open slots artists can apply for, Request to Play, the claim
-// form ("Run this venue?"), the manager's dashboard link, and the admin tools.
+// The venue page's booking parts: open slots artists can apply for, the claim form ("Run this
+// venue?"), the manager's dashboard link, and the admin tools. Bands don't ask venues to play:
+// venues invite them to a show's lineup instead.
 
 type Slot = {
   id: string;
@@ -47,7 +39,6 @@ export type BookingVenue = {
   managedByMe: boolean;
   canManage: boolean;
   myClaim?: { status: string } | null;
-  myPlayRequest?: { status: string } | null;
   openSlots: Slot[];
 };
 
@@ -310,124 +301,6 @@ function ClaimDialog({
   );
 }
 
-function RequestDialog({
-  venue,
-  open,
-  onClose,
-}: {
-  venue: BookingVenue;
-  open: boolean;
-  onClose: () => void;
-}) {
-  const empty = {
-    artistName: "",
-    genre: "",
-    spotifyUrl: "",
-    instagram: "",
-    message: "",
-    preferredDate: "",
-  };
-  const [form, setForm] = useState(empty);
-  const [done, setDone] = useState(false);
-  const [request, { loading }] = useMutation(REQUEST_TO_PLAY, {
-    refetchQueries: [{ query: VENUE_QUERY, variables: { id: venue.id } }],
-  });
-  const set = (key: keyof typeof form) => (value: string) =>
-    setForm((f) => ({ ...f, [key]: value }));
-
-  return (
-    <FormDialog
-      open={open}
-      title={`Request to Play at ${venue.name}`}
-      intro="Tell them about your act. They'll review and get back to you."
-      submitLabel="Send Request"
-      busy={loading}
-      done={
-        done ? (
-          <DoneMessage icon="🎸" title="Request Sent!">
-            {venue.hasManager
-              ? `${venue.name} will review your request. You'll see their answer on this page.`
-              : `${venue.name} isn't on BardFinder yet. Your request waits here for them, and you'll see their answer on this page.`}
-          </DoneMessage>
-        ) : null
-      }
-      onClose={() => {
-        if (done) setForm(empty);
-        setDone(false);
-        onClose();
-      }}
-      onSubmit={async () => {
-        const problem = firstProblem(playRequestSchema(), form);
-        if (problem) return problem;
-        try {
-          await request({ variables: { venueId: venue.id, input: form } });
-          soundBuy();
-          setDone(true);
-          return null;
-        } catch (err) {
-          return errorMessage(err);
-        }
-      }}
-    >
-      {nameInput("request-name", form.artistName, set("artistName"))}
-      <Field id="request-genre" label="GENRE">
-        <select
-          id="request-genre"
-          style={inputStyle}
-          value={form.genre}
-          onChange={(e) => set("genre")(e.target.value)}
-        >
-          <option value="">Pick a genre</option>
-          {REQUEST_GENRES.map((g) => (
-            <option key={g} value={g}>
-              {g === "other" ? "Other" : genreLabel(g)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field id="request-date" label="PREFERRED DATE (optional)">
-        <input
-          id="request-date"
-          type="date"
-          min={torontoDay()}
-          style={inputStyle}
-          value={form.preferredDate}
-          onChange={(e) => set("preferredDate")(e.target.value)}
-        />
-      </Field>
-      <Field id="request-spotify" label="SPOTIFY LINK (optional but recommended)">
-        <input
-          id="request-spotify"
-          type="url"
-          style={inputStyle}
-          value={form.spotifyUrl}
-          onChange={(e) => set("spotifyUrl")(e.target.value)}
-          placeholder="https://open.spotify.com/artist/..."
-        />
-      </Field>
-      <Field id="request-instagram" label="INSTAGRAM (optional)">
-        <input
-          id="request-instagram"
-          style={inputStyle}
-          value={form.instagram}
-          onChange={(e) => set("instagram")(e.target.value)}
-          placeholder="@yourband"
-        />
-      </Field>
-      <Field id="request-message" label="MESSAGE TO VENUE (optional)">
-        <textarea
-          id="request-message"
-          style={{ ...inputStyle, minHeight: 80, resize: "vertical" }}
-          value={form.message}
-          maxLength={500}
-          onChange={(e) => set("message")(e.target.value)}
-          placeholder="Tell them about your act, what dates you're available, what you're looking for..."
-        />
-      </Field>
-    </FormDialog>
-  );
-}
-
 function ApplyDialog({ slot, onClose }: { slot: Slot | null; onClose: () => void }) {
   const empty = { artistName: "", spotifyUrl: "", instagram: "", message: "" };
   const [form, setForm] = useState(empty);
@@ -503,18 +376,10 @@ function ApplyDialog({ slot, onClose }: { slot: Slot | null; onClose: () => void
   );
 }
 
-const REQUEST_STATUS: Record<string, string> = {
-  PENDING: "Request Sent · Waiting",
-  APPROVED: "Request Approved",
-  DECLINED: "Request to Play",
-};
-
-/** Open slots, Request to Play, the claim link and the dashboard link. */
+/** Open slots, the claim link and the dashboard link. */
 export function VenueBooking({ venue, email }: { venue: BookingVenue; email: string }) {
-  const [dialog, setDialog] = useState<"claim" | "request" | null>(null);
+  const [claiming, setClaiming] = useState(false);
   const [applying, setApplying] = useState<Slot | null>(null);
-  const requestStatus = venue.myPlayRequest?.status;
-  const waiting = requestStatus === "PENDING";
   const claimStatus = venue.myClaim?.status;
 
   return (
@@ -609,7 +474,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
-        {venue.canManage ? (
+        {venue.canManage && (
           <Link
             href={`/venue/${venue.id}/dashboard`}
             style={{
@@ -626,26 +491,6 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
           >
             Venue Dashboard
           </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setDialog("request")}
-            disabled={waiting}
-            style={{
-              padding: "11px",
-              background:
-                requestStatus === "APPROVED" ? "rgba(166,217,185,0.1)" : "rgba(156,198,230,0.1)",
-              border: `1px solid ${requestStatus === "APPROVED" ? "rgba(166,217,185,0.35)" : "rgba(156,198,230,0.3)"}`,
-              borderRadius: "1rem",
-              color: requestStatus === "APPROVED" ? "#2f7048" : "#2f6584",
-              fontWeight: 700,
-              fontSize: "12px",
-              cursor: waiting ? "default" : "pointer",
-              opacity: waiting ? 0.8 : 1,
-            }}
-          >
-            {requestStatus ? REQUEST_STATUS[requestStatus] : "Request to Play"}
-          </button>
         )}
 
         {!venue.hasManager &&
@@ -663,7 +508,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
           ) : (
             <button
               type="button"
-              onClick={() => setDialog("claim")}
+              onClick={() => setClaiming(true)}
               style={{
                 background: "none",
                 border: "none",
@@ -679,13 +524,7 @@ export function VenueBooking({ venue, email }: { venue: BookingVenue; email: str
           ))}
       </div>
 
-      <ClaimDialog
-        venue={venue}
-        email={email}
-        open={dialog === "claim"}
-        onClose={() => setDialog(null)}
-      />
-      <RequestDialog venue={venue} open={dialog === "request"} onClose={() => setDialog(null)} />
+      <ClaimDialog venue={venue} email={email} open={claiming} onClose={() => setClaiming(false)} />
       <ApplyDialog slot={applying} onClose={() => setApplying(null)} />
     </>
   );

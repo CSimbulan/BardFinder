@@ -20,7 +20,6 @@ export type NoticeKind =
   | "SLOT_APPLICATION"
   | "ADMIN_REVIEW"
   | "VENUE_REVIEW"
-  | "PLAY_REQUEST"
   | "FRIEND"
   | "SUPPORT"
   | "ACCOUNT_DELETED"

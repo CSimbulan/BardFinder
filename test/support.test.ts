@@ -1,6 +1,5 @@
 import { graphql, type ExecutionResult } from "graphql";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addDays, torontoDay } from "../src/lib/toronto-time";
 import { recordSignIn } from "../src/server/auth/accounts";
 import { db } from "../src/server/db/client";
 import { seedHandPickedVenues } from "../src/server/db/seed";
@@ -13,7 +12,7 @@ import { withTestDatabase } from "./helpers/db";
 withTestDatabase();
 
 // Support requests (asking BardFinder to look at something, answered in stages by admins) and
-// the requests and answers that reach the Inbox: Request to Play, venue claims and friends.
+// the requests and answers that reach the Inbox: venue claims and friends.
 
 async function run(source: string, variableValues: Record<string, unknown>, userId: string | null) {
   return (await graphql({
@@ -201,49 +200,6 @@ describe("support requests", () => {
 });
 
 describe("requests and answers in the Inbox", () => {
-  const PLAY = `mutation ($venueId: ID!, $input: PlayRequestInput!) {
-    requestToPlay(venueId: $venueId, input: $input) { id }
-  }`;
-  const PLAY_ANSWER = `mutation ($id: ID!, $approve: Boolean!) { respondToPlayRequest(id: $id, approve: $approve) { id status } }`;
-  const WAITING = `{ myVenuePlayRequests { id artistName venue { id name } } }`;
-  const input = {
-    artistName: "The Rest Stops",
-    genre: "punk",
-    preferredDate: addDays(torontoDay(), 1),
-  };
-
-  it("puts a Request to Play in the manager's Inbox, emails them, and tells the band the answer", async () => {
-    const owner = await newUser("owner");
-    const ann = await newUser("ann");
-    await db().venue.update({ where: { id: "v1" }, data: { ownerId: owner } });
-    const before = (await ok(UNREAD, {}, owner)).inboxUnread;
-    const { requestToPlay } = await ok(PLAY, { venueId: "v1", input }, ann);
-    expect((await ok(WAITING, {}, owner)).myVenuePlayRequests).toEqual([
-      {
-        id: requestToPlay.id,
-        artistName: "The Rest Stops",
-        venue: { id: "v1", name: "The Horseshoe Tavern" },
-      },
-    ]);
-    expect((await ok(UNREAD, {}, owner)).inboxUnread).toBe(before + 1);
-    expect((await ok(WAITING, {}, ann)).myVenuePlayRequests).toEqual([]);
-    await vi.waitFor(() => expect(outbox.some((e) => e.to === "owner@example.com")).toBe(true));
-
-    await ok(PLAY_ANSWER, { id: requestToPlay.id, approve: true }, owner);
-    expect((await ok(WAITING, {}, owner)).myVenuePlayRequests).toEqual([]);
-    expect(await latestNotice(ann)).toMatchObject({
-      kind: "PLAY_REQUEST",
-      title: "The Horseshoe Tavern said yes to The Rest Stops",
-    });
-  });
-
-  it("lets admins answer Requests to Play at venues nobody runs", async () => {
-    const ann = await newUser("ann");
-    const admin = await newUser("admin", { admin: true });
-    await ok(PLAY, { venueId: "v2", input }, ann);
-    expect((await ok(WAITING, {}, admin)).myVenuePlayRequests).toHaveLength(1);
-  });
-
   it("tells a claimant when their claim is approved or turned down", async () => {
     const CLAIM = `mutation ($venueId: ID!, $input: VenueClaimInput!) { claimVenue(venueId: $venueId, input: $input) { id } }`;
     const REVIEW = `mutation ($id: ID!, $approve: Boolean!, $note: String) { reviewVenueClaim(id: $id, approve: $approve, note: $note) { id } }`;

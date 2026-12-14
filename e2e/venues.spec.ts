@@ -3,7 +3,7 @@ import { torontoDay } from "../src/lib/toronto-time";
 import { devSignIn } from "./helpers";
 
 // Venues players add and run: Add Venue → an admin approves it → its new manager posts an open
-// slot → a band requests to play and applies → the manager approves the request.
+// slot → a band applies → the manager accepts the application and the slot is filled.
 
 async function signedIn(browser: Browser, options: { admin?: boolean; label: string }) {
   const page = await (await browser.newContext()).newPage();
@@ -82,17 +82,11 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await expect(owner.getByText("Open slot posted!")).toBeVisible();
   await expect(owner.getByText("0 applicants")).toBeVisible();
 
-  // A band requests to play and applies for the slot.
+  // A band applies for the slot. Bands can't ask a venue to play: venues invite them.
   const band = await signedIn(browser, { label: "band" });
   await band.goto(venuePath);
-  await band.getByRole("button", { name: "Request to Play" }).click();
-  const request = band.getByRole("dialog", { name: /Request to Play at/ });
-  await request.getByLabel("ARTIST / BAND NAME *").fill("The Rest Stops");
-  await request.getByLabel("INSTAGRAM (optional)").fill("@reststops");
-  await request.getByRole("button", { name: "Send Request" }).click();
-  await expect(request.getByRole("heading", { name: "Request Sent!" })).toBeVisible();
-  await request.getByRole("button", { name: "Done" }).click();
-  await expect(band.getByRole("button", { name: "Request Sent · Waiting" })).toBeDisabled();
+  await expect(band.getByRole("heading", { name: "OPEN SLOTS" })).toBeVisible();
+  await expect(band.getByRole("button", { name: "Request to Play" })).toHaveCount(0);
   await band.getByRole("button", { name: "Apply" }).click();
   const apply = band.getByRole("dialog", { name: /Apply: Opening Act Wanted/ });
   await apply.getByLabel("ARTIST / BAND NAME *").fill("The Rest Stops");
@@ -100,14 +94,8 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await apply.getByRole("button", { name: "Done" }).click();
   await expect(band.getByText("✓ Applied")).toBeVisible();
 
-  // The manager's open dashboard picks up the request by itself (it checks every 30 s), then
-  // approves it; the band sees it approved.
-  await owner.getByRole("tab", { name: "Requests (1)" }).click({ timeout: 40_000 });
-  await expect(owner.getByText("@reststops").first()).toBeVisible();
-  await owner.getByRole("button", { name: "✓ Approve" }).click();
-  await expect(owner.getByText("✓ The Rest Stops approved!")).toBeVisible();
-  await owner.getByRole("tab", { name: "Open Slots" }).click();
-  await owner.getByRole("button", { name: /1 applicant/ }).click();
+  // The manager's open dashboard picks up the application by itself (it checks every 30 s).
+  await owner.getByRole("button", { name: /1 applicant/ }).click({ timeout: 40_000 });
   await expect(owner.getByText(/· from /)).toBeVisible();
   // The manager accepts the application: the band is booked and the slot is filled.
   await owner.getByRole("button", { name: "Accept The Rest Stops for Opening Act Wanted" }).click();
@@ -115,7 +103,6 @@ test("a player adds a venue, an admin approves it, and bands can book it", async
   await expect(owner.getByText("✓ FILLED")).toBeVisible();
   await expect(owner.getByText("✓ Booked")).toBeVisible();
   await band.reload();
-  await expect(band.getByRole("button", { name: "Request Approved" })).toBeVisible();
   await expect(band.getByRole("button", { name: "Apply" })).toBeHidden();
 });
 

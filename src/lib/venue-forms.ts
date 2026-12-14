@@ -1,5 +1,5 @@
-// The rules for the venue forms (Add Venue, claims, Request to Play, open slots and applying to
-// them), shared by the pages (to say what's wrong before sending) and the server (which decides).
+// The rules for the venue forms (Add Venue, claims, open slots and applying to them),
+// shared by the pages (to say what's wrong before sending) and the server (which decides).
 import { z } from "zod";
 import { EVENT_GENRES } from "./events";
 import {
@@ -88,7 +88,6 @@ export const neighbourhoodPin = (value: number) => Math.round(value * 100) / 100
 
 export const VENUE_SUBMISSIONS_PER_DAY = 3;
 export const CLAIMS_PER_DAY = 3;
-export const PLAY_REQUESTS_PER_DAY = 5;
 export const SLOT_APPLICATIONS_PER_DAY = 10;
 export const SLOTS_PER_DAY = 10;
 
@@ -407,34 +406,10 @@ export const venueClaimSchema = z.object({
   ),
 });
 
-// ── Request to Play and applying for open slots ──
+// ── Applying for open slots ──
 
-/** The genres a request can name: the event genres and "other". */
+/** The genres a busker can name: the event genres and "other". */
 export const REQUEST_GENRES = [...EVENT_GENRES, "other"] as const;
-
-export type PlayRequestInput = {
-  artistName: string;
-  genre?: string | null;
-  spotifyUrl?: string | null;
-  instagram?: string | null;
-  message?: string | null;
-  preferredDate?: string | null;
-};
-
-export function playRequestSchema(today: string = torontoDay()) {
-  return z.object({
-    artistName: required(60, "the name", "Enter your stage or band name"),
-    genre: z
-      .enum(REQUEST_GENRES, "Pick a genre from the list")
-      .nullish()
-      .or(z.literal("").transform(() => null))
-      .transform((value) => value ?? null),
-    spotifyUrl: link("Spotify"),
-    instagram,
-    message: optional(500, "the message"),
-    preferredDate: futureDay(today, "a date"),
-  });
-}
 
 export type SlotApplicationInput = {
   artistName: string;
