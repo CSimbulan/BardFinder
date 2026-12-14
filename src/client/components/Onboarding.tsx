@@ -42,8 +42,17 @@ const FEATURES: { icon: LucideIcon; color: string; title: string; desc: string }
   },
 ];
 
-/** `accountDeleted`: just deleted their account in Settings, so say it's done. */
-export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolean }) {
+/**
+ * `accountDeleted`: just deleted their account in Settings, so say it's done. `signUpsOpen` is
+ * false on the test site (staging), which only offers Sign In.
+ */
+export function Onboarding({
+  accountDeleted = false,
+  signUpsOpen = true,
+}: {
+  accountDeleted?: boolean;
+  signUpsOpen?: boolean;
+}) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -178,12 +187,20 @@ export function Onboarding({ accountDeleted = false }: { accountDeleted?: boolea
         </div>
 
         {/* Calls to action */}
-        <Link href="/signup" style={{ ...primaryButtonStyle, marginBottom: 10 }}>
-          Create Account — It&apos;s Free
-        </Link>
-        <Link href="/signin" style={{ ...secondaryButtonStyle, marginBottom: 12 }}>
-          Sign In
-        </Link>
+        {signUpsOpen ? (
+          <>
+            <Link href="/signup" style={{ ...primaryButtonStyle, marginBottom: 10 }}>
+              Create Account — It&apos;s Free
+            </Link>
+            <Link href="/signin" style={{ ...secondaryButtonStyle, marginBottom: 12 }}>
+              Sign In
+            </Link>
+          </>
+        ) : (
+          <Link href="/signin" style={{ ...primaryButtonStyle, marginBottom: 12 }}>
+            Sign In
+          </Link>
+        )}
 
         <p style={{ color: "#5d5163", fontSize: "11px", lineHeight: 1.6 }}>
           Free to start · Toronto

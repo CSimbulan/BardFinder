@@ -1,5 +1,5 @@
 import { graphql, type ExecutionResult } from "graphql";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AccountError,
   changePassword,
@@ -16,6 +16,7 @@ import {
 } from "../src/server/auth/accounts";
 import { db } from "../src/server/db/client";
 import { outbox } from "../src/server/email";
+import { STAGING_SIGN_UP_MESSAGE } from "../src/server/env";
 import { hitLimit } from "../src/server/rate-limit";
 import { createContext } from "../src/server/graphql/context";
 import { schema } from "../src/server/graphql/schema";
@@ -119,6 +120,26 @@ describe("signing up with email and password", () => {
     // Only the newest link works.
     await verifyEmail(lastLinkToken("/verify-email"));
     expect(await resendVerification(id, BASE)).toBeNull();
+  });
+
+  it("is refused on the test site (staging), where accounts are made by hand", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    try {
+      await expect(signUp(SIGN_UP, BASE)).rejects.toThrow(
+        new AccountError(STAGING_SIGN_UP_MESSAGE),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(await db().user.count()).toBe(0);
+    expect(outbox).toHaveLength(0);
+    // The live site (Vercel Production) still takes sign-ups.
+    vi.stubEnv("VERCEL_ENV", "production");
+    try {
+      expect((await signUp(SIGN_UP, BASE)).userId).toBeTruthy();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
