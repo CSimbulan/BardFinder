@@ -24,6 +24,7 @@ export type NoticeKind =
   | "SUPPORT"
   | "ACCOUNT_DELETED"
   | "FOLLOWED_BAND"
+  | "NEW_FOLLOWER"
   | "SHOW_REMINDER"
   | "ADMIN_CHANGE"
   | "LEVEL_UP";

@@ -41,6 +41,38 @@ const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newInviteCode = () =>
   Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join("");
 
+/**
+ * Tell a band's owner a player followed it. Once a day per follower, so tapping Follow and
+ * Unfollow over and over doesn't fill their Inbox.
+ */
+async function tellBandOfFollower(
+  artist: { id: string; name: string; userId: string },
+  userId: string,
+) {
+  const follower = await db().profile.findUnique({
+    where: { userId },
+    select: { playerName: true },
+  });
+  const title = `${follower?.playerName || "A player"} followed ${artist.name}`;
+  const link = `/artists/${artist.id}`;
+  const recent = await db().notification.count({
+    where: {
+      userId: artist.userId,
+      kind: "NEW_FOLLOWER",
+      title,
+      link,
+      createdAt: { gt: new Date(Date.now() - DAY_MS) },
+    },
+  });
+  if (recent) return;
+  await notify([artist.userId], {
+    kind: "NEW_FOLLOWER",
+    title,
+    body: "They'll hear when your band plays or hosts a show.",
+    link,
+  });
+}
+
 const isUniqueViolation = (err: unknown) =>
   err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
 
@@ -563,10 +595,11 @@ export function addLineupSchema(builder: Builder, { ArtistLinksRef }: EventTypes
           if (await hitLimit(`follow:${userId}`, FOLLOWS_PER_DAY, DAY_MS)) {
             throw badInput(limitMessage(FOLLOWS_PER_DAY, "follow bands"));
           }
-          await db().artistFollow.createMany({
+          const added = await db().artistFollow.createMany({
             data: [{ userId, artistId: artist.id }],
             skipDuplicates: true,
           });
+          if (added.count) await tellBandOfFollower(artist, userId);
         }
         return db().artistProfile.findUniqueOrThrow({ ...query, where: { id: artist.id } });
       },

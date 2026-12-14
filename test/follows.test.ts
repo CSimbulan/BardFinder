@@ -144,6 +144,37 @@ describe("following a band", () => {
   });
 });
 
+describe("what the band hears", () => {
+  it("its owner is told who followed, once a day however often they tap Follow", async () => {
+    const [ann, bo, cy] = [await newPlayer("Ann"), await newPlayer("Bo"), await newPlayer("Cy")];
+    const band = await newBand(bo, "The Rest Stops");
+    const notices = () =>
+      db().notification.findMany({
+        where: { userId: bo, kind: "NEW_FOLLOWER" },
+        select: { title: true, link: true },
+        orderBy: { createdAt: "asc" },
+      });
+
+    await ok(FOLLOW, { id: band }, ann);
+    expect(await notices()).toEqual([
+      { title: "Ann followed The Rest Stops", link: `/artists/${band}` },
+    ]);
+    // Following again, or unfollowing and following back, tells them nothing new.
+    await ok(FOLLOW, { id: band }, ann);
+    await ok(UNFOLLOW, { id: band }, ann);
+    await ok(FOLLOW, { id: band }, ann);
+    expect(await notices()).toHaveLength(1);
+
+    await ok(FOLLOW, { id: band }, cy);
+    expect((await notices()).map((n) => n.title)).toEqual([
+      "Ann followed The Rest Stops",
+      "Cy followed The Rest Stops",
+    ]);
+    // The follower isn't told anything.
+    expect(await db().notification.count({ where: { userId: ann } })).toBe(0);
+  });
+});
+
 describe("what followers hear", () => {
   it("“X is playing Y” once a band they follow is on a live show's lineup, and only once", async () => {
     const [org, bo, fan] = [await newPlayer("Org"), await newPlayer("Bo"), await newPlayer("Fan")];
