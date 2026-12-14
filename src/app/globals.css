@@ -827,6 +827,17 @@
   }
 }
 
+/* The Store's section tabs: one row of six once the Store is at its full width, otherwise two
+   rows of three so "ACCESSORIES" has room and doesn't run into "EMOTES". */
+.bf-store-tabs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 600px) {
+  .bf-store-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* ── H · Simple set ──
    One font (Space Mono), a faded cream palette and plain ink-outlined stickers. The swatches are
    below; pages use the same hex values inline. */

@@ -260,10 +260,18 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
         <div
           role="group"
           aria-label="Store sections"
-          className="h-stk"
-          style={{ display: "flex", overflow: "hidden", padding: 0, margin: "16px 0 14px" }}
+          className="h-stk bf-store-tabs"
+          style={{
+            display: "grid",
+            gap: 2.5,
+            // the gaps show this through as the lines between tabs
+            background: "var(--ink)",
+            overflow: "hidden",
+            padding: 0,
+            margin: "16px 0 14px",
+          }}
         >
-          {[...SLOTS, "emote" as const].map((slot, i) => {
+          {[...SLOTS, "emote" as const].map((slot) => {
             const on = activeSlot === slot;
             return (
               <button
@@ -275,16 +283,14 @@ export function StoreScreen({ startOnEmotes = false }: { startOnEmotes?: boolean
                   setPreviewItem(null);
                 }}
                 style={{
-                  flex: 1,
                   minWidth: 0,
-                  padding: "12px 0",
+                  padding: "12px 2px",
                   fontSize: 12,
                   fontWeight: 700,
                   fontFamily: "inherit",
                   textTransform: "uppercase",
                   border: 0,
-                  borderLeft: i ? "2.5px solid #241c2b" : 0,
-                  background: on ? "#f2d184" : "transparent",
+                  background: on ? "#f2d184" : "var(--cream)",
                   color: "#241c2b",
                   cursor: "pointer",
                 }}
