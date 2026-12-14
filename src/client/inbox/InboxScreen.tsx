@@ -49,6 +49,7 @@ const KIND_ICON: Record<string, string> = {
   FRIEND: "👋",
   SUPPORT: "💬",
   ACCOUNT_DELETED: "👋",
+  LEVEL_UP: "🎉",
 };
 
 /** One request: what it's asking, more detail, and Yes / No buttons. */

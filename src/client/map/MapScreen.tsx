@@ -35,7 +35,7 @@ import type { MapVenue } from "@/lib/venues";
 import { BottomSheet, SHEET_OPEN_HEIGHT } from "./BottomSheet";
 import { SharingBanner } from "./SharingBanner";
 import { useMapVenues } from "./use-map-venues";
-import { NotificationBell } from "@/client/inbox/NotificationBell";
+import { InboxBell } from "@/client/inbox/InboxBell";
 import type { LatLng, MapControls, MapPlayer, VenueSign } from "./VenueMap";
 
 // The map page in the H style: the BARDFINDER wordmark centred at the top with how many venues
@@ -488,7 +488,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             </div>
           );
         })()}
-        <NotificationBell size={48} />
+        <InboxBell size={48} />
       </div>
 
       {/* Centre top: the wordmark, and how many venues have a show tonight (opens the list) */}

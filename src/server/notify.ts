@@ -26,7 +26,8 @@ export type NoticeKind =
   | "ACCOUNT_DELETED"
   | "FOLLOWED_BAND"
   | "SHOW_REMINDER"
-  | "ADMIN_CHANGE";
+  | "ADMIN_CHANGE"
+  | "LEVEL_UP";
 
 export type Notice = { kind: NoticeKind; title: string; body: string; link?: string | null };
 
@@ -89,4 +90,19 @@ export async function adminIds(tx?: Tx): Promise<string[]> {
 /** Put a notice in every admin's Inbox. */
 export async function notifyAdmins(notice: Notice, options: { email?: boolean; tx?: Tx } = {}) {
   await notify(await adminIds(options.tx), notice, options);
+}
+
+/** Put a level-up in the player's Inbox, saved with the check-in or quest that earned it. */
+export async function notifyLevelUp(userId: string, level: number, coins: number, tx?: Tx) {
+  await notify(
+    [userId],
+    {
+      kind: "LEVEL_UP",
+      title: `You reached level ${level}!`,
+      // In words: players see coins as gems, and an emoji here can't be saved in every database.
+      body: `You earned ${coins === 1 ? "1 gem" : `${coins} gems`} to spend in the store.`,
+      link: "/profile",
+    },
+    { tx },
+  );
 }

@@ -231,12 +231,12 @@ export function addInboxSchema(builder: Builder, { Player }: ReturnType<typeof a
       type: "Notification",
       nullable: true,
       description:
-        "The signed-in player's newest unread notice, for the pop-up while the app is open.",
+        "The signed-in player's newest unread notice, for the pop-up while the app is open. Not level-ups: the check-in or quest that earned one already shows it.",
       resolve: (query, _root, _args, ctx) =>
         ctx.userId
           ? db().notification.findFirst({
               ...query,
-              where: { userId: ctx.userId, readAt: null },
+              where: { userId: ctx.userId, readAt: null, kind: { not: "LEVEL_UP" } },
               orderBy: { createdAt: "desc" },
             })
           : null,

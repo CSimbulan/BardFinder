@@ -24,6 +24,7 @@ import { distanceMeters, venuePoints } from "../../lib/venues";
 import { Prisma, type CheckInMethod, type Event, type Venue } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
+import { notifyLevelUp } from "../notify";
 import { checkInDays, questFacts } from "../points/records";
 import { VISIBLE_VENUE } from "../venues/queries";
 import type { Builder } from "./builder";
@@ -184,6 +185,7 @@ export async function recordCheckIn(
             refId: checkIn.id,
           },
         });
+        await notifyLevelUp(userId, level, coinsEarned, tx);
       }
       await tx.profile.update({
         where: { userId },
@@ -484,6 +486,7 @@ export function addPointsSchema(builder: Builder) {
                   refId: completion.id,
                 },
               });
+              await notifyLevelUp(userId, level, coinsEarned, tx);
             }
             await tx.profile.update({
               where: { userId },

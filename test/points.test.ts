@@ -340,11 +340,21 @@ describe("levels and coins", () => {
     const coins = (await ledgerOf(ann)).filter((e) => e.currency === "COINS");
     expect(coins).toHaveLength(1);
     expect(coins[0]).toMatchObject({ amount: 1, reason: "LEVEL_UP" });
+    // The level-up goes in the Inbox, but doesn't pop up: the check-in already shows it.
+    const notices = await db().notification.findMany({ where: { userId: ann } });
+    expect(notices).toEqual([
+      expect.objectContaining({ kind: "LEVEL_UP", title: "You reached level 2!", readAt: null }),
+    ]);
+    expect(await ok(`{ latestNotice { id } inboxUnread }`, {}, ann)).toEqual({
+      latestNotice: null,
+      inboxUnread: 1,
+    });
 
     // The sixth doesn't.
     const { checkInWithCode: sixth } = await ok(BY_CODE, { code: await codeFor("v3") }, ann);
     expect(sixth).toMatchObject({ checkInCount: 6, previousLevel: 2, level: 2, coinsEarned: 0 });
     expect((await profileOf(ann)).coins).toBe(1);
+    expect(await db().notification.count({ where: { userId: ann } })).toBe(1);
   });
 });
 

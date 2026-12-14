@@ -1506,7 +1506,7 @@ type Query {
   inboxUnread: Int!
 
   """
-  The signed-in player's newest unread notice, for the pop-up while the app is open.
+  The signed-in player's newest unread notice, for the pop-up while the app is open. Not level-ups: the check-in or quest that earned one already shows it.
   """
   latestNotice: Notification
 
