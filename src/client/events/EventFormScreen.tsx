@@ -23,10 +23,12 @@ import {
   type EventInput,
 } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
+import { BandsEditor, bandRows } from "./BandsEditor";
 import { forgetEventLists } from "./shared";
 
 // Create Event, ported from the old app's CreateEvent page, and Edit Event, which uses the same
-// form. There's no artist to type: bands are invited to the lineup once the show exists. A show
+// form. There's no artist to type: bands are invited to the lineup once the show exists (one-offs
+// also keep a typed band list, edited here and on the poster). A show
 // at a venue someone else runs waits for that venue to say yes (an admin's, when nobody runs it).
 // Times are real time pickers, in Toronto's time.
 
@@ -43,6 +45,8 @@ type Form = {
   genre: string;
   ticketUrl: string;
   description: string;
+  /** One-offs only (null otherwise): who plays, one row per band. */
+  bands: string[] | null;
 };
 
 const emptyForm = (): Form => ({
@@ -58,6 +62,7 @@ const emptyForm = (): Form => ({
   genre: "indie",
   ticketUrl: "",
   description: "",
+  bands: null,
 });
 
 const toInput = (form: Form): EventInput => ({
@@ -72,6 +77,7 @@ const toInput = (form: Form): EventInput => ({
   price: form.admission === "FREE" ? 0 : form.price.trim() === "" ? Number.NaN : Number(form.price),
   ticketUrl: form.ticketUrl || null,
   description: form.description || null,
+  ...(form.bands ? { bands: form.bands.filter((b) => b.trim()) } : {}),
 });
 
 const inputStyle: CSSProperties = {
@@ -326,6 +332,7 @@ export function EditEventScreen({ id }: { id: string }) {
       genre: event.genres[0] ?? "indie",
       ticketUrl: event.ticketUrl ?? "",
       description: event.description ?? "",
+      bands: event.oneOff ? bandRows(event.bands) : null,
     };
     body = (
       <EventForm
@@ -694,6 +701,17 @@ function EventForm({
             onChange={(e) => set({ description: e.target.value })}
           />
         </Field>
+
+        {form.bands && (
+          <fieldset style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
+            <legend style={labelStyle}>BANDS</legend>
+            <BandsEditor
+              bands={form.bands}
+              onChange={(bands) => set({ bands })}
+              idPrefix="event-band"
+            />
+          </fieldset>
+        )}
       </div>
 
       <button

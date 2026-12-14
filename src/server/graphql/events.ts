@@ -1,6 +1,7 @@
 import { addDays, torontoDay } from "../../lib/toronto-time";
 import { setFits } from "../../lib/artists";
 import { ADMISSIONS, eventInputSchema, EVENTS_PER_DAY } from "../../lib/events";
+import { bandsSchema } from "../../lib/one-offs";
 import type { Event, Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
@@ -138,6 +139,10 @@ export function addEventSchema(builder: Builder) {
 
   builder.prismaObjectFields("Event", (t) => ({
     description: t.exposeString("description", { nullable: true }),
+    bands: t.exposeStringList("bands", {
+      description:
+        "Who plays, as the host typed them, in order. The poster lists the confirmed lineup first, then these.",
+    }),
     doorsAt: t.expose("doorsAt", { type: "DateTime", nullable: true }),
     endsAt: t.expose("endsAt", { type: "DateTime", nullable: true }),
     priceMinCents: t.exposeInt("priceMinCents", {
@@ -207,6 +212,9 @@ export function addEventSchema(builder: Builder) {
       price: t.float({ required: true, description: "In dollars; ignored for free shows." }),
       ticketUrl: t.string(),
       description: t.string(),
+      bands: t.stringList({
+        description: "Who plays, one band each, in order. Left out: the list stays as it is.",
+      }),
     }),
   });
 
@@ -507,6 +515,7 @@ export function addEventSchema(builder: Builder) {
         const userId = requireUserId(ctx);
         const before = await manageableEvent(userId, id);
         const details = parse(eventInputSchema(torontoDay()), input);
+        const bands = input.bands ? parse(bandsSchema, input.bands) : undefined;
         await requireVenue(details.venueId);
         const same = (a: Date | null, b: Date | null) =>
           (a?.getTime() ?? null) === (b?.getTime() ?? null);
@@ -544,6 +553,7 @@ export function addEventSchema(builder: Builder) {
             priceMinCents: details.priceCents,
             priceMaxCents: details.priceCents,
             ticketUrl: details.ticketUrl,
+            bands,
           },
         });
         const moved = before.venueId !== details.venueId;
@@ -570,6 +580,24 @@ export function addEventSchema(builder: Builder) {
           );
         }
         return db().event.findUniqueOrThrow({ ...query, where: { id } });
+      },
+    }),
+
+    setShowBands: t.prismaField({
+      type: "Event",
+      description:
+        "Change who plays a show you run (until the day it happens): one band each, in order. The poster lists them.",
+      args: {
+        eventId: t.arg.id({ required: true }),
+        bands: t.arg.stringList({ required: true }),
+      },
+      resolve: async (query, _root, args, ctx) => {
+        const userId = requireUserId(ctx);
+        await manageableEvent(userId, args.eventId);
+        const bands = parse(bandsSchema, args.bands);
+        await db().event.update({ where: { id: args.eventId }, data: { bands } });
+        await syncHeadliner(db(), args.eventId);
+        return db().event.findUniqueOrThrow({ ...query, where: { id: args.eventId } });
       },
     }),
 

@@ -6,15 +6,19 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { EVENT_QUERY } from "@/client/operations";
 import { showLongDay, showTime } from "@/lib/events";
+import { showBands } from "@/lib/one-offs";
+import { EditBandsDialog } from "./BandsEditor";
 import { priceText } from "./shared";
 
 // A plain, printable poster for a show: what, when, where, price, and the show link as a big QR
-// code. Text only, black on white, so it prints well anywhere and costs nothing to make. House
-// shows never print the address.
+// code, and every band playing that night. Text only, black on white, so it prints well anywhere
+// and costs nothing to make. House shows never print the address. Whoever runs a one-off can fix
+// the band list right here (Edit Bands) and print again.
 
 export function PosterScreen({ id }: { id: string }) {
   const { data, loading } = useQuery(EVENT_QUERY, { variables: { id } });
   const [qr, setQr] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const event = data?.event;
   const host = typeof window === "undefined" ? "" : window.location.host;
   const link = event
@@ -42,6 +46,13 @@ export function PosterScreen({ id }: { id: string }) {
     ? "A house show · address on the app once you're going"
     : event.venue.name;
   const ink = { color: "#000", margin: 0 } as const;
+  // The app's lineup in running order, then the bands the host typed; the show's name if neither.
+  const bands = showBands(
+    event.lineup.map((slot) => slot.artist.name),
+    event.bands,
+  ).filter((name) => name !== event.title);
+  const fallback = bands.length === 0 && event.artistName !== event.title ? event.artistName : null;
+  const canEditBands = event.canEdit && !!event.oneOff;
 
   return (
     <div style={{ background: "#fff", minHeight: "100vh" }}>
@@ -53,14 +64,33 @@ export function PosterScreen({ id }: { id: string }) {
         <Link href={`/event/${event.id}`} style={{ color: "#2f6584", fontSize: "14px" }}>
           ← Back to the show
         </Link>
-        <button
-          type="button"
-          className="bf-button bf-button-primary"
-          onClick={() => window.print()}
-        >
-          🖨️ Print
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          {canEditBands && (
+            <button
+              type="button"
+              className="bf-button bf-button-outlined"
+              onClick={() => setEditing(true)}
+            >
+              Edit Bands
+            </button>
+          )}
+          <button
+            type="button"
+            className="bf-button bf-button-primary"
+            onClick={() => window.print()}
+          >
+            🖨️ Print
+          </button>
+        </div>
       </div>
+      {canEditBands && (
+        <EditBandsDialog
+          open={editing}
+          eventId={event.id}
+          bands={event.bands}
+          onClose={() => setEditing(false)}
+        />
+      )}
       <article
         style={{
           maxWidth: 640,
@@ -74,9 +104,27 @@ export function PosterScreen({ id }: { id: string }) {
         <h1 style={{ ...ink, fontSize: "3rem", lineHeight: 1.05, margin: "0.5rem 0 1rem" }}>
           {event.title}
         </h1>
-        {event.artistName && event.artistName !== event.title && (
-          <p style={{ ...ink, fontSize: "1.4rem", marginBottom: "1rem" }}>{event.artistName}</p>
+        {bands.length > 0 && (
+          <ul
+            aria-label="Bands"
+            style={{ listStyle: "none", padding: 0, margin: "0 0 1rem", display: "grid", gap: 4 }}
+          >
+            {bands.map((name) => (
+              <li
+                key={name}
+                style={{
+                  ...ink,
+                  fontSize: bands.length > 6 ? "1.1rem" : "1.4rem",
+                  fontWeight: 700,
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {name}
+              </li>
+            ))}
+          </ul>
         )}
+        {fallback && <p style={{ ...ink, fontSize: "1.4rem", marginBottom: "1rem" }}>{fallback}</p>}
         <p style={{ ...ink, fontSize: "1.5rem", fontWeight: 700 }}>
           {showLongDay(event.startsAt)} · {showTime(event.startsAt)}
         </p>

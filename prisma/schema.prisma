@@ -420,6 +420,9 @@ model Event {
   access       Json?
   /// How to find the way in ("side door, downstairs"). House shows: only for people going.
   directions   String?
+  /// Who plays, as the host typed them (one-offs: from the posting, then Edit Bands), in order.
+  /// Bands confirmed through the lineup come first on the poster; these follow.
+  bands        String[]  @default([])
 
   rsvps         Rsvp[]
   lineup        LineupSlot[]

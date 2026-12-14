@@ -27,7 +27,7 @@ import { hostRecordFor, newShowCode, upcomingHosted } from "../hosting";
 import { TRUSTED_UPCOMING_MAX } from "../../lib/hosting";
 import { addDays as addDay } from "../../lib/toronto-time";
 import {
-  bandsOn,
+  bandListOn,
   isOneOff,
   parseAccess,
   parseLineup,
@@ -1459,7 +1459,7 @@ async function approveOneOff(tx: Tx, s: Submission) {
   const priceCents = s.admission === "COVER" ? s.coverCents : s.admission === "PWYC" ? null : 0;
   let firstEventId: string | null = null;
   for (const [i, day] of days.entries()) {
-    const bands = bandsOn(lineup, day);
+    const bands = bandListOn(lineup, day);
     const startsAt = torontoTime(day, s.startTime);
     const endsAt = torontoTime(s.endTime > s.startTime ? day : addDay(day, 1), s.endTime);
     const event = await tx.event.create({
@@ -1470,8 +1470,9 @@ async function approveOneOff(tx: Tx, s: Submission) {
         approvedVenueId: venueId,
         createdById: s.submittedById,
         title: s.name,
-        artistName: bands?.split(", ")[0] ?? s.name,
-        description: bands ? `${s.description}\n\nPlaying: ${bands}` : s.description,
+        artistName: bands[0] ?? s.name,
+        bands,
+        description: s.description,
         startsAt,
         endsAt,
         genres: s.genre ? [s.genre] : [],

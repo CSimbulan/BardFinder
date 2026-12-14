@@ -20,6 +20,7 @@ import {
 } from "@/client/operations";
 import { genreLabel } from "@/lib/character";
 import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
+import { showBands } from "@/lib/one-offs";
 import { torontoDay } from "@/lib/toronto-time";
 import { CancelEventDialog } from "./CancelEventDialog";
 import { OneOffDetails } from "./OneOffDetails";
@@ -171,6 +172,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
   const upcoming = showDate(event.startsAt) >= today;
   const active = event.status === "ACTIVE";
   const canChange = event.canEdit;
+  const lineupNames = event.lineup.map((slot) => slot.artist.name);
+  const typedBands = showBands(lineupNames, event.bands).slice(showBands(lineupNames, []).length);
   const notice =
     event.status === "ACTIVE"
       ? null
@@ -535,8 +538,8 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
           )}
         </article>
 
-        {/* The running order */}
-        {event.lineup.length > 0 && (
+        {/* The running order: the app's lineup, then the bands the host typed */}
+        {(event.lineup.length > 0 || typedBands.length > 0) && (
           <section
             aria-labelledby="event-lineup-title"
             style={{
@@ -591,6 +594,35 @@ export function EventScreen({ id, saved }: { id: string; saved: boolean }) {
                   {setText(slot) && (
                     <span style={{ color: "#241c2b", fontSize: "12px" }}>{setText(slot)}</span>
                   )}
+                </li>
+              ))}
+              {typedBands.map((name, index) => (
+                <li
+                  key={`typed-${name}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    gap: 10,
+                    padding: "6px 0",
+                    borderTop:
+                      event.lineup.length + index ? "1px solid rgba(36,28,43,0.06)" : "none",
+                  }}
+                >
+                  <span style={{ color: "#5a4a94", fontWeight: 800, fontSize: "12px", width: 16 }}>
+                    {event.lineup.length + index + 1}
+                  </span>
+                  <span
+                    style={{
+                      color: "#241c2b",
+                      fontWeight: 700,
+                      fontSize: "14px",
+                      flex: 1,
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {name}
+                  </span>
                 </li>
               ))}
             </ol>

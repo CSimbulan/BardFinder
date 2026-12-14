@@ -226,6 +226,7 @@ export const EVENT_QUERY = graphql(`
     event(id: $id) {
       ...EventFields
       description
+      bands
       canManageLineup
       ageLimit
       capacity
@@ -293,6 +294,17 @@ export const UPDATE_EVENT = graphql(`
     updateEvent(id: $id, input: $input) {
       ...EventFields
       description
+      bands
+    }
+  }
+`);
+
+export const SET_SHOW_BANDS = graphql(`
+  mutation SetShowBands($eventId: ID!, $bands: [String!]!) {
+    setShowBands(eventId: $eventId, bands: $bands) {
+      id
+      artistName
+      bands
     }
   }
 `);

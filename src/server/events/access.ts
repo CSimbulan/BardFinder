@@ -81,12 +81,13 @@ export function showRequestsFor(userId: string, admin: boolean): Prisma.EventWhe
 
 /**
  * Keeps a player's show's artistName (what cards, search and artist pages go by) in step with its
- * lineup: the band playing last (the headliner), or the show's title while nobody's confirmed.
+ * lineup: the band playing last (the headliner); while nobody's confirmed, the first band the host
+ * typed, or the show's title.
  */
 export async function syncHeadliner(client: Client, eventId: string) {
   const event = await client.event.findUnique({
     where: { id: eventId },
-    select: { source: true, title: true, artistName: true },
+    select: { source: true, title: true, artistName: true, bands: true },
   });
   if (!event || event.source !== "USER") return;
   const headliner = await client.lineupSlot.findFirst({
@@ -94,7 +95,8 @@ export async function syncHeadliner(client: Client, eventId: string) {
     orderBy: [{ position: "desc" }, { createdAt: "desc" }],
     select: { artist: { select: { name: true } } },
   });
-  const artistName = headliner?.artist.name ?? event.title;
+  // No band on the app's lineup yet: the first band the host typed, then the show's name.
+  const artistName = headliner?.artist.name ?? event.bands[0] ?? event.title;
   if (artistName !== event.artistName) {
     await client.event.update({ where: { id: eventId }, data: { artistName } });
   }

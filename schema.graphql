@@ -386,6 +386,11 @@ type Event {
   artistName: String!
 
   """
+  Who plays, as the host typed them, in order. The poster lists the confirmed lineup first, then these.
+  """
+  bands: [String!]!
+
+  """
   Whether the signed-in player can say yes or no to this waiting show: whoever runs the venue, or an admin.
   """
   canDecide: Boolean!
@@ -511,6 +516,9 @@ An event's details. Date and times are Toronto's; an end time before the start m
 """
 input EventInput {
   admission: Admission!
+
+  """Who plays, one band each, in order. Left out: the list stays as it is."""
+  bands: [String!]
 
   """YYYY-MM-DD"""
   date: String!
@@ -1153,6 +1161,11 @@ type Mutation {
     minutes: Int
     on: Boolean!
   ): Boolean!
+
+  """
+  Change who plays a show you run (until the day it happens): one band each, in order. The poster lists them.
+  """
+  setShowBands(bands: [String!]!, eventId: ID!): Event!
 
   """
   Admins: take a venue off the map (and its shows out of lists), or put it back.

@@ -180,13 +180,41 @@ export function parseLineup(value: unknown): LineupDay[] {
   return result.success ? result.data : [];
 }
 
-/** Who plays on `day`: that day's bands, as one line ("A, B, C"), or null. */
-export function bandsOn(lineup: LineupDay[], day: string): string | null {
+/** Who plays on `day`, one band each, in the order the host typed them. */
+export function bandListOn(lineup: LineupDay[], day: string): string[] {
   const bands = lineup.find((d) => d.day === day)?.bands;
-  if (!bands) return null;
-  const names = bands
-    .split(/\n|,/)
-    .map((b) => b.trim())
-    .filter(Boolean);
-  return names.length ? names.join(", ") : null;
+  if (!bands) return [];
+  return dedupeBands(bands.split(/\n|,/)).slice(0, BANDS_MAX);
+}
+
+/** The most bands a show's list holds, and the longest a band's name can be. */
+export const BANDS_MAX = 20;
+export const BAND_NAME_MAX = 80;
+
+const sameBand = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Trimmed, blanks dropped, each band once (the first spelling wins). */
+function dedupeBands(names: string[]): string[] {
+  const kept: string[] = [];
+  for (const raw of names) {
+    const name = raw.trim().replace(/\s+/g, " ");
+    if (name && !kept.some((k) => sameBand(k, name))) kept.push(name);
+  }
+  return kept;
+}
+
+/** A show's typed band list, as the host saves it (the poster's Edit Bands, or Edit Event). */
+export const bandsSchema = z
+  .array(
+    z.string().trim().max(BAND_NAME_MAX, `Keep each band's name to ${BAND_NAME_MAX} characters`),
+  )
+  .transform(dedupeBands)
+  .pipe(z.array(z.string()).max(BANDS_MAX, `A show can list up to ${BANDS_MAX} bands`));
+
+/**
+ * Everyone on the night, in order: the bands confirmed through the app's lineup (running order),
+ * then the names the host typed that aren't already there.
+ */
+export function showBands(lineupNames: string[], typed: string[]): string[] {
+  return dedupeBands([...lineupNames, ...typed]);
 }

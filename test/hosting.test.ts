@@ -248,3 +248,52 @@ describe("thumbs up and reports", () => {
     expect(me.myHostRecord.level).toBe("APPROVED");
   });
 });
+
+describe("band lists", () => {
+  const BANDS = `query ($id: ID!) { event(id: $id) { artistName description bands } }`;
+  const SET_BANDS = `mutation ($eventId: ID!, $bands: [String!]!) {
+    setShowBands(eventId: $eventId, bands: $bands) { artistName bands }
+  }`;
+
+  it("keep every band from the posting, and let the host change them", async () => {
+    const ann = await newUser("ann");
+    const bob = await newUser("bob");
+    const admin = await newUser("boss", { admin: true });
+    const lineup = [{ day: tomorrow(), bands: "Band 1, Band 2\nBand 3, Band 4" }];
+    const { submitVenue: s } = await ok(SUBMIT, { input: houseForm({ lineup }) }, ann);
+    const { reviewVenueSubmission: r } = await ok(APPROVE, { id: s.id }, admin);
+    const [first, second] = await db().event.findMany({
+      where: { venueId: r.venueId },
+      orderBy: { startsAt: "asc" },
+    });
+
+    // The first day plays all four; the description stays as the host wrote it.
+    expect((await ok(BANDS, { id: first!.id }, ann)).event).toEqual({
+      artistName: "Band 1",
+      description: "Monthly basement show.",
+      bands: ["Band 1", "Band 2", "Band 3", "Band 4"],
+    });
+    expect((await ok(BANDS, { id: second!.id }, ann)).event.bands).toEqual([]);
+
+    // After the poster's made: a band drops out, another joins, the order changes.
+    const { setShowBands } = await ok(
+      SET_BANDS,
+      { eventId: first!.id, bands: ["Band 3", " Band 5 ", "", "band 3", "Band 1"] },
+      ann,
+    );
+    expect(setShowBands).toEqual({ artistName: "Band 3", bands: ["Band 3", "Band 5", "Band 1"] });
+
+    // Clearing the list puts the show's name back.
+    expect((await ok(SET_BANDS, { eventId: first!.id, bands: [] }, ann)).setShowBands).toEqual({
+      artistName: "The Basement Sessions",
+      bands: [],
+    });
+
+    expect(await refused(SET_BANDS, { eventId: first!.id, bands: ["Band 6"] }, bob)).toMatch(
+      /not found/i,
+    );
+    expect(await refused(SET_BANDS, { eventId: first!.id, bands: ["x".repeat(81)] }, ann)).toMatch(
+      /80 characters/,
+    );
+  });
+});

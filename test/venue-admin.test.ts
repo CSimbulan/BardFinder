@@ -286,7 +286,9 @@ describe("pop-ups and house shows", () => {
       canEdit: true,
       access: { stepFree: "yes", washroom: "unsure", note: "Portable toilets by the gate" },
     });
-    expect(event.description).toMatch(/Playing: The Rainbirds, Moss Hollow/);
+    // The bands are their own list now; the description stays as the host wrote it.
+    expect(event.description).toBe("Folk on Thursdays, rock on weekends.");
+    expect(days[0]!.bands).toEqual(["The Rainbirds", "Moss Hollow"]);
     expect(event.seriesDays.map((d: { day: string }) => d.day)).toEqual([
       tomorrow(),
       addDays(tomorrow(), 1),

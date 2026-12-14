@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ageText,
-  bandsOn,
+  bandListOn,
+  bandsSchema,
   cleanAccess,
   dayLabel,
   isOneOff,
@@ -9,6 +10,7 @@ import {
   priceText,
   rainText,
   seriesLabel,
+  showBands,
   showDays,
 } from "./one-offs";
 
@@ -69,8 +71,34 @@ describe("one-off shows", () => {
       { day: "2026-12-19", bands: "" },
     ]);
     expect(lineup).toHaveLength(1);
-    expect(bandsOn(lineup, "2026-12-18")).toBe("The Rainbirds, Moss Hollow");
-    expect(bandsOn(lineup, "2026-12-19")).toBeNull();
+    expect(bandListOn(lineup, "2026-12-18")).toEqual(["The Rainbirds", "Moss Hollow"]);
+    expect(bandListOn(lineup, "2026-12-19")).toEqual([]);
     expect(parseLineup("nonsense")).toEqual([]);
+  });
+
+  it("split a typed day into every band, once each", () => {
+    const lineup = parseLineup([
+      { day: "2026-12-18", bands: "Band 1, Band 2\nBand 3,, band 1 \n  Band   4 " },
+    ]);
+    expect(bandListOn(lineup, "2026-12-18")).toEqual(["Band 1", "Band 2", "Band 3", "Band 4"]);
+  });
+
+  it("clean a saved band list", () => {
+    expect(bandsSchema.parse([" Moss Hollow ", "", "moss hollow", "The Rainbirds"])).toEqual([
+      "Moss Hollow",
+      "The Rainbirds",
+    ]);
+    expect(bandsSchema.safeParse(["x".repeat(81)]).success).toBe(false);
+    expect(bandsSchema.safeParse(Array.from({ length: 21 }, (_, i) => `Band ${i}`)).success).toBe(
+      false,
+    );
+  });
+
+  it("put app lineup bands first, then typed ones not already there", () => {
+    expect(showBands(["Moss Hollow"], ["The Rainbirds", "moss hollow", "Static Pines"])).toEqual([
+      "Moss Hollow",
+      "The Rainbirds",
+      "Static Pines",
+    ]);
   });
 });
