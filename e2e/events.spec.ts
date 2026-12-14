@@ -161,7 +161,11 @@ test("a show at someone else's venue waits for the venue's yes in the Inbox", as
   // Nobody runs the Horseshoe, so an admin answers, from the Inbox.
   const admin = await (await browser.newContext()).newPage();
   await devSignIn(admin, { label: "admin", admin: true });
-  await admin.getByRole("link", { name: /^Inbox, \d+ new$/ }).click();
+  // The header's bell has the same name, so use the tab bar's link.
+  await admin
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: /^Inbox, \d+ new$/ })
+    .click();
   const requests = admin.getByRole("region", { name: "Requests" });
   await expect(requests.getByText(`${title} at The Horseshoe Tavern?`)).toBeVisible();
   await requests.getByRole("button", { name: `Say Yes: ${title}` }).click();
