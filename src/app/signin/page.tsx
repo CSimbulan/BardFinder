@@ -4,7 +4,6 @@ import { DevSignInForm, SignInForm } from "@/client/components/auth-forms";
 import { AuthLink, AuthLinks, AuthShell, Notice } from "@/client/components/auth-ui";
 import { safeReturnPath } from "@/lib/return-path";
 import { auth, devLoginEnabled } from "@/server/auth/config";
-import { isStaging } from "@/server/env";
 
 export const metadata: Metadata = { title: "Sign In · BardFinder" };
 
@@ -28,7 +27,7 @@ export default async function SignInPage({
       <SignInForm next={next} />
       <AuthLinks>
         <AuthLink href="/forgot-password">Forgot Password?</AuthLink>
-        {!isStaging() && <AuthLink href="/signup">Create Account</AuthLink>}
+        <AuthLink href="/signup">Create Account</AuthLink>
       </AuthLinks>
       {devLoginEnabled && (
         <>

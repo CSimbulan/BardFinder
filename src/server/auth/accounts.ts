@@ -8,7 +8,7 @@ import {
   venuesLeftEmailMessage,
   verifyEmailMessage,
 } from "../email";
-import { configuredSiteUrl, isStaging, STAGING_SIGN_UP_MESSAGE, supportEmails } from "../env";
+import { configuredSiteUrl, supportEmails } from "../env";
 import { notifyAdmins } from "../notify";
 import { bandLeaving } from "../follows";
 import {
@@ -172,27 +172,11 @@ async function assertAvailable(email: string, key: string) {
   if (taken.length > 0) throw new AccountError("That username is taken. Try another.");
 }
 
-/**
- * Create an unconfirmed account with its player profile, and email the confirmation link. Refused
- * on the test site (staging), where accounts are made by hand with `npm run staging:account`.
- */
+/** Create an unconfirmed account with its player profile, and email the confirmation link. */
 export async function signUp(
   input: { email: unknown; username: unknown; password: unknown },
   baseUrl: string,
 ): Promise<SignUpResult> {
-  if (isStaging()) throw new AccountError(STAGING_SIGN_UP_MESSAGE);
-  const user = await createAccount(input);
-  return { userId: user.id, email: await emailLink(user, "VERIFY_EMAIL", baseUrl) };
-}
-
-/**
- * Create an account with its player profile (same rules as sign-up, no email sent).
- * `emailConfirmed`: for test accounts made by hand on staging (`npm run staging:account`).
- */
-export async function createAccount(
-  input: { email: unknown; username: unknown; password: unknown },
-  { emailConfirmed = false }: { emailConfirmed?: boolean } = {},
-): Promise<User> {
   const email = parse(emailSchema, input.email);
   const username = parse(usernameSchema, input.username);
   const password = parse(passwordSchema, input.password);
@@ -209,13 +193,7 @@ export async function createAccount(
   try {
     user = await db().$transaction(async (tx) => {
       const created = await tx.user.create({
-        data: {
-          email,
-          username,
-          usernameKey: key,
-          passwordHash,
-          ...(emailConfirmed && { emailVerifiedAt: new Date() }),
-        },
+        data: { email, username, usernameKey: key, passwordHash },
       });
       await createProfile(tx, created.id);
       return created;
@@ -225,7 +203,7 @@ export async function createAccount(
     if (isUniqueViolation(err)) await assertAvailable(email, key);
     throw err;
   }
-  return user;
+  return { userId: user.id, email: await emailLink(user, "VERIFY_EMAIL", baseUrl) };
 }
 
 /** Email the confirmation link again (at most once a minute). Null if there's nothing to confirm. */

@@ -8,18 +8,6 @@ const isProduction = (env: Env) => env.NODE_ENV === "production";
 const isVercelPreview = (env: Env) => env.VERCEL_ENV === "preview";
 
 /**
- * The test site: any Vercel preview deployment, which is staging (the `main` branch) and the
- * previews of other branches. The live site is Vercel's Production. Staging is public, so it takes
- * no sign-ups (test accounts are made with `npm run staging:account`), shows a "test site" bar
- * and asks search engines to skip it. Keyed on Vercel's own variable so it can't be forgotten.
- */
-export const isStaging = (env: Env = process.env) => isVercelPreview(env);
-
-/** Shown when someone tries to make an account on the test site. */
-export const STAGING_SIGN_UP_MESSAGE =
-  "New accounts can't be made on the test site. Ask the team for a test account.";
-
-/**
  * The environment variables a production server needs that aren't set (an empty list in
  * development and tests). AUTH_URL isn't needed on Vercel previews, whose address changes.
  */

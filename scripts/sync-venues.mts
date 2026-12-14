@@ -1,6 +1,6 @@
 // Fetches Toronto venues that are likely to have live music from OpenStreetMap (the free
 // Overpass API) and saves them to the database that DATABASE_URL points at (from the
-// environment, else .env.local; with --staging, .env.staging). Runs weekly on GitHub Actions (.github/workflows/sync-venues.yml).
+// environment, else .env.local). Runs weekly on GitHub Actions (.github/workflows/sync-venues.yml).
 //
 //   npm run sync:venues                 fetch and save
 //   npm run sync:venues -- --dry-run    fetch and report only; writes nothing to the database
@@ -10,9 +10,7 @@
 //                   the copy dev:local loads, is refreshed: --dry-run --out prisma/seed/osm-venues-toronto.json)
 //   --from <file>   use a saved file instead of fetching
 //   --force         save even if OSM returned far fewer venues than last time
-//   --staging       write to the staging database (DATABASE_URL from .env.staging only)
-import { readFileSync, writeFileSync } from "node:fs";
-import { loadDatabaseEnv } from "./lib/database-env.mts";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import {
   OVERPASS_URL,
   buildOverpassQuery,
@@ -32,7 +30,6 @@ const DRY_RUN = flag("--dry-run");
 const FORCE = flag("--force");
 const OUT = option("--out");
 const FROM = option("--from");
-const STAGING = flag("--staging");
 
 async function fetchOverpass(): Promise<{ elements?: [] }> {
   const body = new URLSearchParams({ data: buildOverpassQuery() });
@@ -105,13 +102,13 @@ if (DRY_RUN) {
   process.exit(0);
 }
 
-const database = loadDatabaseEnv({ staging: STAGING });
-if (!database.ok) {
-  console.error(`\n${database.error}`);
+if (!process.env.DATABASE_URL && existsSync(".env.local")) process.loadEnvFile(".env.local");
+if (!process.env.DATABASE_URL) {
+  console.error("\nDATABASE_URL isn't set (in the environment or .env.local).");
   process.exit(1);
 }
 // Say which database is written to (its host only, never the password).
-console.log(`\nWriting to the ${STAGING ? "staging " : ""}database at ${database.host}.`);
+console.log(`\nWriting to the database at ${new URL(process.env.DATABASE_URL).host}.`);
 
 const { db, disconnectDb } = await import("../src/server/db/client.ts");
 try {

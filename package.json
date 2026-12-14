@@ -23,7 +23,6 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "admin:grant": "tsx scripts/admin-grant.mts",
-    "staging:account": "tsx scripts/staging-account.mts",
     "postinstall": "prisma generate && node scripts/copy-map-worker.mjs",
     "prebuild": "node scripts/copy-map-worker.mjs",
     "predev:local": "node scripts/copy-map-worker.mjs"
