@@ -606,7 +606,9 @@ export function SettingsScreen({
         >
           BardFinder · Toronto, Ontario, Canada
           <br />
-          {contactEmail}
+          <a href={`mailto:${contactEmail}`} style={{ color: "#2f6584" }}>
+            {contactEmail}
+          </a>
         </p>
       </div>
 

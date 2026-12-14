@@ -190,7 +190,13 @@ export default function PrivacyPolicyPage() {
             <Li>Withdraw consent for data collection (by deleting your account)</Li>
             <Li>File a complaint with the Office of the Privacy Commissioner of Canada</Li>
           </ul>
-          <P>To exercise any of these rights contact us at {contact}.</P>
+          <P>
+            To exercise any of these rights contact us at{" "}
+            <a href={`mailto:${contact}`} style={{ color: "#2f6584" }}>
+              {contact}
+            </a>
+            .
+          </P>
         </Section>
 
         <Section title="9. Children's Privacy">
@@ -216,7 +222,9 @@ export default function PrivacyPolicyPage() {
             <br />
             Toronto, Ontario, Canada
             <br />
-            {contact}
+            <a href={`mailto:${contact}`} style={{ color: "#2f6584" }}>
+              {contact}
+            </a>
           </P>
         </Section>
       </div>

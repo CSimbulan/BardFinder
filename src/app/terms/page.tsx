@@ -215,7 +215,9 @@ export default function TermsOfServicePage() {
             <br />
             Toronto, Ontario, Canada
             <br />
-            {contact}
+            <a href={`mailto:${contact}`} style={{ color: "#2f6584" }}>
+              {contact}
+            </a>
           </P>
         </Section>
       </div>

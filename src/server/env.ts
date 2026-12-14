@@ -31,11 +31,13 @@ export function missingProductionEnv(env: Env = process.env): string[] {
 }
 
 /**
- * Where people write about privacy, their account or the terms (shown on /privacy and /terms).
- * Required in production; locally a placeholder stands in.
+ * Where people write about privacy, their account or the terms (shown on Settings, /privacy,
+ * /terms and /guidelines): CONTACT_EMAIL, else the site's own privacy address.
  */
+export const DEFAULT_CONTACT_EMAIL = "privacy@bard.website";
+
 export function contactEmail(env: Env = process.env): string {
-  return env.CONTACT_EMAIL?.trim() || "privacy@example.com";
+  return env.CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL;
 }
 
 /**
