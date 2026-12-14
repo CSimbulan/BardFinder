@@ -827,6 +827,28 @@
   }
 }
 
+/* A venue's page: one column on phones; on wide screens the ticket on the left and hours,
+   shows and the rest on the right, starting level with the ticket. */
+.bf-venue {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.bf-venue__main {
+  padding: 1rem;
+}
+@media (min-width: 900px) {
+  .bf-venue {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .bf-venue__main {
+    padding-top: 272px;
+  }
+}
+
 /* The Store's section tabs: one row of six once the Store is at its full width, otherwise two
    rows of three so "ACCESSORIES" has room and doesn't run into "EMOTES". */
 .bf-store-tabs {

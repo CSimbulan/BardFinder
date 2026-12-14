@@ -3,9 +3,8 @@
 // The top of a venue's page in the H style (HVenue): the venue as a little storefront under the
 // sky, with its record sign floating over the roof (dancing bars while a show is on), then a
 // ticket card for tonight's (or the next) show, the check-in quest, and Take me there / Going.
-import { ChevronLeft, Navigation } from "lucide-react";
+import { Navigation } from "lucide-react";
 import { CHECKIN_XP } from "@/lib/progress";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { priceText, useRsvp } from "@/client/events/shared";
@@ -178,7 +177,6 @@ export function VenueHero({
   checkInButton: ReactNode;
   directions: string;
 }) {
-  const router = useRouter();
   const { show, toast } = useToast();
   const toggleGoing = useRsvp((message) => show(message, "red"));
   const color = FRONTS[hash(venue.id) % FRONTS.length]!;
@@ -189,6 +187,7 @@ export function VenueHero({
   return (
     <div style={{ position: "relative", paddingTop: 272 }}>
       {toast}
+      {/* The storefront, over the sky band VenueScreen draws across the page. */}
       <div
         aria-hidden="true"
         style={{
@@ -197,8 +196,6 @@ export function VenueHero({
           right: 0,
           top: 0,
           height: 300,
-          background: "#a9c8e2",
-          borderBottom: `3px solid ${INK}`,
           overflow: "hidden",
         }}
       >
@@ -257,26 +254,6 @@ export function VenueHero({
           </div>
         )}
       </div>
-      <button
-        type="button"
-        aria-label="Back"
-        onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-        className="h-stk"
-        style={{
-          position: "absolute",
-          left: 14,
-          top: 20,
-          width: 52,
-          height: 52,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          cursor: "pointer",
-          color: INK,
-        }}
-      >
-        <ChevronLeft size={24} strokeWidth={2.6} aria-hidden />
-      </button>
 
       <div
         style={{

@@ -1,13 +1,16 @@
 "use client";
 
 import { useQuery } from "@apollo/client/react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { NearbyTonight, VenueTonight, VenueUpcoming } from "@/client/events/VenueShows";
 import { isTonight } from "@/client/events/shared";
 import { useOpenStatus } from "@/client/hooks/use-open-status";
 import { EVENTS_TODAY_QUERY, ME_QUERY, VENUE_QUERY } from "@/client/operations";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { AdminVenueTools, VenueBooking } from "@/client/venues/VenueBooking";
+import { MenuButton } from "./MenuButton";
 import { PageHeader } from "./PageHeader";
 import { VenueHero } from "./VenueHero";
 
@@ -238,6 +241,7 @@ export function VenueScreen({ id }: { id: string }) {
   const { data: todayData } = useQuery(EVENTS_TODAY_QUERY);
   const { data: meData } = useQuery(ME_QUERY);
   const checkIn = useCheckIn();
+  const router = useRouter();
   const venue = data?.venue;
 
   if (!venue) {
@@ -259,103 +263,111 @@ export function VenueScreen({ id }: { id: string }) {
   )}`;
 
   return (
-    <div className="page-enter" style={{ paddingBottom: "6rem", maxWidth: 560, margin: "0 auto" }}>
+    <div className="page-enter" style={{ position: "relative", paddingBottom: "6rem" }}>
       {checkIn.ui}
-      <VenueHero
-        venue={venue}
-        event={tonight[0] ?? later[0] ?? null}
-        playing={Boolean(venue.showOnNow)}
-        directions={directions}
-        checkInButton={
-          // Check-ins open while a show is on here (doors to end).
-          venue.showOnNow && (
-            <button
-              type="button"
-              className="h-btn h-btn--lilac"
-              onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
-            >
-              I&apos;m Here — Check In · +{venue.points} pts
-            </button>
-          )
-        }
+      {/* The sky across the whole page, with ☰ and Back on it like a page header's. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 300,
+          background: "#a9c8e2",
+          borderBottom: "3px solid #241c2b",
+        }}
       />
+      <div
+        style={{
+          position: "absolute",
+          top: 20,
+          left: 14,
+          zIndex: 2,
+          display: "flex",
+          gap: 10,
+        }}
+      >
+        <MenuButton />
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+          className="h-stk"
+          style={{
+            width: 52,
+            height: 52,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            color: "#241c2b",
+            padding: 0,
+          }}
+        >
+          <ChevronLeft size={24} strokeWidth={2.6} aria-hidden />
+        </button>
+      </div>
+      {/* One column on phones; on wide screens the ticket on the left, the rest on the right. */}
+      <div className="bf-venue">
+        <div>
+          <VenueHero
+            venue={venue}
+            event={tonight[0] ?? later[0] ?? null}
+            playing={Boolean(venue.showOnNow)}
+            directions={directions}
+            checkInButton={
+              // Check-ins open while a show is on here (doors to end).
+              venue.showOnNow && (
+                <button
+                  type="button"
+                  className="h-btn h-btn--lilac"
+                  onClick={() => checkIn.startScan({ id: venue.id, name: venue.name })}
+                >
+                  I&apos;m Here — Check In · +{venue.points} pts
+                </button>
+              )
+            }
+          />
+        </div>
 
-      <div style={{ padding: "1rem" }}>
-        {venue.hidden && (
-          <p
-            role="status"
-            style={{
-              background: "rgba(242,178,166,0.15)",
-              border: "2px solid #241c2b",
-              borderRadius: "0.75rem",
-              padding: "10px 14px",
-              color: "#a83a2a",
-              fontSize: "13px",
-              margin: "0 0 14px",
-            }}
-          >
-            This venue is hidden from the map. Only admins can see this page.
-          </p>
-        )}
-        <HoursCard venue={venue} />
+        <div className="bf-venue__main">
+          {venue.hidden && (
+            <p
+              role="status"
+              style={{
+                background: "rgba(242,178,166,0.15)",
+                border: "2px solid #241c2b",
+                borderRadius: "0.75rem",
+                padding: "10px 14px",
+                color: "#a83a2a",
+                fontSize: "13px",
+                margin: "0 0 14px",
+              }}
+            >
+              This venue is hidden from the map. Only admins can see this page.
+            </p>
+          )}
+          <HoursCard venue={venue} />
 
-        <VenueTonight events={tonight} />
-        <VisitHistory visits={venue.myCheckIns} />
-        <VenueUpcoming events={later} />
-        <NearbyTonight venue={venue} tonight={tonightEverywhere} />
-        <VenueBooking venue={venue} email={meData?.me?.email ?? ""} />
+          <VenueTonight events={tonight} />
+          <VisitHistory visits={venue.myCheckIns} />
+          <VenueUpcoming events={later} />
+          <NearbyTonight venue={venue} tonight={tonightEverywhere} />
+          <VenueBooking venue={venue} email={meData?.me?.email ?? ""} />
 
-        {/* Get there */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <a
-            href={directions}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              padding: "13px",
-              background: "rgba(251,244,227,0.9)",
-              border: "2px solid #241c2b",
-              borderRadius: "1rem",
-              color: "#2f6584",
-              fontWeight: 700,
-              fontSize: "13px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              textDecoration: "none",
-            }}
-          >
-            Get Directions
-          </a>
-          <Link
-            href={`/?venue=${encodeURIComponent(venue.id)}`}
-            style={{
-              padding: "13px",
-              background: "rgba(251,244,227,0.9)",
-              border: "2px solid #241c2b",
-              borderRadius: "1rem",
-              color: "#5a4a94",
-              fontWeight: 700,
-              fontSize: "13px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              textDecoration: "none",
-            }}
-          >
-            Show on Map
-          </Link>
-          {venue.phone && (
+          {/* Get there */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <a
-              href={`tel:${venue.phone}`}
+              href={directions}
+              target="_blank"
+              rel="noreferrer"
               style={{
                 padding: "13px",
                 background: "rgba(251,244,227,0.9)",
                 border: "2px solid #241c2b",
                 borderRadius: "1rem",
-                color: "#241c2b",
+                color: "#2f6584",
                 fontWeight: 700,
                 fontSize: "13px",
                 display: "flex",
@@ -365,35 +377,75 @@ export function VenueScreen({ id }: { id: string }) {
                 textDecoration: "none",
               }}
             >
-              Call Venue
+              Get Directions
             </a>
-          )}
-        </div>
+            <Link
+              href={`/?venue=${encodeURIComponent(venue.id)}`}
+              style={{
+                padding: "13px",
+                background: "rgba(251,244,227,0.9)",
+                border: "2px solid #241c2b",
+                borderRadius: "1rem",
+                color: "#5a4a94",
+                fontWeight: 700,
+                fontSize: "13px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                textDecoration: "none",
+              }}
+            >
+              Show on Map
+            </Link>
+            {venue.phone && (
+              <a
+                href={`tel:${venue.phone}`}
+                style={{
+                  padding: "13px",
+                  background: "rgba(251,244,227,0.9)",
+                  border: "2px solid #241c2b",
+                  borderRadius: "1rem",
+                  color: "#241c2b",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 6,
+                  textDecoration: "none",
+                }}
+              >
+                Call Venue
+              </a>
+            )}
+          </div>
 
-        {/* The venue's manager and admins: the printable check-in QR code */}
-        {venue.canManage && (
-          <Link
-            href={`/venue/${venue.id}/qr`}
-            style={{
-              marginTop: 10,
-              padding: "13px",
-              background: "rgba(185,166,227,0.1)",
-              border: "2px solid #241c2b",
-              borderRadius: "1rem",
-              color: "#5a4a94",
-              fontWeight: 700,
-              fontSize: "13px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              textDecoration: "none",
-            }}
-          >
-            Venue QR Code
-          </Link>
-        )}
-        {meData?.me?.isAdmin && <AdminVenueTools venue={venue} />}
+          {/* The venue's manager and admins: the printable check-in QR code */}
+          {venue.canManage && (
+            <Link
+              href={`/venue/${venue.id}/qr`}
+              style={{
+                marginTop: 10,
+                padding: "13px",
+                background: "rgba(185,166,227,0.1)",
+                border: "2px solid #241c2b",
+                borderRadius: "1rem",
+                color: "#5a4a94",
+                fontWeight: 700,
+                fontSize: "13px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
+                textDecoration: "none",
+              }}
+            >
+              Venue QR Code
+            </Link>
+          )}
+          {meData?.me?.isAdmin && <AdminVenueTools venue={venue} />}
+        </div>
       </div>
     </div>
   );
