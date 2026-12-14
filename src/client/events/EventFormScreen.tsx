@@ -9,7 +9,7 @@ import { PageHeader } from "@/client/components/PageHeader";
 import { useMapVenues } from "@/client/map/use-map-venues";
 import { CREATE_EVENT, EVENT_QUERY, UPDATE_EVENT } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import {
   admissionOf,
   EVENT_DESCRIPTION_MAX,

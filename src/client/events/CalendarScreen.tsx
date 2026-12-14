@@ -4,7 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import Link from "next/link";
 import { useState } from "react";
 import { EVENTS_BETWEEN_QUERY } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDate, showLongDay, showTime } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { EventCardSkeleton, mainGenre, priceColor, priceText, type ShowEvent } from "./shared";

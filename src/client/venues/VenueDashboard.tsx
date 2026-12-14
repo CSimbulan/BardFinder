@@ -17,7 +17,7 @@ import {
   VENUE_DASHBOARD_QUERY,
 } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { EVENT_GENRES, GENRE_COLORS } from "@/lib/events";
 import {
   closedWeek,

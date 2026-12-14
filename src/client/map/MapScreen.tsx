@@ -27,7 +27,7 @@ import type { Fix } from "@/client/points/geolocation";
 import { NearbyCheckIn } from "@/client/points/NearbyCheckIn";
 import { useCheckIn } from "@/client/points/use-check-in";
 import { BUSKER_POLL_MS } from "@/lib/buskers";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import { XP_PER_LEVEL, xpInLevel } from "@/lib/progress";

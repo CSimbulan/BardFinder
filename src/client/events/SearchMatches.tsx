@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { VenueGlyph } from "@/client/components/VenueGlyph";
 import { SEARCH_QUERY } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDay } from "@/lib/events";
 
 // Bands and venues matching what's typed in the Shows page's search box, shown above the shows

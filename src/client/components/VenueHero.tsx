@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { useToast } from "@/client/components/Toast";
 import { priceText, useRsvp } from "@/client/events/shared";
 import { FriendAvatar } from "@/client/friends/shared";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { fitLabel } from "@/lib/labels";
 import { showTime } from "@/lib/events";
 import { typeLabel } from "@/lib/venues";

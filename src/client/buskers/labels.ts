@@ -1,4 +1,4 @@
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 
 /** A busker genre as the pills show it ("hip hop", "other"). */
 export const buskerGenreLabel = (genre: string) => genreLabel(genre);

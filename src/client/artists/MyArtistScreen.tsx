@@ -31,7 +31,7 @@ import {
   normaliseInviteCode,
   OTHER_GENRE,
 } from "@/lib/artists";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDay, showTime } from "@/lib/events";
 import { firstProblem } from "@/lib/venue-forms";
 import { ArtistHeader } from "./parts";

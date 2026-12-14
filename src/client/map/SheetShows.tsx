@@ -10,7 +10,7 @@ import {
   priceText,
   type ShowEvent,
 } from "@/client/events/shared";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { isFree, showDay, showTime } from "@/lib/events";
 
 // The bottom sheet's shows, ported from the old map page: a "Live Tonight" strip and tonight's

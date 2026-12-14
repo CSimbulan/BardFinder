@@ -7,7 +7,7 @@ import Link from "next/link";
 import { errorMessage } from "@/client/apollo/errors";
 import { useToast } from "@/client/components/Toast";
 import { FOLLOWED_ARTISTS_QUERY, UNFOLLOW_ARTIST } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDay } from "@/lib/events";
 
 // The bands the player follows (Follow + on a band's page): each with its next show, and

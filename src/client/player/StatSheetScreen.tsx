@@ -5,7 +5,7 @@ import { useQuery } from "@apollo/client/react";
 import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { PLAYER_STATS_QUERY, STAT_SHEET_QUERY } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { genreColor } from "@/lib/events";
 
 // The Stat Sheet (H · HStats): four tiles, the favourite genre as a cassette, the genres you go

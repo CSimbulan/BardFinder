@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { APPLY_TO_SLOT, CLAIM_VENUE, SET_VENUE_HIDDEN } from "@/client/operations";
 import { soundBuy, soundError } from "@/client/sounds";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import {
   CLAIM_ROLES,
   firstProblem,

@@ -18,7 +18,7 @@ import {
   RESTORE_EVENT,
   UNPUBLISH_EVENT,
 } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { genreColor, showDate, showLongDay, showTime } from "@/lib/events";
 import { showBands } from "@/lib/one-offs";
 import { torontoDay } from "@/lib/toronto-time";

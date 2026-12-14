@@ -11,7 +11,7 @@ import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import { FRIENDS_QUERY, PLAYER_QUERY, REMOVE_FRIEND } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { genreColor, showDay, showTime } from "@/lib/events";
 import { ACHIEVEMENTS } from "@/lib/progress";
 import { cardStyle, RemoveFriendDialog } from "./shared";

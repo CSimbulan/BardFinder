@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { genreColor, isFree, showDay, showTime } from "@/lib/events";
 import { distanceMeters } from "@/lib/venues";
 import { VenueGlyph } from "@/client/components/VenueGlyph";

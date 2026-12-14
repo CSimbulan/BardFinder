@@ -23,7 +23,7 @@ import { cardStyle, inputStyle } from "@/client/venues/form-ui";
 import { setText } from "./parts";
 import type { LineupSlotFieldsFragment } from "@/gql/graphql";
 import { LINEUP_MAX, SET_MINUTES_MAX, SET_MINUTES_MIN, setWindowText } from "@/lib/artists";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDay, showTime, torontoClock } from "@/lib/events";
 
 // The organiser's lineup page for one of their shows: the invite code bands use to ask to join,

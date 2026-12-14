@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import type { ArtistFieldsFragment } from "@/gql/graphql";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDay, showTime } from "@/lib/events";
 import {
   isTonight,

@@ -195,7 +195,7 @@ test("the map lists tonight's shows and filters pins by genre", async ({ page })
   await sheet.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("button", { name: "Filter by Genre" }).click();
-  await page.getByRole("button", { name: "indie", exact: true }).click();
+  await page.getByRole("button", { name: "Indie", exact: true }).click();
   await expect(page.getByRole("button", { name: "Clear filters" })).toBeVisible();
   // Only venues with an indie show tonight are left (The Beaches at the Horseshoe is one).
   await expect(page.locator(".bf-pin, .bf-cluster").first()).toBeVisible();

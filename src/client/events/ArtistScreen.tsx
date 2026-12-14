@@ -6,7 +6,7 @@ import { ArtistHeader, ArtistShows, cardStyle } from "@/client/artists/parts";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
 import { ARTIST_EVENTS_QUERY, ARTIST_PROFILES_NAMED_QUERY } from "@/client/operations";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { showDate } from "@/lib/events";
 import { torontoDay } from "@/lib/toronto-time";
 import { EventCardSkeleton, mainGenre, useRsvp } from "./shared";

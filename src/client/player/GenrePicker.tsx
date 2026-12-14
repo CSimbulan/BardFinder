@@ -1,6 +1,6 @@
 "use client";
 
-import { GENRES, genreLabel } from "@/lib/character";
+import { GENRES, genreLabel } from "@/lib/genres";
 
 // Favourite genres as a grid of tiles, any number picked. Used when making a character and on
 // the profile (Discover shows the picked genres' shows first).

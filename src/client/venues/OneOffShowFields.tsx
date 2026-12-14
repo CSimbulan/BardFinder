@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { EVENT_GENRES } from "@/lib/events";
 import {
   ACCESS_ANSWERS,

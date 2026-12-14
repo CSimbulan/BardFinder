@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { genreInfo } from "@/lib/character";
+import { genreInfo } from "@/lib/genres";
 import { BARE_OUTFIT } from "@/lib/character";
 import type { PlayerFieldsFragment } from "@/gql/graphql";
 

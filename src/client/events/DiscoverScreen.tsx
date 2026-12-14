@@ -11,7 +11,7 @@ import { ME_QUERY, UPCOMING_EVENTS_QUERY } from "@/client/operations";
 import { MyEventsScreen } from "./MyEventsScreen";
 import { SearchMatches } from "./SearchMatches";
 import { LinkJump, RecentSearches, ScanButton, SearchTip } from "./SearchExtras";
-import { genreLabel } from "@/lib/character";
+import { genreLabel } from "@/lib/genres";
 import { EVENT_GENRES, genreColor, isFree, showDay, showIsOn, showTime } from "@/lib/events";
 import { isThisWeekend } from "@/lib/show-when";
 import { addDays, torontoDay } from "@/lib/toronto-time";

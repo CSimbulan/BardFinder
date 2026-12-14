@@ -2,26 +2,11 @@
 // Shared by the browser (to say what's wrong as you type) and the server (which has the final say).
 
 import { z } from "zod";
+import { GENRE_IDS, genreId } from "./genres";
 import { addDays, torontoDay, torontoTime, TORONTO_TZ } from "./toronto-time";
 
-/** The genres a show can have (the old app's list, in its order). */
-export const EVENT_GENRES = [
-  "rock",
-  "pop",
-  "jazz",
-  "blues",
-  "country",
-  "electronic",
-  "hip_hop",
-  "reggae",
-  "folk",
-  "classical",
-  "indie",
-  "punk",
-  "metal",
-  "r&b",
-  "alternative",
-] as const;
+/** The genres a show can have: the shared list players pick their favourites from. */
+export const EVENT_GENRES = GENRE_IDS;
 
 /** Each genre's colour on pills and cards (cyan for anything else). */
 export const GENRE_COLORS: Record<string, string> = {
@@ -43,7 +28,7 @@ export const GENRE_COLORS: Record<string, string> = {
 };
 
 export const genreColor = (genre: string | undefined) =>
-  (genre && GENRE_COLORS[genre]) || "#9cc6e6";
+  (genre && GENRE_COLORS[genreId(genre) ?? genre]) || "#9cc6e6";
 
 /** How many events one player can create in a Toronto day. */
 export const EVENTS_PER_DAY = 5;
