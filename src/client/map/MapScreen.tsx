@@ -32,7 +32,7 @@ import { LOCATION_SEND_MS } from "@/lib/location-sharing";
 import { EVENT_GENRES, showIsOn, showTime } from "@/lib/events";
 import { XP_PER_LEVEL, xpInLevel } from "@/lib/progress";
 import type { MapVenue } from "@/lib/venues";
-import { BottomSheet, SHEET_OPEN_HEIGHT } from "./BottomSheet";
+import { BottomSheet, sheetOpenCover } from "./BottomSheet";
 import { SharingBanner } from "./SharingBanner";
 import { useMapVenues } from "./use-map-venues";
 import { InboxBell } from "@/client/inbox/InboxBell";
@@ -324,7 +324,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         setSelected(venue);
       }
       if (controls.current || ++tries > 300) {
-        controls.current?.focus([venue.latitude, venue.longitude], SHEET_OPEN_HEIGHT, venue.id);
+        controls.current?.focus([venue.latitude, venue.longitude], sheetOpenCover(), venue.id);
         window.clearInterval(timer);
       }
     }, 100);

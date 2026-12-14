@@ -826,6 +826,8 @@
   --butter: #f2d184;
   --peach: #efb187;
   --rust: #c8714f;
+  /* The bottom nav's full height, the phone's safe area included (it's inside the padding). */
+  --bf-nav-h: 84px;
 }
 
 @layer components {
@@ -1061,7 +1063,7 @@
     right: 0;
     bottom: 0;
     z-index: 100;
-    height: 84px;
+    height: var(--bf-nav-h);
     padding: 4px 6px calc(8px + env(safe-area-inset-bottom));
     background: var(--cream);
     border-top: 3px solid var(--ink);
