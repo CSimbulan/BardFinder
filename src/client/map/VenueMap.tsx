@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import Supercluster, { type ClusterProperties } from "supercluster";
 import { playerColor, walkSprite, type AvatarGear, type AvatarLook } from "@/client/avatar/draw";
 import { genreColor } from "@/lib/events";
+import { fitLabel } from "@/lib/labels";
 import { venueGlyphSvg } from "@/lib/venue-glyphs";
 import { standsUp, type MapVenue } from "@/lib/venues";
 import { MapSky } from "./MapSky";
@@ -1260,7 +1261,7 @@ function venuePin(venue: MapVenue, sign: VenueSign | undefined) {
       (sign.playing ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : CLOCK) +
       "</span></div>" +
       '<div class="bf-pin__tag"></div><div class="bf-pin__stem"></div></div>';
-    const name = Array.from(venue.name.toUpperCase()).slice(0, 14).join("");
+    const name = fitLabel(venue.name.toUpperCase(), 16);
     el.querySelector(".bf-pin__tag")!.textContent = sign.playing ? name : `${name} · ${sign.time}`;
   } else {
     el.innerHTML =
@@ -1302,7 +1303,7 @@ function playerEl(player: MapPlayer | null) {
   sprite.style.backgroundImage = `url("${walkSprite(look, gear)}")`;
   const tag = document.createElement("div");
   tag.className = "bf-avatar__name";
-  tag.textContent = Array.from(name).slice(0, 10).join("");
+  tag.textContent = fitLabel(name, 14);
   el.append(ring, sprite, tag);
   return el;
 }
@@ -1332,7 +1333,7 @@ function buskerEl(busker: MapBusker, onSelect: (b: MapBusker) => void) {
   }
   const tag = document.createElement("div");
   tag.className = "bf-busker__name";
-  tag.textContent = Array.from(label).slice(0, 12).join("");
+  tag.textContent = fitLabel(label, 12);
   el.append(pulse, badge, tag);
   el.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -1348,8 +1349,8 @@ function friendEl(friend: MapFriend) {
   const dot = document.createElement("div");
   dot.style.cssText = `width:14px;height:14px;border-radius:50%;background:#eea6bd;border:2px solid ${INK}`;
   const tag = document.createElement("div");
-  tag.style.cssText = `background:${CREAM};border:2px solid ${INK};color:${INK};font:700 9px 'Space Mono',monospace;padding:1px 6px;border-radius:8px;white-space:nowrap`;
-  tag.textContent = Array.from(friend.name).slice(0, 14).join("");
+  tag.style.cssText = `background:${CREAM};border:2px solid ${INK};color:${INK};font:700 9px 'Space Mono',monospace;padding:1px 6px;border-radius:8px;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis`;
+  tag.textContent = fitLabel(friend.name, 14);
   el.append(dot, tag);
   return el;
 }

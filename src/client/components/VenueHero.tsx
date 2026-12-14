@@ -11,6 +11,7 @@ import { useToast } from "@/client/components/Toast";
 import { priceText, useRsvp } from "@/client/events/shared";
 import { FriendAvatar } from "@/client/friends/shared";
 import { genreLabel } from "@/lib/character";
+import { fitLabel } from "@/lib/labels";
 import { showTime } from "@/lib/events";
 import { typeLabel } from "@/lib/venues";
 
@@ -49,7 +50,8 @@ function hash(s: string) {
 
 /** The storefront drawing with the venue's name on its sign. */
 function Storefront({ name, color }: { name: string; color: [string, string] }) {
-  const sign = Array.from(name.toUpperCase()).slice(0, 14).join("");
+  const sign = fitLabel(name.toUpperCase(), 17);
+  const signLength = Array.from(sign).length;
   return (
     <svg
       aria-hidden="true"
@@ -100,7 +102,7 @@ function Storefront({ name, color }: { name: string; color: [string, string] }) 
         textAnchor="middle"
         fontFamily="'Space Mono', monospace"
         fontWeight="700"
-        fontSize={sign.length > 10 ? 13 : 16}
+        fontSize={signLength > 14 ? 12 : signLength > 10 ? 13 : 16}
         fill={INK}
       >
         {sign}

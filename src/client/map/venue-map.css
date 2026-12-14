@@ -139,7 +139,7 @@
   margin-top: 2px;
   white-space: nowrap;
   font-family: "Space Mono", monospace;
-  max-width: 96px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
