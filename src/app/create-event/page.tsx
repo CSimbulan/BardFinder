@@ -1,5 +1,6 @@
 import { VerifyEmailBanner } from "@/client/components/auth-forms";
 import { CreateEventScreen } from "@/client/events/EventFormScreen";
+import { ONE_OFF_TYPES } from "@/lib/one-offs";
 import { requirePlayer } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { VISIBLE_VENUE } from "@/server/venues/queries";
@@ -16,7 +17,8 @@ export default async function CreateEventPage({
   const venue =
     typeof venueId === "string" && venueId.length <= 100
       ? await db().venue.findFirst({
-          where: { id: venueId, ...VISIBLE_VENUE },
+          // Not a pop-up or house show: only its host puts on the show there.
+          where: { id: venueId, ...VISIBLE_VENUE, venueType: { notIn: [...ONE_OFF_TYPES] } },
           select: { id: true, name: true },
         })
       : null;

@@ -1104,6 +1104,8 @@ export const INBOX_QUERY = graphql(`
         id
         title
         startsAt
+        priceMinCents
+        pwyc
         venue {
           id
           name
@@ -1370,6 +1372,8 @@ export const LINEUP_EVENT_FIELDS = graphql(`
     startsAt
     doorsAt
     endsAt
+    priceMinCents
+    pwyc
     canManageLineup
     lineupChangesUnsent
     inviteCode

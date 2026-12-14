@@ -19,6 +19,7 @@ import {
   RESPOND_VENUE_MANAGER_INVITE,
   REVIEW_LINEUP_REQUEST,
 } from "@/client/operations";
+import { priceText } from "@/client/events/shared";
 import { SupportQueue } from "@/client/support/SupportQueue";
 import { dayText } from "@/client/venues/form-ui";
 import { showDay, showTime } from "@/lib/events";
@@ -232,7 +233,7 @@ export function InboxScreen() {
                 label={`${slot.artist.name} at ${slot.event.title}`}
                 busy={busy}
                 title={`Play ${slot.event.title}?`}
-                detail={`${slot.artist.name} is invited to play at ${slot.event.venue.name}, ${whenText(slot.event.startsAt)}.`}
+                detail={`${slot.artist.name} is invited to play at ${slot.event.venue.name}, ${whenText(slot.event.startsAt)}. Price: ${priceText(slot.event, "Free")}.`}
                 yes="Accept"
                 no="Decline"
                 onAnswer={(accept) =>

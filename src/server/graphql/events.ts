@@ -1,7 +1,7 @@
 import { addDays, torontoDay } from "../../lib/toronto-time";
 import { setFits } from "../../lib/artists";
 import { ADMISSIONS, eventInputSchema, EVENTS_PER_DAY } from "../../lib/events";
-import { bandsSchema } from "../../lib/one-offs";
+import { bandsSchema, isOneOff, ONE_OFF_HOST_ONLY } from "../../lib/one-offs";
 import type { Event, Prisma } from "../../generated/prisma/client";
 import { db } from "../db/client";
 import { lockProfile } from "../db/locks";
@@ -351,9 +351,22 @@ export function addEventSchema(builder: Builder) {
   async function requireVenue(venueId: string) {
     const venue = await db().venue.findFirst({
       where: { id: venueId, ...VISIBLE_VENUE },
-      select: { id: true },
+      select: { id: true, venueType: true },
     });
     if (!venue) throw badInput("Pick a venue from the list");
+    return venue;
+  }
+
+  /**
+   * Whether a venue is a pop-up or house show. A one-off is one event: its shows are the days
+   * its host posted from Add Venue, so no show is made, moved or said yes to there otherwise.
+   */
+  async function atOneOff(venueId: string) {
+    const venue = await db().venue.findUnique({
+      where: { id: venueId },
+      select: { venueType: true },
+    });
+    return isOneOff(venue?.venueType);
   }
 
   /** Whether a show can still be changed: player-made, not called off or taken down, not over. */
@@ -406,6 +419,7 @@ export function addEventSchema(builder: Builder) {
     if (event.approvedVenueId === event.venueId) {
       return event.status === "PENDING" || event.status === "DECLINED" ? "ACTIVE" : event.status;
     }
+    if (await atOneOff(event.venueId)) throw badInput(ONE_OFF_HOST_ONLY);
     if (await decidesForVenue(db(), userId, event.venueId)) {
       await db().event.update({
         where: { id: event.id },
@@ -461,7 +475,8 @@ export function addEventSchema(builder: Builder) {
 
         const today = torontoDay();
         const details = parse(eventInputSchema(today), input);
-        await requireVenue(details.venueId);
+        const venue = await requireVenue(details.venueId);
+        if (isOneOff(venue.venueType)) throw badInput(ONE_OFF_HOST_ONLY);
 
         const decides = await decidesForVenue(db(), userId, details.venueId);
         const created = await db().$transaction(async (tx) => {
@@ -516,7 +531,13 @@ export function addEventSchema(builder: Builder) {
         const before = await manageableEvent(userId, id);
         const details = parse(eventInputSchema(torontoDay()), input);
         const bands = input.bands ? parse(bandsSchema, input.bands) : undefined;
-        await requireVenue(details.venueId);
+        const venue = await requireVenue(details.venueId);
+        // A one-off's show stays at its spot, at the one-off's price (the form shows it, read-only).
+        const oneOff = await atOneOff(before.venueId);
+        if (oneOff && details.venueId !== before.venueId) {
+          throw badInput("A pop-up or house show stays where it was posted");
+        }
+        if (!oneOff && isOneOff(venue.venueType)) throw badInput(ONE_OFF_HOST_ONLY);
         const same = (a: Date | null, b: Date | null) =>
           (a?.getTime() ?? null) === (b?.getTime() ?? null);
         const timesChanged =
@@ -550,9 +571,13 @@ export function addEventSchema(builder: Builder) {
             doorsAt: details.doorsAt,
             endsAt: details.endsAt,
             genres: details.genres,
-            priceMinCents: details.priceCents,
-            priceMaxCents: details.priceCents,
-            ticketUrl: details.ticketUrl,
+            ...(oneOff
+              ? {}
+              : {
+                  priceMinCents: details.priceCents,
+                  priceMaxCents: details.priceCents,
+                  ticketUrl: details.ticketUrl,
+                }),
             bands,
           },
         });
@@ -694,6 +719,7 @@ export function addEventSchema(builder: Builder) {
           throw notFound("Request");
         }
         if (event.status !== "PENDING") throw badInput("This show isn't waiting for an answer");
+        if (accept && (await atOneOff(event.venueId))) throw badInput(ONE_OFF_HOST_ONLY);
         const answered = await db().event.updateMany({
           where: { id, status: "PENDING", venueId: event.venueId },
           data: accept

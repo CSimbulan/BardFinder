@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { graphql, type ExecutionResult } from "graphql";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recordSignIn } from "../src/server/auth/accounts";
@@ -6,6 +7,7 @@ import { seedHandPickedVenues, seedSampleEvents } from "../src/server/db/seed";
 import { outbox } from "../src/server/email";
 import { createContext } from "../src/server/graphql/context";
 import { schema } from "../src/server/graphql/schema";
+import { ONE_OFF_HOST_ONLY } from "../src/lib/one-offs";
 import { addDays, torontoDay, torontoTime } from "../src/lib/toronto-time";
 import { withTestDatabase } from "./helpers/db";
 
@@ -544,6 +546,205 @@ describe("venues saying yes", () => {
     // Back to v1: only the venue it was last approved at counts, so v1 is asked again.
     await ok(UPDATE, { id: event.id, input: form({ venueId: "v1" }) }, ann);
     expect((await ok(EVENT, { id: event.id }, ann)).event.status).toBe("PENDING");
+  });
+});
+
+describe("pop-ups and house shows", () => {
+  // A one-off is one event: its host's posted days are its shows, at the one-off's price.
+  const POPUP = "popup-lot";
+  const APPROVE = `mutation ($id: ID!) { approveEvent(id: $id) { id status } }`;
+  const ONE_OFF_FIELDS = `id title priceMinCents pwyc venue { id }`;
+  const UPDATE_ONE_OFF = `mutation ($id: ID!, $input: EventInput!) {
+    updateEvent(id: $id, input: $input) { ${ONE_OFF_FIELDS} }
+  }`;
+
+  /** A pay-what-you-can pop-up `host` posted, with its show tomorrow. */
+  async function popUp(host: string) {
+    await db().venue.create({
+      data: {
+        id: POPUP,
+        name: "Back Lot",
+        latitude: 43.65,
+        longitude: -79.4,
+        venueType: "popup",
+        source: "USER",
+        ownerId: host,
+      },
+    });
+    const day = addDays(today(), 1);
+    return db().event.create({
+      data: {
+        source: "USER",
+        status: "ACTIVE",
+        venueId: POPUP,
+        approvedVenueId: POPUP,
+        createdById: host,
+        title: "Back Lot Night",
+        artistName: "Back Lot Night",
+        startsAt: torontoTime(day, "19:00"),
+        endsAt: torontoTime(day, "22:00"),
+        priceMinCents: null,
+        priceMaxCents: null,
+        pwyc: true,
+      },
+    });
+  }
+
+  /** A show someone else made at the pop-up before only its host could (waiting for a yes). */
+  const olderRequest = (createdById: string, status: "PENDING" | "DRAFT" = "PENDING") =>
+    db().event.create({
+      data: {
+        source: "USER",
+        status,
+        venueId: POPUP,
+        createdById,
+        title: "Ann's Set",
+        artistName: "Ann's Set",
+        startsAt: torontoTime(addDays(today(), 1), "20:00"),
+        priceMinCents: 1500,
+        priceMaxCents: 1500,
+      },
+    });
+
+  it("lets nobody make a show there, not even its host or an admin", async () => {
+    const host = await newUser("host");
+    const ann = await newUser("ann");
+    const admin = await newUser("admin", { admin: true });
+    await popUp(host);
+    for (const who of [ann, host, admin]) {
+      expect(await refused(CREATE, { input: form({ venueId: POPUP }) }, who)).toEqual({
+        message: ONE_OFF_HOST_ONLY,
+        code: "BAD_USER_INPUT",
+      });
+    }
+    expect(await db().event.count({ where: { venueId: POPUP } })).toBe(1);
+
+    // Nor can a show at a venue move there.
+    const { createEvent: show } = await createShow(form(), ann);
+    expect(
+      (await refused(UPDATE, { id: show.id, input: form({ venueId: POPUP }) }, ann)).message,
+    ).toBe(ONE_OFF_HOST_ONLY);
+    await ok(UNPUBLISH, { id: show.id }, ann);
+    expect(
+      (await refused(UPDATE, { id: show.id, input: form({ venueId: POPUP }) }, ann)).message,
+    ).toBe(ONE_OFF_HOST_ONLY);
+    expect((await db().event.findUniqueOrThrow({ where: { id: show.id } })).venueId).toBe("v1");
+  });
+
+  it("can't say yes to a show someone else asked for there, only no", async () => {
+    const host = await newUser("host");
+    const ann = await newUser("ann");
+    const admin = await newUser("admin", { admin: true });
+    await popUp(host);
+    const asked = await olderRequest(ann);
+
+    expect((await refused(ANSWER, { id: asked.id, accept: true }, host)).message).toBe(
+      ONE_OFF_HOST_ONLY,
+    );
+    expect((await refused(APPROVE, { id: asked.id }, admin)).message).toBe(ONE_OFF_HOST_ONLY);
+    expect(
+      (await ok(ANSWER, { id: asked.id, accept: false }, host)).respondToShowRequest.status,
+    ).toBe("DECLINED");
+
+    // An unpublished one that was never said yes to can't come back there either.
+    const draft = await olderRequest(ann, "DRAFT");
+    expect((await refused(PUBLISH, { id: draft.id }, ann)).message).toBe(ONE_OFF_HOST_ONLY);
+  });
+
+  it("keeps the host's show at its spot and the one-off's price when they edit it", async () => {
+    const host = await newUser("host");
+    const show = await popUp(host);
+    const day = addDays(today(), 1);
+    // The form sends Free for a one-off (its price isn't asked); the price stays pay what you can.
+    const input = form({
+      venueId: POPUP,
+      title: "Back Lot Night (Moved Up)",
+      date: day,
+      startTime: "18:00",
+      endTime: "22:00",
+      doorsTime: null,
+      admission: "FREE",
+      price: 0,
+      ticketUrl: null,
+    });
+    const { updateEvent } = await ok(UPDATE_ONE_OFF, { id: show.id, input }, host);
+    expect(updateEvent).toEqual({
+      id: show.id,
+      title: "Back Lot Night (Moved Up)",
+      priceMinCents: null,
+      pwyc: true,
+      venue: { id: POPUP },
+    });
+    // Paid in the form changes nothing either.
+    await ok(
+      UPDATE_ONE_OFF,
+      {
+        id: show.id,
+        input: { ...input, admission: "PAID", price: 20, ticketUrl: "https://x.example.com" },
+      },
+      host,
+    );
+    expect(await db().event.findUniqueOrThrow({ where: { id: show.id } })).toMatchObject({
+      priceMinCents: null,
+      priceMaxCents: null,
+      pwyc: true,
+      ticketUrl: null,
+    });
+
+    expect(
+      (await refused(UPDATE, { id: show.id, input: { ...input, venueId: "v1" } }, host)).message,
+    ).toBe("A pop-up or house show stays where it was posted");
+  });
+
+  it("lets the host invite bands to the lineup", async () => {
+    const host = await newUser("host");
+    const band = await newUser("band");
+    const show = await popUp(host);
+    const { saveArtistProfile } = await ok(
+      `mutation ($input: ArtistProfileInput!) { saveArtistProfile(input: $input) { id } }`,
+      { input: { name: "The Lot Cats", genre: "punk" } },
+      band,
+    );
+    const { inviteToLineup } = await ok(
+      `mutation ($eventId: ID!, $artistId: ID!) {
+        inviteToLineup(eventId: $eventId, artistId: $artistId) { lineupWaiting { status artist { name } } }
+      }`,
+      { eventId: show.id, artistId: saveArtistProfile.id },
+      host,
+    );
+    expect(inviteToLineup.lineupWaiting).toEqual([
+      { status: "INVITED", artist: { name: "The Lot Cats" } },
+    ]);
+  });
+
+  it("declines shows still waiting there when the migration runs, and keeps approved ones", async () => {
+    const host = await newUser("host");
+    const ann = await newUser("ann");
+    const hosts = await popUp(host);
+    const waiting = await olderRequest(ann);
+    const approved = await olderRequest(ann);
+    await db().event.update({
+      where: { id: approved.id },
+      data: { status: "ACTIVE", approvedVenueId: POPUP },
+    });
+    // A request at an ordinary venue isn't touched.
+    const { createEvent: elsewhere } = await ok(CREATE, { input: form() }, ann);
+
+    const sql = readFileSync(
+      new URL(
+        "../prisma/migrations/20261213050000_one_off_host_only/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await db().$executeRawUnsafe(sql);
+
+    const status = async (id: string) =>
+      (await db().event.findUniqueOrThrow({ where: { id } })).status;
+    expect(await status(waiting.id)).toBe("DECLINED");
+    expect(await status(approved.id)).toBe("ACTIVE");
+    expect(await status(hosts.id)).toBe("ACTIVE");
+    expect(await status(elsewhere.id)).toBe("PENDING");
   });
 });
 

@@ -22,14 +22,17 @@ import {
   type Admission,
   type EventInput,
 } from "@/lib/events";
+import { isOneOff } from "@/lib/one-offs";
 import { torontoDay } from "@/lib/toronto-time";
 import { BandsEditor, bandRows } from "./BandsEditor";
-import { forgetEventLists } from "./shared";
+import { forgetEventLists, priceText } from "./shared";
 
 // Create Event, ported from the old app's CreateEvent page, and Edit Event, which uses the same
 // form. There's no artist to type: bands are invited to the lineup once the show exists (one-offs
 // also keep a typed band list, edited here and on the poster). A show
 // at a venue someone else runs waits for that venue to say yes (an admin's, when nobody runs it).
+// Pop-ups and house shows aren't offered: a one-off is one event, and its host's posted days are
+// its shows. Editing one of those days keeps its spot and the one-off's price (shown, not asked).
 // Times are real time pickers, in Toronto's time.
 
 type Form = {
@@ -101,6 +104,15 @@ const labelStyle: CSSProperties = {
   marginBottom: 4,
   display: "block",
 };
+
+/** A field that's shown, not asked (a one-off's spot and price). */
+const readOnlyStyle: CSSProperties = {
+  ...inputStyle,
+  background: "rgba(36,28,43,0.07)",
+  borderStyle: "dashed",
+};
+
+const noteStyle: CSSProperties = { color: "#5d5163", fontSize: "12px", margin: "6px 0 0" };
 
 const cardStyle: CSSProperties = {
   background: "rgba(251,244,227,0.85)",
@@ -327,8 +339,9 @@ export function EditEventScreen({ id }: { id: string }) {
       startTime: torontoClock(event.startsAt),
       doorsTime: event.doorsAt ? torontoClock(event.doorsAt) : "",
       endTime: event.endsAt ? torontoClock(event.endsAt) : "",
-      admission: admissionOf(event.priceMinCents),
-      price: event.priceMinCents ? String(event.priceMinCents / 100) : "",
+      // A one-off's price isn't changed here (the server keeps it), so it's sent as Free.
+      admission: event.oneOff ? "FREE" : admissionOf(event.priceMinCents),
+      price: !event.oneOff && event.priceMinCents ? String(event.priceMinCents / 100) : "",
       genre: event.genres[0] ?? "indie",
       ticketUrl: event.ticketUrl ?? "",
       description: event.description ?? "",
@@ -341,6 +354,7 @@ export function EditEventScreen({ id }: { id: string }) {
         busyLabel="Saving..."
         busy={saving}
         blocked={null}
+        oneOffPrice={event.oneOff ? priceText(event, "Free") : null}
         onSubmit={async (input) => {
           await updateEvent({ variables: { id, input } });
           soundBuy();
@@ -378,6 +392,7 @@ function EventForm({
   busyLabel,
   busy,
   blocked,
+  oneOffPrice = null,
   onSubmit,
 }: {
   initial: Form;
@@ -386,6 +401,8 @@ function EventForm({
   busy: boolean;
   /** Why the form can't be sent (shown instead of sending), or null. */
   blocked: string | null;
+  /** Editing a pop-up or house show: its price as people read it. Its spot and price are fixed. */
+  oneOffPrice?: string | null;
   onSubmit: (input: EventInput) => Promise<void>;
 }) {
   const [form, setForm] = useState<Form>(initial);
@@ -409,9 +426,10 @@ function EventForm({
   const paid = form.admission === "PAID";
 
   const venueQuery = venueSearch.trim().toLowerCase();
+  // Pop-ups and house shows are one-offs: nobody puts another show on there.
   const venueMatches = venueQuery
     ? (venues ?? [])
-        .filter((v) => v.name.toLowerCase().includes(venueQuery))
+        .filter((v) => !isOneOff(v.venueType) && v.name.toLowerCase().includes(venueQuery))
         .sort(
           (a, b) =>
             Number(!a.name.toLowerCase().startsWith(venueQuery)) -
@@ -484,92 +502,107 @@ function EventForm({
         </Field>
 
         <Field id="event-venue" label="VENUE NAME *">
-          {/* Venue autocomplete */}
-          <div style={{ position: "relative" }}>
-            <input
-              id="event-venue"
-              style={inputStyle}
-              placeholder="Search venues..."
-              autoComplete="off"
-              role="combobox"
-              aria-expanded={showVenueSuggestions && venueSearch.length > 0}
-              aria-controls="event-venue-list"
-              value={venueSearch || form.venueName}
-              onChange={(e) => {
-                setVenueSearch(e.target.value);
-                set({ venueName: e.target.value, venueId: "" });
-                setShowVenueSuggestions(true);
-              }}
-              onFocus={() => setShowVenueSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowVenueSuggestions(false), 200)}
-            />
-            {showVenueSuggestions && venueSearch.length > 0 && (
-              <div
-                id="event-venue-list"
-                role="listbox"
-                style={{
-                  position: "absolute",
-                  top: "100%",
-                  left: 0,
-                  right: 0,
-                  background: "rgba(251,244,227,0.98)",
-                  border: "2px solid #241c2b",
-                  borderRadius: "0.875rem",
-                  zIndex: 100,
-                  maxHeight: 200,
-                  overflowY: "auto",
-                  marginTop: 4,
-                  boxShadow: "0 8px 24px rgba(251,244,227,0.5)",
+          {oneOffPrice !== null ? (
+            <>
+              <input
+                id="event-venue"
+                style={readOnlyStyle}
+                value={form.venueName}
+                readOnly
+                aria-describedby="event-venue-note"
+              />
+              <p id="event-venue-note" style={noteStyle}>
+                A pop-up or house show stays where it was posted.
+              </p>
+            </>
+          ) : (
+            /* Venue autocomplete */
+            <div style={{ position: "relative" }}>
+              <input
+                id="event-venue"
+                style={inputStyle}
+                placeholder="Search venues..."
+                autoComplete="off"
+                role="combobox"
+                aria-expanded={showVenueSuggestions && venueSearch.length > 0}
+                aria-controls="event-venue-list"
+                value={venueSearch || form.venueName}
+                onChange={(e) => {
+                  setVenueSearch(e.target.value);
+                  set({ venueName: e.target.value, venueId: "" });
+                  setShowVenueSuggestions(true);
                 }}
-              >
-                {venueMatches.slice(0, 6).map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    role="option"
-                    aria-selected={form.venueId === v.id}
-                    // Keep focus in the box, so it doesn't close before the click lands.
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      set({ venueId: v.id, venueName: v.name });
-                      setVenueSearch(v.name);
-                      setShowVenueSuggestions(false);
-                    }}
-                    style={{
-                      width: "100%",
-                      padding: "10px 14px",
-                      background: "none",
-                      border: "none",
-                      color: "#241c2b",
-                      textAlign: "left",
-                      cursor: "pointer",
-                      fontSize: "13px",
-                      borderBottom: "2px solid #241c2b",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 2,
-                    }}
-                  >
-                    <span style={{ fontWeight: 700 }}>{v.name}</span>
-                    {v.address && (
-                      <span style={{ color: "#5d5163", fontSize: "11px" }}>{v.address}</span>
-                    )}
-                  </button>
-                ))}
-                {venueMatches.length === 0 && (
-                  <div
-                    style={{
-                      padding: "12px 14px",
-                      color: "#5d5163",
-                      fontSize: "13px",
-                    }}
-                  >
-                    {venues ? "No venues found" : "Loading venues"}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                onFocus={() => setShowVenueSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowVenueSuggestions(false), 200)}
+              />
+              {showVenueSuggestions && venueSearch.length > 0 && (
+                <div
+                  id="event-venue-list"
+                  role="listbox"
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    right: 0,
+                    background: "rgba(251,244,227,0.98)",
+                    border: "2px solid #241c2b",
+                    borderRadius: "0.875rem",
+                    zIndex: 100,
+                    maxHeight: 200,
+                    overflowY: "auto",
+                    marginTop: 4,
+                    boxShadow: "0 8px 24px rgba(251,244,227,0.5)",
+                  }}
+                >
+                  {venueMatches.slice(0, 6).map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      role="option"
+                      aria-selected={form.venueId === v.id}
+                      // Keep focus in the box, so it doesn't close before the click lands.
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        set({ venueId: v.id, venueName: v.name });
+                        setVenueSearch(v.name);
+                        setShowVenueSuggestions(false);
+                      }}
+                      style={{
+                        width: "100%",
+                        padding: "10px 14px",
+                        background: "none",
+                        border: "none",
+                        color: "#241c2b",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontSize: "13px",
+                        borderBottom: "2px solid #241c2b",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 2,
+                      }}
+                    >
+                      <span style={{ fontWeight: 700 }}>{v.name}</span>
+                      {v.address && (
+                        <span style={{ color: "#5d5163", fontSize: "11px" }}>{v.address}</span>
+                      )}
+                    </button>
+                  ))}
+                  {venueMatches.length === 0 && (
+                    <div
+                      style={{
+                        padding: "12px 14px",
+                        color: "#5d5163",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {venues ? "No venues found" : "Loading venues"}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </Field>
 
         {/* Side by side, or stacked on phones (the date needs about 150px) */}
@@ -590,59 +623,78 @@ function EventForm({
               onChange={(e) => set({ date: e.target.value })}
             />
           </Field>
-          <Field id="event-admission" label="ADMISSION *">
-            <select
-              id="event-admission"
-              style={inputStyle}
-              value={form.admission}
-              onChange={(e) => set({ admission: e.target.value as Admission })}
-            >
-              <option value="FREE" style={{ background: "#fbf4e3" }}>
-                Free
-              </option>
-              <option value="PAID" style={{ background: "#fbf4e3" }}>
-                Paid
-              </option>
-            </select>
-          </Field>
+          {oneOffPrice !== null ? (
+            <Field id="event-admission" label="PRICE">
+              <input
+                id="event-admission"
+                style={readOnlyStyle}
+                value={oneOffPrice || "Not set"}
+                readOnly
+                aria-describedby="event-admission-note"
+              />
+            </Field>
+          ) : (
+            <Field id="event-admission" label="ADMISSION *">
+              <select
+                id="event-admission"
+                style={inputStyle}
+                value={form.admission}
+                onChange={(e) => set({ admission: e.target.value as Admission })}
+              >
+                <option value="FREE" style={{ background: "#fbf4e3" }}>
+                  Free
+                </option>
+                <option value="PAID" style={{ background: "#fbf4e3" }}>
+                  Paid
+                </option>
+              </select>
+            </Field>
+          )}
         </div>
+        {oneOffPrice !== null && (
+          <p id="event-admission-note" style={{ ...noteStyle, marginTop: -6 }}>
+            Set when this one-off was posted. It can&apos;t be changed here.
+          </p>
+        )}
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-            gap: 12,
-            opacity: paid ? 1 : 0.45,
-          }}
-        >
-          <Field id="event-price" label={paid ? "TICKET PRICE *" : "TICKET PRICE"}>
-            <input
-              id="event-price"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
-              style={inputStyle}
-              placeholder={paid ? "$" : "Free"}
-              disabled={!paid}
-              value={paid ? form.price : ""}
-              onChange={(e) => set({ price: e.target.value })}
-            />
-          </Field>
-          <Field id="event-tickets" label={paid ? "TICKET LINK *" : "TICKET LINK"}>
-            <input
-              id="event-tickets"
-              type="url"
-              inputMode="url"
-              style={inputStyle}
-              placeholder="https://"
-              maxLength={EVENT_URL_MAX}
-              disabled={!paid}
-              value={paid ? form.ticketUrl : ""}
-              onChange={(e) => set({ ticketUrl: e.target.value })}
-            />
-          </Field>
-        </div>
+        {oneOffPrice === null && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+              gap: 12,
+              opacity: paid ? 1 : 0.45,
+            }}
+          >
+            <Field id="event-price" label={paid ? "TICKET PRICE *" : "TICKET PRICE"}>
+              <input
+                id="event-price"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                style={inputStyle}
+                placeholder={paid ? "$" : "Free"}
+                disabled={!paid}
+                value={paid ? form.price : ""}
+                onChange={(e) => set({ price: e.target.value })}
+              />
+            </Field>
+            <Field id="event-tickets" label={paid ? "TICKET LINK *" : "TICKET LINK"}>
+              <input
+                id="event-tickets"
+                type="url"
+                inputMode="url"
+                style={inputStyle}
+                placeholder="https://"
+                maxLength={EVENT_URL_MAX}
+                disabled={!paid}
+                value={paid ? form.ticketUrl : ""}
+                onChange={(e) => set({ ticketUrl: e.target.value })}
+              />
+            </Field>
+          </div>
+        )}
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field id="event-doors" label="DOORS OPEN">

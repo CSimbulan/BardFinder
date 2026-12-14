@@ -29,6 +29,7 @@ import { addDays as addDay } from "../../lib/toronto-time";
 import {
   bandListOn,
   isOneOff,
+  ONE_OFF_HOST_ONLY,
   parseAccess,
   parseLineup,
   PENDING_ONE_OFFS_MAX,
@@ -1402,8 +1403,9 @@ export function addVenueSchema(builder: Builder, oneOffTypes: OneOffTypes) {
         await requireAdmin(ctx);
         const waiting = await db().event.findFirst({
           where: { id, status: "PENDING" },
-          select: { venueId: true },
+          select: { venueId: true, venue: { select: { venueType: true } } },
         });
+        if (isOneOff(waiting?.venue.venueType)) throw badInput(ONE_OFF_HOST_ONLY);
         const updated = await db().event.updateMany({
           where: { id, status: "PENDING" },
           data: { status: "ACTIVE", approvedVenueId: waiting?.venueId },

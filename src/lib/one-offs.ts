@@ -12,6 +12,13 @@ export const isOneOff = (type: string | null | undefined) =>
 /** The longest a one-off show runs: a weekend, a week-long festival. */
 export const MAX_SHOW_DAYS = 7;
 
+/**
+ * Why nobody makes a show at a pop-up or house show: it's one event, and its host's posted days
+ * are its shows, at the one-off's price. Bands get on through the host's lineup.
+ */
+export const ONE_OFF_HOST_ONLY =
+  "Pop-ups and house shows are one-off events: only their host puts on the show there. Ask the host to add you to the lineup.";
+
 /** New hosts can have this many shows waiting for a check at once. */
 export const PENDING_ONE_OFFS_MAX = 2;
 

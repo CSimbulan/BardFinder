@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { errorMessage } from "@/client/apollo/errors";
 import { PageHeader } from "@/client/components/PageHeader";
 import { useToast } from "@/client/components/Toast";
-import { EventCardSkeleton } from "@/client/events/shared";
+import { EventCardSkeleton, priceText } from "@/client/events/shared";
 import {
   INVITE_TO_LINEUP,
   LINEUP_QUERY,
@@ -329,7 +329,7 @@ export function LineupScreen({ id }: { id: string }) {
         {toast}
         <p style={{ color: "#241c2b", fontSize: "13px", margin: "0 0 14px" }}>
           {showDay(event.startsAt, { comma: true })} · {showTime(event.startsAt)} ·{" "}
-          {event.venue.name} ·{" "}
+          {event.venue.name} · {priceText(event, "Free")} ·{" "}
           <Link href={`/event/${event.id}`} style={{ color: "#2f6584", fontWeight: 700 }}>
             View Show
           </Link>
