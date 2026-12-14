@@ -2,7 +2,8 @@
 // connection, it shows /offline.html instead of the browser's error. Nothing else is cached, so
 // what you see online is always fresh. Registered from src/client/pwa.ts.
 
-const CACHE = "bardfinder-offline-v1";
+// Bump the version whenever offline.html changes: installed apps then fetch the new page.
+const CACHE = "bardfinder-offline-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
