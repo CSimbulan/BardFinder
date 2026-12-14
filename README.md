@@ -85,6 +85,7 @@ test/               ← API and database tests (Vitest)
 | `npm run lint` · `npm run typecheck` · `npm run format` | ESLint, TypeScript, Prettier                                               |
 | `npm run db:migrate -- --name <name>`                   | Make a migration from changes to `prisma/schema.prisma`                    |
 | `npm run codegen`                                       | Regenerate `schema.graphql` and the client types after changing the schema |
+| `npm run staging:account -- <email> <username>`         | Make a test account on staging (see "Staging and Releases")                |
 
 CI (`.github/workflows/ci.yml`) runs lint and types, the unit tests, a build, and the browser tests
 in Chromium and Firefox on every pull request.
@@ -169,20 +170,94 @@ from a venue id. Make someone an admin with `npm run admin:grant -- <email or us
 
 ---
 
-## Deploying
+## Staging and Releases
 
-The app runs on **Vercel**. Set the variables from `.env.example` in the project's settings (with
-production values).
+The app runs on **Vercel** (Hobby plan), as two sites from two branches:
 
-**Migrations apply themselves.** On Production builds, `npm run build` first runs
-`scripts/migrate-on-deploy.mts`, which applies any new migrations (`prisma migrate deploy`) to the
-database in `DIRECT_URL`, then builds. Preview builds, local builds and CI skip it.
+| Site                            | Branch    | Vercel environment  | Database                              |
+| ------------------------------- | --------- | ------------------- | ------------------------------------- |
+| Live: `bard.website`            | `main`    | Production          | the production Neon project           |
+| Staging: `staging.bard.website` | `staging` | Preview (`staging`) | the `bardfinder-staging` Neon project |
 
-- `DIRECT_URL` is the production Neon string with **Connection pooling off**, set in Vercel for
-  **Production only**. Never tick Preview: every branch would then migrate the live database.
-- If it's missing, pooled, or a migration fails, the build fails and the previous version stays live.
+- **Pull requests go into `staging`** (GitHub's default branch, so new PRs and Dependabot's aim
+  there by themselves). Merging one updates staging a couple of minutes later.
+- **Releasing** puts what's on staging live, by moving `main` up to `staging`:
+
+  ```bash
+  git fetch origin
+  git push origin origin/staging:main
+  ```
+
+  Git only allows this as a fast-forward, so the live site never gets anything staging hasn't had.
+
+- **Hotfix** (live is broken and `staging` has unreleased work): branch from `main`, open a PR into
+  `main`, merge it (that releases it), then merge `main` into `staging`.
+- **Rolling back**: Vercel → Deployments → the previous Production deployment → Instant Rollback.
+
+### Staging is a test site
+
+Staging is public but takes **no sign-ups** (the server refuses them on every Vercel preview), shows a
+small "Staging" label at the top and asks search engines to skip it. Its database starts empty of
+players: testers get accounts made by hand.
+
+Put the staging database's connection string (Neon → `bardfinder-staging` → Connect, **Connection
+pooling off**) in a file named `.env.staging` in the project folder (git-ignored):
+
+```bash
+DATABASE_URL="postgresql://..."
+```
+
+Then:
+
+```bash
+npm run staging:account -- tester@example.com tester_1          # a test account; prints its password once
+npm run staging:account -- you@example.com your_name --admin    # an admin
+npm run admin:grant -- someone@example.com --staging              # make an existing account an admin
+npm run sync:venues -- --staging                                  # load or refresh the venues
+```
+
+With `--staging` (and always for `staging:account`) a script reads only `.env.staging`, never
+`.env.local` or the shell, so it can't write to another database by mistake.
+
+Vercel only runs the cron jobs in `vercel.json` (reminders, clean-up) on Production, so staging has
+none.
+
+### Vercel settings
+
+Settings → Environment Variables. Each variable is set **twice**, with different values:
+
+| Variable                      | Production only              | Preview, Git branch `staging` only |
+| ----------------------------- | ---------------------------- | ---------------------------------- |
+| `DATABASE_URL`                | production Neon              | staging Neon                       |
+| `DIRECT_URL`                  | production Neon, pooling off | staging Neon, pooling off          |
+| `AUTH_SECRET`                 | its own secret               | a different secret                 |
+| `AUTH_URL`                    | `https://bard.website`       | `https://staging.bard.website`     |
+| `BREVO_API_KEY`               | production key               | a separate "staging" key           |
+| `EMAIL_FROM`, `CONTACT_EMAIL` | as usual                     | as usual                           |
+| `SUPPORT_EMAILS`              | the team                     | your own address                   |
+| `CRON_SECRET`                 | yes                          | not needed                         |
+
+Never tick "Preview" for **all** branches on a production value: every branch preview would then
+use the live database. Previews of other branches get no database at all; they still show whether
+the branch builds.
+
+Also: Settings → Environments → Production tracks `main` (as before); Settings → Domains has
+`staging.bard.website` connected to Preview, branch `staging`; Deployment Protection is off, so
+staging is public. The GitHub Actions syncs (venues, events) always run `main`'s code, since they
+write to the production database.
+
+### Migrations apply themselves
+
+Before building, `npm run build` runs `scripts/migrate-on-deploy.mts`. On Production builds it
+applies any new migrations (`prisma migrate deploy`) to the production database, and on staging
+builds to the staging database, each through that site's `DIRECT_URL`. Previews of other branches,
+local builds and CI skip it.
+
+- If `DIRECT_URL` is missing or pooled, or a migration fails, the build fails and that site keeps its
+  previous version.
+- So a migration runs on staging when its PR is merged, and on the live database when it's
+  released: read each PR's `migration.sql` before merging, and check staging before releasing.
 - The migration runs a minute or two before the new code goes live, so the old code briefly runs
   against the new database. Adding tables and columns (nullable or with a default) is safe.
-  Renaming or dropping a column, or adding a required one with no default, takes two deploys: first
+  Renaming or dropping a column, or adding a required one with no default, takes two releases: first
   add the new one and stop using the old one, then drop the old one.
-- Read each PR's `migration.sql` before merging: once merged, it runs on the live database.

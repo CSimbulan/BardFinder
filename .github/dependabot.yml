@@ -3,6 +3,8 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    # Updates go to staging first, like every other change (see "Staging and Releases" in README.md).
+    target-branch: staging
     schedule:
       interval: weekly
       day: monday
@@ -22,6 +24,7 @@ updates:
   # The actions the CI workflow uses (actions/checkout etc.).
   - package-ecosystem: github-actions
     directory: /
+    target-branch: staging
     schedule:
       interval: weekly
       day: monday
