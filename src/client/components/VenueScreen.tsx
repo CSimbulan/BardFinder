@@ -101,7 +101,8 @@ function HoursCard({ venue }: { venue: VenueDetails }) {
   return (
     <div
       style={{
-        background: "rgba(251,244,227,0.9)",
+        // Solid: on wide screens its top sits over the sky band's bottom edge.
+        background: "#fbf4e3",
         border: "2px solid #241c2b",
         borderRadius: "1.25rem",
         padding: "1.25rem",
