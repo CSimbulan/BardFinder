@@ -34,10 +34,11 @@ export function PageHeader({
         marginLeft: "calc(50% - 50vw)",
         marginRight: "calc(50% - 50vw)",
         minHeight: 84,
-        padding: "14px 14px 12px",
+        // Padding and gaps tighten on the narrowest phones to leave the title room.
+        padding: "14px clamp(8px, 3vw, 14px) 12px",
         display: "flex",
         alignItems: "center",
-        gap: 10,
+        gap: "clamp(5px, 2vw, 10px)",
         background: "#a9c8e2",
         borderBottom: "2.5px solid #241c2b",
       }}
@@ -69,7 +70,11 @@ export function PageHeader({
       </div>
 
       <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
-        <h1 className="h-disp" style={{ fontSize: 24, margin: 0, lineHeight: 1.1 }}>
+        {/* Shrinks on phones so a title like "Create Event" stays on one line between the buttons. */}
+        <h1
+          className="h-disp"
+          style={{ fontSize: "clamp(17px, 5.4vw, 24px)", margin: 0, lineHeight: 1.1 }}
+        >
           {title}
         </h1>
         {subtitle && (

@@ -156,19 +156,9 @@ export function CreateEventScreen({
     <>
       <PageHeader title="Create Event" />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 600, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <h1
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontWeight: 900,
-              color: "#241c2b",
-              fontSize: "1.8rem",
-            }}
-          >
-            Create Event
-          </h1>
-          <p style={{ color: "#5d5163", fontSize: "13px" }}>Set up your show</p>
-        </div>
+        <p style={{ textAlign: "center", color: "#5d5163", fontSize: "13px", margin: "0 0 24px" }}>
+          Set up your show
+        </p>
 
         {/* Step indicator */}
         <div

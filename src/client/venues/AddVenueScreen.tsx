@@ -405,21 +405,9 @@ export function AddVenueScreen({ canSubmit: verified }: { canSubmit: boolean }) 
         onBack={step > 0 && step < 3 ? () => go(step - 1) : undefined}
       />
       <div style={{ padding: "1rem 1rem 6rem", maxWidth: 560, margin: "0 auto" }}>
-        <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <h1
-            style={{
-              fontFamily: "'Space Mono', monospace",
-              fontWeight: 900,
-              color: "#241c2b",
-              fontSize: "1.8rem",
-            }}
-          >
-            Add Your Venue
-          </h1>
-          <p style={{ color: "#5d5163", fontSize: "13px" }}>
-            Bars, parks, pop-ups, house shows — all welcome
-          </p>
-        </div>
+        <p style={{ textAlign: "center", color: "#5d5163", fontSize: "13px", margin: "0 0 24px" }}>
+          Bars, parks, pop-ups, house shows — all welcome
+        </p>
 
         {/* Step indicator */}
         {step < 3 && (
