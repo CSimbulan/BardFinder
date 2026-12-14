@@ -491,36 +491,48 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
         <InboxBell size={48} />
       </div>
 
-      {/* Centre top: the wordmark, and how many venues have a show tonight (opens the list) */}
+      {/* Centre top: the wordmark, and how many venues have a show tonight (opens the list). The
+          side tracks keep clear of the buttons on the left (52px column) and of the Store button
+          on the right (up to 91px wide): centred when there's room, and on a phone it moves
+          left, the ribbon wraps onto two lines and the wordmark shrinks a little. */}
       <div
         style={{
           position: "absolute",
           top: top - 2,
-          left: "50%",
-          transform: "translateX(-50%)",
+          left: 0,
+          right: 0,
           zIndex: 20,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
+          display: "grid",
+          gridTemplateColumns: "minmax(74px, 1fr) auto minmax(110px, 1fr)",
+          pointerEvents: "none",
         }}
       >
-        <h1
+        <div
           style={{
-            margin: 0,
-            fontSize: 24,
-            lineHeight: 1,
-            fontWeight: 700,
-            letterSpacing: "0.02em",
-            padding: "4px 10px",
-            background: "#fbf4e3",
-            border: "2.5px solid #241c2b",
-            borderRadius: 10,
-            boxShadow: "0 3px 0 #241c2b",
+            gridColumn: 2,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            pointerEvents: "auto",
           }}
         >
-          BARDFINDER
-        </h1>
-        <div style={{ position: "relative", marginTop: 6 }}>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: "clamp(17px, 16vw - 34px, 24px)",
+              lineHeight: 1,
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              padding: "4px 10px",
+              background: "#fbf4e3",
+              border: "2.5px solid #241c2b",
+              borderRadius: 10,
+              boxShadow: "0 3px 0 #241c2b",
+            }}
+          >
+            BARDFINDER
+          </h1>
           <button
             type="button"
             aria-expanded={showEvents}
@@ -528,6 +540,7 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
             aria-controls="bf-live-now"
             onClick={() => setShowEvents(!showEvents)}
             style={{
+              marginTop: 6,
               display: "flex",
               alignItems: "center",
               gap: 6,
@@ -544,85 +557,91 @@ export function MapScreen({ banner }: { banner?: ReactNode }) {
               whiteSpace: "nowrap",
             }}
           >
-            <span className="eq" aria-hidden style={{ height: 10, gap: 1.5 }}>
+            <span className="eq" aria-hidden style={{ height: 10, gap: 1.5, flexShrink: 0 }}>
               <i style={{ width: 2, background: "#f2d184" }} />
               <i style={{ width: 2, background: "#f2d184" }} />
               <i style={{ width: 2, background: "#f2d184" }} />
             </span>
-            TORONTO · {liveVenueIds.size} LIVE TONIGHT
+            {/* One line, or two on a phone (globals.css) */}
+            <span className="bf-live-ribbon-text">
+              <span>TORONTO</span>
+              <span className="bf-live-ribbon-sep"> · </span>
+              <span>{liveVenueIds.size} LIVE TONIGHT</span>
+            </span>
           </button>
-          {showEvents && (
-            <div
-              id="bf-live-now"
-              className="h-stk"
-              style={{
-                position: "absolute",
-                top: 30,
-                left: "50%",
-                transform: "translateX(-50%)",
-                padding: 10,
-                width: 290,
-                maxWidth: "calc(100vw - 2rem)",
-                maxHeight: 260,
-                overflowY: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-              }}
-            >
-              {todayEvents.map((e) => {
-                const genre = mainGenre(e);
-                return (
-                  <button
-                    key={e.id}
-                    type="button"
-                    onClick={() => openVenue(e.venueId)}
-                    style={{
-                      width: "100%",
-                      textAlign: "left",
-                      cursor: "pointer",
-                      padding: "8px 10px",
-                      borderRadius: 10,
-                      background: "#f2e8d3",
-                      border: "2px solid #241c2b",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 8,
-                      fontFamily: "inherit",
-                      color: "#241c2b",
-                    }}
-                  >
-                    <span style={{ minWidth: 0 }}>
-                      <span style={{ display: "block", fontWeight: 700, fontSize: 12 }}>
-                        {e.artistName}
-                      </span>
-                      <span style={{ display: "block", color: "#5d5163", fontSize: 10 }}>
-                        {e.venue.name} · {showTime(e.startsAt)}
-                      </span>
-                    </span>
-                    {genre && (
-                      <span
-                        style={{
-                          background: "#9cc6e6",
-                          border: "2px solid #241c2b",
-                          borderRadius: 999,
-                          padding: "1px 8px",
-                          fontSize: 10,
-                          fontWeight: 700,
-                          textTransform: "capitalize",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {genreLabel(genre)}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
+        {/* The list of tonight's shows opens under the header, centred on the screen */}
+        {showEvents && (
+          <div
+            id="bf-live-now"
+            className="h-stk"
+            style={{
+              gridColumn: "1 / -1",
+              justifySelf: "center",
+              marginTop: 9,
+              pointerEvents: "auto",
+              padding: 10,
+              width: 290,
+              maxWidth: "calc(100vw - 2rem)",
+              maxHeight: 260,
+              overflowY: "auto",
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+            }}
+          >
+            {todayEvents.map((e) => {
+              const genre = mainGenre(e);
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  onClick={() => openVenue(e.venueId)}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    padding: "8px 10px",
+                    borderRadius: 10,
+                    background: "#f2e8d3",
+                    border: "2px solid #241c2b",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    fontFamily: "inherit",
+                    color: "#241c2b",
+                  }}
+                >
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontWeight: 700, fontSize: 12 }}>
+                      {e.artistName}
+                    </span>
+                    <span style={{ display: "block", color: "#5d5163", fontSize: 10 }}>
+                      {e.venue.name} · {showTime(e.startsAt)}
+                    </span>
+                  </span>
+                  {genre && (
+                    <span
+                      style={{
+                        background: "#9cc6e6",
+                        border: "2px solid #241c2b",
+                        borderRadius: 999,
+                        padding: "1px 8px",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        textTransform: "capitalize",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {genreLabel(genre)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Top right: points (to the Store), then the map buttons */}

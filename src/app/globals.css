@@ -811,6 +811,22 @@
   }
 }
 
+/* The map header's "TORONTO · 19 LIVE TONIGHT" ribbon. On a phone it doesn't fit on one line
+   between the map buttons and the Store button, so it goes onto two: the city, then the count. */
+@media (max-width: 400px) {
+  .bf-live-ribbon-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.3;
+    /* a very long count can still wrap rather than run under the Store button */
+    white-space: normal;
+  }
+  .bf-live-ribbon-sep {
+    display: none;
+  }
+}
+
 /* ── H · Simple set ──
    One font (Space Mono), a faded cream palette and plain ink-outlined stickers. The swatches are
    below; pages use the same hex values inline. */
