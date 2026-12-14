@@ -10,13 +10,29 @@ import { VenueGlyph } from "@/client/components/VenueGlyph";
 import { SheetExpanded, SheetTonight } from "./SheetShows";
 
 // The panel that slides up when a pin is tapped, carried over from the old map page. Drag it
-// between three heights; drag it down past the lowest to close.
+// between three heights; drag it down past the lowest to close. It stands on top of the bottom
+// nav rather than behind it, so its last lines (Visit Website) can always be scrolled into view.
 
-/** Heights, as a percentage of the screen: collapsed, default, expanded. */
+/** Heights, as a percentage of the space above the bottom nav: collapsed, default, expanded. */
 const SNAPS = [42, 55, 88] as const;
 const DEFAULT_SNAP = 1;
-/** How much of the screen the sheet covers when it opens, so the map can keep its venue in view. */
-export const SHEET_OPEN_HEIGHT = SNAPS[DEFAULT_SNAP] / 100;
+
+/** The bottom nav's height in pixels (--bf-nav-h in globals.css). */
+function navHeight() {
+  return (
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bf-nav-h")) || 0
+  );
+}
+
+/**
+ * How much of the screen the open sheet and the nav under it cover, as a fraction, so the map
+ * can keep its venue in view above them.
+ */
+export function sheetOpenCover() {
+  const nav = navHeight();
+  const screen = window.innerHeight;
+  return (nav + ((screen - nav) * SNAPS[DEFAULT_SNAP]) / 100) / screen;
+}
 
 /** "Open now · closes 2 AM" line, plus the week's hours when the sheet is expanded. */
 function VenueHours({ hours, expanded }: { hours: string | null; expanded: boolean }) {
@@ -108,7 +124,7 @@ export function BottomSheet({
     setDrag((d) => {
       if (!d) return d;
       const delta = d.startY - clientY; // positive = dragging up
-      const next = d.startHeight + (delta / window.innerHeight) * 100;
+      const next = d.startHeight + (delta / (window.innerHeight - navHeight())) * 100;
       return { ...d, height: Math.min(92, Math.max(20, next)) };
     });
   }, []);
@@ -161,15 +177,16 @@ export function BottomSheet({
         aria-label={venue.name}
         style={{
           position: "fixed",
-          bottom: 0,
+          bottom: "var(--bf-nav-h)",
           left: 0,
           right: 0,
           zIndex: 50,
-          background: "rgba(251,244,227,0.98)",
+          // Solid, so the map doesn't show through the text.
+          background: "#fbf4e3",
           borderRadius: "1.75rem 1.75rem 0 0",
           border: "1px solid rgba(156,198,230,0.2)",
           borderBottom: "none",
-          height: `${height}vh`,
+          height: `calc((100dvh - var(--bf-nav-h)) * ${height / 100})`,
           transition: dragging ? "none" : "height 0.35s cubic-bezier(0.22,1,0.36,1)",
           overflowY: expanded ? "auto" : "hidden",
           boxShadow: "0 -8px 60px rgba(251,244,227,0.7), 0 -1px 0 rgba(156,198,230,0.12)",
