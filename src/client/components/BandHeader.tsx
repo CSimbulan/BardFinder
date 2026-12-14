@@ -3,11 +3,12 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { MenuButton } from "@/client/components/MenuButton";
 
 // The big coloured band at the top of the main pages (Shows, Store, Bag, Stat Sheet, Friends,
-// Following, My Bard): the title in the display font, a line under it, Back beside the menu
-// button, and a sticker on the right. One layout, so the menu button (fixed, top-left, from
-// AppShell) never covers the title or Back, and every page's title looks the same.
+// Following, My Bard): the title in the display font, a line under it, the menu button and Back
+// on the left, and a sticker on the right. The menu button is part of the band, so it scrolls
+// away with it instead of covering the page, and every page's title looks the same.
 
 const STICKER: CSSProperties = {
   width: 52,
@@ -54,8 +55,7 @@ export function BandHeader({
         ...(bleed ? { margin: "0 calc(50% - 50vw) 18px" } : {}),
       }}
     >
-      {/* The menu button sits here. */}
-      <span aria-hidden style={{ width: 52, flexShrink: 0 }} />
+      <MenuButton />
       {back &&
         ("href" in back ? (
           <Link href={back.href} aria-label={backLabel} className="h-stk" style={STICKER}>

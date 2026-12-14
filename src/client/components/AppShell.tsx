@@ -2,7 +2,6 @@
 
 import { useQuery } from "@apollo/client/react";
 import {
-  Menu,
   Map as MapIcon,
   Ticket,
   Building2,
@@ -32,6 +31,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { INBOX_UNREAD_QUERY, MANAGED_VENUES_QUERY, ME_QUERY } from "@/client/operations";
+import { MenuButton } from "@/client/components/MenuButton";
 import { NoticePopup } from "@/client/inbox/NoticePopup";
 import { INBOX_POLL_MS } from "@/lib/inbox";
 
@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     fetchPolicy: "cache-and-network",
   });
   const unread = inbox?.inboxUnread ?? 0;
-  // The More drawer opens from the top-left menu button: AppShell's own, or the map's ("bf-more").
+  // The More drawer opens from the top-left menu button (MenuButton, or the map's): "bf-more".
   useEffect(() => {
     const open = () => setDrawerOpen(true);
     window.addEventListener("bf-more", open);
@@ -153,32 +153,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [refetchInbox]);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f2e8d3" }}>
+    <div style={{ position: "relative", minHeight: "100vh", background: "#f2e8d3" }}>
       <NoticePopup notice={inbox?.latestNotice} />
       <RightDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} unread={unread} />
+      {/* The page headers carry their own menu button. This one is for screens without a header:
+          top-left of the page, scrolling with it so it never covers what's underneath. */}
       {pathname !== "/" && pathname !== "/map" && (
-        <button
-          type="button"
-          aria-label="More"
-          className="h-stk"
-          onClick={() => setDrawerOpen(true)}
-          style={{
-            position: "fixed",
-            top: 20,
-            left: 14,
-            zIndex: 60,
-            width: 52,
-            height: 52,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            color: "#241c2b",
-            padding: 0,
-          }}
-        >
-          <Menu size={24} strokeWidth={2.4} aria-hidden />
-        </button>
+        <MenuButton fallback style={{ position: "absolute", top: 20, left: 14, zIndex: 60 }} />
       )}
 
       <main style={{ paddingBottom: 96 }}>{children}</main>

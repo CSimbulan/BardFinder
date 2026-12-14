@@ -41,8 +41,15 @@
     background: #f2e8d3;
     color: #241c2b;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    /* clip, not hidden: hidden on both html and body makes body a scroll box of its own, which
+       stops sticky headers (PageHeader) from sticking. */
+    overflow-x: clip;
     touch-action: manipulation;
+  }
+
+  /* AppShell's menu button is only for screens whose header doesn't carry one. */
+  body:has(.bf-menu:not(.bf-menu--fallback)) .bf-menu--fallback {
+    display: none !important;
   }
 
   input,

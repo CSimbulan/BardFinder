@@ -2,6 +2,7 @@
 
 import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { MenuButton } from "@/client/components/MenuButton";
 import { NotificationBell } from "@/client/inbox/NotificationBell";
 import type { ReactNode } from "react";
 
@@ -41,8 +42,8 @@ export function PageHeader({
         borderBottom: "2.5px solid #241c2b",
       }}
     >
-      {/* The menu button sits here (fixed, from AppShell); Back goes beside it. */}
-      <div style={{ width: 52, flexShrink: 0 }} aria-hidden />
+      {/* The menu button, then Back beside it. */}
+      <MenuButton />
       <div style={{ width: 48, flexShrink: 0 }}>
         {!noBack && (
           <button
