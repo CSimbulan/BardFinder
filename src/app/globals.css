@@ -827,6 +827,13 @@
   }
 }
 
+/* Scroll arrows for sideways rows: only for a mouse, since touch screens swipe. */
+@media (hover: none), (pointer: coarse) {
+  .bf-scroll-arrows {
+    display: none !important;
+  }
+}
+
 /* A venue's page: one column on phones; on wide screens the ticket on the left and hours,
    shows and the rest on the right, starting level with the ticket. */
 .bf-venue {

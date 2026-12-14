@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { genreLabel } from "@/lib/genres";
 import { genreColor, isFree, showDay, showTime } from "@/lib/events";
@@ -314,6 +315,73 @@ export function VenueUpcoming({ events }: { events: ShowEvent[] }) {
 }
 
 /** Up to four other venues with a show tonight, nearest first. */
+/**
+ * ← and → for a sideways row, for a mouse, which can't swipe it (globals.css hides them on touch
+ * screens). Each is shown only while the row can scroll that way.
+ */
+function useScrollArrows(items: number) {
+  const row = useRef<HTMLDivElement>(null);
+  const [can, setCan] = useState({ left: false, right: false });
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const update = () =>
+      setCan({
+        left: el.scrollLeft > 1,
+        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+      });
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const resized = new ResizeObserver(update);
+    resized.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      resized.disconnect();
+    };
+    // Again once the row is drawn or its cards change (shows load after the page).
+  }, [items]);
+  const scroll = (direction: 1 | -1) =>
+    row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.8, behavior: "smooth" });
+  const arrow = (direction: 1 | -1) => {
+    const enabled = direction === 1 ? can.right : can.left;
+    return (
+      <button
+        type="button"
+        aria-label={direction === 1 ? "Scroll Right" : "Scroll Left"}
+        title={direction === 1 ? "Scroll Right" : "Scroll Left"}
+        disabled={!enabled}
+        onClick={() => scroll(direction)}
+        className="h-stk"
+        style={{
+          width: 30,
+          height: 30,
+          padding: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#241c2b",
+          cursor: enabled ? "pointer" : "default",
+          opacity: enabled ? 1 : 0.35,
+        }}
+      >
+        {direction === 1 ? (
+          <ChevronRight size={18} strokeWidth={2.6} aria-hidden />
+        ) : (
+          <ChevronLeft size={18} strokeWidth={2.6} aria-hidden />
+        )}
+      </button>
+    );
+  };
+  const arrows =
+    can.left || can.right ? (
+      <div className="bf-scroll-arrows" style={{ display: "flex", gap: 6 }}>
+        {arrow(-1)}
+        {arrow(1)}
+      </div>
+    ) : null;
+  return { row, arrows };
+}
+
 export function NearbyTonight({
   venue,
   tonight,
@@ -328,12 +396,25 @@ export function NearbyTonight({
   const nearby = [...firstShow.values()]
     .sort((a, b) => distanceMeters(venue, a.venue) - distanceMeters(venue, b.venue))
     .slice(0, 4);
+  const { row, arrows } = useScrollArrows(nearby.length);
   if (nearby.length === 0) return null;
 
   return (
     <section style={{ marginBottom: 14 }}>
-      <h2 style={{ ...sectionTitle, margin: "0 0 10px" }}>ALSO LIVE NEARBY TONIGHT</h2>
       <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 10,
+          margin: "0 0 10px",
+        }}
+      >
+        <h2 style={{ ...sectionTitle, margin: 0 }}>ALSO LIVE NEARBY TONIGHT</h2>
+        {arrows}
+      </div>
+      <div
+        ref={row}
         style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4 }}
         className="no-scrollbar"
       >
